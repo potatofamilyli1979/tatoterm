@@ -1,0 +1,150 @@
+#include "spice/spicesession.h"
+
+#include <QDebug>
+#include <QPointer>
+#include <QPushButton>
+#include <QVBoxLayout>
+
+#include "core/credentialstore.h"
+#include "remotedisplay/floatingtoolbar.h"
+#include "spice/sharedfolderdialog.h"
+#include "spice/spiceclient.h"
+#include "spice/spiceview.h"
+#include "spice/usbredirectdialog.h"
+
+SpiceSession::SpiceSession(const SpiceConnectParams &params, CredentialStore *credentials, QWidget *parent)
+    : SessionView(parent), m_params(params), m_credentials(credentials)
+{
+    m_title = params.displayName.isEmpty() ? params.host : params.displayName;
+
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+
+    m_client = new SpiceClient(this);
+    m_view = new SpiceView(m_client, this);
+    layout->addWidget(m_view);
+    setFocusProxy(m_view);
+
+    // 键鼠抓取状态原样转发给外层——见 core/sessionview.h 里
+    // SessionView::captureChanged 的注释。
+    connect(m_view, &SpiceView::captureChanged, this, &SpiceSession::captureChanged);
+
+    m_toolbar = new FloatingToolbar(this);
+    m_toolbar->setTitle(m_title);
+    m_toolbar->attachTo(m_view);
+    connect(m_toolbar, &FloatingToolbar::fullscreenToggleRequested, this, &SpiceSession::toggleFullscreen);
+    connect(m_toolbar, &FloatingToolbar::disconnectRequested, this, [this]() {
+        m_client->disconnectFromHost();
+        emit closeRequested();
+    });
+
+    auto *usbButton = m_toolbar->addAction(QStringLiteral("USB 重定向"));
+    connect(usbButton, &QPushButton::clicked, this, [this]() {
+        auto *dialog = new UsbRedirectDialog(m_client, this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->show();
+    });
+    auto *folderButton = m_toolbar->addAction(QStringLiteral("目录映射"));
+    connect(folderButton, &QPushButton::clicked, this, [this]() {
+        auto *dialog = new SharedFolderDialog(m_client, this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->show();
+    });
+
+    connect(m_client, &SpiceClient::connected, this, &SpiceSession::handleConnected);
+    connect(m_client, &SpiceClient::disconnected, this, &SpiceSession::handleDisconnected);
+    connect(m_client, &SpiceClient::errorOccurred, this, &SpiceSession::handleError);
+    connect(m_client, &SpiceClient::displayFrameChanged, m_view, &SpiceView::setFrame);
+    connect(m_client, &SpiceClient::cursorShapeChanged, m_view, &SpiceView::setCursorShape);
+    connect(m_client, &SpiceClient::cursorHidden, m_view, &SpiceView::setCursorHidden);
+    connect(m_client, &SpiceClient::cursorPositionChanged, m_view, &SpiceView::setCursorPosition);
+    connect(m_client, &SpiceClient::mouseModeChanged, m_view, &SpiceView::setRelativeMouseMode);
+    // 分辨率同步补发：agent 真正就绪的那一刻用当前 SpiceView 尺寸主动补发
+    // 一次、跳过 1 秒防抖——第一次 resizeEvent() 往往在 agent 握手完成前
+    // 就已经发出去了，会被 spice-gtk 内部静默丢弃，不补发的话虚拟机会一直
+    // 停留在上一次会话结束时的旧分辨率。
+    connect(m_client, &SpiceClient::agentConnected, this, [this]() {
+        m_client->updateDisplayResolution(m_view->width() & ~1, m_view->height() & ~1);
+        m_client->flushDisplayResolution();
+    });
+
+    setState(ConnectionState::Connecting);
+
+    if (!params.credentialRef.isEmpty() && m_credentials != nullptr) {
+        // QPointer 守护：密钥链读取是异步 job，回调触发时这个 SpiceSession
+        // 完全可能已经被用户关掉 tab 销毁了(比如手滑点错又立刻关掉)，不能
+        // 直接在 lambda 里裸存 this。
+        QPointer<SpiceSession> guard(this);
+        m_credentials->load(params.credentialRef, [guard](bool ok, QString secret) {
+            if (!guard)
+                return;
+            guard->startConnect(ok ? secret : QString());
+        });
+    } else {
+        startConnect(QString());
+    }
+}
+
+void SpiceSession::startConnect(const QString &password)
+{
+    m_view->setErrorMessage(QString()); // 清掉上一次失败(如果有)留下的提示文字
+    SpiceClient::ConnectParams connectParams;
+    connectParams.host = m_params.host;
+    connectParams.port = m_params.port;
+    connectParams.tlsPort = m_params.tlsPort;
+    connectParams.password = password;
+    m_client->connectToHost(connectParams);
+}
+
+void SpiceSession::handleConnected()
+{
+    setState(ConnectionState::Connected);
+    m_toolbar->setConnected(true);
+}
+
+void SpiceSession::handleDisconnected()
+{
+    setState(ConnectionState::Closed);
+    m_toolbar->setConnected(false);
+}
+
+void SpiceSession::handleError(const QString &message)
+{
+    // Phase 5：黑屏上叠一行失败原因 + tab 状态文字，不再是"只有日志能看到
+    // 出错、界面上跟卡住没区别"。重试/编辑连接这两个动作先不做——已有的
+    // 路径(在连接管理器里双击同一条 profile 重新发起、或编辑它)已经够用，
+    // 不重复造一遍。
+    setState(ConnectionState::Failed);
+    m_view->setErrorMessage(message);
+    qWarning() << "[spicesession]" << message;
+}
+
+void SpiceSession::toggleFullscreen()
+{
+    // 真正的全屏切换(隐藏 TopBar/tab 条、锁住 tab 切换快捷键)是
+    // SessionWindow 统一做的——它是唯一知道自己是顶层窗口、也是唯一持有
+    // TopBar/ShortcutRouter 的对象，SpiceSession 只管转发这个请求，不直接
+    // 调 window()->showFullScreen()。
+    emit fullscreenToggleRequested();
+}
+
+void SpiceSession::releaseCapture()
+{
+    m_view->releaseCapture();
+}
+
+void SpiceSession::disconnectSession()
+{
+    // 见 core/sessionview.h 里 disconnectSession() 的注释——关 tab/关窗口
+    // 之前必须先调用这个，不能指望 SpiceClient 析构函数里那次自动触发的
+    // disconnectFromHost() 兜底，那条路径实测会崩。
+    m_client->disconnectFromHost();
+}
+
+void SpiceSession::setState(ConnectionState state)
+{
+    if (m_state == state)
+        return;
+    m_state = state;
+    emit stateChanged(m_state);
+}

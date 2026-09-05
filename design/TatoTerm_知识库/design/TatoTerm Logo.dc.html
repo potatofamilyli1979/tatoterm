@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="../_ds/industry-9c9fca12-a3b1-4ea6-95fa-56bfb86e20b3/styles.css">
+<script src="../_ds/industry-9c9fca12-a3b1-4ea6-95fa-56bfb86e20b3/_ds_bundle.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; background:var(--color-bg); }
+  a { color: var(--color-accent-700); text-decoration:none; }
+  a:hover { color: var(--color-accent); }
+</style>
+</helmet>
+
+<section style="padding:80px 96px 40px;display:flex;flex-direction:column;gap:52px;font-family:var(--font-body);">
+  <div id="8a" style="display:flex;flex-direction:column;gap:44px;">
+
+    <div style="display:flex;align-items:flex-end;gap:20px;border-bottom:1px solid var(--color-divider);padding-bottom:20px;">
+      <span class="tag tag-outline" style="font-family:'IBM Plex Mono',monospace;">8a</span>
+      <h1 style="margin:0;font-size:40px;flex:none;white-space:nowrap;">定稿 · 6a-B</h1>
+      <div style="display:flex;flex-direction:column;gap:2px;padding-bottom:6px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:var(--color-accent-700);">实心块 + 反白提示符 · 三色 · 方角</span>
+        <span style="font-size:13px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">图标保持终端形；「本地 + 远程运维」的表达放在副标题与横向标志上。候选见 <a href="#6a">6a</a>。</span>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;">
+
+      <!-- 主图标 -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">01</span>
+          <h4 style="margin:0;flex:none;white-space:nowrap;">主图标 · 256 网格</h4>
+        </div>
+        <div class="blueprint" style="width:396px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div style="display:grid;place-items:center;padding:var(--space-4) 0;background:var(--color-surface);">
+            <svg width="256" height="256" viewBox="0 0 256 256" fill="none">
+              <rect x="16" y="16" width="224" height="224" fill="#1d2d3d"></rect>
+              <path d="M64 88l32 40-32 40" stroke="#f2f2f3" stroke-width="16" stroke-linecap="square"></path>
+              <rect x="128" y="152" width="64" height="16" fill="#5980a6"></rect>
+              <rect x="128" y="88" width="16" height="40" fill="#f2f2f3" opacity=".55"></rect>
+              <path d="M16 16h16M240 16h-16M16 240h16M240 240h-16" stroke="#f2f2f3" stroke-width="4" opacity=".3"></path>
+            </svg>
+          </div>
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:12.5px;">
+            <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:78px;">画布</span><span style="font-family:'IBM Plex Mono',monospace;">256 × 256，图形占 16–240（无透明边距）</span>
+            <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">提示符</span><span style="font-family:'IBM Plex Mono',monospace;">M64 88 l32 40 l−32 40，stroke 16，linecap square</span>
+            <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">下划线</span><span style="font-family:'IBM Plex Mono',monospace;">x128 y152 w64 h16 · #5980a6</span>
+            <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">光标</span><span style="font-family:'IBM Plex Mono',monospace;">x128 y88 w16 h40 · #f2f2f3 @55%（≥64px 才出现）</span>
+            <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">定位标记</span><span style="font-family:'IBM Plex Mono',monospace;">四角 16 长、stroke 4、30%（仅 256）</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 色值与变体 -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">02</span>
+          <h4 style="margin:0;flex:none;white-space:nowrap;">三个色值与四个变体</h4>
+        </div>
+
+        <div class="blueprint" style="width:436px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-4);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;align-items:center;gap:12px;"><span style="width:22px;height:22px;background:#1d2d3d;"></span><span style="font:11px 'IBM Plex Mono',monospace;width:78px;">#1d2d3d</span><span style="font-size:12.5px;opacity:.75;">底 · accent-900</span></div>
+            <div style="display:flex;align-items:center;gap:12px;"><span style="width:22px;height:22px;background:#f2f2f3;border:1px solid var(--color-divider);"></span><span style="font:11px 'IBM Plex Mono',monospace;width:78px;">#f2f2f3</span><span style="font-size:12.5px;opacity:.75;">提示符与光标 · 纸白</span></div>
+            <div style="display:flex;align-items:center;gap:12px;"><span style="width:22px;height:22px;background:#5980a6;"></span><span style="font:11px 'IBM Plex Mono',monospace;width:78px;">#5980a6</span><span style="font-size:12.5px;opacity:.75;">下划线 · accent</span></div>
+          </div>
+
+          <div style="height:1px;background:var(--color-divider);"></div>
+
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-2);">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:7px;">
+              <div style="width:100%;aspect-ratio:1;background:var(--color-surface);display:grid;place-items:center;border:1px solid var(--color-divider);">
+                <svg width="46" height="46" viewBox="0 0 256 256" fill="none">
+                  <rect x="16" y="16" width="224" height="224" fill="#1d2d3d"></rect>
+                  <path d="M64 88l32 40-32 40" stroke="#f2f2f3" stroke-width="16" stroke-linecap="square"></path>
+                  <rect x="128" y="152" width="64" height="16" fill="#5980a6"></rect>
+                </svg>
+              </div>
+              <span style="font:10px 'IBM Plex Mono',monospace;text-align:center;">标准</span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:7px;">
+              <div style="width:100%;aspect-ratio:1;background:#1d2d3d;display:grid;place-items:center;">
+                <svg width="46" height="46" viewBox="0 0 256 256" fill="none">
+                  <rect x="16" y="16" width="224" height="224" fill="#f2f2f3"></rect>
+                  <path d="M64 88l32 40-32 40" stroke="#1d2d3d" stroke-width="16" stroke-linecap="square"></path>
+                  <rect x="128" y="152" width="64" height="16" fill="#5980a6"></rect>
+                </svg>
+              </div>
+              <span style="font:10px 'IBM Plex Mono',monospace;text-align:center;">反相<br>深色任务栏</span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:7px;">
+              <div style="width:100%;aspect-ratio:1;background:var(--color-surface);display:grid;place-items:center;border:1px solid var(--color-divider);">
+                <svg width="46" height="46" viewBox="0 0 256 256" fill="none">
+                  <rect x="16" y="16" width="224" height="224" fill="currentColor"></rect>
+                  <path d="M64 88l32 40-32 40" stroke="#f2f2f3" stroke-width="16" stroke-linecap="square"></path>
+                  <rect x="128" y="152" width="64" height="16" fill="#f2f2f3"></rect>
+                </svg>
+              </div>
+              <span style="font:10px 'IBM Plex Mono',monospace;text-align:center;">symbolic<br>currentColor</span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:7px;">
+              <div style="width:100%;aspect-ratio:1;background:var(--color-surface);display:grid;place-items:center;border:1px solid var(--color-divider);">
+                <svg width="46" height="46" viewBox="0 0 256 256" fill="none">
+                  <rect x="16" y="16" width="224" height="224" fill="#1d2d3d"></rect>
+                  <path d="M64 88l32 40-32 40" stroke="#f2f2f3" stroke-width="16" stroke-linecap="square"></path>
+                  <rect x="128" y="152" width="40" height="16" fill="#5980a6"></rect>
+                  <circle cx="196" cy="196" r="34" fill="#f2f2f3"></circle>
+                  <circle cx="196" cy="196" r="22" fill="#5980a6"></circle>
+                </svg>
+              </div>
+              <span style="font:10px 'IBM Plex Mono',monospace;text-align:center;">带状态点<br>托盘已连接</span>
+            </div>
+          </div>
+          <p style="margin:0;font-size:12.5px;opacity:.75;">symbolic 版只有一种颜色：底块填 currentColor，提示符与下划线镂空成纸白（实际是背景色），交给 GNOME / Plasma 按主题上色。状态点仅托盘用，未连接时不画；这一变体下划线缩到 w40（避开徽标），圆心 196、r34，与块边留 6 的间隙。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 像素对齐版 -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">03</span>
+        <h4 style="margin:0;flex:none;white-space:nowrap;">手工像素对齐版</h4>
+        <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">16 / 24 / 32 三档单独出图，不从 256 缩放；每档左侧为实际尺寸，右侧几何放大（矢量，仅看边界是否落在整数格上，不代表栅格化结果）。</span>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;">
+        <div class="blueprint" style="padding:var(--space-4);display:flex;align-items:center;gap:var(--space-4);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <rect x="0" y="0" width="16" height="16" fill="#1d2d3d"></rect>
+              <path d="M4 5l3 3-3 3" stroke="#f2f2f3" stroke-width="2"></path>
+              <rect x="9" y="10" width="4" height="2" fill="#5980a6"></rect>
+            </svg>
+            <span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">16</span>
+          </div>
+          <svg width="128" height="128" viewBox="0 0 16 16" fill="none" style="image-rendering:pixelated;">
+            <rect x="0" y="0" width="16" height="16" fill="#1d2d3d"></rect>
+            <path d="M4 5l3 3-3 3" stroke="#f2f2f3" stroke-width="2"></path>
+            <rect x="9" y="10" width="4" height="2" fill="#5980a6"></rect>
+          </svg>
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font:11px 'IBM Plex Mono',monospace;">
+            <span style="color:var(--color-accent-700);">底</span><span>0,0 16×16 满幅</span>
+            <span style="color:var(--color-accent-700);">提示符</span><span>stroke 2，顶点 x7 y8</span>
+            <span style="color:var(--color-accent-700);">下划线</span><span>9,10 4×2</span>
+            <span style="color:var(--color-accent-700);">去掉</span><span>光标、定位标记</span>
+          </div>
+        </div>
+
+        <div class="blueprint" style="padding:var(--space-4);display:flex;align-items:center;gap:var(--space-4);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <rect x="1" y="1" width="22" height="22" fill="#1d2d3d"></rect>
+              <path d="M6 8l4 4-4 4" stroke="#f2f2f3" stroke-width="2"></path>
+              <rect x="13" y="15" width="6" height="2" fill="#5980a6"></rect>
+            </svg>
+            <span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">24</span>
+          </div>
+          <svg width="120" height="120" viewBox="0 0 24 24" fill="none" style="image-rendering:pixelated;">
+            <rect x="1" y="1" width="22" height="22" fill="#1d2d3d"></rect>
+            <path d="M6 8l4 4-4 4" stroke="#f2f2f3" stroke-width="2"></path>
+            <rect x="13" y="15" width="6" height="2" fill="#5980a6"></rect>
+          </svg>
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font:11px 'IBM Plex Mono',monospace;">
+            <span style="color:var(--color-accent-700);">底</span><span>1,1 22×22</span>
+            <span style="color:var(--color-accent-700);">提示符</span><span>stroke 2，顶点 x10 y12</span>
+            <span style="color:var(--color-accent-700);">下划线</span><span>13,15 6×2</span>
+          </div>
+        </div>
+
+        <div class="blueprint" style="padding:var(--space-4);display:flex;align-items:center;gap:var(--space-4);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+              <rect x="2" y="2" width="28" height="28" fill="#1d2d3d"></rect>
+              <path d="M8 11l5 5-5 5" stroke="#f2f2f3" stroke-width="3"></path>
+              <rect x="17" y="20" width="8" height="2" fill="#5980a6"></rect>
+            </svg>
+            <span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">32</span>
+          </div>
+          <svg width="128" height="128" viewBox="0 0 32 32" fill="none" style="image-rendering:pixelated;">
+            <rect x="2" y="2" width="28" height="28" fill="#1d2d3d"></rect>
+            <path d="M8 11l5 5-5 5" stroke="#f2f2f3" stroke-width="3"></path>
+            <rect x="17" y="20" width="8" height="2" fill="#5980a6"></rect>
+          </svg>
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font:11px 'IBM Plex Mono',monospace;">
+            <span style="color:var(--color-accent-700);">底</span><span>2,2 28×28</span>
+            <span style="color:var(--color-accent-700);">提示符</span><span>stroke 3，顶点 x13 y16</span>
+            <span style="color:var(--color-accent-700);">下划线</span><span>17,20 8×2</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 横向标志 -->
+    <div style="display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;">
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">04</span>
+          <h4 style="margin:0;flex:none;white-space:nowrap;">横向标志</h4>
+          <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">「本地 + 远程」在这里说清楚。</span>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="blueprint" style="width:520px;padding:var(--space-4);display:flex;align-items:center;gap:var(--space-4);">
+            <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+            <svg width="56" height="56" viewBox="0 0 256 256" fill="none" style="flex:none;">
+              <rect x="16" y="16" width="224" height="224" fill="#1d2d3d"></rect>
+              <path d="M64 88l32 40-32 40" stroke="#f2f2f3" stroke-width="16" stroke-linecap="square"></path>
+              <rect x="128" y="152" width="64" height="16" fill="#5980a6"></rect>
+              <rect x="128" y="88" width="16" height="40" fill="#f2f2f3" opacity=".55"></rect>
+            </svg>
+            <div style="display:flex;flex-direction:column;gap:2px;">
+              <span style="font-family:var(--font-heading);font-weight:600;font-size:34px;line-height:1;letter-spacing:.01em;">TATOTERM</span>
+              <span style="font:11px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:var(--color-accent-700);">本地终端与远程运维 · SSH RDP SPICE VNC</span>
+            </div>
+          </div>
+
+          <div style="width:520px;padding:var(--space-4);background:#1d2d3d;display:flex;align-items:center;gap:var(--space-4);">
+            <svg width="56" height="56" viewBox="0 0 256 256" fill="none" style="flex:none;">
+              <rect x="16" y="16" width="224" height="224" fill="#f2f2f3"></rect>
+              <path d="M64 88l32 40-32 40" stroke="#1d2d3d" stroke-width="16" stroke-linecap="square"></path>
+              <rect x="128" y="152" width="64" height="16" fill="#5980a6"></rect>
+              <rect x="128" y="88" width="16" height="40" fill="#1d2d3d" opacity=".55"></rect>
+            </svg>
+            <div style="display:flex;flex-direction:column;gap:2px;">
+              <span style="font-family:var(--font-heading);font-weight:600;font-size:34px;line-height:1;letter-spacing:.01em;color:#f2f2f3;">TATOTERM</span>
+              <span style="font:11px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:#94bce3;">本地终端与远程运维 · SSH RDP SPICE VNC</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:12.5px;width:520px;">
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:78px;">间距</span><span>图标与字组之间 = 图标高度的 1/4；字组左对齐图标左边缘。</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">最小宽度</span><span>横向标志 160px；再小只用图标，不缩字组。</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">副标题</span><span>可省略（安装包、小尺寸场合）；字号不小于 10px。</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">留白</span><span>四周不小于图标高度的 1/2，不放其他图形。</span>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">05</span>
+          <h4 style="margin:0;flex:none;white-space:nowrap;">交付文件</h4>
+        </div>
+        <table class="table" style="width:560px;">
+          <thead><tr><th style="width:230px;">文件</th><th>内容</th></tr></thead>
+          <tbody>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">tatoterm.svg</td><td style="font-size:13px;">主图标，viewBox 0 0 256 256，色值写字面量</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">tatoterm-16/24/32.svg</td><td style="font-size:13px;">像素对齐版，各自独立 viewBox</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">tatoterm-symbolic.svg</td><td style="font-size:13px;">22×22 单色，底块 currentColor</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">tatoterm-inverse.svg</td><td style="font-size:13px;">反相版，深色任务栏与深色标志用</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">tatoterm.ico</td><td style="font-size:13px;">16/20/24/32/40/48/64/256 多帧，256 为 PNG 帧</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">hicolor/*/apps/*.png</td><td style="font-size:13px;">16/22/24/32/48/64/128/256 PNG 回退</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">tatoterm-lockup.svg</td><td style="font-size:13px;">横向标志（浅底 / 深底两版）</td></tr>
+          </tbody>
+        </table>
+        <p style="margin:0;font-size:13px;opacity:.75;width:560px;">这些 SVG 我可以直接生成到 <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;">design/icons/</span>；.ico 与 PNG 需要在你本机跑一次转换（<span style="font-family:'IBM Plex Mono',monospace;font-size:12px;">rsvg-convert</span> + <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;">icotool</span> 或 ImageMagick），我可以把命令一并写进 <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;">design/icons/build.sh</span>。要我出吗？</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="6a" style="display:flex;flex-direction:column;gap:52px;">
+
+    <div style="display:flex;align-items:flex-end;gap:20px;border-bottom:1px solid var(--color-divider);padding-bottom:20px;">
+      <span class="tag tag-outline" style="font-family:'IBM Plex Mono',monospace;">6a</span>
+      <h1 style="margin:0;font-size:40px;flex:none;white-space:nowrap;">图标</h1>
+      <div style="display:flex;flex-direction:column;gap:2px;padding-bottom:6px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:var(--color-accent-700);">选定方案 · 尺寸矩阵 · 导出清单</span>
+        <span style="font-size:13px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">画在 256 网格上，几何量取 8 的倍数，方角、无渐变。定稿参数与交付文件见 <a href="#8a">8a</a>。</span>
+      </div>
+    </div>
+
+    <!-- ═══ 选定方案 ═══ -->
+    <div style="display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;">
+
+      <!-- B -->
+      <div class="blueprint" style="width:396px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-4);border-color:var(--color-accent);">
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        <div style="display:flex;align-items:baseline;gap:10px;">
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">B</span>
+          <h5 style="margin:0;">实心块与反白提示符</h5>
+          <div style="flex:1;"></div>
+          <span class="tag tag-accent">推荐</span>
+        </div>
+        <div style="display:grid;place-items:center;padding:var(--space-6) 0;background:var(--color-surface);">
+          <svg width="200" height="200" viewBox="0 0 256 256" fill="none">
+            <rect x="16" y="16" width="224" height="224" fill="var(--color-accent-900)"></rect>
+            <path d="M64 88l32 40-32 40" stroke="#f2f2f3" stroke-width="16" stroke-linecap="square"></path>
+            <rect x="128" y="152" width="64" height="16" fill="var(--color-accent)"></rect>
+            <rect x="128" y="88" width="16" height="40" fill="#f2f2f3" opacity=".55"></rect>
+          </svg>
+        </div>
+        <p style="margin:0;font-size:13px;opacity:.8;">一整块钢蓝为底，提示符反白。缩到 16px 仍是可辨的实心块 + 一个尖角，在深浅两种任务栏上都成立。下划线用 accent 亮一档，是唯一的彩色元素。</p>
+      </div>
+
+    </div>
+
+    <!-- ═══ 尺寸矩阵 ═══ -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">01</span>
+        <h4 style="margin:0;flex:none;white-space:nowrap;">方案 B 的尺寸矩阵</h4>
+        <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">小尺寸不是缩放，是另画：边距收紧、描边加粗、去掉次要元素。</span>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-end;">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="image-rendering:pixelated;">
+            <rect x="0" y="0" width="16" height="16" fill="var(--color-accent-900)"></rect>
+            <path d="M4 5l3 3-3 3" stroke="#f2f2f3" stroke-width="2"></path>
+            <rect x="9" y="10" width="4" height="2" fill="var(--color-accent)"></rect>
+          </svg>
+          <span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">16 · 满幅无边距</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="1" y="1" width="22" height="22" fill="var(--color-accent-900)"></rect>
+            <path d="M6 8l4 4-4 4" stroke="#f2f2f3" stroke-width="2.5"></path>
+            <rect x="13" y="15" width="6" height="2" fill="var(--color-accent)"></rect>
+          </svg>
+          <span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">24</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+            <rect x="2" y="2" width="28" height="28" fill="var(--color-accent-900)"></rect>
+            <path d="M8 11l5 5-5 5" stroke="#f2f2f3" stroke-width="3"></path>
+            <rect x="17" y="19" width="8" height="2" fill="var(--color-accent)"></rect>
+          </svg>
+          <span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">32</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <rect x="3" y="3" width="42" height="42" fill="var(--color-accent-900)"></rect>
+            <path d="M12 17l7 7-7 7" stroke="#f2f2f3" stroke-width="4"></path>
+            <rect x="25" y="28" width="12" height="3" fill="var(--color-accent)"></rect>
+          </svg>
+          <span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">48</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+            <rect x="4" y="4" width="56" height="56" fill="var(--color-accent-900)"></rect>
+            <path d="M16 22l8 10-8 10" stroke="#f2f2f3" stroke-width="4"></path>
+            <rect x="32" y="38" width="16" height="4" fill="var(--color-accent)"></rect>
+            <rect x="32" y="22" width="4" height="10" fill="#f2f2f3" opacity=".55"></rect>
+          </svg>
+          <span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">64 · 起用第三元素</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <svg width="128" height="128" viewBox="0 0 256 256" fill="none">
+            <rect x="16" y="16" width="224" height="224" fill="var(--color-accent-900)"></rect>
+            <path d="M64 88l32 40-32 40" stroke="#f2f2f3" stroke-width="16" stroke-linecap="square"></path>
+            <rect x="128" y="152" width="64" height="16" fill="var(--color-accent)"></rect>
+            <rect x="128" y="88" width="16" height="40" fill="#f2f2f3" opacity=".55"></rect>
+          </svg>
+          <span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">128</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <svg width="192" height="192" viewBox="0 0 256 256" fill="none">
+            <rect x="16" y="16" width="224" height="224" fill="var(--color-accent-900)"></rect>
+            <path d="M64 88l32 40-32 40" stroke="#f2f2f3" stroke-width="16" stroke-linecap="square"></path>
+            <rect x="128" y="152" width="64" height="16" fill="var(--color-accent)"></rect>
+            <rect x="128" y="88" width="16" height="40" fill="#f2f2f3" opacity=".55"></rect>
+            <path d="M16 16h16M240 16h-16M16 240h16M240 240h-16" stroke="#f2f2f3" stroke-width="4" opacity=".3"></path>
+          </svg>
+          <span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">256 · 加定位标记</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 应用场景 ═══ -->
+    <div style="display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;">
+
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">02</span>
+          <h4 style="margin:0;flex:none;white-space:nowrap;">落位</h4>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <span style="font:10px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:var(--color-accent-700);">标题栏 13px（当前设计稿里的那个方块）</span>
+            <div class="blueprint" style="width:520px;height:40px;background:var(--color-surface);display:flex;align-items:center;padding:0 var(--space-3);gap:var(--space-3);">
+              <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <rect x="0" y="0" width="16" height="16" fill="var(--color-accent-900)"></rect>
+                <path d="M4 5l3 3-3 3" stroke="#f2f2f3" stroke-width="2"></path>
+                <rect x="9" y="10" width="4" height="2" fill="var(--color-accent)"></rect>
+              </svg>
+              <span style="font-family:var(--font-heading);font-weight:600;font-size:15px;letter-spacing:.02em;">TATOTERM</span>
+              <span style="width:1px;height:14px;background:var(--color-divider);"></span>
+              <span style="font-size:12.5px;opacity:.6;">连接</span>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <span style="font:10px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:var(--color-accent-700);">托盘 · 浅色面板 / 深色面板 / 单色描摹（macOS 模板图标与部分 Linux 主题需要）</span>
+            <div style="display:flex;gap:8px;">
+              <div style="width:120px;height:36px;background:var(--color-surface);border:1px solid var(--color-divider);display:grid;place-items:center;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <rect x="1" y="1" width="22" height="22" fill="var(--color-accent-900)"></rect>
+                  <path d="M6 8l4 4-4 4" stroke="#f2f2f3" stroke-width="2.5"></path>
+                  <rect x="13" y="15" width="6" height="2" fill="var(--color-accent)"></rect>
+                </svg>
+              </div>
+              <div style="width:120px;height:36px;background:var(--color-accent-900);display:grid;place-items:center;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <rect x="1" y="1" width="22" height="22" fill="#f2f2f3"></rect>
+                  <path d="M6 8l4 4-4 4" stroke="var(--color-accent-900)" stroke-width="2.5"></path>
+                  <rect x="13" y="15" width="6" height="2" fill="var(--color-accent)"></rect>
+                </svg>
+              </div>
+              <div style="width:120px;height:36px;background:var(--color-surface);border:1px solid var(--color-divider);display:grid;place-items:center;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <rect x="1" y="1" width="22" height="22" fill="var(--color-text)"></rect>
+                  <path d="M6 8l4 4-4 4" stroke="#f2f2f3" stroke-width="2.5"></path>
+                  <rect x="13" y="15" width="6" height="2" fill="#f2f2f3"></rect>
+                </svg>
+              </div>
+            </div>
+            <span style="font-size:12.5px;opacity:.7;width:392px;">深底上做反相（纸白块 + 钢蓝提示符），保证在两种任务栏都有对比。单色版把 accent 下划线也压成纸白。</span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <span style="font:10px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:var(--color-accent-700);">横向标志（关于页 / 安装包 / 后台登录页）</span>
+            <div class="blueprint" style="width:392px;padding:var(--space-4);display:flex;align-items:center;gap:var(--space-4);">
+              <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+              <svg width="44" height="44" viewBox="0 0 256 256" fill="none" style="flex:none;">
+                <rect x="16" y="16" width="224" height="224" fill="var(--color-accent-900)"></rect>
+                <path d="M64 88l32 40-32 40" stroke="#f2f2f3" stroke-width="16" stroke-linecap="square"></path>
+                <rect x="128" y="152" width="64" height="16" fill="var(--color-accent)"></rect>
+                <rect x="128" y="88" width="16" height="40" fill="#f2f2f3" opacity=".55"></rect>
+              </svg>
+              <div style="display:flex;flex-direction:column;gap:1px;">
+                <span style="font-family:var(--font-heading);font-weight:600;font-size:30px;line-height:1;letter-spacing:.01em;">TATOTERM</span>
+                <span style="font:11px 'IBM Plex Mono',monospace;letter-spacing:.14em;color:var(--color-accent-700);">TERMINAL · SSH · RDP · SPICE · VNC</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 导出清单 -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">03</span>
+          <h4 style="margin:0;flex:none;white-space:nowrap;">导出清单</h4>
+        </div>
+
+        <table class="table" style="width:600px;">
+          <thead><tr><th style="width:120px;">平台</th><th style="width:150px;">格式</th><th>尺寸 / 路径</th></tr></thead>
+          <tbody>
+            <tr>
+              <td style="font-weight:500;">Windows</td>
+              <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">tatoterm.ico</td>
+              <td style="font-size:13px;">单文件多分辨率：16 / 20 / 24 / 32 / 40 / 48 / 64 / 256，256 用 PNG 压缩帧。编译进 .rc 资源。</td>
+            </tr>
+            <tr>
+              <td style="font-weight:500;">Windows</td>
+              <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">PNG</td>
+              <td style="font-size:13px;">44 / 150 / 310×150（若走 MSIX 磁贴），需带 8px 透明安全边距。</td>
+            </tr>
+            <tr>
+              <td style="font-weight:500;">Linux</td>
+              <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">SVG</td>
+              <td style="font-size:13px;">主格式：<span style="font-family:'IBM Plex Mono',monospace;font-size:12px;">share/icons/hicolor/scalable/apps/tatoterm.svg</span>，viewBox 0 0 256 256，无外部字体。</td>
+            </tr>
+            <tr>
+              <td style="font-weight:500;">Linux</td>
+              <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">PNG 回退</td>
+              <td style="font-size:13px;"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;">hicolor/{16,22,24,32,48,64,128,256}x…/apps/</span>，给不渲染 SVG 的旧主题。</td>
+            </tr>
+            <tr>
+              <td style="font-weight:500;">Linux</td>
+              <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">托盘单色</td>
+              <td style="font-size:13px;"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;">tatoterm-symbolic.svg</span> 22×22，路径填 currentColor，供 GNOME / Plasma 按主题上色。</td>
+            </tr>
+            <tr>
+              <td style="font-weight:500;">Linux</td>
+              <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">.desktop</td>
+              <td style="font-size:13px;"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;">Icon=tatoterm</span>（不写扩展名，交给图标主题解析）。</td>
+            </tr>
+            <tr>
+              <td style="font-weight:500;">macOS（备）</td>
+              <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">.icns</td>
+              <td style="font-size:13px;">16–1024 全套 @1×/@2×，外框需按 macOS 的圆角遮罩重画——目前方案未适配。</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="blueprint" style="width:600px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <h5 style="margin:0;">制作约束</h5>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">01</span><span style="font-size:13.5px;">16 / 24 / 32 三档手工对齐到整像素，描边取偶数宽——自动缩放必然发虚。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">02</span><span style="font-size:13.5px;">只用三个颜色值：accent-900 底、纸白 #f2f2f3、accent 下划线。不加渐变、阴影、圆角。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">03</span><span style="font-size:13.5px;">主图标不留透明边距（Windows 与多数 Linux 主题自己加间距）；仅 MSIX 磁贴那一套留 8px。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">04</span><span style="font-size:13.5px;">SVG 里不引用外部字体、不用 CSS 变量——图标主题加载器不解析它们，所有颜色写成字面量。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">05</span><span style="font-size:13.5px;">托盘 symbolic 版只能有一种颜色，靠形状区分——所以提示符尖角要足够粗，别依赖下划线。</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+</x-dc>
+</body>
+</html>

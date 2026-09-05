@@ -1,0 +1,139 @@
+#pragma once
+
+#include <QImage>
+#include <QList>
+#include <QMutex>
+#include <QString>
+#include <QThread>
+#include <atomic>
+
+#include <freerdp/freerdp.h>
+#include <freerdp/gdi/gdi.h>
+#include <freerdp/graphics.h>
+#include <freerdp/input.h>
+#include <winpr/synch.h>
+
+// FreeRDP3 是纯 C 库，没有 GObject 那种会跟 Qt 宏冲突的字段名(已经检查过
+// freerdp.h/gdi.h/input.h 没有 signals/slots/emit/foreach 这几个标识符)，
+// 这个头文件可以直接包含 <freerdp/freerdp.h> 等——跟 vnc/vncworker.h 同一个
+// 判断依据，不需要 spice 那种 pimpl 隔离。
+//
+// freerdp_connect() 本身是阻塞调用(完整握手/协商/登录走完才返回)，后续的
+// 消息循环是 WinPR 的 Win32 风格等待句柄模型(freerdp_get_event_handles() +
+// WaitForMultipleObjects() + freerdp_check_event_handles())，同样没有异步
+// 版本——跟 VncWorker 一样的理由，直接继承 QThread、把 run() 实现成这个
+// 阻塞流程本身。见 run() 内的详细顺序注释。
+//
+// 键鼠事件走一个统一的有序队列(不是 VncWorker 那种"指针位置只留最新一次"
+// 的合并策略)——RDP 的鼠标事件是离散的(MOVE/BUTTON DOWN/BUTTON UP/WHEEL
+// 分别是独立消息，不像 RFB 每次都带完整按钮状态)，按下和松开必须严格保序、
+// 不能互相覆盖，所以跟按键事件一样一律入队、按顺序发送。
+class RdpWorker : public QThread
+{
+    Q_OBJECT
+
+public:
+    struct ConnectParams
+    {
+        QString host;
+        quint16 port = 3389;
+        QString username;
+        QString domain; // 从 "DOMAIN\用户名" 里拆出来，见 RdpSession::startConnect()
+        QString password;
+        int desktopWidth = 1280;
+        int desktopHeight = 800;
+    };
+
+    explicit RdpWorker(ConnectParams params, QObject *parent = nullptr);
+    ~RdpWorker() override;
+
+    // 都是线程安全的，GUI 线程直接调，不用通过信号槽排队。
+    void requestStop();
+    void queueMouseEvent(quint16 flags, quint16 x, quint16 y);
+    void queueKeyEvent(quint32 rdpScancode, bool down);
+
+signals:
+    void connected(int width, int height);
+    void disconnected();
+    void errorOccurred(QString message);
+    // 每收完一整批协议更新触发一次 EndPaint 就发一次完整帧，不做增量——
+    // 跟 SpiceClient::displayFrameChanged()/VncWorker::frameChanged() 同样
+    // "不做增量、发完整帧"的设计，原因见那两处的注释。
+    void frameChanged(QImage frame);
+    void cursorShapeChanged(QImage image, int hotspotX, int hotspotY);
+    // 服务端要求隐藏指针(POINTER_SYSTEM_NULL/SetDefault)——RemoteDisplayView
+    // 本地系统指针一直是隐藏的(见其构造函数 setCursor(Qt::BlankCursor))，
+    // 这个信号触发的是"连叠加画的那个远端指针形状也一起不画了"，不是"改回
+    // 显示本地系统指针"，跟 SpiceClient::cursorHidden() 是同一个语义。
+    void cursorHidden();
+
+    // 证书指纹需要确认——只在"指纹变化"这种真正需要用户决策的情况下才会
+    // 走到这一步(首次见到/没变化都在 GUI 线程那边直接判断，不会麻烦到
+    // 这里，见 RdpSession::handleCertificateVerification() 的注释)。
+    //
+    // 这个信号必须用 Qt::BlockingQueuedConnection 连接——handleVerifyCertificateEx()
+    // 是 FreeRDP 库同步调用的回调，必须同步返回 DWORD 决定连接是继续还是
+    // 中断，没有"稍后处理"这个选项。outAccepted 是输出参数，receiver 在
+    // GUI 线程(TrustStore 只能在那边查/写，SQLite 连接不能跨线程共用)把
+    // 结果写回来，发信号这一侧(worker 线程)全程阻塞等着，跟等一次同步
+    // RPC 调用是一回事。
+    void certificateVerificationRequested(QString host, quint16 port, QString commonName, QString fingerprint,
+                                           bool *outAccepted);
+
+protected:
+    void run() override;
+
+private:
+    static BOOL handlePostConnect(freerdp *instance);
+    static BOOL handleEndPaint(rdpContext *context);
+    static DWORD handleVerifyCertificateEx(freerdp *instance, const char *host, UINT16 port,
+                                            const char *commonName, const char *subject, const char *issuer,
+                                            const char *fingerprint, DWORD flags);
+    DWORD confirmCertificate(const QString &host, quint16 port, const QString &commonName,
+                              const QString &fingerprint);
+
+    // 指针(鼠标光标)形状——见 graphics.h 的 rdpPointer "原型注册"机制注释
+    // (rdpworker.cpp 顶部)。New 在服务端推送一个新形状时解码一次存起来；
+    // Set 在服务端要求"把这个形状设为当前指针"时把已解码的图像发出去；
+    // Free 释放 New 里分配的资源；SetNull/SetDefault 都表示"这一刻不显示
+    // 具体形状"，处理成一样。
+    static BOOL handlePointerNew(rdpContext *context, rdpPointer *pointer);
+    static void handlePointerFree(rdpContext *context, rdpPointer *pointer);
+    static BOOL handlePointerSet(rdpContext *context, rdpPointer *pointer);
+    static BOOL handlePointerSetNull(rdpContext *context);
+    static BOOL handlePointerSetDefault(rdpContext *context);
+
+    void emitCurrentFrame(rdpGdi *gdi);
+    void drainPendingInput(rdpContext *context);
+
+    struct PendingMouseEvent
+    {
+        quint16 flags = 0;
+        quint16 x = 0;
+        quint16 y = 0;
+    };
+    struct PendingKeyEvent
+    {
+        quint32 scancode = 0;
+        bool down = false;
+    };
+    struct PendingInputEvent
+    {
+        bool isKey = false;
+        PendingMouseEvent mouse;
+        PendingKeyEvent key;
+    };
+
+    ConnectParams m_params;
+    // requestStop() 可能在 freerdp_connect() 还卡在阻塞握手阶段时从 GUI
+    // 线程被调用(比如用户手速很快点了断开)——这时候光设 m_stopRequested
+    // 没用(run() 线程还没走到检查这个标记的消息循环里)，必须主动唤醒卡住
+    // 的 freerdp_connect()，见 requestStop() 的实现。这个指针只在 run()
+    // 里创建 context 之后才会被设置，requestStop() 读到 nullptr 说明连接
+    // 还没真正开始，直接设停止标记即可。
+    std::atomic<rdpContext *> m_context{nullptr};
+    std::atomic<bool> m_stopRequested{false};
+
+    QMutex m_inputMutex;
+    QList<PendingInputEvent> m_pendingInput;
+};

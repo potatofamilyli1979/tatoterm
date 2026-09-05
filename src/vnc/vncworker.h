@@ -1,0 +1,93 @@
+#pragma once
+
+#include <QImage>
+#include <QList>
+#include <QMutex>
+#include <QString>
+#include <QThread>
+#include <atomic>
+#include <optional>
+
+#include <rfb/rfbclient.h>
+
+// libvncclient 是纯 C 库，没有 GObject 那种"signals"/"slots"/"emit" 会跟
+// Qt 宏冲突的字段名(不是 spice/spiceclient.h 需要严格 pimpl 隔离的那个
+// 原因)，这个头文件可以直接包含 <rfb/rfbclient.h>。但这个类仍然是纯内部
+// 实现细节，只被 vnc/vncclient.cpp 使用，不出现在任何公开头文件里——
+// VncClient 对外暴露的接口跟 SpiceClient 一样是纯 Qt 类型。
+//
+// libvncclient 的连接/消息循环(rfbInitClient()/WaitForMessage()/
+// HandleRFBServerMessage())是阻塞式 API，没有异步版本——直接在 GUI 线程
+// 调用，连接一个不可达的地址会把整个界面卡住(最坏情况卡到 TCP 连接超时，
+// 某些系统上能有几十秒到几分钟)。这个类直接继承 QThread、把 run() 实现
+// 成这个阻塞循环本身，不走"QObject::moveToThread() + 事件循环"那一套——
+// 那一套要求 run() 最终调 exec() 进入事件循环，而我们的循环本身就是
+// 自驱动的(WaitForMessage 本身带超时)，混在一起容易在"循环内部同步调用
+// processEvents() 等待自己发给自己的排队信号"这类细节上出错。GUI 线程要
+// 发送鼠标/键盘事件、要求停止，走的是下面这几个线程安全的方法(原子标记/
+// 加锁的输入队列)，不是 Qt 的排队槽调用。
+class VncWorker : public QThread
+{
+    Q_OBJECT
+
+public:
+    struct ConnectParams
+    {
+        QString host;
+        quint16 port = 5900;
+        QString password; // 空 = 不发送密码；服务端要求了但传空会认证失败
+    };
+
+    explicit VncWorker(ConnectParams params, QObject *parent = nullptr);
+    ~VncWorker() override;
+
+    // 都是线程安全的，GUI 线程直接调，不用通过信号槽排队。
+    void requestStop();
+    // 鼠标位置事件只保留"最新一次"——旧的还没来得及发就被更新的位置覆盖掉
+    // 没有意义(用户已经移动到别处了)，不像按键那样必须保序、不能丢。
+    void queuePointerEvent(int x, int y, int buttonMask);
+    void queueKeyEvent(quint32 keysym, bool down);
+
+signals:
+    void connected(int width, int height);
+    void disconnected();
+    void errorOccurred(QString message);
+    // 每收完一整条 rfbFramebufferUpdate 消息(可能包含多个矩形)发一次完整
+    // 帧，不是每个矩形都发——跟 SpiceClient::displayFrameChanged() 同样
+    // "不做增量、发完整帧"的设计，见那边的注释，原因是一样的。
+    void frameChanged(QImage frame);
+    void cursorShapeChanged(QImage image, int hotspotX, int hotspotY);
+
+protected:
+    void run() override;
+
+private:
+    static rfbBool handleMallocFrameBuffer(rfbClient *client);
+    static void handleFinishedFrameBufferUpdate(rfbClient *client);
+    static void handleGotCursorShape(rfbClient *client, int xhot, int yhot, int width, int height,
+                                      int bytesPerPixel);
+    static char *handleGetPassword(rfbClient *client);
+
+    void emitCurrentFrame();
+    void drainPendingInput();
+
+    struct PendingPointerEvent
+    {
+        int x = 0;
+        int y = 0;
+        int buttonMask = 0;
+    };
+    struct PendingKeyEvent
+    {
+        quint32 keysym = 0;
+        bool down = false;
+    };
+
+    ConnectParams m_params;
+    rfbClient *m_client = nullptr;
+    std::atomic<bool> m_stopRequested{false};
+
+    QMutex m_inputMutex;
+    std::optional<PendingPointerEvent> m_pendingPointer;
+    QList<PendingKeyEvent> m_pendingKeys;
+};

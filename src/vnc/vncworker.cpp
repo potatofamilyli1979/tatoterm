@@ -1,0 +1,200 @@
+#include "vnc/vncworker.h"
+
+#include <QMutexLocker>
+
+#include <cstdlib>
+#include <cstring>
+
+namespace
+{
+// rfbClientSetClientData()/rfbClientGetClientData() 用一个"tag"指针当 key
+// 把我们自己的 VncWorker* 存进 rfbClient 里，回调函数(必须是普通 C 函数
+// 指针，不能是成员函数/lambda-with-capture)里再用同一个 tag 取回来。tag
+// 本身的值不重要，只要求全局唯一且在整个连接生命周期内地址不变——用一个
+// 静态变量的地址就行，不需要真的往里面存什么东西。
+char g_clientDataTag = 0;
+
+VncWorker *workerFromClient(rfbClient *client)
+{
+    return static_cast<VncWorker *>(rfbClientGetClientData(client, &g_clientDataTag));
+}
+} // namespace
+
+VncWorker::VncWorker(ConnectParams params, QObject *parent) : QThread(parent), m_params(std::move(params)) {}
+
+VncWorker::~VncWorker()
+{
+    // run() 正常退出时已经会自己清理 m_client；这里只是兜底(比如 start()
+    // 从来没被调用过就被析构这种边界情况)。QThread 的子类析构时如果线程
+    // 还在跑是未定义行为，调用方(VncClient::disconnectFromHost())必须先
+    // requestStop() + wait() 确认线程已经退出，这里不重复做等待。
+    if (m_client != nullptr) {
+        rfbClientCleanup(m_client);
+        m_client = nullptr;
+    }
+}
+
+void VncWorker::requestStop()
+{
+    m_stopRequested.store(true);
+}
+
+void VncWorker::queuePointerEvent(int x, int y, int buttonMask)
+{
+    QMutexLocker locker(&m_inputMutex);
+    m_pendingPointer = PendingPointerEvent{x, y, buttonMask};
+}
+
+void VncWorker::queueKeyEvent(quint32 keysym, bool down)
+{
+    QMutexLocker locker(&m_inputMutex);
+    m_pendingKeys.append(PendingKeyEvent{keysym, down});
+}
+
+void VncWorker::drainPendingInput()
+{
+    if (m_client == nullptr)
+        return;
+
+    QMutexLocker locker(&m_inputMutex);
+    std::optional<PendingPointerEvent> pointerEvent;
+    m_pendingPointer.swap(pointerEvent);
+    QList<PendingKeyEvent> keyEvents;
+    keyEvents.swap(m_pendingKeys);
+    locker.unlock();
+
+    // 调库函数(涉及 socket 写)的时候不持锁——持锁期间只做"把队列搬空"这一
+    // 件事，尽量缩短临界区，不让 GUI 线程排队写入时等太久。
+    if (pointerEvent.has_value())
+        SendPointerEvent(m_client, pointerEvent->x, pointerEvent->y, pointerEvent->buttonMask);
+    for (const PendingKeyEvent &ev : keyEvents)
+        SendKeyEvent(m_client, ev.keysym, ev.down ? TRUE : FALSE);
+}
+
+rfbBool VncWorker::handleMallocFrameBuffer(rfbClient *client)
+{
+    if (client->frameBuffer != nullptr)
+        free(client->frameBuffer);
+    const size_t size = static_cast<size_t>(client->width) * static_cast<size_t>(client->height) * 4;
+    client->frameBuffer = static_cast<uint8_t *>(malloc(size));
+    return client->frameBuffer != nullptr ? TRUE : FALSE;
+}
+
+void VncWorker::handleFinishedFrameBufferUpdate(rfbClient *client)
+{
+    if (VncWorker *worker = workerFromClient(client))
+        worker->emitCurrentFrame();
+}
+
+void VncWorker::emitCurrentFrame()
+{
+    if (m_client == nullptr || m_client->frameBuffer == nullptr)
+        return;
+    // frameBuffer 的内存布局在 run() 里配置 client->format 的时候就故意
+    // 对齐成跟 QImage::Format_RGB32 一致(小端 B,G,R,X)，不需要再做一次
+    // 逐像素转换，直接包一份深拷贝的 QImage。
+    QImage frame(m_client->frameBuffer, m_client->width, m_client->height, m_client->width * 4,
+                 QImage::Format_RGB32);
+    emit frameChanged(frame.copy());
+}
+
+void VncWorker::handleGotCursorShape(rfbClient *client, int xhot, int yhot, int width, int height,
+                                      int bytesPerPixel)
+{
+    VncWorker *worker = workerFromClient(client);
+    if (worker == nullptr || width <= 0 || height <= 0)
+        return;
+    Q_UNUSED(bytesPerPixel); // 已知是 4——我们自己在 run() 里把 format 定成了 32bpp
+
+    // rcSource 是跟 frameBuffer 同一套像素格式的颜色数据(width*height*4
+    // 字节)，rcMask 是分开的一份逐像素透明度遮罩(width*height 字节，
+    // 0=透明/非0=不透明的硬边遮罩，不是渐变 alpha)——libvncclient 的
+    // RichCursor 解码就是这两块拼起来用，这里手动合成一份 ARGB32 QImage。
+    QImage image(width, height, QImage::Format_ARGB32);
+    const uint8_t *colorSrc = client->rcSource;
+    const uint8_t *maskSrc = client->rcMask;
+    for (int y = 0; y < height; ++y) {
+        auto *destLine = reinterpret_cast<QRgb *>(image.scanLine(y));
+        for (int x = 0; x < width; ++x) {
+            const int idx = y * width + x;
+            const uint8_t *px = colorSrc + static_cast<size_t>(idx) * 4;
+            const uint8_t alpha = maskSrc[idx] != 0 ? 0xff : 0x00;
+            destLine[x] = qRgba(px[2], px[1], px[0], alpha);
+        }
+    }
+    emit worker->cursorShapeChanged(image, xhot, yhot);
+}
+
+char *VncWorker::handleGetPassword(rfbClient *client)
+{
+    VncWorker *worker = workerFromClient(client);
+    if (worker == nullptr)
+        return nullptr;
+    // 文档明确说了:GetPassword 返回的指针用完会被库自己 free()，必须用
+    // malloc 系的函数分配(strdup 内部就是 malloc)，不能返回指向 QString
+    // 内部数据或者栈上临时对象的指针。
+    return strdup(worker->m_params.password.toUtf8().constData());
+}
+
+void VncWorker::run()
+{
+    m_client = rfbGetClient(8, 3, 4); // 32bpp truecolor，跟下面手动指定的 format 配套
+    rfbClientSetClientData(m_client, &g_clientDataTag, this);
+    m_client->MallocFrameBuffer = &VncWorker::handleMallocFrameBuffer;
+    m_client->FinishedFrameBufferUpdate = &VncWorker::handleFinishedFrameBufferUpdate;
+    m_client->GotCursorShape = &VncWorker::handleGotCursorShape;
+    m_client->GetPassword = &VncWorker::handleGetPassword;
+    // 让服务端把光标形状单独发给我们(GotCursorShape)，不要烘到画面像素
+    // 里——这样才能在 VncView 里跟其它协议一样做"形状来自远端、位置用本地
+    // 鼠标坐标"的零延迟指针叠加(见 RemoteDisplayView 的设计)。
+    m_client->appData.useRemoteCursor = TRUE;
+
+    // 显式指定像素格式，跟 QImage::Format_RGB32 的内存布局(小端 B,G,R,X)
+    // 完全对齐——这样 frameBuffer/rcSource 拿到手就能直接包一份 QImage，
+    // 不需要再按 redShift/greenShift/blueShift 做一次逐像素的格式转换。
+    m_client->format.bitsPerPixel = 32;
+    m_client->format.depth = 24;
+    m_client->format.redShift = 16;
+    m_client->format.greenShift = 8;
+    m_client->format.blueShift = 0;
+    m_client->format.redMax = 255;
+    m_client->format.greenMax = 255;
+    m_client->format.blueMax = 255;
+    m_client->format.trueColour = TRUE;
+    m_client->format.bigEndian = FALSE;
+
+    const QByteArray hostUtf8 = m_params.host.toUtf8();
+    m_client->serverHost = strdup(hostUtf8.constData());
+    m_client->serverPort = m_params.port;
+
+    if (!rfbInitClient(m_client, nullptr, nullptr)) {
+        // rfbInitClient() 失败时库文档明确说了它会自己调 rfbClientCleanup()
+        // 释放 client——这里绝不能再对 m_client 调 rfbClientCleanup()，
+        // 会 double free。
+        m_client = nullptr;
+        emit errorOccurred(QStringLiteral("连接失败(地址不可达、握手失败，或者密码被拒绝)"));
+        emit disconnected();
+        return;
+    }
+
+    emit connected(m_client->width, m_client->height);
+
+    while (!m_stopRequested.load()) {
+        const int result = WaitForMessage(m_client, 30000); // 30ms
+        if (result < 0)
+            break; // socket 错误
+        if (result > 0 && !HandleRFBServerMessage(m_client))
+            break; // 服务端断开连接，或者协议解析出错
+        // 不管这一轮有没有真的收到服务端消息，都趁这个间隙把 GUI 线程排
+        // 过来的鼠标/键盘事件发出去——见类注释，这个循环是自驱动的，不依赖
+        // Qt 事件循环，所以用一个有超时的阻塞调用(WaitForMessage)自然地
+        // 让出时间片，而不是永远卡在没有超时的阻塞读上。
+        drainPendingInput();
+    }
+
+    if (m_client != nullptr) {
+        rfbClientCleanup(m_client);
+        m_client = nullptr;
+    }
+    emit disconnected();
+}

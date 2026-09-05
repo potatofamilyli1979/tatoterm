@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=TatoTerm
+Comment=终端与远程桌面客户端
+Exec=tatoterm
+Icon=tatoterm
+Terminal=false
+Categories=Utility;TerminalEmulator;RemoteAccess;
+StartupWMClass=tatoterm

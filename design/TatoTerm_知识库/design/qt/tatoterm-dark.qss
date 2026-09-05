@@ -1,0 +1,111 @@
+/* TatoTerm —— 深色主题
+ * 与 tatoterm-light.qss 结构一一对应，只换颜色；尺寸不重复声明，
+ * 加载顺序：先 light 再 dark（dark 覆盖颜色），或按 tokens.h 生成单文件。
+ */
+
+QWidget { background: #17191a; color: #e9e9ea; }
+QWidget:disabled { color: rgba(233, 233, 234, 0.45); }
+QToolTip { background: #1f2123; color: #e9e9ea; border: 1px solid rgba(233, 233, 234, 0.17); }
+
+#TitleBar { background: #1f2123; border-bottom: 1px solid rgba(233, 233, 234, 0.17); }
+#WindowButton { color: rgba(233, 233, 234, 0.60); }
+#WindowButton:hover { background: rgba(233, 233, 234, 0.08); }
+#WindowButton:pressed { background: rgba(233, 233, 234, 0.16); }
+#WindowButtonClose:hover { background: #5980a6; color: #f2f2f3; }
+
+QTabBar::tab { border-right: 1px solid rgba(233, 233, 234, 0.17); color: rgba(233, 233, 234, 0.62); }
+QTabBar::tab:selected {
+  background: #17191a; color: #e9e9ea;
+  border-top: 2px solid #5980a6; border-left: 1px solid rgba(233, 233, 234, 0.17);
+}
+QTabBar::tab:hover:!selected { color: #e9e9ea; }
+
+#IconRail { background: #17191a; border-right: 1px solid rgba(233, 233, 234, 0.17); }
+#IconRail QToolButton { color: rgba(233, 233, 234, 0.60); }
+#IconRail QToolButton:hover { background: rgba(148, 188, 227, 0.14); }
+#IconRail QToolButton:checked { background: #5980a6; color: #f2f2f3; }
+
+#GroupPanel { border-right: 1px solid rgba(233, 233, 234, 0.17); }
+#GroupPanel QTreeView::item:hover { background: rgba(233, 233, 234, 0.06); }
+#GroupPanel QTreeView::item:selected { background: #5980a6; color: #f2f2f3; }
+#SectionHeading { color: rgba(233, 233, 234, 0.60); }
+
+#HostTable { selection-background-color: #2c455d; selection-color: #e9e9ea; }
+#HostTable::item { border-bottom: 1px solid rgba(233, 233, 234, 0.08); }
+#HostTable::item:selected { background: #2c455d; color: #e9e9ea; }
+QHeaderView::section {
+  border-bottom: 1px solid rgba(233, 233, 234, 0.17);
+  color: rgba(233, 233, 234, 0.60);
+}
+QHeaderView::section:hover { color: #e9e9ea; }
+
+#DetailPanel { background: #1f2123; border-left: 1px solid rgba(233, 233, 234, 0.17); }
+#Kicker, #StatusPrimary, QPushButton[variant="ghost"], QLabel[accentText="true"] { color: #94bce3; }
+
+#StatusBar {
+  background: #1f2123; border-top: 1px solid rgba(233, 233, 234, 0.17);
+  color: rgba(233, 233, 234, 0.62);
+}
+
+QPushButton { border-color: rgba(233, 233, 234, 0.17); color: #e9e9ea; }
+QPushButton:hover { background: rgba(233, 233, 234, 0.08); }
+QPushButton:pressed { background: rgba(233, 233, 234, 0.16); }
+QPushButton:disabled { color: rgba(233, 233, 234, 0.45); border-color: rgba(233, 233, 234, 0.10); }
+QPushButton[variant="primary"] { background: #5980a6; border-color: #5980a6; color: #f2f2f3; }
+QPushButton[variant="primary"]:hover { background: #749dc4; border-color: #749dc4; }
+QPushButton[variant="primary"]:pressed { background: #597ea3; border-color: #597ea3; }
+QPushButton[variant="ghost"]:hover { background: rgba(148, 188, 227, 0.12); }
+QPushButton[variant="danger"] { color: #94bce3; }
+
+QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QComboBox {
+  background: #1f2123; border-color: rgba(233, 233, 234, 0.17);
+  selection-background-color: #5980a6; selection-color: #f2f2f3;
+}
+QLineEdit:hover, QComboBox:hover { border-color: rgba(233, 233, 234, 0.45); }
+QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QComboBox:focus { border-color: #94bce3; }
+QLineEdit[readOnly="true"] { color: rgba(233, 233, 234, 0.62); }
+QComboBox QAbstractItemView {
+  background: #1f2123; border: 1px solid rgba(233, 233, 234, 0.17);
+  selection-background-color: #5980a6; selection-color: #f2f2f3;
+}
+#FieldLabel { color: rgba(233, 233, 234, 0.62); }
+
+QCheckBox::indicator, QRadioButton::indicator {
+  background: #17191a; border-color: rgba(233, 233, 234, 0.45);
+}
+QCheckBox::indicator:checked { background: #5980a6; border-color: #5980a6; }
+QRadioButton::indicator:checked { background: #5980a6; border: 4px solid #17191a; outline: 1px solid #5980a6; }
+
+#Segmented { border-color: rgba(233, 233, 234, 0.17); }
+#Segmented QToolButton { color: rgba(233, 233, 234, 0.75); }
+#Segmented QToolButton:hover { background: rgba(233, 233, 234, 0.07); }
+#Segmented QToolButton:checked { background: #5980a6; color: #f2f2f3; }
+
+QMenu { background: #1f2123; border: 1px solid rgba(233, 233, 234, 0.30); }
+QMenu::item:selected { background: #5980a6; color: #f2f2f3; }
+QMenu::item:disabled { color: rgba(233, 233, 234, 0.35); }
+QMenu::separator { background: rgba(233, 233, 234, 0.17); }
+
+QLabel[tag="neutral"] { background: #2b2b2d; color: #d4d4d7; }
+QLabel[tag="accent"] { background: #2c455d; color: #d6ebff; }
+QLabel[tag="outline"] { border-color: rgba(233, 233, 234, 0.30); color: #e9e9ea; }
+QLabel[muted="true"] { color: rgba(233, 233, 234, 0.62); }
+
+QProgressBar { background: #2b2b2d; }
+QProgressBar::chunk { background: #5980a6; }
+
+QScrollBar::handle:vertical, QScrollBar::handle:horizontal { background: rgba(233, 233, 234, 0.25); }
+QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover { background: rgba(233, 233, 234, 0.40); }
+
+QSplitter::handle { background: rgba(233, 233, 234, 0.17); }
+QSplitter::handle:hover { background: #5980a6; }
+
+#RemoteToolbar { background: rgba(31, 33, 35, 0.96); border: 1px solid rgba(233, 233, 234, 0.30); }
+#RemoteToolbar QToolButton:hover { background: rgba(148, 188, 227, 0.14); }
+
+#DocList { border-right: 1px solid rgba(233, 233, 234, 0.17); }
+#DocList QListView::item { border-bottom: 1px solid rgba(233, 233, 234, 0.17); }
+#DocList QListView::item:selected { background: #2c455d; color: #e9e9ea; border-left: 2px solid #5980a6; }
+#EditorHint { background: rgba(148, 188, 227, 0.10); border-bottom: 1px solid rgba(233, 233, 234, 0.17); }
+#EditorSource { background: #1f2123; }
+#EditorPreview { background: #17191a; }

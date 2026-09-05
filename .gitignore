@@ -1,0 +1,20 @@
+# 构建产物
+build/
+cmcc-spice-poc/build/
+
+# Qt Creator 工程文件
+.qtcreator/
+CMakeLists.txt.user
+
+# Windows 安装包打包产物
+*.exe
+
+# IDE / 编辑器
+.vscode/
+.idea/
+
+# Claude Code 会话本地状态(计划文件/worktree，不是项目源码)
+.claude/
+
+# 系统杂项
+.DS_Store

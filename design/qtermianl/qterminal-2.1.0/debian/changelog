@@ -1,0 +1,324 @@
+qterminal (2.1.0-1) unstable; urgency=medium
+
+  * New upstream version 2.1.0
+
+ -- ChangZhuo Chen (陳昌倬) <czchen@debian.org>  Fri, 13 Dec 2024 00:37:50 +0800
+
+qterminal (2.0.1-1) unstable; urgency=medium
+
+  * Migrate to unstable.
+  * Run wrap-and-sort.
+
+ -- Andrew Lee (李健秋) <ajqlee@debian.org>  Thu, 28 Nov 2024 21:25:35 +0100
+
+qterminal (2.0.1-1~exp1) experimental; urgency=medium
+
+  [ Severus Septimius ]
+  * New upstream release 2.0.1
+  * debian/control: bump dep qttranslations5-l10n -> qt6-translations-l10n
+  * debian/control: bump dep on libqtermwidget5-1-dev -> libqtermwidget-
+    dev
+  * debian/control: bump dep on libkf5windowsystem-dev ->
+    libkf6windowsystem-dev
+  * debian/control: bump dep on libqt5svg5-dev -> qt6-svg-dev
+  * debian/control: remove dep on libqt5x11extras5-dev
+  * debian/control: bump dep on lxqt-build-tools (>= 2.0.0+really2.0.0~)
+  * debian/control: bump dep on qttools5-dev -> qt6-tools-dev
+
+  [ EiPiFun ]
+  * Add new dependencies
+
+  [ Andrew Lee (李健秋) ]
+  * Clean up of group membership after 2nd calls.
+  * debian/salsa-ci.yml: build against to experimental.
+  * debian/copyright: update.
+  * New upstream version 2.0.1
+
+ -- Andrew Lee (李健秋) <ajqlee@debian.org>  Mon, 07 Oct 2024 20:29:19 +0200
+
+qterminal (1.4.0-2) unstable; urgency=medium
+
+  * debian/control: build-deps on qttools5-dev. (Closes:#1078312)
+  * debian/control: bump to Standards-version to 4.7.0, no changes needed.
+  * debian/copyright: added myself.
+
+ -- Macy Lin <macy@debconf.org>  Wed, 11 Sep 2024 02:02:01 +0800
+
+qterminal (1.4.0-1) unstable; urgency=medium
+
+  * New upstream version 1.4.0
+  * debian/control: build-deps on libqtermwidget5-1-dev (>= 1.4.0~).
+
+ -- Andrew Lee (李健秋) <ajqlee@debian.org>  Tue, 12 Dec 2023 11:54:19 +0100
+
+qterminal (1.3.0-1) unstable; urgency=medium
+
+  * debian/control: update team address.
+  * debian/control: build-deps on libqtermwidget5-1-dev (>= 1.3.0~).
+  * debian/control: build-deps on lxqt-build-tools (>= 0.13.0~).
+  * debian/control: bump to Standards-version to 4.6.2, no changes needed.
+  * debian/copyright: update
+  * New upstream version 1.3.0
+
+ -- Andrew Lee (李健秋) <ajqlee@debian.org>  Wed, 06 Sep 2023 21:26:17 +0200
+
+qterminal (1.2.0-2) unstable; urgency=medium
+
+  * Merge to unstable.
+  * Update d/copyright.
+  * Add Rules-Requires-Root: no.
+  * Remove the following unnecessary config in d/rules:
+    * -Wl,--as-needed
+    * --fail-missing
+
+ -- ChangZhuo Chen (陳昌倬) <czchen@debian.org>  Sat, 03 Dec 2022 02:29:51 +0800
+
+qterminal (1.2.0-1) experimental; urgency=medium
+
+  * New upstream release.
+  * Fix d/watch for GitHub.
+  * Reformat d/control Depends.
+  * Reformat d/copyright to sort by copyright year.
+
+ -- ChangZhuo Chen (陳昌倬) <czchen@debian.org>  Wed, 23 Nov 2022 17:25:10 +0800
+
+qterminal (1.1.0-1) experimental; urgency=medium
+
+  * New upstream release.
+  * Run wrap-and-sort.
+  * Bump build dependencies.
+  * Bump Standards-version to 4.6.1, no changes needed.
+  * Bump debhelper compat to 13, no changes needed.
+  * Drop some old Breaks/Replaces.
+  * Upstream some useful changes from Ubuntu so we can sync.
+
+ -- Simon Quigley <tsimonq2@debian.org>  Thu, 14 Jul 2022 14:26:41 -0500
+
+qterminal (0.16.1-1) unstable; urgency=medium
+
+  * Team upload.
+
+  [ Sophie Brun ]
+  * Update debian/upstream/signing-key.asc
+  * New upstream version 0.16.1. Closes: #959963
+  * Refresh patch
+  * Update minimal required versions of libqtermwidget5-0-dev and
+    lxqt-build-tools
+  * Bump Standard-Version to 4.5.0
+
+  [ Raphaël Hertzog ]
+  * Refer to common license file for CC0-1.0.
+  * Fix field name typo in debian/upstream/metadata (Repository-Browser =>
+    Repository-Browse).
+  * Set upstream metadata fields: Repository.
+  * Remove obsolete field Name from debian/upstream/metadata (already present in
+    machine-readable debian/copyright).
+
+ -- Sophie Brun <sophie@offensive-security.com>  Wed, 16 Dec 2020 15:06:50 +0100
+
+qterminal (0.14.1-1) unstable; urgency=medium
+
+  * Cherry-picking upstream version 0.14.1.
+  * Bumped minimum versions libqtermwidget5-0-dev (>= 0.14.1~)
+
+ -- Alf Gaida <agaida@siduction.org>  Tue, 26 Feb 2019 03:09:41 +0100
+
+qterminal (0.14.0-1) unstable; urgency=medium
+
+  * Cherry-picking upstream version 0.14.0.
+  * Bumped Standards to 4.3.0, no changes needed
+  * Dropped d/compat, use debhelper-compat = 12, no changes needed
+  * Fixed years in d/copyright
+  * Added CC0 for qterminal.appdata.xml
+  * Bumped minimum versions libqtermwidget5-0-dev (>= 0.14.0~)
+  * Bumped minimum version lxqt-build-tools (>= 0.6.0~)
+  * Removed obsolete PULL_TRANSLATIONS= OFF from dh_auto_configure
+  * Added l10n-package, moved from lxqt-l10n
+  * Added d/upstream/metadata
+
+ -- Alf Gaida <agaida@siduction.org>  Sun, 27 Jan 2019 22:06:09 +0100
+
+qterminal (0.9.0-3) unstable; urgency=medium
+
+  * Fixed typo in long description
+    Nice catch, thanks annadane <fjfj109@protonmail.com>
+    (Closes: #901565)
+
+ -- Alf Gaida <agaida@siduction.org>  Sat, 16 Jun 2018 00:50:09 +0200
+
+qterminal (0.9.0-1) unstable; urgency=medium
+
+  * Cherry-picking upstream version 0.9.0.
+  * Bumped build dependency libqtermwidget5-0-dev to >= 0.9.0~
+  * Bumped build dependency lxqt-build-tools to >= 0.5.0~
+  * Removed not needed build dependency qtbase5-private-dev
+  * Refreshed metadata patch
+
+ -- Alf Gaida <agaida@siduction.org>  Thu, 24 May 2018 01:56:48 +0200
+
+qterminal (0.8.0-5) unstable; urgency=medium
+
+  * Bumped compat to 11
+  * Bumped debhelper to >= 11~
+  * Bumped Standards to 4.1.4, no changes needed
+  * Changed VCS fields for salsa
+  * Changed Homepage, Source and watch to lxqt
+  * Bumped years in copyright
+  * Removed trailing whitespaces in changelog
+
+ -- Alf Gaida <agaida@siduction.org>  Sat, 28 Apr 2018 19:20:40 +0200
+
+qterminal (0.8.0-4) unstable; urgency=medium
+
+  * Bumped Standards to 4.1.2, no changes needed
+  * Removed branch from VCS fields
+  * Removed debian/gbp.conf
+
+ -- Alf Gaida <agaida@siduction.org>  Fri, 15 Dec 2017 17:56:14 +0100
+
+qterminal (0.8.0-3) unstable; urgency=medium
+
+  * Transition to unstable
+
+ -- Alf Gaida <agaida@siduction.org>  Tue, 05 Dec 2017 19:14:51 +0100
+
+qterminal (0.8.0-2) experimental; urgency=medium
+
+  * Patched appdata and metainfo-path again
+
+ -- Alf Gaida <agaida@siduction.org>  Sun, 05 Nov 2017 03:00:28 +0100
+
+qterminal (0.8.0-1) experimental; urgency=medium
+
+  * Cherry-picking upstream version 0.8.0.
+  * Switched to experimental
+  * Bumped Standards to 4.1.1
+  * Bumped libqtermwidget5-0-dev to >= 0.8.0
+  * Added dependency libutf8proc-dev
+  * Bumped lxqt-build-tools to >= 0.4.0
+  * Fixed copyright
+  * Dropped appdata-patch, applied upstream
+
+ -- Alf Gaida <agaida@siduction.org>  Mon, 23 Oct 2017 01:47:22 +0200
+
+qterminal (0.7.1-3) unstable; urgency=medium
+
+  * Bumped Standards to 4.1.0 - no changes needed
+  * Fixed d/control with cme
+  * Close slowness bug, not reproducible anymore (Closes: #853220)
+
+ -- Alf Gaida <agaida@siduction.org>  Wed, 06 Sep 2017 17:55:33 +0200
+
+qterminal (0.7.1-2) unstable; urgency=medium
+
+  * Fixed appdata format and location
+  * Bumped Standards to 4.0.0, no changes needed
+  * Bumpded copyright year
+
+ -- Alf Gaida <agaida@siduction.org>  Sun, 13 Aug 2017 21:54:04 +0200
+
+qterminal (0.7.1-1) unstable; urgency=medium
+
+  * Cherry-picking upstream version 0.7.1
+  * Bumped minimum version libqtermwidget5-0-dev (>= 0.7.1)
+  * Removed build dependencies:
+    - cmake
+    - liblxqt0-dev
+    - libqt5xdg-dev
+    - qttools5-dev
+    - qttools5-dev-tools
+  * Added build dependency lxqt-build-tools
+
+ -- Alf Gaida <agaida@siduction.org>  Thu, 22 Dec 2016 00:35:57 +0100
+
+qterminal (0.7.0-2) unstable; urgency=medium
+
+  * Cherry-picking upstream release 0.7.0
+  * Sync debian foo with experimental
+  * Bumped compat to 10
+  * Removed --parallel from rules, standard compat 10
+  * Bumped Standards to 3.9.8, no changes needed
+  * Bumped minimum version debhelper (>= 10)
+  * Bumped minimum version libqtermwidget5-0-dev (>= 0.7.0)
+  * Added build dependency libkf5windowsystem-dev
+  * Added build dependency liblxqt0-dev (>= 0.11.0)
+  * Added build dependency libqt5svg5-dev
+  * Added build dependency libqt5xdg-dev (>= 3.0.0)
+  * Added Recommends qterminal-l10n
+  * Fixed VCS fields, using https, plain /git/ and pointing to the right branch
+  * Fixed copyright Format field, using https
+  * Exported LC_ALL=C.UTF-8, make builds reproducible
+  * Added hardening options
+  * Added translation control to rules
+  * Set CMAKE_BUILD_TYPE=RelWithDebInfo
+
+ -- Alf Gaida <agaida@siduction.org>  Tue, 18 Oct 2016 20:59:13 +0200
+
+qterminal (0.6.1~102-g58f4f72-1) unstable; urgency=medium
+
+  * Cherry-picking upstream version 0.6.1~102-g58f4f72.
+  * Fixed debian/.gitignore
+  * Added minimum versions for libqtermwidget5-0-dev (>= 0.6.1~)
+  * Bump Standards to 3.9.8, no changes needed
+  * Fixed VCS-fields, using https and plain /git/
+  * Fixed copyright Format to https
+  * Added LC_ALL=C.UTF-8 to rules for reproducible builds
+  * Added hardening options
+  * Set CMAKE_BUILD_TYPE=RelWithDebInfo
+
+ -- Alf Gaida <agaida@siduction.org>  Sat, 06 Aug 2016 16:48:43 +0200
+
+qterminal (0.6.0+20160104-1) unstable; urgency=medium
+
+  [ Alf Gaida ]
+  * Cherry-picking upstream version 0.6.0+20160104.
+  * Fixed copyright for 2016, added Peter Mattern
+  * Fixed 'possible-unindented-list-in-extended-description'
+
+  [ Peter Mattern ]
+  * Adjust control file
+
+ -- Alf Gaida <agaida@siduction.org>  Mon, 11 Jan 2016 21:24:39 +0100
+
+qterminal (0.6.0+20151227-1) unstable; urgency=medium
+
+  * Cherry-picking upstream version 0.6.0+20151227.
+  * Removed dbg package in favor of dbgsym.
+  * Fixied debian/docs
+  * Simplifed debian/rules
+  * Renamed debian/qterminal.manpages to debian/manpages
+
+ -- Alf Gaida <agaida@siduction.org>  Sun, 27 Dec 2015 17:57:04 +0100
+
+qterminal (0.6.0+20150802-2) unstable; urgency=medium
+
+  * Change x-terminal-emulator alternative priority to 40. (Closes: #802430)
+
+ -- ChangZhuo Chen (陳昌倬) <czchen@debian.org>  Tue, 20 Oct 2015 20:41:43 +0800
+
+qterminal (0.6.0+20150802-1) unstable; urgency=medium
+
+  [ Alf Gaida ]
+  * initial debian packaging
+  * improvements in debian $foo
+  * Cherry-picking upstream version 0.6.0+20150802.
+  * Changed mail address czchen
+
+  [ Andrew Lee (李健秋) ]
+  * Adding upstream version 0.6.0.
+
+  [ ChangZhuo Chen (陳昌倬) ]
+  * Initial release (Closes: #741173)
+  * Cleanup debian $foo:
+    - Add qterminal-dbg
+    - Add watch
+    - Add qterminal manpage
+    - Add local-options
+    - Update control
+    - Install manpage
+    - Remove lintian-overrides
+    - Update description
+    - Update copyright
+    - Update rules, add linker flags
+
+ -- ChangZhuo Chen (陳昌倬) <czchen@debian.org>  Sat, 19 Sep 2015 10:14:08 +0800

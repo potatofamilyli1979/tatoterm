@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="../_ds/industry-9c9fca12-a3b1-4ea6-95fa-56bfb86e20b3/styles.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; background:var(--color-bg); }
+  a { color: var(--color-accent-700); text-decoration:none; }
+  a:hover { color: var(--color-accent); }
+</style>
+</helmet>
+
+<section style="padding:80px 96px 140px;display:flex;flex-direction:column;gap:56px;font-family:var(--font-body);">
+  <div id="5a" style="display:flex;flex-direction:column;gap:52px;">
+
+    <div style="display:flex;align-items:flex-end;gap:20px;border-bottom:1px solid var(--color-divider);padding-bottom:20px;">
+      <span class="tag tag-outline" style="font-family:'IBM Plex Mono',monospace;">5a</span>
+      <h1 style="margin:0;font-size:40px;flex:none;white-space:nowrap;">交互规格</h1>
+      <div style="display:flex;flex-direction:column;gap:2px;padding-bottom:6px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:var(--color-accent-700);">快捷键 · 连接生命周期 · 焦点与剪贴板 · 批量执行 · 凭据</span>
+        <span style="font-size:13px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">配合尺寸标注（4a）与单窗口方案（3a）。默认值均可在设置里改；标「固定」的不开放改键。</span>
+      </div>
+    </div>
+
+    <!-- ═══ 01 快捷键 ═══ -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">01</span>
+        <h4 style="margin:0;flex:none;white-space:nowrap;">快捷键全表</h4>
+        <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">macOS 上 Ctrl → ⌘，终端内的 Ctrl 组合一律透传给远端。</span>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;">
+        <table class="table" style="width:600px;">
+          <thead><tr><th style="width:180px;">按键</th><th>动作</th><th style="width:110px;">作用域</th></tr></thead>
+          <tbody>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Ctrl+0</td><td>回到连接 tab</td><td style="font-size:12.5px;opacity:.7;">窗口</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Ctrl+1…8</td><td>切到第 N 个会话 tab</td><td style="font-size:12.5px;opacity:.7;">窗口</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Ctrl+9</td><td>切到最后一个 tab</td><td style="font-size:12.5px;opacity:.7;">窗口</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Ctrl+Tab / Ctrl+⇧+Tab</td><td>按最近使用顺序循环 tab</td><td style="font-size:12.5px;opacity:.7;">窗口</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Ctrl+⇧+T</td><td>新建本地终端 tab</td><td style="font-size:12.5px;opacity:.7;">全局</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Ctrl+⇧+W</td><td>关闭当前会话 tab（有活动进程时确认）</td><td style="font-size:12.5px;opacity:.7;">窗口</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Ctrl+K</td><td>打开命令面板 / 快速连接</td><td style="font-size:12.5px;opacity:.7;">全局</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Enter</td><td>连接选中主机；已连接则切到该 tab</td><td style="font-size:12.5px;opacity:.7;">连接 tab</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">⇧+Enter</td><td>在新窗口连接</td><td style="font-size:12.5px;opacity:.7;">连接 tab</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Ctrl+Enter</td><td>对多选主机批量连接（逐个建 tab）</td><td style="font-size:12.5px;opacity:.7;">连接 tab</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Space</td><td>预览选中主机（详情面板取焦点，不连接）</td><td style="font-size:12.5px;opacity:.7;">连接 tab</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Ctrl+⇧+C / Ctrl+⇧+V</td><td>终端复制 / 粘贴（固定，避开 SIGINT）</td><td style="font-size:12.5px;opacity:.7;">终端</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Ctrl+⇧+F</td><td>终端回滚搜索</td><td style="font-size:12.5px;opacity:.7;">终端</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Ctrl+= / Ctrl+−</td><td>终端字号 ±1（12–20）</td><td style="font-size:12.5px;opacity:.7;">终端</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Ctrl+⇧+E / O</td><td>纵向 / 横向分屏（同一 tab 内多面板）</td><td style="font-size:12.5px;opacity:.7;">终端</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">F11</td><td>远程桌面全屏进出</td><td style="font-size:12.5px;opacity:.7;">RDP / SPICE / VNC</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Ctrl+Alt+Enter</td><td>释放 / 抓取远程桌面键鼠（固定）</td><td style="font-size:12.5px;opacity:.7;">RDP / SPICE / VNC</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Ctrl+Alt+End</td><td>向远端发送 Ctrl+Alt+Del</td><td style="font-size:12.5px;opacity:.7;">RDP / SPICE</td></tr>
+            <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">Ctrl+⇧+S</td><td>立即同步配置（未登录时提示去设置）</td><td style="font-size:12.5px;opacity:.7;">全局</td></tr>
+          </tbody>
+        </table>
+
+        <div class="blueprint" style="width:420px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <h5 style="margin:0;">按键归属原则</h5>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">01</span><span style="font-size:13.5px;">终端 tab 激活时，单 Ctrl 组合永远给远端；程序自己只用 Ctrl+⇧ 或 Ctrl+数字。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">02</span><span style="font-size:13.5px;">远程桌面 tab 激活且键鼠已抓取时，除 Ctrl+Alt+Enter、F11 外全部透传，包括 Ctrl+⇧ 与 Ctrl+数字；tab 切换靠鼠标或先释放。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">03</span><span style="font-size:13.5px;">全局热键（Ctrl+⇧+T、Ctrl+K）注册失败时不静默——状态栏给一次提示，设置里标红。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">04</span><span style="font-size:13.5px;">键位冲突在设置里当场标出冲突项，不允许保存两个相同绑定。</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 02 连接生命周期 ═══ -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">02</span>
+        <h4 style="margin:0;flex:none;white-space:nowrap;">连接生命周期</h4>
+        <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">状态只在 tab 标记、状态栏、会话内提示三处表达，不弹全局对话框。</span>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:stretch;">
+        <div class="blueprint" style="width:224px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <span class="card-kicker">01 · 建立中</span>
+          <h5 style="margin:0;">CONNECTING</h5>
+          <p style="margin:0;font-size:13px;opacity:.8;">tab 立即出现，标记位是 1.5px 的进度线；会话区显示握手日志（解析主机、认证方式、跳板机跳数）。5 秒内无进展给出「仍在等待」。</p>
+        </div>
+        <div class="blueprint" style="width:224px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <span class="card-kicker">02 · 已连接</span>
+          <h5 style="margin:0;">CONNECTED</h5>
+          <p style="margin:0;font-size:13px;opacity:.8;">状态点转 accent 实心；状态栏给协议、目标、RTT、编码、终端尺寸或视频参数。RTT 每 5 秒采样一次。</p>
+        </div>
+        <div class="blueprint" style="width:224px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <span class="card-kicker">03 · 断线</span>
+          <h5 style="margin:0;">RECONNECTING</h5>
+          <p style="margin:0;font-size:13px;opacity:.8;">tab 标记换成「重连中」文字。退避 1 / 2 / 5 / 10 / 30 秒，最多 5 次；终端保留全部回滚内容，远程桌面画面冻结并压暗。</p>
+        </div>
+        <div class="blueprint" style="width:224px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <span class="card-kicker">04 · 失败</span>
+          <h5 style="margin:0;">FAILED</h5>
+          <p style="margin:0;font-size:13px;opacity:.8;">tab 保留不自动关闭，会话区居中给出原因（含 stderr 原文）与「重试 / 编辑连接 / 关闭」三个动作。</p>
+        </div>
+        <div class="blueprint" style="width:224px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <span class="card-kicker">05 · 结束</span>
+          <h5 style="margin:0;">CLOSED</h5>
+          <p style="margin:0;font-size:13px;opacity:.8;">正常退出（exit / 注销）直接关 tab；异常退出保留 tab 并显示退出码。关掉最后一个会话回到连接 tab，窗口不关。</p>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:40px;">
+        <div style="width:600px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13.5px;">
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:120px;">SSH 重连</span><span>子进程退出即视为断线；重连是重跑 ssh 命令，不做会话恢复。若配了 tmux/screen 启动命令，重连后自然回到原会话。</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">RDP 重连</span><span>走 FreeRDP 自动重连；服务端会话仍在时画面恢复，否则转 FAILED 并说明「服务端会话已结束」。</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">SPICE 重连</span><span>按通道重建；只有主通道断开才算断线，音频或 USB 通道单独失败只在状态栏标注。</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">主机指纹变化</span><span>阻断连接，在会话区并列旧/新指纹，动作为「拒绝（默认）/ 接受并更新」，接受需再次确认，且写入本地审计日志。</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">关窗口</span><span>有活动会话时列出清单逐条勾选确认；被勾掉的会话不断开，转为「后台保持」（仅 SSH/本地，远程桌面必须断）。</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">休眠唤醒</span><span>唤醒后统一进入 RECONNECTING，不等超时；网络不可达时直接 FAILED，避免无意义退避。</span>
+        </div>
+
+        <div class="blueprint" style="width:420px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <h5 style="margin:0;">焦点与剪贴板</h5>
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;">
+            <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">键鼠抓取</span><span>远程桌面 tab 获得焦点后才抓取；抓取中在状态栏左侧显示「已抓取 · Ctrl+Alt+Enter 释放」。</span>
+            <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">剪贴板</span><span>默认双向、纯文本；文件传输另开显式动作。粘贴超过 3 行或含换行时，终端先给一次确认（防误粘命令）。</span>
+            <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">选中即复制</span><span>终端可选开启（默认关）；中键粘贴仅 Linux 默认开启。</span>
+            <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">切 tab</span><span>切走时释放抓取并暂停远程桌面渲染（保持连接），切回恢复。</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 03 批量执行 ═══ -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">03</span>
+        <h4 style="margin:0;flex:none;white-space:nowrap;">多主机批量执行</h4>
+        <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">只针对 SSH 与本地终端；远程桌面协议不参与。</span>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;">
+        <div class="blueprint elev-lg" style="width:720px;background:var(--color-bg);display:flex;flex-direction:column;">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div style="height:38px;flex:none;background:var(--color-surface);border-bottom:1px solid var(--color-divider);display:flex;align-items:center;padding:0 var(--space-3);gap:var(--space-3);">
+            <span style="font-family:var(--font-heading);font-weight:600;font-size:15px;">批量执行</span>
+            <span style="font:11px 'IBM Plex Mono',monospace;opacity:.6;">已选 12 台 · group:k8s-node</span>
+            <div style="flex:1;"></div><span style="font:11px 'IBM Plex Mono',monospace;opacity:.6;">✕</span>
+          </div>
+
+          <div style="padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);">
+            <div class="field"><label>命令</label><div class="input" style="font-family:'IBM Plex Mono',monospace;font-size:13px;min-height:64px;padding:8px 10px;">sudo systemctl restart kubelet &amp;&amp; systemctl is-active kubelet</div></div>
+            <div style="display:flex;align-items:center;gap:var(--space-4);">
+              <div class="seg" style="font-size:12px;">
+                <label class="seg-opt" style="background:var(--color-accent);color:var(--color-bg);"><input type="radio" name="p5mode">逐台（并发 4）</label>
+                <label class="seg-opt"><input type="radio" name="p5mode">全部并发</label>
+                <label class="seg-opt"><input type="radio" name="p5mode">先试 1 台</label>
+              </div>
+              <label class="radio"><input type="radio"><span class="dot" style="border-color:var(--color-accent);background:var(--color-accent);box-shadow:inset 0 0 0 4px var(--color-bg);"></span>失败即停</label>
+              <div style="flex:1;"></div>
+              <span style="font:11px 'IBM Plex Mono',monospace;opacity:.6;">超时 30s / 台</span>
+            </div>
+
+            <div style="height:1px;background:var(--color-divider);"></div>
+
+            <table class="table">
+              <thead><tr><th style="width:40%;">主机</th><th style="width:80px;">状态</th><th style="width:70px;">耗时</th><th>输出摘要</th></tr></thead>
+              <tbody>
+                <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">k8s-node-web-04</td><td><span class="tag tag-accent">完成</span></td><td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.7;">1.9s</td><td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.75;">active</td></tr>
+                <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">k8s-node-web-05</td><td><span class="tag tag-accent">完成</span></td><td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.7;">2.1s</td><td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.75;">active</td></tr>
+                <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">k8s-node-web-06</td><td><span class="tag tag-outline">执行中</span></td><td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.7;">0.8s</td><td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.75;">…</td></tr>
+                <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">k8s-node-web-07</td><td><span class="tag tag-neutral">失败</span></td><td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.7;">4.6s</td><td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.75;">sudo: 需要密码</td></tr>
+                <tr><td style="font-family:'IBM Plex Mono',monospace;font-size:13px;">k8s-node-web-08</td><td><span class="tag tag-neutral">排队</span></td><td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.4;">—</td><td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.4;">—</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="border-top:1px solid var(--color-divider);background:var(--color-surface);padding:var(--space-3) var(--space-4);display:flex;align-items:center;gap:var(--space-2);">
+            <span style="font:11.5px 'IBM Plex Mono',monospace;opacity:.65;">2 完成 · 1 执行中 · 1 失败 · 8 排队</span>
+            <div style="flex:1;"></div>
+            <button class="btn btn-ghost">导出结果</button>
+            <button class="btn btn-secondary">仅重试失败</button>
+            <button class="btn btn-primary">停止</button>
+          </div>
+        </div>
+
+        <div class="blueprint" style="width:420px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <h5 style="margin:0;">约定</h5>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">01</span><span style="font-size:13.5px;">入口是列表多选后的「批量执行」，或对整个分组执行；执行本身占一个 tab，可切走继续跑。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">02</span><span style="font-size:13.5px;">默认「先试 1 台」，成功后才放开其余——避免一条错命令打穿整个分组。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">03</span><span style="font-size:13.5px;">不做交互式命令：检测到需要 TTY 输入（sudo 密码、确认提示）即判失败并如实报出，让用户改用单会话。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">04</span><span style="font-size:13.5px;">每台的完整 stdout/stderr 可展开查看，可一次导出为文本；命令历史保存在本地，不进同步。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">05</span><span style="font-size:13.5px;">「广播输入」是另一个功能：把键盘同时打进多个已开终端 tab，需显式开启且状态栏持续显示警示。</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 04 凭据与同步 ═══ -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">04</span>
+        <h4 style="margin:0;flex:none;white-space:nowrap;">凭据与同步时序</h4>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;">
+        <div style="width:600px;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13.5px;">
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:120px;">首次连接</span><span>需要密码/口令时在会话区内询问（不弹独立窗口），附「保存到系统密钥链」勾选，默认勾上。</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">密钥链未解锁</span><span>连接不失败：先提示解锁，解锁后自动继续；用户拒绝则退回手输一次，本次不保存。</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">同步触发</span><span>启动后 5 秒、配置变更后 10 秒去抖、每 5 分钟轮询、手动 Ctrl+⇧+S。会话进行中也可同步，不影响连接。</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">同步粒度</span><span>按条目（连接 / 分组 / 主题 / 快捷键）比对修改时间，不整包覆盖；只推有变化的条目。</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">冲突</span><span>默认「每次询问」，弹逐条对比（见 3a 的 08）；标记为「本机专属」的条目永不参与同步（如 /dev 路径、本地 shell）。</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">离线</span><span>未登录或断网时全部功能可用，改动排队在本地；恢复后按上面的冲突策略合并。托盘同步项显示「仅本机」。</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">退出登录</span><span>询问「保留已下载的配置 / 清除」；无论哪种，本机密钥链中的密码都不动，由系统凭据管理器管辖。</span>
+        </div>
+
+        <div class="blueprint" style="width:420px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <h5 style="margin:0;">永不上传</h5>
+          <p style="margin:0;font-size:13px;opacity:.8;">密码、私钥文件与其口令、SSH agent 转发状态、终端回滚内容、批量执行输出。管理后台只见到主机元数据与偏好设置——这条是接口设计的硬约束，不做「可选上传」。</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+</x-dc>
+</body>
+</html>

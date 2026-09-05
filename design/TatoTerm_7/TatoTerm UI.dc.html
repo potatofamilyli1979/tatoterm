@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; background:#0b0b0c; font-family:'Source Sans 3',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:oklch(0.72 0.13 65); text-decoration:none; }
+  a:hover { color:oklch(0.80 0.13 65); }
+</style>
+</helmet>
+
+<section style="padding:72px 80px 120px;display:flex;flex-direction:column;gap:24px;">
+  <div id="1a" style="display:flex;flex-direction:column;gap:40px;">
+    <div style="display:flex;align-items:baseline;gap:16px;">
+      <span style="font:600 12px 'Source Code Pro',monospace;color:oklch(0.72 0.13 65);border:1px solid oklch(0.72 0.13 65 / .4);padding:3px 8px;border-radius:3px;letter-spacing:.08em;">1a</span>
+      <h1 style="margin:0;font-size:30px;font-weight:600;color:#eaeaea;letter-spacing:-.01em;">TatoTerm 界面方案</h1>
+      <span style="font:13px 'Source Code Pro',monospace;color:#6d6d70;">Qt6 / QSystemTrayIcon / 深色 · 琥珀强调</span>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:72px;align-items:flex-start;">
+
+      <!-- ========== 连接管理器 ========== -->
+      <div style="display:flex;flex-direction:column;">
+        <div style="font:12px 'Source Code Pro',monospace;color:#6d6d70;letter-spacing:.1em;margin-bottom:12px;">01 — 连接管理器（托盘左键无会话时打开）</div>
+        <div style="width:1180px;height:740px;background:#131314;border:1px solid #2a2a2c;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 70px -24px rgba(0,0,0,.8);">
+          <!-- titlebar -->
+          <div style="height:40px;flex:none;background:#101011;border-bottom:1px solid #232325;display:flex;align-items:center;padding:0 12px;gap:10px;">
+            <div style="width:14px;height:14px;border-radius:3px;background:oklch(0.72 0.13 65);"></div>
+            <span style="font-size:13px;font-weight:600;color:#d6d6d8;letter-spacing:.01em;">TatoTerm</span>
+            <span style="font:12px 'Source Code Pro',monospace;color:#5d5d61;">连接管理器</span>
+            <div style="flex:1;"></div>
+            <div style="display:flex;gap:2px;">
+              <div style="width:30px;height:24px;display:grid;place-items:center;color:#8a8a8d;font-size:13px;border-radius:4px;">—</div>
+              <div style="width:30px;height:24px;display:grid;place-items:center;color:#8a8a8d;font-size:11px;border-radius:4px;">□</div>
+              <div style="width:30px;height:24px;display:grid;place-items:center;color:#8a8a8d;font-size:13px;border-radius:4px;">✕</div>
+            </div>
+          </div>
+
+          <div style="flex:1;display:flex;min-height:0;">
+            <!-- sidebar -->
+            <div style="width:248px;flex:none;background:#0f0f10;border-right:1px solid #232325;display:flex;flex-direction:column;">
+              <div style="padding:12px;">
+                <div style="height:32px;background:#191a1b;border:1px solid #2c2c2f;border-radius:6px;display:flex;align-items:center;gap:8px;padding:0 10px;">
+                  <span style="color:#5d5d61;font-size:12px;">⌕</span>
+                  <span style="font-size:13px;color:#5d5d61;">搜索主机、标签、地址</span>
+                  <div style="flex:1;"></div>
+                  <span style="font:10px 'Source Code Pro',monospace;color:#4d4d51;border:1px solid #2c2c2f;border-radius:3px;padding:1px 4px;">⌘K</span>
+                </div>
+              </div>
+              <div style="flex:1;overflow:hidden;padding:0 8px;display:flex;flex-direction:column;gap:2px;">
+                <div style="display:flex;align-items:center;gap:10px;height:30px;padding:0 10px;border-radius:5px;background:oklch(0.72 0.13 65 / .13);">
+                  <span style="width:14px;text-align:center;color:oklch(0.72 0.13 65);font-size:11px;">■</span>
+                  <span style="font-size:13px;font-weight:600;color:#ededef;">全部主机</span>
+                  <div style="flex:1;"></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#8a8a8d;">48</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;height:30px;padding:0 10px;border-radius:5px;">
+                  <span style="width:14px;text-align:center;color:#6d6d70;font-size:11px;">★</span>
+                  <span style="font-size:13px;color:#c4c4c7;">收藏</span>
+                  <div style="flex:1;"></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#5d5d61;">6</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;height:30px;padding:0 10px;border-radius:5px;">
+                  <span style="width:14px;text-align:center;color:#6d6d70;font-size:11px;">↻</span>
+                  <span style="font-size:13px;color:#c4c4c7;">最近使用</span>
+                  <div style="flex:1;"></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#5d5d61;">12</span>
+                </div>
+
+                <div style="font:11px 'Source Code Pro',monospace;color:#4d4d51;letter-spacing:.12em;padding:18px 10px 6px;">分组</div>
+                <div style="display:flex;align-items:center;gap:10px;height:30px;padding:0 10px;border-radius:5px;">
+                  <span style="width:14px;text-align:center;color:#5d5d61;font-size:10px;">▾</span>
+                  <span style="font-size:13px;color:#c4c4c7;">生产集群</span>
+                  <div style="flex:1;"></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#5d5d61;">18</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;height:28px;padding:0 10px 0 34px;border-radius:5px;">
+                  <span style="font-size:13px;color:#9a9a9d;">web</span>
+                  <div style="flex:1;"></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#4d4d51;">7</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;height:28px;padding:0 10px 0 34px;border-radius:5px;">
+                  <span style="font-size:13px;color:#9a9a9d;">db</span>
+                  <div style="flex:1;"></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#4d4d51;">4</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;height:30px;padding:0 10px;border-radius:5px;">
+                  <span style="width:14px;text-align:center;color:#5d5d61;font-size:10px;">▸</span>
+                  <span style="font-size:13px;color:#c4c4c7;">测试环境</span>
+                  <div style="flex:1;"></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#5d5d61;">9</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;height:30px;padding:0 10px;border-radius:5px;">
+                  <span style="width:14px;text-align:center;color:#5d5d61;font-size:10px;">▸</span>
+                  <span style="font-size:13px;color:#c4c4c7;">桌面云 / VDI</span>
+                  <div style="flex:1;"></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#5d5d61;">14</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;height:30px;padding:0 10px;border-radius:5px;">
+                  <span style="width:14px;text-align:center;color:#5d5d61;font-size:10px;">▸</span>
+                  <span style="font-size:13px;color:#c4c4c7;">网络设备</span>
+                  <div style="flex:1;"></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#5d5d61;">7</span>
+                </div>
+
+                <div style="font:11px 'Source Code Pro',monospace;color:#4d4d51;letter-spacing:.12em;padding:18px 10px 8px;">标签</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;padding:0 10px;">
+                  <span style="font:11px 'Source Code Pro',monospace;color:#a8a8ab;border:1px solid #2c2c2f;border-radius:3px;padding:3px 7px;">k8s</span>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#a8a8ab;border:1px solid #2c2c2f;border-radius:3px;padding:3px 7px;">bastion</span>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#a8a8ab;border:1px solid #2c2c2f;border-radius:3px;padding:3px 7px;">win-vdi</span>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#a8a8ab;border:1px solid #2c2c2f;border-radius:3px;padding:3px 7px;">idc-bj</span>
+                </div>
+              </div>
+
+              <!-- account / sync -->
+              <div style="flex:none;border-top:1px solid #232325;padding:10px 12px;display:flex;align-items:center;gap:10px;">
+                <div style="width:28px;height:28px;border-radius:6px;background:#232325;display:grid;place-items:center;font:600 12px 'Source Code Pro',monospace;color:#c4c4c7;">LZ</div>
+                <div style="min-width:0;display:flex;flex-direction:column;gap:1px;">
+                  <span style="font-size:12px;font-weight:600;color:#d6d6d8;">liu.zhen@corp.cn</span>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#6d6d70;display:flex;align-items:center;gap:5px;">
+                    <span style="width:6px;height:6px;border-radius:50%;background:oklch(0.72 0.13 145);display:inline-block;"></span>
+                    已同步 · 2 分钟前
+                  </span>
+                </div>
+                <div style="flex:1;"></div>
+                <span style="color:#6d6d70;font-size:13px;">⚙</span>
+              </div>
+            </div>
+
+            <!-- main -->
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;">
+              <div style="height:52px;flex:none;border-bottom:1px solid #232325;display:flex;align-items:center;gap:10px;padding:0 16px;">
+                <div style="height:30px;background:oklch(0.72 0.13 65);border-radius:6px;display:flex;align-items:center;gap:7px;padding:0 13px;">
+                  <span style="font-size:13px;font-weight:700;color:#1a1206;">＋</span>
+                  <span style="font-size:13px;font-weight:600;color:#1a1206;">新建连接</span>
+                </div>
+                <div style="height:30px;border:1px solid #2c2c2f;border-radius:6px;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#c4c4c7;">本地终端</div>
+                <div style="height:30px;border:1px solid #2c2c2f;border-radius:6px;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#c4c4c7;">导入 …</div>
+                <div style="flex:1;"></div>
+                <span style="font:12px 'Source Code Pro',monospace;color:#5d5d61;">排序：最近使用</span>
+                <div style="display:flex;border:1px solid #2c2c2f;border-radius:6px;overflow:hidden;">
+                  <div style="width:32px;height:30px;display:grid;place-items:center;background:#1e1e20;color:#e0e0e2;font-size:12px;">≣</div>
+                  <div style="width:32px;height:30px;display:grid;place-items:center;color:#6d6d70;font-size:12px;">▦</div>
+                </div>
+              </div>
+
+              <!-- table header -->
+              <div style="display:grid;grid-template-columns:1fr 78px 210px 120px 116px;gap:12px;padding:9px 16px;border-bottom:1px solid #1e1e20;font:11px 'Source Code Pro',monospace;color:#5d5d61;letter-spacing:.1em;">
+                <span>名称</span><span>协议</span><span>地址</span><span>分组</span><span>最近使用</span>
+              </div>
+
+              <div style="flex:1;overflow:hidden;display:flex;flex-direction:column;">
+                <!-- selected row -->
+                <div style="display:grid;grid-template-columns:1fr 78px 210px 120px 116px;gap:12px;padding:11px 16px;align-items:center;background:oklch(0.72 0.13 65 / .1);border-left:2px solid oklch(0.72 0.13 65);">
+                  <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+                    <span style="color:oklch(0.72 0.13 65);font-size:11px;">★</span>
+                    <span style="font-size:13.5px;font-weight:600;color:#f0f0f2;">prod-web-01</span>
+                    <span style="font:10px 'Source Code Pro',monospace;color:#8a8a8d;border:1px solid #303033;border-radius:3px;padding:1px 5px;">k8s</span>
+                  </div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#e0e0e2;background:#232325;border-radius:3px;padding:3px 6px;justify-self:start;letter-spacing:.06em;">SSH</span>
+                  <span style="font:12px 'Source Code Pro',monospace;color:#9a9a9d;">10.8.12.31:22</span>
+                  <span style="font-size:12.5px;color:#9a9a9d;">生产集群 / web</span>
+                  <div style="display:flex;justify-content:flex-end;gap:6px;">
+                    <span style="font:11px 'Source Code Pro',monospace;color:#1a1206;background:oklch(0.72 0.13 65);border-radius:4px;padding:4px 9px;font-weight:600;">连接</span>
+                    <span style="font:11px 'Source Code Pro',monospace;color:#c4c4c7;border:1px solid #303033;border-radius:4px;padding:4px 8px;">⋯</span>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 78px 210px 120px 116px;gap:12px;padding:11px 16px;align-items:center;border-top:1px solid #1a1a1c;">
+                  <div style="display:flex;align-items:center;gap:9px;"><span style="width:11px;"></span><span style="font-size:13.5px;color:#dcdcde;">win-vdi-03</span></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#a8a8ab;border:1px solid #303033;border-radius:3px;padding:2px 5px;justify-self:start;letter-spacing:.06em;">RDP</span>
+                  <span style="font:12px 'Source Code Pro',monospace;color:#7a7a7d;">10.20.4.13:3389</span>
+                  <span style="font-size:12.5px;color:#7a7a7d;">桌面云 / VDI</span>
+                  <span style="font:12px 'Source Code Pro',monospace;color:#6d6d70;text-align:right;">14 分钟前</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 78px 210px 120px 116px;gap:12px;padding:11px 16px;align-items:center;border-top:1px solid #1a1a1c;">
+                  <div style="display:flex;align-items:center;gap:9px;"><span style="color:oklch(0.72 0.13 65);font-size:11px;">★</span><span style="font-size:13.5px;color:#dcdcde;">spice-node2 桌面</span></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#a8a8ab;border:1px solid #303033;border-radius:3px;padding:2px 5px;justify-self:start;letter-spacing:.06em;">SPICE</span>
+                  <span style="font:12px 'Source Code Pro',monospace;color:#7a7a7d;">spice://10.20.4.52:5930</span>
+                  <span style="font-size:12.5px;color:#7a7a7d;">桌面云 / VDI</span>
+                  <span style="font:12px 'Source Code Pro',monospace;color:#6d6d70;text-align:right;">今天 09:12</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 78px 210px 120px 116px;gap:12px;padding:11px 16px;align-items:center;border-top:1px solid #1a1a1c;">
+                  <div style="display:flex;align-items:center;gap:9px;"><span style="width:11px;"></span><span style="font-size:13.5px;color:#dcdcde;">bastion-bj</span><span style="font:10px 'Source Code Pro',monospace;color:#8a8a8d;border:1px solid #303033;border-radius:3px;padding:1px 5px;">bastion</span></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#a8a8ab;border:1px solid #303033;border-radius:3px;padding:2px 5px;justify-self:start;letter-spacing:.06em;">SSH</span>
+                  <span style="font:12px 'Source Code Pro',monospace;color:#7a7a7d;">bastion.corp.cn:2022</span>
+                  <span style="font-size:12.5px;color:#7a7a7d;">生产集群</span>
+                  <span style="font:12px 'Source Code Pro',monospace;color:#6d6d70;text-align:right;">昨天 18:40</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 78px 210px 120px 116px;gap:12px;padding:11px 16px;align-items:center;border-top:1px solid #1a1a1c;">
+                  <div style="display:flex;align-items:center;gap:9px;"><span style="width:11px;"></span><span style="font-size:13.5px;color:#dcdcde;">nas-storage</span></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#a8a8ab;border:1px solid #303033;border-radius:3px;padding:2px 5px;justify-self:start;letter-spacing:.06em;">VNC</span>
+                  <span style="font:12px 'Source Code Pro',monospace;color:#7a7a7d;">10.20.9.7:5901</span>
+                  <span style="font-size:12.5px;color:#7a7a7d;">测试环境</span>
+                  <span style="font:12px 'Source Code Pro',monospace;color:#6d6d70;text-align:right;">3 天前</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 78px 210px 120px 116px;gap:12px;padding:11px 16px;align-items:center;border-top:1px solid #1a1a1c;">
+                  <div style="display:flex;align-items:center;gap:9px;"><span style="width:11px;"></span><span style="font-size:13.5px;color:#dcdcde;">本地 zsh</span></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#a8a8ab;border:1px solid #303033;border-radius:3px;padding:2px 5px;justify-self:start;letter-spacing:.06em;">本地</span>
+                  <span style="font:12px 'Source Code Pro',monospace;color:#7a7a7d;">/bin/zsh</span>
+                  <span style="font-size:12.5px;color:#7a7a7d;">—</span>
+                  <span style="font:12px 'Source Code Pro',monospace;color:#6d6d70;text-align:right;">刚刚</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 78px 210px 120px 116px;gap:12px;padding:11px 16px;align-items:center;border-top:1px solid #1a1a1c;">
+                  <div style="display:flex;align-items:center;gap:9px;"><span style="width:11px;"></span><span style="font-size:13.5px;color:#dcdcde;">sw-core-01</span></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#a8a8ab;border:1px solid #303033;border-radius:3px;padding:2px 5px;justify-self:start;letter-spacing:.06em;">SSH</span>
+                  <span style="font:12px 'Source Code Pro',monospace;color:#7a7a7d;">10.0.0.2:22</span>
+                  <span style="font-size:12.5px;color:#7a7a7d;">网络设备</span>
+                  <span style="font:12px 'Source Code Pro',monospace;color:#6d6d70;text-align:right;">上周</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 78px 210px 120px 116px;gap:12px;padding:11px 16px;align-items:center;border-top:1px solid #1a1a1c;">
+                  <div style="display:flex;align-items:center;gap:9px;"><span style="width:11px;"></span><span style="font-size:13.5px;color:#dcdcde;">win-build-agent</span></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#a8a8ab;border:1px solid #303033;border-radius:3px;padding:2px 5px;justify-self:start;letter-spacing:.06em;">RDP</span>
+                  <span style="font:12px 'Source Code Pro',monospace;color:#7a7a7d;">10.20.4.61:3389</span>
+                  <span style="font-size:12.5px;color:#7a7a7d;">测试环境</span>
+                  <span style="font:12px 'Source Code Pro',monospace;color:#6d6d70;text-align:right;">上周</span>
+                </div>
+              </div>
+
+              <div style="height:32px;flex:none;border-top:1px solid #232325;background:#0f0f10;display:flex;align-items:center;padding:0 16px;gap:16px;font:11.5px 'Source Code Pro',monospace;color:#5d5d61;">
+                <span>48 台主机 · 5 个分组</span>
+                <div style="flex:1;"></div>
+                <span>密钥链已解锁</span>
+                <span style="color:#3a3a3d;">|</span>
+                <span>Enter 连接 · Ctrl+Enter 新窗口</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== 新建连接 + 托盘菜单 + 登录 ========== -->
+      <div style="display:flex;flex-direction:column;gap:56px;">
+
+        <div style="display:flex;flex-direction:column;">
+          <div style="font:12px 'Source Code Pro',monospace;color:#6d6d70;letter-spacing:.1em;margin-bottom:12px;">02 — 新建 / 编辑连接</div>
+          <div style="width:520px;background:#131314;border:1px solid #2a2a2c;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 70px -24px rgba(0,0,0,.8);">
+            <div style="height:44px;flex:none;border-bottom:1px solid #232325;display:flex;align-items:center;padding:0 16px;">
+              <span style="font-size:14px;font-weight:600;color:#eaeaec;">新建连接</span>
+              <div style="flex:1;"></div>
+              <span style="color:#6d6d70;font-size:13px;">✕</span>
+            </div>
+
+            <div style="padding:16px;display:flex;flex-direction:column;gap:16px;">
+              <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">
+                <div style="height:52px;border-radius:6px;border:1px solid oklch(0.72 0.13 65 / .5);background:oklch(0.72 0.13 65 / .13);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;">
+                  <span style="font:600 11px 'Source Code Pro',monospace;color:oklch(0.80 0.13 65);letter-spacing:.06em;">SSH</span>
+                  <span style="font-size:10.5px;color:#9a9a9d;">远程终端</span>
+                </div>
+                <div style="height:52px;border-radius:6px;border:1px solid #2c2c2f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;">
+                  <span style="font:600 11px 'Source Code Pro',monospace;color:#c4c4c7;letter-spacing:.06em;">本地</span>
+                  <span style="font-size:10.5px;color:#6d6d70;">Shell</span>
+                </div>
+                <div style="height:52px;border-radius:6px;border:1px solid #2c2c2f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;">
+                  <span style="font:600 11px 'Source Code Pro',monospace;color:#c4c4c7;letter-spacing:.06em;">RDP</span>
+                  <span style="font-size:10.5px;color:#6d6d70;">FreeRDP</span>
+                </div>
+                <div style="height:52px;border-radius:6px;border:1px solid #2c2c2f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;">
+                  <span style="font:600 11px 'Source Code Pro',monospace;color:#c4c4c7;letter-spacing:.06em;">SPICE</span>
+                  <span style="font-size:10.5px;color:#6d6d70;">虚拟机</span>
+                </div>
+                <div style="height:52px;border-radius:6px;border:1px solid #2c2c2f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;">
+                  <span style="font:600 11px 'Source Code Pro',monospace;color:#c4c4c7;letter-spacing:.06em;">VNC</span>
+                  <span style="font-size:10.5px;color:#6d6d70;">远程桌面</span>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <span style="font:11px 'Source Code Pro',monospace;color:#7a7a7d;letter-spacing:.08em;">名称</span>
+                <div style="height:34px;background:#191a1b;border:1px solid #2c2c2f;border-radius:6px;display:flex;align-items:center;padding:0 11px;font-size:13.5px;color:#eaeaec;">prod-web-01</div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 96px;gap:10px;">
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <span style="font:11px 'Source Code Pro',monospace;color:#7a7a7d;letter-spacing:.08em;">主机</span>
+                  <div style="height:34px;background:#191a1b;border:1px solid oklch(0.72 0.13 65 / .45);border-radius:6px;display:flex;align-items:center;padding:0 11px;font:13px 'Source Code Pro',monospace;color:#eaeaec;">10.8.12.31</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <span style="font:11px 'Source Code Pro',monospace;color:#7a7a7d;letter-spacing:.08em;">端口</span>
+                  <div style="height:34px;background:#191a1b;border:1px solid #2c2c2f;border-radius:6px;display:flex;align-items:center;padding:0 11px;font:13px 'Source Code Pro',monospace;color:#eaeaec;">22</div>
+                </div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <span style="font:11px 'Source Code Pro',monospace;color:#7a7a7d;letter-spacing:.08em;">用户名</span>
+                  <div style="height:34px;background:#191a1b;border:1px solid #2c2c2f;border-radius:6px;display:flex;align-items:center;padding:0 11px;font:13px 'Source Code Pro',monospace;color:#eaeaec;">deploy</div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <span style="font:11px 'Source Code Pro',monospace;color:#7a7a7d;letter-spacing:.08em;">认证方式</span>
+                  <div style="height:34px;background:#191a1b;border:1px solid #2c2c2f;border-radius:6px;display:flex;align-items:center;padding:0 11px;font-size:13.5px;color:#eaeaec;">
+                    私钥文件<div style="flex:1;"></div><span style="color:#6d6d70;font-size:10px;">▾</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <span style="font:11px 'Source Code Pro',monospace;color:#7a7a7d;letter-spacing:.08em;">私钥</span>
+                <div style="display:flex;gap:8px;">
+                  <div style="flex:1;height:34px;background:#191a1b;border:1px solid #2c2c2f;border-radius:6px;display:flex;align-items:center;padding:0 11px;font:12.5px 'Source Code Pro',monospace;color:#c4c4c7;">~/.ssh/id_ed25519</div>
+                  <div style="height:34px;border:1px solid #2c2c2f;border-radius:6px;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#c4c4c7;">浏览</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:2px;">
+                  <div style="width:14px;height:14px;border-radius:3px;background:oklch(0.72 0.13 65);display:grid;place-items:center;font-size:9px;color:#1a1206;font-weight:700;">✓</div>
+                  <span style="font-size:12.5px;color:#a8a8ab;">口令保存到系统密钥链（libsecret / Credential Manager）</span>
+                </div>
+              </div>
+
+              <div style="height:1px;background:#232325;"></div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <span style="font:11px 'Source Code Pro',monospace;color:#7a7a7d;letter-spacing:.08em;">跳板机</span>
+                  <div style="height:34px;background:#191a1b;border:1px solid #2c2c2f;border-radius:6px;display:flex;align-items:center;padding:0 11px;font-size:13.5px;color:#eaeaec;">bastion-bj<div style="flex:1;"></div><span style="color:#6d6d70;font-size:10px;">▾</span></div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <span style="font:11px 'Source Code Pro',monospace;color:#7a7a7d;letter-spacing:.08em;">分组</span>
+                  <div style="height:34px;background:#191a1b;border:1px solid #2c2c2f;border-radius:6px;display:flex;align-items:center;padding:0 11px;font-size:13.5px;color:#eaeaec;">生产集群 / web<div style="flex:1;"></div><span style="color:#6d6d70;font-size:10px;">▾</span></div>
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span style="font:11px 'Source Code Pro',monospace;color:#7a7a7d;letter-spacing:.08em;">终端配色</span>
+                <div style="display:flex;gap:6px;">
+                  <div style="width:22px;height:22px;border-radius:4px;background:#0e0e0f;border:1px solid oklch(0.72 0.13 65);"></div>
+                  <div style="width:22px;height:22px;border-radius:4px;background:#1d2021;border:1px solid #2c2c2f;"></div>
+                  <div style="width:22px;height:22px;border-radius:4px;background:#282a36;border:1px solid #2c2c2f;"></div>
+                  <div style="width:22px;height:22px;border-radius:4px;background:#f5f2ea;border:1px solid #2c2c2f;"></div>
+                </div>
+                <div style="flex:1;"></div>
+                <span style="font-size:12.5px;color:#6d6d70;">高级选项 ▸</span>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid #232325;padding:12px 16px;display:flex;align-items:center;gap:8px;background:#101011;">
+              <span style="font-size:13px;color:#a8a8ab;border:1px solid #2c2c2f;border-radius:6px;padding:7px 12px;">测试连接</span>
+              <div style="flex:1;"></div>
+              <span style="font-size:13px;color:#a8a8ab;padding:7px 12px;">取消</span>
+              <span style="font-size:13px;color:#dcdcde;border:1px solid #2c2c2f;border-radius:6px;padding:7px 12px;">保存</span>
+              <span style="font-size:13px;font-weight:600;color:#1a1206;background:oklch(0.72 0.13 65);border-radius:6px;padding:7px 14px;">保存并连接</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:40px;align-items:flex-start;">
+          <div style="display:flex;flex-direction:column;">
+            <div style="font:12px 'Source Code Pro',monospace;color:#6d6d70;letter-spacing:.1em;margin-bottom:12px;">03 — 托盘菜单</div>
+            <div style="width:272px;background:#131314;border:1px solid #2f2f32;border-radius:8px;padding:6px;box-shadow:0 22px 50px -18px rgba(0,0,0,.85);display:flex;flex-direction:column;gap:1px;">
+              <div style="margin:4px 8px 8px;height:30px;background:#191a1b;border:1px solid #2c2c2f;border-radius:6px;display:flex;align-items:center;gap:8px;padding:0 10px;">
+                <span style="color:#5d5d61;font-size:12px;">⌕</span>
+                <span style="font-size:12.5px;color:#5d5d61;">快速连接…</span>
+              </div>
+              <div style="font:10.5px 'Source Code Pro',monospace;color:#4d4d51;letter-spacing:.12em;padding:6px 12px 4px;">最近会话</div>
+              <div style="height:30px;display:flex;align-items:center;gap:9px;padding:0 12px;border-radius:5px;background:oklch(0.72 0.13 65 / .12);">
+                <span style="font:10px 'Source Code Pro',monospace;color:#e0e0e2;background:#2a2a2d;border-radius:3px;padding:1px 4px;width:36px;text-align:center;">SSH</span>
+                <span style="font-size:13px;color:#f0f0f2;">prod-web-01</span>
+              </div>
+              <div style="height:30px;display:flex;align-items:center;gap:9px;padding:0 12px;">
+                <span style="font:10px 'Source Code Pro',monospace;color:#a8a8ab;border:1px solid #303033;border-radius:3px;padding:0 4px;width:36px;text-align:center;">RDP</span>
+                <span style="font-size:13px;color:#dcdcde;">win-vdi-03</span>
+              </div>
+              <div style="height:30px;display:flex;align-items:center;gap:9px;padding:0 12px;">
+                <span style="font:10px 'Source Code Pro',monospace;color:#a8a8ab;border:1px solid #303033;border-radius:3px;padding:0 4px;width:36px;text-align:center;">SPI</span>
+                <span style="font-size:13px;color:#dcdcde;">spice-node2 桌面</span>
+              </div>
+              <div style="height:1px;background:#232325;margin:6px 8px;"></div>
+              <div style="height:30px;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#dcdcde;">新建本地终端<div style="flex:1;"></div><span style="font:11px 'Source Code Pro',monospace;color:#5d5d61;">Ctrl+⇧+T</span></div>
+              <div style="height:30px;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#dcdcde;">收藏主机<div style="flex:1;"></div><span style="color:#5d5d61;font-size:10px;">▸</span></div>
+              <div style="height:30px;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#dcdcde;">打开连接管理器</div>
+              <div style="height:1px;background:#232325;margin:6px 8px;"></div>
+              <div style="height:34px;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#dcdcde;">
+                <div style="display:flex;flex-direction:column;gap:1px;">
+                  <span>同步配置</span>
+                  <span style="font:10.5px 'Source Code Pro',monospace;color:#6d6d70;">已同步 · 2 分钟前</span>
+                </div>
+                <div style="flex:1;"></div>
+                <span style="width:6px;height:6px;border-radius:50%;background:oklch(0.72 0.13 145);"></span>
+              </div>
+              <div style="height:30px;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#dcdcde;">设置…</div>
+              <div style="height:30px;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#dcdcde;">退出 TatoTerm</div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;">
+            <div style="font:12px 'Source Code Pro',monospace;color:#6d6d70;letter-spacing:.1em;margin-bottom:12px;">04 — 账号登录（可跳过）</div>
+            <div style="width:380px;background:#131314;border:1px solid #2a2a2c;border-radius:10px;overflow:hidden;box-shadow:0 30px 70px -24px rgba(0,0,0,.8);">
+              <div style="height:36px;background:#101011;border-bottom:1px solid #232325;display:flex;align-items:center;padding:0 12px;">
+                <div style="flex:1;"></div><span style="color:#6d6d70;font-size:12px;">✕</span>
+              </div>
+              <div style="padding:28px 28px 24px;display:flex;flex-direction:column;gap:18px;">
+                <div style="display:flex;flex-direction:column;gap:7px;">
+                  <div style="width:26px;height:26px;border-radius:6px;background:oklch(0.72 0.13 65);"></div>
+                  <span style="font-size:19px;font-weight:600;color:#f0f0f2;margin-top:8px;">登录以同步配置</span>
+                  <span style="font-size:13px;color:#8a8a8d;line-height:1.55;">主机、分组、外观和快捷键会同步到你的账号。密码与私钥口令只保存在本机密钥链，不上传。</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <div style="height:36px;background:#191a1b;border:1px solid #2c2c2f;border-radius:6px;display:flex;align-items:center;padding:0 11px;font-size:13.5px;color:#eaeaec;">liu.zhen@corp.cn</div>
+                  <div style="height:36px;background:#191a1b;border:1px solid #2c2c2f;border-radius:6px;display:flex;align-items:center;padding:0 11px;font:13px 'Source Code Pro',monospace;color:#8a8a8d;letter-spacing:.16em;">••••••••••<div style="flex:1;"></div><span style="font-family:'Source Sans 3';font-size:12px;letter-spacing:0;color:#6d6d70;">显示</span></div>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="width:14px;height:14px;border-radius:3px;background:oklch(0.72 0.13 65);display:grid;place-items:center;font-size:9px;color:#1a1206;font-weight:700;">✓</div>
+                    <span style="font-size:12.5px;color:#a8a8ab;">保持登录</span>
+                    <div style="flex:1;"></div>
+                    <span style="font-size:12.5px;color:oklch(0.72 0.13 65);">忘记密码</span>
+                  </div>
+                </div>
+                <div style="height:38px;background:oklch(0.72 0.13 65);border-radius:6px;display:grid;place-items:center;font-size:14px;font-weight:600;color:#1a1206;">登录</div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div style="flex:1;height:1px;background:#232325;"></div>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#5d5d61;">或</span>
+                  <div style="flex:1;height:1px;background:#232325;"></div>
+                </div>
+                <div style="height:36px;border:1px solid #2c2c2f;border-radius:6px;display:grid;place-items:center;font-size:13.5px;color:#dcdcde;">使用企业 SSO 登录</div>
+                <div style="display:grid;place-items:center;"><span style="font-size:12.5px;color:#6d6d70;">稍后再说，先离线使用</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== 会话窗口 ========== -->
+      <div style="display:flex;flex-direction:column;">
+        <div style="font:12px 'Source Code Pro',monospace;color:#6d6d70;letter-spacing:.1em;margin-bottom:12px;">05 — 会话窗口 · 终端 tab</div>
+        <div style="width:1180px;height:700px;background:#0e0e0f;border:1px solid #2a2a2c;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 70px -24px rgba(0,0,0,.8);">
+          <div style="height:40px;flex:none;background:#101011;border-bottom:1px solid #232325;display:flex;align-items:stretch;padding:0 10px;gap:6px;">
+            <div style="display:flex;align-items:center;gap:9px;padding-right:6px;">
+              <div style="width:14px;height:14px;border-radius:3px;background:oklch(0.72 0.13 65);"></div>
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:2px;">
+              <div style="height:32px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#0e0e0f;border:1px solid #2a2a2c;border-bottom-color:#0e0e0f;border-radius:6px 6px 0 0;">
+                <span style="width:6px;height:6px;border-radius:50%;background:oklch(0.72 0.13 65);"></span>
+                <span style="font-size:12.5px;font-weight:600;color:#f0f0f2;">deploy@prod-web-01</span>
+                <span style="font:10px 'Source Code Pro',monospace;color:#8a8a8d;">SSH</span>
+                <span style="color:#6d6d70;font-size:11px;margin-left:2px;">✕</span>
+              </div>
+              <div style="height:30px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:6px 6px 0 0;">
+                <span style="font-size:12.5px;color:#9a9a9d;">本地 zsh</span>
+                <span style="font:10px 'Source Code Pro',monospace;color:#5d5d61;">LOCAL</span>
+              </div>
+              <div style="height:30px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:6px 6px 0 0;">
+                <span style="font-size:12.5px;color:#9a9a9d;">win-vdi-03</span>
+                <span style="font:10px 'Source Code Pro',monospace;color:#5d5d61;">RDP</span>
+              </div>
+              <div style="height:30px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:6px 6px 0 0;">
+                <span style="font-size:12.5px;color:#9a9a9d;">spice-node2</span>
+                <span style="font:10px 'Source Code Pro',monospace;color:#5d5d61;">SPICE</span>
+              </div>
+              <div style="width:26px;height:30px;display:grid;place-items:center;color:#8a8a8d;font-size:14px;">＋</div>
+            </div>
+            <div style="flex:1;"></div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <div style="width:28px;height:24px;display:grid;place-items:center;color:#8a8a8d;font-size:12px;">⌸</div>
+              <div style="width:28px;height:24px;display:grid;place-items:center;color:#8a8a8d;font-size:12px;">⤢</div>
+              <div style="width:28px;height:24px;display:grid;place-items:center;color:#8a8a8d;font-size:12px;">⌕</div>
+              <div style="width:1px;height:16px;background:#2a2a2c;margin:0 6px;"></div>
+              <div style="width:28px;height:24px;display:grid;place-items:center;color:#8a8a8d;font-size:13px;">—</div>
+              <div style="width:28px;height:24px;display:grid;place-items:center;color:#8a8a8d;font-size:11px;">□</div>
+              <div style="width:28px;height:24px;display:grid;place-items:center;color:#8a8a8d;font-size:13px;">✕</div>
+            </div>
+          </div>
+
+          <div style="flex:1;min-height:0;display:flex;flex-direction:column;padding:16px 18px;font:13.5px/1.62 'Source Code Pro',monospace;color:#b8b8bb;white-space:pre;overflow:hidden;">
+<div style="white-space:pre"><span style="color:oklch(0.72 0.13 145);">tato@thinkpad</span><span style="color:#6d6d70;">:</span><span style="color:oklch(0.72 0.13 195);">~</span><span style="color:#6d6d70;">$ </span>ssh prod-web-01</div>
+<div style="white-space:pre;color:#8a8a8d;">Last login: Tue Sep  1 21:14:02 2026 from 10.8.0.4</div>
+<div style="white-space:pre;color:#8a8a8d;">Welcome to Rocky Linux 9.4 (Blue Onyx) · kernel 5.14.0-427</div>
+<div style="white-space:pre"> </div>
+<div style="white-space:pre"><span style="color:oklch(0.72 0.13 65);">deploy@prod-web-01</span><span style="color:#6d6d70;">:</span><span style="color:oklch(0.72 0.13 195);">~</span><span style="color:#6d6d70;">$ </span>systemctl status nginx | head -6</div>
+<div style="white-space:pre"><span style="color:oklch(0.72 0.13 145);">●</span> nginx.service - A high performance web server and reverse proxy</div>
+<div style="white-space:pre;color:#8a8a8d;">     Loaded: loaded (/usr/lib/systemd/system/nginx.service; enabled)</div>
+<div style="white-space:pre;color:#8a8a8d;">     Active: <span style="color:oklch(0.72 0.13 145);">active (running)</span> since Mon 2026-08-31 03:12:44 CST; 1 day ago</div>
+<div style="white-space:pre;color:#8a8a8d;">   Main PID: 1287 (nginx)</div>
+<div style="white-space:pre;color:#8a8a8d;">      Tasks: 9 (limit: 18841)</div>
+<div style="white-space:pre;color:#8a8a8d;">     Memory: 24.6M</div>
+<div style="white-space:pre"> </div>
+<div style="white-space:pre"><span style="color:oklch(0.72 0.13 65);">deploy@prod-web-01</span><span style="color:#6d6d70;">:</span><span style="color:oklch(0.72 0.13 195);">~</span><span style="color:#6d6d70;">$ </span>tail -f /var/log/nginx/access.log</div>
+<div style="white-space:pre;color:#9a9a9d;">10.8.0.31 - - [02/Sep/2026:09:41:18 +0800] "GET /api/v1/health HTTP/1.1" <span style="color:oklch(0.72 0.13 145);">200</span> 118</div>
+<div style="white-space:pre;color:#9a9a9d;">10.8.0.44 - - [02/Sep/2026:09:41:19 +0800] "POST /api/v1/session HTTP/1.1" <span style="color:oklch(0.72 0.13 145);">201</span> 642</div>
+<div style="white-space:pre;color:#9a9a9d;">10.8.0.17 - - [02/Sep/2026:09:41:21 +0800] "GET /static/app.js HTTP/1.1" <span style="color:#c4c4c7;">304</span> 0</div>
+<div style="white-space:pre;color:#9a9a9d;">10.8.0.44 - - [02/Sep/2026:09:41:23 +0800] "GET /api/v1/nodes HTTP/1.1" <span style="color:oklch(0.72 0.13 145);">200</span> 8214</div>
+<div style="white-space:pre;color:#9a9a9d;">10.8.0.62 - - [02/Sep/2026:09:41:24 +0800] "GET /api/v1/quota HTTP/1.1" <span style="color:oklch(0.72 0.13 25);">502</span> 166</div>
+<div style="white-space:pre;color:#9a9a9d;">10.8.0.31 - - [02/Sep/2026:09:41:28 +0800] "GET /api/v1/health HTTP/1.1" <span style="color:oklch(0.72 0.13 145);">200</span> 118</div>
+<div style="white-space:pre"><span style="color:#e8e8ea;">^C</span></div>
+<div style="white-space:pre"><span style="color:oklch(0.72 0.13 65);">deploy@prod-web-01</span><span style="color:#6d6d70;">:</span><span style="color:oklch(0.72 0.13 195);">~</span><span style="color:#6d6d70;">$ </span><span style="background:#e8e8ea;color:#0e0e0f;">&nbsp;</span></div>
+          </div>
+
+          <div style="height:30px;flex:none;background:#101011;border-top:1px solid #232325;display:flex;align-items:center;padding:0 14px;gap:14px;font:11.5px 'Source Code Pro',monospace;color:#6d6d70;">
+            <span style="color:#a8a8ab;">SSH · deploy@10.8.12.31:22</span>
+            <span style="color:#3a3a3d;">|</span><span>经 bastion-bj</span>
+            <span style="color:#3a3a3d;">|</span><span>RTT 12 ms</span>
+            <span style="color:#3a3a3d;">|</span><span>UTF-8</span>
+            <span style="color:#3a3a3d;">|</span><span>132×38</span>
+            <div style="flex:1;"></div>
+            <span>已连接 00:14:06</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== 远程桌面会话 ========== -->
+      <div style="display:flex;flex-direction:column;">
+        <div style="font:12px 'Source Code Pro',monospace;color:#6d6d70;letter-spacing:.1em;margin-bottom:12px;">06 — 会话窗口 · SPICE / RDP tab（悬浮工具条）</div>
+        <div style="width:1180px;height:700px;background:#0e0e0f;border:1px solid #2a2a2c;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 70px -24px rgba(0,0,0,.8);">
+          <div style="height:40px;flex:none;background:#101011;border-bottom:1px solid #232325;display:flex;align-items:stretch;padding:0 10px;gap:6px;">
+            <div style="display:flex;align-items:center;padding-right:6px;"><div style="width:14px;height:14px;border-radius:3px;background:oklch(0.72 0.13 65);"></div></div>
+            <div style="display:flex;align-items:flex-end;gap:2px;">
+              <div style="height:30px;display:flex;align-items:center;gap:8px;padding:0 12px;"><span style="font-size:12.5px;color:#9a9a9d;">deploy@prod-web-01</span><span style="font:10px 'Source Code Pro',monospace;color:#5d5d61;">SSH</span></div>
+              <div style="height:30px;display:flex;align-items:center;gap:8px;padding:0 12px;"><span style="font-size:12.5px;color:#9a9a9d;">本地 zsh</span><span style="font:10px 'Source Code Pro',monospace;color:#5d5d61;">LOCAL</span></div>
+              <div style="height:32px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#0e0e0f;border:1px solid #2a2a2c;border-bottom-color:#0e0e0f;border-radius:6px 6px 0 0;">
+                <span style="width:6px;height:6px;border-radius:50%;background:oklch(0.72 0.13 65);"></span>
+                <span style="font-size:12.5px;font-weight:600;color:#f0f0f2;">spice-node2 桌面</span>
+                <span style="font:10px 'Source Code Pro',monospace;color:#8a8a8d;">SPICE</span>
+                <span style="color:#6d6d70;font-size:11px;">✕</span>
+              </div>
+              <div style="width:26px;height:30px;display:grid;place-items:center;color:#8a8a8d;font-size:14px;">＋</div>
+            </div>
+            <div style="flex:1;"></div>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <div style="width:28px;height:24px;display:grid;place-items:center;color:#8a8a8d;font-size:13px;">—</div>
+              <div style="width:28px;height:24px;display:grid;place-items:center;color:#8a8a8d;font-size:11px;">□</div>
+              <div style="width:28px;height:24px;display:grid;place-items:center;color:#8a8a8d;font-size:13px;">✕</div>
+            </div>
+          </div>
+
+          <div style="flex:1;min-height:0;position:relative;background:repeating-linear-gradient(135deg,#191a1c 0 12px,#151517 12px 24px);display:grid;place-items:center;">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+              <span style="font:12px 'Source Code Pro',monospace;color:#5d5d61;letter-spacing:.14em;">远程桌面画面</span>
+              <span style="font:11px 'Source Code Pro',monospace;color:#48484c;">spice-client-glib · 1920 × 1080 · 自适应缩放</span>
+            </div>
+
+            <div style="position:absolute;top:14px;left:0;right:0;display:flex;justify-content:center;pointer-events:none;">
+            <div style="width:max-content;white-space:nowrap;height:40px;background:rgba(16,16,17,.94);border:1px solid #303033;border-radius:8px;display:flex;align-items:center;padding:0 6px;gap:2px;box-shadow:0 14px 34px -12px rgba(0,0,0,.9);">
+              <div style="height:28px;display:flex;align-items:center;gap:7px;padding:0 10px;border-radius:5px;background:#1e1e20;">
+                <span style="width:6px;height:6px;border-radius:50%;background:oklch(0.72 0.13 145);"></span>
+                <span style="font:11.5px 'Source Code Pro',monospace;color:#dcdcde;">spice-node2</span>
+              </div>
+              <div style="width:1px;height:18px;background:#2c2c2f;margin:0 5px;"></div>
+              <div style="height:28px;display:flex;align-items:center;padding:0 10px;border-radius:5px;font-size:12.5px;color:#c4c4c7;">全屏</div>
+              <div style="height:28px;display:flex;align-items:center;padding:0 10px;border-radius:5px;font-size:12.5px;color:#c4c4c7;">分辨率自适应</div>
+              <div style="height:28px;display:flex;align-items:center;padding:0 10px;border-radius:5px;font-size:12.5px;color:#c4c4c7;">剪贴板</div>
+              <div style="height:28px;display:flex;align-items:center;padding:0 10px;border-radius:5px;font-size:12.5px;color:#c4c4c7;">USB 重定向</div>
+              <div style="height:28px;display:flex;align-items:center;padding:0 10px;border-radius:5px;font-size:12.5px;color:#c4c4c7;">发送 Ctrl+Alt+Del</div>
+              <div style="height:28px;display:flex;align-items:center;padding:0 10px;border-radius:5px;font-size:12.5px;color:#c4c4c7;">截图</div>
+              <div style="width:1px;height:18px;background:#2c2c2f;margin:0 5px;"></div>
+              <div style="height:28px;display:flex;align-items:center;padding:0 10px;border-radius:5px;font-size:12.5px;color:oklch(0.72 0.13 25);">断开</div>
+            </div>
+          </div>
+
+          <div style="height:30px;flex:none;background:#101011;border-top:1px solid #232325;display:flex;align-items:center;padding:0 14px;gap:14px;font:11.5px 'Source Code Pro',monospace;color:#6d6d70;">
+            <span style="color:#a8a8ab;">SPICE · 10.20.4.52:5930</span>
+            <span style="color:#3a3a3d;">|</span><span>TLS 已启用</span>
+            <span style="color:#3a3a3d;">|</span><span>视频 h264 · 28 fps</span>
+            <span style="color:#3a3a3d;">|</span><span>音频 已启用</span>
+            <span style="color:#3a3a3d;">|</span><span>剪贴板 双向</span>
+            <div style="flex:1;"></div>
+            <span>已连接 00:03:41</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== 设置 · 账号与同步 ========== -->
+      <div style="display:flex;flex-direction:column;">
+        <div style="font:12px 'Source Code Pro',monospace;color:#6d6d70;letter-spacing:.1em;margin-bottom:12px;">07 — 设置 · 账号与同步（对接后续管理后台）</div>
+        <div style="width:900px;height:640px;background:#131314;border:1px solid #2a2a2c;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 30px 70px -24px rgba(0,0,0,.8);">
+          <div style="height:40px;flex:none;background:#101011;border-bottom:1px solid #232325;display:flex;align-items:center;padding:0 12px;">
+            <span style="font-size:13px;font-weight:600;color:#d6d6d8;">设置</span>
+            <div style="flex:1;"></div><span style="color:#8a8a8d;font-size:13px;">✕</span>
+          </div>
+          <div style="flex:1;display:flex;min-height:0;">
+            <div style="width:196px;flex:none;background:#0f0f10;border-right:1px solid #232325;padding:10px 8px;display:flex;flex-direction:column;gap:2px;">
+              <div style="height:30px;display:flex;align-items:center;padding:0 11px;border-radius:5px;font-size:13px;color:#c4c4c7;">通用</div>
+              <div style="height:30px;display:flex;align-items:center;padding:0 11px;border-radius:5px;font-size:13px;color:#c4c4c7;">外观</div>
+              <div style="height:30px;display:flex;align-items:center;padding:0 11px;border-radius:5px;font-size:13px;color:#c4c4c7;">终端</div>
+              <div style="height:30px;display:flex;align-items:center;padding:0 11px;border-radius:5px;font-size:13px;color:#c4c4c7;">远程桌面</div>
+              <div style="height:30px;display:flex;align-items:center;padding:0 11px;border-radius:5px;font-size:13px;color:#c4c4c7;">快捷键</div>
+              <div style="height:30px;display:flex;align-items:center;padding:0 11px;border-radius:5px;background:oklch(0.72 0.13 65 / .13);font-size:13px;font-weight:600;color:#ededef;">账号与同步</div>
+              <div style="height:30px;display:flex;align-items:center;padding:0 11px;border-radius:5px;font-size:13px;color:#c4c4c7;">安全与密钥链</div>
+              <div style="height:30px;display:flex;align-items:center;padding:0 11px;border-radius:5px;font-size:13px;color:#c4c4c7;">关于</div>
+            </div>
+
+            <div style="flex:1;min-width:0;padding:22px 26px;display:flex;flex-direction:column;gap:22px;overflow:hidden;">
+              <div style="border:1px solid #2a2a2c;border-radius:8px;padding:16px;display:flex;align-items:center;gap:14px;background:#161617;">
+                <div style="width:40px;height:40px;border-radius:8px;background:#232325;display:grid;place-items:center;font:600 14px 'Source Code Pro',monospace;color:#c4c4c7;">LZ</div>
+                <div style="display:flex;flex-direction:column;gap:3px;">
+                  <span style="font-size:14px;font-weight:600;color:#f0f0f2;">liu.zhen@corp.cn</span>
+                  <span style="font:11.5px 'Source Code Pro',monospace;color:#7a7a7d;">团队 · 运维一组 · 3 台设备</span>
+                </div>
+                <div style="flex:1;"></div>
+                <span style="font-size:12.5px;color:#a8a8ab;border:1px solid #2c2c2f;border-radius:6px;padding:6px 11px;">管理后台</span>
+                <span style="font-size:12.5px;color:#a8a8ab;border:1px solid #2c2c2f;border-radius:6px;padding:6px 11px;">退出登录</span>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div style="display:flex;align-items:baseline;gap:12px;">
+                  <span style="font-size:13px;font-weight:600;color:#e0e0e2;">同步内容</span>
+                  <span style="font:11px 'Source Code Pro',monospace;color:#6d6d70;">上次同步 09:39 · 自动，每 5 分钟</span>
+                  <div style="flex:1;"></div>
+                  <span style="font-size:12.5px;font-weight:600;color:#1a1206;background:oklch(0.72 0.13 65);border-radius:6px;padding:6px 12px;">立即同步</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                  <div style="border:1px solid #2a2a2c;border-radius:7px;padding:12px 13px;display:flex;align-items:center;gap:11px;">
+                    <div style="width:32px;height:18px;border-radius:9px;background:oklch(0.72 0.13 65);display:flex;align-items:center;justify-content:flex-end;padding:0 2px;"><div style="width:14px;height:14px;border-radius:50%;background:#131314;"></div></div>
+                    <div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:13px;color:#e0e0e2;">连接与分组</span><span style="font:11px 'Source Code Pro',monospace;color:#6d6d70;">48 台主机 · 5 组</span></div>
+                  </div>
+                  <div style="border:1px solid #2a2a2c;border-radius:7px;padding:12px 13px;display:flex;align-items:center;gap:11px;">
+                    <div style="width:32px;height:18px;border-radius:9px;background:oklch(0.72 0.13 65);display:flex;align-items:center;justify-content:flex-end;padding:0 2px;"><div style="width:14px;height:14px;border-radius:50%;background:#131314;"></div></div>
+                    <div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:13px;color:#e0e0e2;">外观与终端配色</span><span style="font:11px 'Source Code Pro',monospace;color:#6d6d70;">主题、字体、行距</span></div>
+                  </div>
+                  <div style="border:1px solid #2a2a2c;border-radius:7px;padding:12px 13px;display:flex;align-items:center;gap:11px;">
+                    <div style="width:32px;height:18px;border-radius:9px;background:oklch(0.72 0.13 65);display:flex;align-items:center;justify-content:flex-end;padding:0 2px;"><div style="width:14px;height:14px;border-radius:50%;background:#131314;"></div></div>
+                    <div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:13px;color:#e0e0e2;">快捷键与代码片段</span><span style="font:11px 'Source Code Pro',monospace;color:#6d6d70;">24 项</span></div>
+                  </div>
+                  <div style="border:1px solid #2a2a2c;border-radius:7px;padding:12px 13px;display:flex;align-items:center;gap:11px;">
+                    <div style="width:32px;height:18px;border-radius:9px;background:#2a2a2d;display:flex;align-items:center;padding:0 2px;"><div style="width:14px;height:14px;border-radius:50%;background:#4d4d51;"></div></div>
+                    <div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:13px;color:#9a9a9d;">密码与私钥口令</span><span style="font:11px 'Source Code Pro',monospace;color:#6d6d70;">仅本机密钥链，不上传</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <span style="font-size:13px;font-weight:600;color:#e0e0e2;">冲突处理</span>
+                <div style="display:flex;gap:8px;">
+                  <div style="flex:1;border:1px solid oklch(0.72 0.13 65 / .5);background:oklch(0.72 0.13 65 / .1);border-radius:7px;padding:11px 12px;display:flex;flex-direction:column;gap:3px;">
+                    <span style="font-size:12.5px;font-weight:600;color:#f0f0f2;">每次询问</span>
+                    <span style="font:11px 'Source Code Pro',monospace;color:#8a8a8d;">逐条对比后合并</span>
+                  </div>
+                  <div style="flex:1;border:1px solid #2a2a2c;border-radius:7px;padding:11px 12px;display:flex;flex-direction:column;gap:3px;">
+                    <span style="font-size:12.5px;color:#c4c4c7;">以云端为准</span>
+                    <span style="font:11px 'Source Code Pro',monospace;color:#6d6d70;">覆盖本机</span>
+                  </div>
+                  <div style="flex:1;border:1px solid #2a2a2c;border-radius:7px;padding:11px 12px;display:flex;flex-direction:column;gap:3px;">
+                    <span style="font-size:12.5px;color:#c4c4c7;">以本机为准</span>
+                    <span style="font:11px 'Source Code Pro',monospace;color:#6d6d70;">覆盖云端</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <span style="font-size:13px;font-weight:600;color:#e0e0e2;">已登录设备</span>
+                <div style="display:flex;flex-direction:column;">
+                  <div style="display:grid;grid-template-columns:1fr 120px 140px 60px;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid #1e1e20;">
+                    <span style="font-size:13px;color:#e0e0e2;">thinkpad-t14 <span style="font:10.5px 'Source Code Pro',monospace;color:oklch(0.72 0.13 65);">当前设备</span></span>
+                    <span style="font:11.5px 'Source Code Pro',monospace;color:#7a7a7d;">Linux · Wayland</span>
+                    <span style="font:11.5px 'Source Code Pro',monospace;color:#7a7a7d;">刚刚同步</span>
+                    <span style="font-size:12px;color:#6d6d70;text-align:right;">—</span>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 120px 140px 60px;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid #1e1e20;">
+                    <span style="font-size:13px;color:#dcdcde;">win-office</span>
+                    <span style="font:11.5px 'Source Code Pro',monospace;color:#7a7a7d;">Windows 11</span>
+                    <span style="font:11.5px 'Source Code Pro',monospace;color:#7a7a7d;">昨天 19:22</span>
+                    <span style="font-size:12px;color:#8a8a8d;text-align:right;">注销</span>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 120px 140px 60px;gap:10px;align-items:center;padding:9px 2px;">
+                    <span style="font-size:13px;color:#dcdcde;">mac-mini-idc</span>
+                    <span style="font:11.5px 'Source Code Pro',monospace;color:#7a7a7d;">macOS 15</span>
+                    <span style="font:11.5px 'Source Code Pro',monospace;color:#7a7a7d;">8 月 28 日</span>
+                    <span style="font-size:12px;color:#8a8a8d;text-align:right;">注销</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+</x-dc>
+</body>
+</html>

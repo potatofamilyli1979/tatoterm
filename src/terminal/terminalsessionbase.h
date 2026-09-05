@@ -1,0 +1,62 @@
+#pragma once
+
+#include <QPoint>
+#include <QStringList>
+
+#include "core/sessionview.h"
+
+class QTermWidget;
+
+// LocalTerminalSession 和 SshSession 共用的部分——两者都是"包一个
+// QTermWidget，起一个子进程"，区别只在子进程是本地 shell 还是
+// `ssh ...`。子类在自己的构造函数里组好 LaunchParams 调
+// configureAndStart()，其余(信号接线、粘贴确认、配色、tab 关闭时机)全部
+// 在这里统一处理，不用每个协议各写一遍。
+class TerminalSessionBase : public SessionView
+{
+    Q_OBJECT
+
+public:
+    explicit TerminalSessionBase(QWidget *parent = nullptr);
+
+    QString tabTitle() const override { return m_title; }
+    ConnectionState state() const override { return m_state; }
+
+protected:
+    struct LaunchParams
+    {
+        QString program;
+        QStringList args;
+        QString workingDirectory; // 空表示不显式设置，用 QTermWidget 默认值
+        QString initialTitle;
+    };
+
+    void configureAndStart(const LaunchParams &params);
+    void setState(ConnectionState state);
+    QTermWidget *termWidget() const { return m_term; }
+
+    // 子进程退出时要不要自动把 tab 摘掉。默认 true(本地终端：敲 exit
+    // 关 tab 是符合直觉的行为)。SshSession 会调这个方法关掉自动关闭——
+    // ssh 认证失败之类的报错只会在终端画面上出现一下，tab 立刻被摘掉的话
+    // 用户根本看不清发生了什么(这正是实测遇到的"输入密码后窗口消失"那个
+    // bug的根因)。关闭自动关闭之后 tab 和画面都留着，用户看完报错自己
+    // 手动关(点 × 或 Ctrl+⇧+W)。
+    void setAutoCloseTabOnFinish(bool autoClose) { m_autoCloseTabOnFinish = autoClose; }
+
+private slots:
+    void handleFinished();
+    void handleTitleChanged();
+    // 右键菜单——本地终端/SSH 共用，见设计稿 6a/03"终端右键菜单"：有选区/
+    // 无选区两套条目，"保存到知识库"/"加入现有知识库"/"打开知识库"通过
+    // core/sessionview.h 新增的三个信号往上传，具体切知识库视图/建文档是
+    // ConnectionManagerView 的事，这里不知道也不需要知道。
+    void showContextMenu(const QPoint &pos);
+
+private:
+    void setTitleInternal(const QString &title);
+
+    QTermWidget *m_term = nullptr;
+    ConnectionState m_state = ConnectionState::Connecting;
+    QString m_title;
+    bool m_autoCloseTabOnFinish = true;
+};

@@ -1,0 +1,41 @@
+#pragma once
+
+#include <QWidget>
+
+#include "core/connectionstate.h"
+
+class QLabel;
+
+// 会话 tab 激活时贴在窗口最下面的一条状态栏——对应交互规格"连接生命周期"
+// 一节"状态只在 tab 标记、状态栏、会话内提示三处表达"里的"状态栏"，以及
+// "焦点与剪贴板"一节"抓取中在状态栏左侧显示「已抓取 · Ctrl+Alt+Enter
+// 释放」"。切到"连接"tab 时整条隐藏(那个视图自己底部已经有一条类似的
+// 提示条，见 HostListView 的 statusBar)。
+//
+// 规格里状态栏完整字段是"协议、目标、RTT、编码、终端尺寸或视频参数"——
+// RTT 需要主动测量，FreeRDP/libvncclient/spice-client-glib 都没有现成的
+// 往返时延指标可以直接读，"编码"对我们目前极简的传统 bitmap 渲染路径
+// (RDPGFX 图形管线关着，见 docs/ARCHITECTURE.md Phase 4)也没有实际意义，
+// 这两项先不做，不编造假数据；协议/目标/连接状态是能拿到的真实信息，先
+// 把这些显示出来。
+class SessionStatusBar : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit SessionStatusBar(QWidget *parent = nullptr);
+
+    // 切到"连接"tab，或者当前没有会话可显示时调用。
+    void clear();
+    // 切到某个会话 tab / 这个会话状态变化时调用。
+    void setSessionInfo(const QString &protocolCode, const QString &target, ConnectionState state);
+    // 键鼠抓取状态变化——只有远程桌面协议的会话会触发，本地终端/SSH 永远
+    // 不会调用，一直保持隐藏。supportsCtrlAltDelete 决定提示文字要不要带
+    // 上"Ctrl+Alt+End 发送 Ctrl+Alt+Del"这半句(只有 RDP/SPICE 真的支持，
+    // 见 SessionView::supportsCtrlAltDelete() 的注释)。
+    void setCaptureHintVisible(bool visible, bool supportsCtrlAltDelete = false);
+
+private:
+    QLabel *m_captureHint = nullptr;
+    QLabel *m_infoLabel = nullptr;
+};

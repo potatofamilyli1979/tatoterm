@@ -1,0 +1,231 @@
+#include "app/tabitem.h"
+
+#include <QEnterEvent>
+#include <QFontMetrics>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QTimer>
+
+#include "style/theme.h"
+
+namespace
+{
+constexpr int kHPad = theme::kSpace3;
+constexpr int kGap = theme::kSpace2;
+constexpr int kCloseSize = 16;
+// 悬停多久才弹预览——太短的话鼠标划过时会疯狂闪现，跟原生 tooltip 的
+// 延迟感保持接近即可。
+constexpr int kPreviewDelayMs = 400;
+} // namespace
+
+TabItem::TabItem(Kind kind, QWidget *parent) : QWidget(parent), m_kind(kind)
+{
+    setFixedHeight(theme::kTopBarHeight);
+    setMouseTracking(true);
+    setCursor(Qt::PointingHandCursor);
+
+    m_previewTimer = new QTimer(this);
+    m_previewTimer->setSingleShot(true);
+    m_previewTimer->setInterval(kPreviewDelayMs);
+    connect(m_previewTimer, &QTimer::timeout, this, &TabItem::previewRequested);
+}
+
+void TabItem::setProtocolCode(const QString &code)
+{
+    m_protocolCode = code;
+    update();
+}
+
+void TabItem::setTitleText(const QString &text)
+{
+    m_title = text;
+    updateGeometry();
+    update();
+}
+
+void TabItem::setActive(bool active)
+{
+    if (m_active == active)
+        return;
+    m_active = active;
+    update();
+}
+
+void TabItem::setConnected(bool connected)
+{
+    m_connected = connected;
+    update();
+}
+
+void TabItem::setStatusText(const QString &text)
+{
+    m_statusText = text;
+    update();
+}
+
+void TabItem::setCollapsed(bool collapsed)
+{
+    if (m_collapsed == collapsed)
+        return;
+    m_collapsed = collapsed;
+    updateGeometry();
+    update();
+}
+
+void TabItem::setClosable(bool closable)
+{
+    m_closable = closable;
+    update();
+}
+
+QRect TabItem::closeIconRect() const
+{
+    return QRect(width() - kHPad - kCloseSize, (height() - kCloseSize) / 2, kCloseSize, kCloseSize);
+}
+
+QSize TabItem::sizeHint() const
+{
+    if (m_kind == Kind::Connection) {
+        return QSize(m_collapsed ? theme::kConnectionTabCollapsedWidth : theme::kConnectionTabWidth,
+                     theme::kTopBarHeight);
+    }
+    // Session：按文字内容估一个宽度，clamp 到 min/max 之间。尺寸标注 4a 里
+    // "超出后等比压缩并省略中段文字"是多个 tab 联动的整体布局算法，属于
+    // 视觉打磨项；Phase 0 先用单个 tab 自己 clamp + elide，够用。
+    const QFontMetrics fm(font());
+    int content = kHPad * 2 + fm.horizontalAdvance(m_protocolCode) + kGap + fm.horizontalAdvance(m_title) +
+                  kGap + 14;
+    content = qBound(theme::kSessionTabMinWidth, content, theme::kSessionTabMaxWidth);
+    return QSize(content, theme::kTopBarHeight);
+}
+
+void TabItem::mousePressEvent(QMouseEvent *event)
+{
+    m_previewTimer->stop();
+    emit previewHideRequested();
+    if (event->button() != Qt::LeftButton) {
+        QWidget::mousePressEvent(event);
+        return;
+    }
+    if (m_kind == Kind::Session && m_closable && (m_active || m_hovered) &&
+        closeIconRect().contains(event->position().toPoint())) {
+        emit closeRequested();
+        return;
+    }
+    emit activated();
+}
+
+void TabItem::enterEvent(QEnterEvent *event)
+{
+    Q_UNUSED(event);
+    m_hovered = true;
+    m_previewTimer->start();
+    update();
+}
+
+void TabItem::leaveEvent(QEvent *event)
+{
+    Q_UNUSED(event);
+    m_hovered = false;
+    m_previewTimer->stop();
+    emit previewHideRequested();
+    update();
+}
+
+void TabItem::paintEvent(QPaintEvent * /*event*/)
+{
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing, false);
+
+    const QRect r = rect();
+
+    if (m_active) {
+        p.fillRect(r, theme::bg());
+        // 顶部 2px accent 实线——激活标识(尺寸标注 4a "02 tab 细节")。
+        p.fillRect(QRect(r.left(), r.top(), r.width(), 2), theme::accent());
+        p.setPen(QPen(theme::dividerColor(), 1));
+        p.drawLine(r.left(), r.top(), r.left(), r.bottom());
+        p.drawLine(r.right(), r.top(), r.right(), r.bottom());
+    } else {
+        if (m_hovered)
+            p.fillRect(r, theme::textAlpha(4));
+        p.setPen(QPen(theme::dividerColor(), 1));
+        p.drawLine(r.right(), r.top(), r.right(), r.bottom());
+    }
+
+    // 非激活 tab 整体降到 62% 不透明度(尺寸标注："非激活 opacity 0.62")。
+    const qreal contentOpacity = m_active ? 1.0 : 0.62;
+    const int midY = r.height() / 2;
+
+    if (m_kind == Kind::Connection) {
+        p.setOpacity(m_collapsed ? 0.6 : contentOpacity);
+        p.setPen(Qt::NoPen);
+        p.setBrush(theme::accent700());
+        const int iconW = 15;
+        const int iconX = m_collapsed ? (r.width() - iconW) / 2 : kHPad;
+        const int iconY = midY - 6;
+        p.drawRect(iconX, iconY, iconW, 5);
+        p.drawRect(iconX, iconY + 7, iconW, 5);
+        if (!m_collapsed) {
+            p.setOpacity(contentOpacity);
+            QFont f = font();
+            f.setBold(true);
+            p.setFont(f);
+            p.setPen(theme::text());
+            p.drawText(QRect(iconX + iconW + kGap, 0, r.width(), r.height()), Qt::AlignVCenter | Qt::AlignLeft,
+                       QStringLiteral("连接"));
+        }
+        p.setOpacity(1.0);
+        return;
+    }
+
+    // Session kind：协议码(mono，小写字号) + 标题(elide) + 状态点/文字 + 关闭。
+    p.setOpacity(contentOpacity);
+
+    int x = kHPad;
+    QFont protoFont = theme::monoFont(8);
+    p.setFont(protoFont);
+    p.setPen(m_active ? theme::accent700() : theme::text());
+    const QFontMetrics protoFm(protoFont);
+    const QString protoUpper = m_protocolCode.toUpper();
+    const int protoWidth = protoFm.horizontalAdvance(protoUpper);
+    p.drawText(QRect(x, 0, protoWidth, r.height()), Qt::AlignVCenter | Qt::AlignLeft, protoUpper);
+    x += protoWidth + kGap;
+
+    const bool showClose = m_closable && (m_active || m_hovered);
+    const int trailingReserve = showClose ? (kCloseSize + kGap) : (kGap + 10);
+    const int titleMaxWidth = qMax(10, r.width() - x - trailingReserve - kHPad);
+
+    QFont titleFont = font();
+    titleFont.setBold(m_active);
+    p.setFont(titleFont);
+    p.setPen(theme::text());
+    const QFontMetrics titleFm(titleFont);
+    const QString elided = titleFm.elidedText(m_title, Qt::ElideMiddle, titleMaxWidth);
+    p.drawText(QRect(x, 0, titleMaxWidth, r.height()), Qt::AlignVCenter | Qt::AlignLeft, elided);
+    x += titleFm.horizontalAdvance(elided) + kGap;
+
+    // 状态指示和关闭按钮不跟随 62% 的整体降透明度——即使 tab 未激活，
+    // "有输出"/"重连中"这类信息也要保持可读(见交互规格 02 "后台 tab 有
+    // 输出"一条)。
+    p.setOpacity(1.0);
+    if (!m_statusText.isEmpty()) {
+        QFont statusFont = theme::monoFont(8);
+        p.setFont(statusFont);
+        p.setPen(theme::accent700());
+        p.drawText(QRect(x, 0, r.width() - x - kHPad, r.height()), Qt::AlignVCenter | Qt::AlignLeft,
+                   m_statusText);
+    } else if (m_connected) {
+        p.setPen(Qt::NoPen);
+        p.setBrush(theme::accent());
+        p.drawEllipse(QPoint(x + 3, midY), 3, 3);
+    }
+
+    if (showClose) {
+        QFont closeFont = font();
+        closeFont.setPointSize(9);
+        p.setFont(closeFont);
+        p.setPen(theme::textAlpha(70));
+        p.drawText(closeIconRect(), Qt::AlignCenter, QStringLiteral("✕"));
+    }
+}

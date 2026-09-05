@@ -1,0 +1,44 @@
+Source: qterminal
+Maintainer: LXQt Packaging Team <team+lxqt@tracker.debian.org>
+Uploaders: ChangZhuo Chen (陳昌倬) <czchen@debian.org>,
+           Andrew Lee (李健秋) <ajqlee@debian.org>
+Section: x11
+Priority: optional
+Build-Depends: debhelper-compat (= 13),
+               libkf6windowsystem-dev,
+               liblayershellqtinterface-dev (>= 6.1.0),
+               libqtermwidget-dev (>= 2.0.1~),
+               libutf8proc-dev,
+               libx11-dev,
+               lxqt-build-tools (>= 2.0.0+really2.0.0~),
+               qt6-svg-dev,
+               qt6-tools-dev
+Standards-Version: 4.7.0
+Vcs-Browser: https://salsa.debian.org/lxqt-team/qterminal
+Vcs-Git: https://salsa.debian.org/lxqt-team/qterminal.git
+Homepage: https://github.com/lxqt/qterminal
+Rules-Requires-Root: no
+
+Package: qterminal
+Architecture: any
+Depends: ${misc:Depends}, ${shlibs:Depends}
+Recommends: qterminal-l10n
+Provides: x-terminal-emulator
+Description: Lightweight Qt terminal emulator
+ QTerminal is a lightweight terminal emulator based on QTermWidget.
+ .
+ Among other it features
+   * Split terminals (horizontally and vertically).
+   * Multiple tabs.
+   * Customizable shortcuts.
+   * Various color schemes.
+
+Package: qterminal-l10n
+Architecture: all
+Multi-Arch: foreign
+Section: localization
+Depends: qt6-translations-l10n, ${misc:Depends}
+Description: Language package for qterminal
+ The l10n files for qterminal.
+ .
+ This package contains the l10n files needed by qterminal.

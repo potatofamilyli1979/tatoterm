@@ -1,0 +1,733 @@
+#include "app/sessionwindow.h"
+
+#include <QApplication>
+#include <QCloseEvent>
+#include <QGraphicsDropShadowEffect>
+#include <QMessageBox>
+#include <QMouseEvent>
+#include <QSet>
+#include <QStackedWidget>
+#include <QVBoxLayout>
+
+#include "app/closesessionsdialog.h"
+#include "app/sessionstatusbar.h"
+#include "app/shortcutrouter.h"
+#include "app/tabbar.h"
+#include "app/tabpreviewpopup.h"
+#include "app/topbar.h"
+#include "connectionmanager/connectionmanagerview.h"
+#include "connectionmanager/quickconnectdialog.h"
+#include "core/connectionprofile.h"
+#include "core/connectionstate.h"
+#include "core/profilestore.h"
+#include "core/sessionview.h"
+#include "rdp/rdpsession.h"
+#include "spice/spicesession.h"
+#include "vnc/vncsession.h"
+#include "style/theme.h"
+#include "terminal/localterminalsession.h"
+#include "terminal/sshsession.h"
+
+namespace
+{
+// 悬停在拖拽缩放抓取区时换成对应方向的光标，是这个窗口"能拖动缩放"唯一
+// 的视觉提示(无边框窗口没有系统自带的缩放光标/描边)。
+Qt::CursorShape cursorForEdges(Qt::Edges edges)
+{
+    const bool left = edges.testFlag(Qt::LeftEdge);
+    const bool right = edges.testFlag(Qt::RightEdge);
+    const bool top = edges.testFlag(Qt::TopEdge);
+    const bool bottom = edges.testFlag(Qt::BottomEdge);
+    if ((left && top) || (right && bottom))
+        return Qt::SizeFDiagCursor;
+    if ((right && top) || (left && bottom))
+        return Qt::SizeBDiagCursor;
+    if (left || right)
+        return Qt::SizeHorCursor;
+    if (top || bottom)
+        return Qt::SizeVerCursor;
+    return Qt::ArrowCursor;
+}
+} // namespace
+
+SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, TrustStore *trustStore,
+                             SyncClient *syncClient, QWidget *parent)
+    : QWidget(parent), m_store(store), m_credentials(credentials), m_trustStore(trustStore), m_syncClient(syncClient)
+{
+    m_kbStore.open();
+    setWindowFlag(Qt::FramelessWindowHint, true);
+    // 窗口本体透明，只留 m_card 那一块不透明——GNOME/Mutter 不会给无边框
+    // 窗口自动补阴影/圆角，这圈透明边距 + QGraphicsDropShadowEffect 是
+    // 唯一能画出阴影的办法(见 theme::kWindowShadowMargin 的注释)。
+    setAttribute(Qt::WA_TranslucentBackground, true);
+    setWindowTitle(QStringLiteral("TatoTerm"));
+    setWindowIcon(theme::appIcon());
+    setMouseTracking(true);
+    // kDefaultWindowWidth/kMinWindowWidth 等对应的是设计稿里 m_card 的可见
+    // 尺寸，SessionWindow 自己比这个大一圈(两侧各加 kWindowShadowMargin)。
+    resize(theme::kDefaultWindowWidth + theme::kWindowShadowMargin * 2,
+           theme::kDefaultWindowHeight + theme::kWindowShadowMargin * 2);
+    setMinimumSize(theme::kMinWindowWidth + theme::kWindowShadowMargin * 2,
+                    theme::kMinWindowHeight + theme::kWindowShadowMargin * 2);
+
+    m_outerLayout = new QVBoxLayout(this);
+    m_outerLayout->setContentsMargins(theme::kWindowShadowMargin, theme::kWindowShadowMargin,
+                                       theme::kWindowShadowMargin, theme::kWindowShadowMargin);
+    m_outerLayout->setSpacing(0);
+
+    // 阴影和背景分两层：shell 单独扛 QGraphicsDropShadowEffect，m_card 单独
+    // 扛 QSS 背景——shell 没有任何自己的样式，效果只处理"整个 m_card 子树"
+    // 这一份已经画好的位图去叠阴影，互不干扰。(曾经想在 m_card 上再加一圈
+    // 1px 发线边框，实测这台机器上边框在效果子树里会画不出来，折腾几轮后
+    // 先搁置了，见 2026-09 前后的会话记录——这不是当前代码的一部分，只是
+    // 留个背景说明，别看见 shell/card 两层就以为是为边框设计的。)
+    auto *shell = new QWidget(this);
+    auto *shadow = new QGraphicsDropShadowEffect(shell);
+    shadow->setBlurRadius(theme::kWindowShadowBlurRadius);
+    shadow->setOffset(0, theme::kWindowShadowOffsetY);
+    shadow->setColor(theme::shadowLgColor());
+    shell->setGraphicsEffect(shadow);
+    m_outerLayout->addWidget(shell);
+
+    auto *shellLayout = new QVBoxLayout(shell);
+    shellLayout->setContentsMargins(0, 0, 0, 0);
+    shellLayout->setSpacing(0);
+
+    m_card = new QWidget(shell);
+    m_card->setAttribute(Qt::WA_StyledBackground, true);
+    // 选择器必须精确点名这一个 widget(#objectName)，不能用裸的 "QWidget
+    // { ... }"——Qt 样式表里没写选择器等价于用 "*" 通配符，作用域是
+    // "这个 widget 自己 + 它所有子孙"，会把这条 background 规则套到
+    // m_card 内部每一个 QWidget 子孙上(基本等于全部子控件)，导致整个
+    // 应用界面看起来"哪里都是同一个颜色"——之前就是这么踩的坑。背景色
+    // 规则本身挪进了 assets/qss/tatoterm-{light,dark}.qss 的
+    // #sessionWindowCard(不在设计稿原有的 objectName 表里，是 TatoTerm
+    // 自己无边框窗口结构特有的概念，本地追加)，不再用
+    // theme::bg().name() 拼死在 C++ 里的一次性字符串——那样系统深浅色
+    // 切换后 QSS 全局表会跟着重新加载，这里的写死值却永远不变，之前
+    // "整个窗口一半深一半浅"的 bug 根源就是这个(GroupPanel/HostTable
+    // 那两栏自己没设背景，透出来的正是这里写死的浅色)。
+    m_card->setObjectName(QStringLiteral("sessionWindowCard"));
+    shellLayout->addWidget(m_card);
+
+    auto *layout = new QVBoxLayout(m_card);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    m_topBar = new TopBar(m_card);
+    layout->addWidget(m_topBar);
+
+    m_stack = new QStackedWidget(m_card);
+    layout->addWidget(m_stack, 1);
+
+    m_statusBar = new SessionStatusBar(m_card);
+    layout->addWidget(m_statusBar);
+    m_activeTabId = TabBar::kConnectionTabId;
+
+    m_connectionManager = new ConnectionManagerView(m_store, m_credentials, m_syncClient, &m_kbStore, this);
+    m_stack->addWidget(m_connectionManager);
+    connect(m_connectionManager, &ConnectionManagerView::newLocalTerminalRequested, this,
+            &SessionWindow::openLocalTerminal);
+    connect(m_connectionManager, &ConnectionManagerView::connectProfileRequested, this,
+            &SessionWindow::connectToProfile);
+    connect(m_connectionManager, &ConnectionManagerView::switchToTabRequested, this,
+            &SessionWindow::switchToProfileTab);
+    connect(m_connectionManager, &ConnectionManagerView::connectAgainRequested, this,
+            &SessionWindow::connectAgain);
+
+    connect(m_topBar, &TopBar::minimizeRequested, this, &SessionWindow::showMinimized);
+    connect(m_topBar, &TopBar::maximizeRestoreRequested, this, [this]() {
+        if (isMaximized())
+            showNormal();
+        else
+            showMaximized();
+    });
+    connect(m_topBar, &TopBar::closeRequested, this, &SessionWindow::close);
+
+    connect(m_topBar->tabBar(), &TabBar::activeTabChanged, this, &SessionWindow::handleActiveTabChanged);
+    connect(m_topBar->tabBar(), &TabBar::tabCloseRequested, this, &SessionWindow::closeSessionTab);
+
+    m_tabPreviewPopup = new TabPreviewPopup(this);
+    connect(m_topBar->tabBar(), &TabBar::tabPreviewRequested, this, &SessionWindow::handleTabPreviewRequested);
+    connect(m_topBar->tabBar(), &TabBar::tabPreviewHideRequested, m_tabPreviewPopup, &QWidget::hide);
+    // "+"按钮在还没有连接管理器实装(Phase 1)之前，没有别的目标可选，先固定
+    // 开本地终端；等连接管理器能选协议了，这里要改成弹一个快速选择。
+    connect(m_topBar->tabBar(), &TabBar::newTabRequested, this, &SessionWindow::openLocalTerminal);
+
+    m_shortcuts = new ShortcutRouter(this);
+    connect(m_shortcuts, &ShortcutRouter::goToConnectionTabRequested, this, [this]() {
+        if (m_fullscreenSessionActive)
+            return; // 全屏时锁住 tab 切换，见 enterFullscreenSession() 的注释
+        m_topBar->tabBar()->setActiveTab(TabBar::kConnectionTabId);
+    });
+    connect(m_shortcuts, &ShortcutRouter::goToSessionTabRequested, this,
+            &SessionWindow::handleGoToSessionIndex);
+    connect(m_shortcuts, &ShortcutRouter::goToLastTabRequested, this, &SessionWindow::handleGoToLastTab);
+    connect(m_shortcuts, &ShortcutRouter::cycleTabRequested, this, &SessionWindow::handleCycleTab);
+    connect(m_shortcuts, &ShortcutRouter::newLocalTerminalRequested, this, &SessionWindow::openLocalTerminal);
+    connect(m_shortcuts, &ShortcutRouter::closeCurrentTabRequested, this,
+            &SessionWindow::handleCloseCurrentTab);
+    connect(m_shortcuts, &ShortcutRouter::quickConnectRequested, this, &SessionWindow::showQuickConnect);
+    connect(m_shortcuts, &ShortcutRouter::fullscreenToggleRequested, this,
+            &SessionWindow::handleFullscreenToggleRequested);
+
+    // 边缘缩放靠全局事件过滤器拦截(见 eventFilter())，跟 cmcc-spice-poc
+    // 的 MainWindow 同一个理由：0 margins 之后子 widget 铺满整个窗口，
+    // SessionWindow 自己不会再直接收到边缘区域的鼠标事件。
+    qApp->installEventFilter(this);
+}
+
+void SessionWindow::openLocalTerminal()
+{
+    addSession(new LocalTerminalSession(this));
+}
+
+SessionWindow::SessionEntry *SessionWindow::findSession(int tabId)
+{
+    for (SessionEntry &entry : m_sessions) {
+        if (entry.tabId == tabId)
+            return &entry;
+    }
+    return nullptr;
+}
+
+SessionWindow::SessionEntry *SessionWindow::findSessionByProfile(qint64 profileId)
+{
+    if (profileId == 0)
+        return nullptr; // 0 表示"不关联 profile"，不参与复用查找
+    for (SessionEntry &entry : m_sessions) {
+        if (entry.profileId == profileId)
+            return &entry;
+    }
+    return nullptr;
+}
+
+void SessionWindow::broadcastConnectedProfiles()
+{
+    QSet<qint64> ids;
+    for (const SessionEntry &entry : m_sessions) {
+        if (entry.profileId != 0)
+            ids.insert(entry.profileId);
+    }
+    m_connectionManager->setConnectedProfileIds(ids);
+}
+
+void SessionWindow::addSession(SessionView *view, qint64 profileId)
+{
+    const int tabId = m_topBar->tabBar()->addSessionTab();
+    m_stack->addWidget(view);
+    m_sessions.append({tabId, view, profileId});
+
+    m_topBar->tabBar()->setTabProtocolCode(tabId, SessionView::protocolCode(view->protocol()));
+    m_topBar->tabBar()->setTabTitle(tabId, view->tabTitle());
+    m_topBar->tabBar()->setTabConnected(tabId, view->state() == ConnectionState::Connected);
+    // 补一次初始状态文字——SpiceSession/VncSession/RdpSession 的构造函数
+    // 在 addSession() 之前就已经把状态设成 Connecting 了(默认成员初始值
+    // 也是 Connecting，setState() 内部"值没变就不 emit"，这里连上
+    // stateChanged 之前那次转换已经错过了)，不然新开的 tab 要等到第一次
+    // 真正的状态变化(连上/失败)才会显示"连接中"。
+    if (view->state() != ConnectionState::Connected)
+        m_topBar->tabBar()->setTabStatusText(tabId, connectionStateLabel(view->state()));
+
+    connect(view, &SessionView::titleChanged, this,
+            [this, tabId](const QString &title) { m_topBar->tabBar()->setTabTitle(tabId, title); });
+    connect(view, &SessionView::stateChanged, this, [this, tabId, profileId, view](ConnectionState state) {
+        m_topBar->tabBar()->setTabConnected(tabId, state == ConnectionState::Connected);
+        QString statusText;
+        switch (state) {
+        case ConnectionState::Connecting:
+        case ConnectionState::Reconnecting:
+        case ConnectionState::Failed:
+            // Phase 5：三种"没连上"的状态都在 tab 上打个文字标记，不能只
+            // 靠状态点的颜色区分——Failed 尤其重要，配合
+            // RemoteDisplayView::setErrorMessage() 画在黑屏上的具体原因，
+            // 之前这两处都是空的，出错时用户完全看不出发生了什么。
+            statusText = connectionStateLabel(state);
+            break;
+        case ConnectionState::Closed:
+            // 子进程退出了，但 tab 还留着(见 TerminalSessionBase::handleFinished
+            // 的注释)——tab 上打一个"已退出"标记，提醒用户这个 tab 已经没有
+            // 活动会话了，画面只是冻结的最后一屏，不是还在连着。
+            statusText = QStringLiteral("已退出");
+            break;
+        case ConnectionState::Connected:
+            // "最近使用"排序、状态列的相对时间都靠这一列——之前哪儿都没写
+            // 过 last_connected_at，连上多少次都显示"从未"，排序自然也永远
+            // 没变化。真正连接成功(不是刚创建 tab 时的初始 Connecting)才
+            // 算一次"用过"，刷新一下连接管理器让列表立刻反映新的顺序/状态。
+            if (profileId != 0) {
+                m_store->touchLastConnected(profileId);
+                m_connectionManager->refreshAll();
+            }
+            break;
+        }
+        m_topBar->tabBar()->setTabStatusText(tabId, statusText);
+        if (tabId == m_activeTabId)
+            m_statusBar->setSessionInfo(SessionView::protocolCode(view->protocol()), view->tabTitle(), state);
+    });
+    connect(view, &SessionView::closeRequested, this, [this, tabId]() { closeSessionTab(tabId); });
+    // 只有远程桌面协议会真的发这个信号(见 core/sessionview.h 里的注释)，
+    // 对本地终端/SSH 这种连接来说这条连接永远不会触发，无害。
+    connect(view, &SessionView::fullscreenToggleRequested, this,
+            &SessionWindow::handleFullscreenToggleRequested);
+    // 键鼠抓取状态——同样只有远程桌面协议会触发，驱动状态栏左侧的
+    // "已抓取 · Ctrl+Alt+Enter 释放"提示，只在这个 tab 正是当前激活的
+    // tab 时才更新(后台 tab 的抓取状态变化不该影响眼前显示的内容)。
+    connect(view, &SessionView::captureChanged, this, [this, tabId, view](bool captured) {
+        if (tabId == m_activeTabId)
+            m_statusBar->setCaptureHintVisible(captured, view->supportsCtrlAltDelete());
+    });
+    // 终端右键菜单的知识库入口(只有 TerminalSessionBase 会真的 emit，见
+    // core/sessionview.h 的注释)——切主区到知识库视图 + 建文档逻辑在
+    // ConnectionManagerView。
+    connect(view, &SessionView::kbSaveNewRequested, m_connectionManager,
+            &ConnectionManagerView::openKnowledgeBaseWithNewDocument);
+
+    m_topBar->tabBar()->setActiveTab(tabId);
+    broadcastConnectedProfiles();
+}
+
+void SessionWindow::closeSessionTab(int tabId)
+{
+    SessionEntry *entry = findSession(tabId);
+    if (entry == nullptr)
+        return;
+    // canCloseImmediately() 现在按 state() 真正判断了(见 core/sessionview.h)——
+    // 连接还活着(建立中/已连接/重连中)就弹一次确认，避免手滑关掉正在用的
+    // 会话；已经断开/失败的直接关，不用多此一举地问。
+    if (!entry->view->canCloseImmediately()) {
+        const auto reply = QMessageBox::question(
+            this, QStringLiteral("关闭连接"),
+            QStringLiteral("“%1”当前仍处于活动状态，关闭这个 tab 会断开连接。确定要关闭吗？")
+                .arg(entry->view->tabTitle()),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        if (reply != QMessageBox::Yes)
+            return;
+    }
+
+    // 正在全屏显示的就是这个要被关掉的 tab——先退出全屏(恢复 TopBar、解锁
+    // tab 切换)，不然 tab 摘掉之后窗口会停留在"全屏 + 找不到回去的路"这种
+    // 死角(TopBar 还藏着，用户看到的是切换过去的下一个 tab 却没有任何
+    // chrome 能操作)。
+    if (m_fullscreenSessionActive && tabId == m_topBar->tabBar()->activeTab())
+        exitFullscreenSession();
+
+    // 必须在这里主动断开，不能指望 deleteLater() 之后协议客户端析构函数
+    // 里那次自动触发的断开兜底——那条路径实测会崩(gdb 抓到过真实堆栈)，
+    // 见 core/sessionview.h 里 disconnectSession() 的详细注释。
+    entry->view->disconnectSession();
+
+    m_topBar->tabBar()->removeSessionTab(tabId);
+    m_stack->removeWidget(entry->view);
+    entry->view->deleteLater();
+
+    for (int i = 0; i < m_sessions.size(); ++i) {
+        if (m_sessions[i].tabId == tabId) {
+            m_sessions.removeAt(i);
+            break;
+        }
+    }
+    broadcastConnectedProfiles();
+}
+
+SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &profile)
+{
+    switch (profile.protocol) {
+    case ConnectionProtocol::Local:
+        return new LocalTerminalSession(this);
+    case ConnectionProtocol::Ssh: {
+        SshConnectParams params;
+        params.host = profile.host;
+        params.port = profile.port != 0 ? profile.port : 22;
+        params.username = profile.username;
+        if (profile.authMethod == SshAuthMethod::PrivateKey)
+            params.privateKeyPath = profile.privateKeyPath;
+        params.loginCommand = profile.loginCommand;
+        params.displayName = profile.name;
+        if (profile.jumpHostId != 0) {
+            if (const auto jump = m_store->findProfile(profile.jumpHostId)) {
+                params.hasJumpHost = true;
+                params.jumpHost = jump->host;
+                params.jumpPort = jump->port != 0 ? jump->port : 22;
+                params.jumpUsername = jump->username;
+            }
+        }
+        return new SshSession(params, this);
+    }
+    case ConnectionProtocol::Spice: {
+        SpiceConnectParams params;
+        params.host = profile.host;
+        params.port = profile.port != 0 ? profile.port : 5900;
+        params.credentialRef = profile.credentialRef;
+        params.displayName = profile.name;
+        return new SpiceSession(params, m_credentials, this);
+    }
+    case ConnectionProtocol::Vnc: {
+        VncConnectParams params;
+        params.host = profile.host;
+        params.port = profile.port != 0 ? profile.port : 5900;
+        params.credentialRef = profile.credentialRef;
+        params.displayName = profile.name;
+        return new VncSession(params, m_credentials, this);
+    }
+    case ConnectionProtocol::Rdp: {
+        RdpConnectParams params;
+        params.host = profile.host;
+        params.port = profile.port != 0 ? profile.port : 3389;
+        params.username = profile.username;
+        params.credentialRef = profile.credentialRef;
+        params.displayName = profile.name;
+        return new RdpSession(params, m_credentials, m_trustStore, this);
+    }
+    }
+    return nullptr;
+}
+
+void SessionWindow::connectToProfile(qint64 profileId)
+{
+    if (SessionEntry *existing = findSessionByProfile(profileId)) {
+        m_topBar->tabBar()->setActiveTab(existing->tabId);
+        return;
+    }
+    const auto profile = m_store->findProfile(profileId);
+    if (!profile.has_value())
+        return;
+    if (SessionView *view = createSessionForProfile(*profile))
+        addSession(view, profileId);
+}
+
+void SessionWindow::switchToProfileTab(qint64 profileId)
+{
+    if (SessionEntry *existing = findSessionByProfile(profileId))
+        m_topBar->tabBar()->setActiveTab(existing->tabId);
+}
+
+void SessionWindow::connectAgain(qint64 profileId)
+{
+    const auto profile = m_store->findProfile(profileId);
+    if (!profile.has_value())
+        return;
+    // "再开一个"故意不走 findSessionByProfile 复用检查——用户是在已经知道
+    // 这条 profile 有 tab 开着的情况下，明确要求再开一份，所以这个新 tab
+    // 不登记 profileId(0)，避免它被后续别的"连接"请求误当成"已经开着"的
+    // 那一个而复用到它头上。
+    if (SessionView *view = createSessionForProfile(*profile))
+        addSession(view, 0);
+}
+
+void SessionWindow::showQuickConnect()
+{
+    QuickConnectDialog dialog(m_store, this);
+    if (dialog.exec() == QDialog::Accepted)
+        connectToProfile(dialog.selectedProfileId());
+}
+
+void SessionWindow::handleActiveTabChanged(int tabId)
+{
+    // 切走旧 tab 时释放它的键鼠抓取——交互规格"切 tab 切走时释放抓取"。
+    // RemoteDisplayView::focusOutEvent() 本身也会在真正丢失 Qt 焦点时释放，
+    // 但这里是 QStackedWidget 换页(旧 view 可能因为被隐藏而根本收不到
+    // focusOutEvent)，两处都做，互不冲突。
+    if (SessionEntry *previous = findSession(m_activeTabId))
+        previous->view->releaseCapture();
+    m_activeTabId = tabId;
+
+    if (tabId == TabBar::kConnectionTabId) {
+        m_stack->setCurrentWidget(m_connectionManager);
+        m_statusBar->clear();
+        return;
+    }
+    if (SessionEntry *entry = findSession(tabId)) {
+        m_stack->setCurrentWidget(entry->view);
+        m_statusBar->setSessionInfo(SessionView::protocolCode(entry->view->protocol()), entry->view->tabTitle(),
+                                     entry->view->state());
+        // 先清掉上一个 tab 遗留的抓取提示，再 setFocus()——顺序不能反：
+        // 如果先 setFocus() 再清，会把 setFocus() 同步触发的
+        // RemoteDisplayView::focusInEvent() -> captureChanged(true) 那次
+        // 更新也一并清掉，状态栏最终永远显示"未抓取"，之前就是这么栽的
+        // (跟 Wayland/X11 焦点机制没关系，纯粹是这两行写反了)。
+        m_statusBar->setCaptureHintVisible(false);
+        // 切过去之后要能直接打字，不然每次切 tab 都得先点一下终端才能输入。
+        // TerminalSessionBase 构造函数里把 QTermWidget 设成了
+        // setFocusProxy()，所以给 SessionView 本身 setFocus() 就够了，会自动
+        // 转发到真正的 QTermWidget。这个方法覆盖了新开 tab/点 tab/快捷键
+        // 切换/"切到该 tab"复用这几条路径，因为它们最终都会走到
+        // TabBar::activeTabChanged 这一个信号。
+        entry->view->setFocus();
+    }
+}
+
+void SessionWindow::handleTabPreviewRequested(int tabId, const QPoint &globalPos)
+{
+    SessionEntry *entry = findSession(tabId);
+    if (entry == nullptr)
+        return;
+    // entry->view 即使当前不是 QStackedWidget 的 currentWidget()，尺寸也是
+    // 跟着 stack 走的(QStackedLayout 给所有 page 都摆好了 geometry，只是
+    // 非当前页 hide() 掉)，grab() 走 render() 强制重绘，不依赖"当前是否
+    // 真的显示在屏幕上"，能拿到该 tab 最新一帧画面。
+    const QPixmap thumbnail = entry->view->grab();
+    m_tabPreviewPopup->showFor(entry->view->tabTitle(), thumbnail, globalPos);
+}
+
+void SessionWindow::handleGoToSessionIndex(int n)
+{
+    if (m_fullscreenSessionActive)
+        return; // 全屏时锁住 tab 切换，见 enterFullscreenSession() 的注释
+    const int index = n - 1;
+    if (index < 0 || index >= m_sessions.size())
+        return;
+    m_topBar->tabBar()->setActiveTab(m_sessions[index].tabId);
+}
+
+void SessionWindow::handleGoToLastTab()
+{
+    if (m_fullscreenSessionActive)
+        return;
+    if (m_sessions.isEmpty()) {
+        m_topBar->tabBar()->setActiveTab(TabBar::kConnectionTabId);
+        return;
+    }
+    m_topBar->tabBar()->setActiveTab(m_sessions.last().tabId);
+}
+
+void SessionWindow::handleCycleTab(bool backward)
+{
+    if (m_fullscreenSessionActive)
+        return;
+    // 按"最近使用"顺序循环，不是按 tab 条上的左右位置——交互规格明确写的
+    // 是"按最近使用顺序循环 tab"。把连接 tab 也并进这个环里，Ctrl+Tab 能
+    // 循环到它。
+    QList<int> order = m_topBar->tabBar()->mruOrder();
+    if (!order.contains(TabBar::kConnectionTabId))
+        order.append(TabBar::kConnectionTabId);
+    if (order.size() < 2)
+        return;
+
+    const int current = m_topBar->tabBar()->activeTab();
+    const int idx = order.indexOf(current);
+    if (idx < 0)
+        return;
+    const int nextIdx = backward ? (idx - 1 + order.size()) % order.size() : (idx + 1) % order.size();
+    m_topBar->tabBar()->setActiveTab(order.at(nextIdx));
+}
+
+void SessionWindow::handleCloseCurrentTab()
+{
+    const int active = m_topBar->tabBar()->activeTab();
+    if (active == TabBar::kConnectionTabId)
+        return; // 连接 tab 固定不可关闭
+    closeSessionTab(active);
+}
+
+void SessionWindow::changeEvent(QEvent *event)
+{
+    if (event->type() == QEvent::WindowStateChange) {
+        m_topBar->setMaximizedState(isMaximized());
+        // 最大化贴着整个可用区域，跟屏幕边缘之间没有空隙可以画阴影，留着
+        // 那圈透明边距只会让窗口内容看起来比"最大化"该有的范围小一圈；
+        // 全屏会话状态自己管这个边距(见 enter/exitFullscreenSession())，
+        // 这里不要跟它打架。
+        if (!m_fullscreenSessionActive) {
+            const int margin = isMaximized() ? 0 : theme::kWindowShadowMargin;
+            m_outerLayout->setContentsMargins(margin, margin, margin, margin);
+        }
+        // 最大化之后 eventFilter() 直接早退，不会再更新光标——如果之前正
+        // 好悬停在边缘留下了缩放光标，这里得手动收掉，不然会一直卡着。
+        if (isMaximized())
+            setCursor(Qt::ArrowCursor);
+    }
+    QWidget::changeEvent(event);
+}
+
+void SessionWindow::closeEvent(QCloseEvent *event)
+{
+    // 交互规格"关窗口"一条：有活动会话时逐条勾选确认，被勾掉(取消勾选)
+    // 的 SSH/本地会话转"后台保持"而不是断开。QWidget::close() 触发这个
+    // 事件时窗口还没真的销毁，ignore() 可以安全地拦下来。
+    QVector<int> activeTabIds;
+    for (const SessionEntry &entry : m_sessions) {
+        if (!entry.view->canCloseImmediately())
+            activeTabIds << entry.tabId;
+    }
+
+    if (!activeTabIds.isEmpty()) {
+        QVector<CloseSessionsDialog::Item> items;
+        for (int tabId : activeTabIds) {
+            SessionEntry *entry = findSession(tabId);
+            items << CloseSessionsDialog::Item{SessionView::protocolCode(entry->view->protocol()),
+                                                entry->view->tabTitle(), entry->view->supportsBackgroundKeepAlive()};
+        }
+        CloseSessionsDialog dialog(items, this);
+        if (dialog.exec() != QDialog::Accepted) {
+            event->ignore();
+            return;
+        }
+
+        const QVector<bool> disconnectFlags = dialog.disconnectFlags();
+        // 先收集"要摘出去保留后台"的 tabId，不在下面这个循环里直接改
+        // m_sessions——activeTabIds/findSession() 都还在读它，等这一轮
+        // 处理完再统一移除，避免边遍历边改动容器。
+        QVector<int> tabIdsToDetach;
+        for (int i = 0; i < activeTabIds.size(); ++i) {
+            SessionEntry *entry = findSession(activeTabIds[i]);
+            if (disconnectFlags[i]) {
+                // 断开——不能指望 WA_DeleteOnClose 把整棵 widget 树销毁时，
+                // 协议客户端析构函数里那次自动触发的断开兜底(SPICE 那条
+                // 路径实测会崩，见 core/sessionview.h 里
+                // disconnectSession() 的注释)。
+                entry->view->disconnectSession();
+            } else {
+                // 保留到后台——从这个窗口的子 widget 树里摘出来，
+                // WA_DeleteOnClose 只会级联删除仍然是子 widget 的对象，
+                // setParent(nullptr) 之后这个 view 不再是子对象，不会被
+                // 一起销毁；hide() 防止它变成一个游离的顶层窗口意外弹出
+                // 来。生命周期交给 main.cpp 的后台会话列表接手。
+                entry->view->setParent(nullptr);
+                entry->view->hide();
+                emit sessionMovedToBackground(entry->view, entry->profileId);
+                tabIdsToDetach << activeTabIds[i];
+            }
+        }
+        for (int tabId : tabIdsToDetach) {
+            for (int i = 0; i < m_sessions.size(); ++i) {
+                if (m_sessions[i].tabId == tabId) {
+                    m_sessions.removeAt(i);
+                    break;
+                }
+            }
+        }
+    }
+
+    // 留在 m_sessions 里的(本来就不活跃的，或者刚断开过的)跟着
+    // WA_DeleteOnClose 正常销毁，不需要在这里额外处理。
+    event->accept();
+}
+
+void SessionWindow::handleFullscreenToggleRequested()
+{
+    if (m_fullscreenSessionActive)
+        exitFullscreenSession();
+    else
+        enterFullscreenSession();
+}
+
+void SessionWindow::enterFullscreenSession()
+{
+    if (m_fullscreenSessionActive)
+        return;
+    m_fullscreenSessionActive = true;
+    m_wasMaximizedBeforeFullscreen = isMaximized();
+    // 隐藏 TopBar：连带 tab 条和窗口控制按钮一起收起来，画面能真正铺满
+    // 整个屏幕；退出的路径只剩悬浮工具条自己的"全屏"按钮(再点一次切回来)、
+    // F11、或者断开连接(closeSessionTab() 里会在关掉当前全屏的这个 tab
+    // 之前主动退出全屏)。tab 切换快捷键(Ctrl+0/1-9/Tab)在这期间被
+    // handleGoToSessionIndex() 等几个方法各自的 m_fullscreenSessionActive
+    // 判断挡住，不依赖"TopBar 藏起来了所以点不到"这一条(键盘快捷键不受
+    // TopBar 是否可见影响，必须显式挡)。
+    m_topBar->hide();
+    // 状态栏跟 TopBar 一起藏起来，理由一样：真全屏要求画面铺满整个屏幕，
+    // 底下露一条状态栏就不是"真"全屏了。
+    m_statusBar->hide();
+    // 真全屏时画面要铺满整个屏幕——之前留给阴影/拖拽缩放抓取区的那圈透明
+    // 边距在这个状态下没有意义，收掉(退出时恢复)，不然远程画面四周会露出
+    // 一圈桌面背景。
+    m_outerLayout->setContentsMargins(0, 0, 0, 0);
+    showFullScreen();
+}
+
+void SessionWindow::exitFullscreenSession()
+{
+    if (!m_fullscreenSessionActive)
+        return;
+    m_fullscreenSessionActive = false;
+    m_outerLayout->setContentsMargins(theme::kWindowShadowMargin, theme::kWindowShadowMargin,
+                                       theme::kWindowShadowMargin, theme::kWindowShadowMargin);
+    showNormal();
+    if (m_wasMaximizedBeforeFullscreen)
+        showMaximized();
+    m_topBar->show();
+    // 退出全屏的这个 tab 一定是个会话 tab(连接 tab 不会进全屏)，状态栏
+    // 应该已经有内容、只是被 enterFullscreenSession() hide() 掉了，重新
+    // show() 出来就行，不用重新 setSessionInfo()。
+    m_statusBar->show();
+}
+
+
+Qt::Edges SessionWindow::edgeAt(const QPoint &pos) const
+{
+    Qt::Edges edges;
+    if (pos.x() <= kResizeMargin)
+        edges |= Qt::LeftEdge;
+    else if (pos.x() >= width() - kResizeMargin)
+        edges |= Qt::RightEdge;
+    if (pos.y() <= kResizeMargin)
+        edges |= Qt::TopEdge;
+    else if (pos.y() >= height() - kResizeMargin)
+        edges |= Qt::BottomEdge;
+    return edges;
+}
+
+bool SessionWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    // 全屏/最大化状态下没有"边缘"这个概念，不处理。
+    if (isMaximized())
+        return QWidget::eventFilter(watched, event);
+
+    auto *w = qobject_cast<QWidget *>(watched);
+    // 只处理属于这个顶层窗口自己的子 widget 上发生的事件，避免误吞其它
+    // 顶层窗口(比如以后 Phase 1 的新建连接对话框)上的点击。
+    if (w == nullptr || w->window() != this)
+        return QWidget::eventFilter(watched, event);
+
+    if (event->type() == QEvent::MouseButtonPress && m_resizeEdges == Qt::Edges()) {
+        auto *mouseEvent = static_cast<QMouseEvent *>(event);
+        if (mouseEvent->button() == Qt::LeftButton) {
+            const QPoint localPos = mapFromGlobal(mouseEvent->globalPosition().toPoint());
+            const Qt::Edges edges = edgeAt(localPos);
+            if (edges != Qt::Edges()) {
+                m_resizeEdges = edges;
+                m_resizeStartGeometry = geometry();
+                m_resizeStartGlobalPos = mouseEvent->globalPosition().toPoint();
+                return true;
+            }
+        }
+    } else if (event->type() == QEvent::MouseMove && m_resizeEdges != Qt::Edges()) {
+        auto *mouseEvent = static_cast<QMouseEvent *>(event);
+        if (!(mouseEvent->buttons() & Qt::LeftButton)) {
+            // 按键已经松开了但没能收到匹配的 release——直接在这里收尾，
+            // 不让 m_resizeEdges 卡在非空状态(同一类问题 cmcc-spice-poc
+            // 的 MainWindow 也处理过)。
+            m_resizeEdges = Qt::Edges();
+        } else {
+            const QPoint delta = mouseEvent->globalPosition().toPoint() - m_resizeStartGlobalPos;
+            QRect g = m_resizeStartGeometry;
+            const int minW = qMax(minimumWidth(), 200);
+            const int minH = qMax(minimumHeight(), 150);
+            if (m_resizeEdges.testFlag(Qt::LeftEdge))
+                g.setLeft(qMin(g.left() + delta.x(), g.right() - minW));
+            if (m_resizeEdges.testFlag(Qt::RightEdge))
+                g.setRight(qMax(g.right() + delta.x(), g.left() + minW));
+            if (m_resizeEdges.testFlag(Qt::TopEdge))
+                g.setTop(qMin(g.top() + delta.y(), g.bottom() - minH));
+            if (m_resizeEdges.testFlag(Qt::BottomEdge))
+                g.setBottom(qMax(g.bottom() + delta.y(), g.top() + minH));
+            setGeometry(g);
+            return true;
+        }
+    } else if (event->type() == QEvent::MouseMove && m_resizeEdges == Qt::Edges()) {
+        // 没在拖拽，只是悬停——换成对应方向的缩放光标，让"这一圈能拖动
+        // 缩放"这件事可被发现(无边框窗口没有系统自带的提示)。
+        auto *mouseEvent = static_cast<QMouseEvent *>(event);
+        const QPoint localPos = mapFromGlobal(mouseEvent->globalPosition().toPoint());
+        setCursor(cursorForEdges(edgeAt(localPos)));
+    } else if (event->type() == QEvent::MouseButtonRelease && m_resizeEdges != Qt::Edges()) {
+        auto *mouseEvent = static_cast<QMouseEvent *>(event);
+        if (mouseEvent->button() == Qt::LeftButton) {
+            m_resizeEdges = Qt::Edges();
+            return true;
+        }
+    }
+
+    return QWidget::eventFilter(watched, event);
+}

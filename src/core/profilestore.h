@@ -1,0 +1,120 @@
+#pragma once
+
+#include <QSqlDatabase>
+#include <QString>
+#include <QVector>
+#include <optional>
+
+#include "core/connectionprofile.h"
+
+// SQLite 落地的连接配置存储——分组树、标签(多对多)、连接各自建表。
+//
+// 为什么是 SQLite 不是 QSettings：设计稿里主机列表要撑几百台、按分组/
+// 标签/协议筛选、按 token(`group:xxx proto:ssh 文本`)搜索，这种索引查询
+// QSettings 的键值结构做不了，SQLite 是更合适的选择(见 docs/ARCHITECTURE.md
+// 第 1 节)。Phase 0 只建表 + 提供基础 CRUD，token 搜索解析是 Phase 1
+// (connectionmanager/searchquery.*)的工作。
+class ProfileStore
+{
+public:
+    ProfileStore();
+    ~ProfileStore();
+
+    // 打开(不存在则创建)数据库文件并建表。dbPath 留空时使用
+    // QStandardPaths::AppDataLocation 下的默认路径。失败返回 false，
+    // 原因见 errorString()。
+    bool open(const QString &dbPath = QString());
+    QString errorString() const { return m_errorString; }
+
+    QVector<ConnectionProfile> listProfiles() const;
+    std::optional<ConnectionProfile> findProfile(qint64 id) const;
+
+    // 忽略传入 profile 里的 id/createdAt/updatedAt，成功返回新分配的 id，
+    // 失败返回 0(原因见 errorString())。
+    qint64 addProfile(ConnectionProfile profile);
+    bool updateProfile(const ConnectionProfile &profile);
+    bool removeProfile(qint64 id);
+    // 只更新 last_connected_at 这一列，不走 updateProfile()——那个方法的
+    // UPDATE 语句里压根没有这一列(见 profilestore.cpp)，连接成功不会走
+    // updateProfile()，用一个单独的轻量方法，也避免用可能过期的 profile
+    // 副本覆盖掉其它字段。
+    void touchLastConnected(qint64 id);
+
+    QVector<ConnectionGroup> listGroups() const;
+    qint64 addGroup(const QString &name, qint64 parentId = 0);
+    bool removeGroup(qint64 id);
+
+    QStringList listTags() const;
+
+    // ---- 账号同步(Phase 6b)专用，只有 core/syncclient.cpp 调这些 ----
+
+    struct SyncTombstone
+    {
+        QString entityType; // "group" | "tag" | "profile"
+        QString serverId;
+        qint64 deletedAt = 0;
+    };
+
+    // 自 since(epoch 秒，0=全量)起有改动(新建/编辑)的记录，不含已删除的
+    // (那部分在 pendingTombstones() 里)。
+    QVector<ConnectionGroup> groupsChangedSince(qint64 since) const;
+    QVector<ConnectionProfile> profilesChangedSince(qint64 since) const;
+    QVector<ConnectionTag> tagsChangedSince(qint64 since) const;
+
+    // removeProfile()/removeGroup() 内部会在真正 DELETE 之前自动记一条墓碑
+    // (仅当该行 server_id 非空，即之前同步过)；这两个方法给 SyncClient 在
+    // push 时读取/清理用，调用方不需要手动维护墓碑。
+    QVector<SyncTombstone> pendingTombstones() const;
+    void clearTombstones(const QStringList &serverIds);
+
+    // pull 落地：按 serverId upsert 本地记录；deleted=true 时本地硬删(若
+    // 存在)。内部会做 LWW 比较——本地这条如果比 remoteUpdatedAt 还新(或
+    // 一样新)，直接跳过不覆盖(本地版本留给这轮同步的 push 阶段去覆盖服务
+    // 端)，返回 false；调用方(SyncClient)据此判断"这条到底有没有真的被
+    // pull 覆盖"，返回 true 才需要接着调 setGroupParentByServerId()/
+    // setProfileJumpHostByServerId() 回填 parent/jumpHost——否则会出现
+    // "name 被 LWW 保护住了，parent 却还是被 pull 覆盖掉"这种半覆盖的
+    // 不一致状态。
+    //
+    // 同一批 pull 里父分组/跳板机可能跟子项一起是新建的，存在"被引用的
+    // 那条还没落地"的先后问题，所以 parent/jumpHost 这两个自引用字段特意
+    // 不在 applyRemoteGroup()/applyRemoteProfile() 里直接处理——调用方分
+    // 两遍：第一遍所有行 upsert 完(parent/jumpHost 传空)，第二遍再回填，
+    // 这时同批次里引用的 serverId 必定已经有本地行。group/tag 对 profile
+    // 没有这个问题(profiles 处理顺序本来就排在 groups/tags 之后)，可以
+    // 直接传。
+    bool applyRemoteGroup(const QString &serverId, const QString &name, qint64 remoteUpdatedAt, bool deleted);
+    void setGroupParentByServerId(const QString &serverId, const QString &parentServerId);
+    bool applyRemoteTag(const QString &serverId, const QString &name, qint64 remoteUpdatedAt, bool deleted);
+    bool applyRemoteProfile(const ConnectionProfile &remote, const QString &groupServerId,
+                            const QStringList &tagServerIds, bool deleted);
+    void setProfileJumpHostByServerId(const QString &serverId, const QString &jumpHostServerId);
+
+    // push 成功后，把本地新建/编辑的记录打上服务端确认的 serverId/updatedAt。
+    void setGroupServerId(qint64 localId, const QString &serverId, qint64 remoteUpdatedAt);
+    void setProfileServerId(qint64 localId, const QString &serverId, qint64 remoteUpdatedAt);
+    void setTagServerId(qint64 localId, const QString &serverId, qint64 remoteUpdatedAt);
+
+    // FK 重映射用，0 = 未找到。
+    qint64 findGroupIdByServerId(const QString &serverId) const;
+    qint64 findProfileIdByServerId(const QString &serverId) const;
+    qint64 findTagIdByServerId(const QString &serverId) const;
+    qint64 findTagIdByName(const QString &name) const;
+
+    // push 组 payload 用——local id 反查 serverId，空字符串 = 这条还没同步过。
+    QString groupServerId(qint64 localId) const;
+    QString profileServerId(qint64 localId) const;
+    QString tagServerId(qint64 localId) const;
+
+private:
+    bool ensureSchema();
+    bool columnExists(const QString &table, const QString &column) const;
+    void loadProfileTags(ConnectionProfile &profile) const;
+    void saveProfileTags(qint64 profileId, const QStringList &tags);
+    qint64 ensureTagId(const QString &tagName);
+    void recordTombstoneIfSynced(const QString &table, qint64 id, const QString &entityType);
+
+    QSqlDatabase m_db;
+    QString m_connectionName;
+    mutable QString m_errorString;
+};

@@ -1,0 +1,380 @@
+/* TatoTerm —— 浅色主题
+ * 与 tokens.h::light 一一对应。QSS 不支持变量，改色时两边同改。
+ * 约定：objectName 见 readme.md 的映射表。全部方角，border-radius 一律 0。
+ */
+
+/* ── 基底 ───────────────────────────────────────── */
+/* 故意不在裸 QWidget 选择器上设 background/color——实测过(TatoTerm 项目
+ * 自己踩过两次同一个坑)：这两个属性会顺着控件树渗透进第三方/自绘控件
+ * 内部没有自己 objectName 的子 widget(比如 QTermWidget 内部真正画字符
+ * 的那个 display widget)，那些 widget 不会主动填满自己的矩形区域，只在
+ * "被画到"的格子上画背景，其余区域会掉回 QSS 解析出的背景色——结果是
+ * 终端窗口里没输出过内容的地方变成本主题的浅灰色，输出过的地方才是黑底。
+ * 默认背景/文字色交给 style/theme.cpp 的 applyBasePalette()(QPalette)
+ * 兜底，不受这条限制；需要统一底色的具体容器(TitleBar/GroupPanel 等)
+ * 各自的 #objectName 规则已经显式声明了 background，不受影响。
+ */
+QWidget {
+  font-family: "Barlow", "Noto Sans CJK SC", sans-serif;
+  font-size: 14px;
+}
+/* 终端(#TerminalHost，即 QTermWidget)排除在上面这条全局字体规则外——
+ * QTermWidget 内部真正画字符的子控件没有自己的 objectName，会顺着 Qt 的
+ * 字体继承机制从祖先(上面这条 QWidget 规则解析出的 Barlow)拿到字体；
+ * QTermWidget/TerminalDisplay 对外部直接 setFont() 调用有拦截，但继承走的
+ * 是更底层、绕过这个拦截的路径，实测过 Barlow 这种比例字体渗透进去会导致
+ * 终端里等宽字符错位重叠(宽字符如 M 挤在一起、窄字符如 i 之间留白)。这里
+ * 用 #TerminalHost 更高的选择器优先级重新声明成等宽字体家族，terminalsession
+ * base.cpp 里 resolveTerminalMonoFont() 选出的具体字体仍然是最终显示用的
+ * (这条规则只是兜底，防止继承链路在任何时机把 Barlow 传导进去)。 */
+#TerminalHost, #TerminalHost * { font-family: monospace; }
+QWidget:disabled { color: rgba(29, 31, 32, 0.45); }
+QToolTip {
+  background: #e9e9ea; color: #1d1f20;
+  border: 1px solid rgba(29, 31, 32, 0.16);
+  padding: 3px 7px; font-size: 12px;
+}
+
+/* ── TatoTerm 特有的卡片/对话框背景(不在设计稿原有的 objectName 表里，
+ * 是这个项目自己的无边框窗口结构 + 几个对话框需要的)──────────────── */
+/* 边框不放在这里画(QGraphicsDropShadowEffect 会吃掉子树里画的 border，
+ * 见 SessionWindow::paintEvent()/FramelessDialog::paintEvent() 的注释)。 */
+#sessionWindowCard { background: #f2f2f3; }
+#connectionDialogFooter {
+  background: #e9e9ea;
+  border-top: 1px solid rgba(29, 31, 32, 0.16);
+}
+
+/* 弹窗无边框卡片 chrome，见 app/framelessdialog.h——所有继承 FramelessDialog
+ * 的弹窗共用这两条，不再各自声明背景。 */
+#DialogCard { background: #f2f2f3; }
+#DialogHeader {
+  background: #e9e9ea;
+  border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  min-height: 38px; max-height: 38px;
+}
+
+/* ── 自绘标题栏 + tab 条（高 40）──────────────────── */
+#TitleBar {
+  background: #e9e9ea;
+  border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  min-height: 40px; max-height: 40px;
+}
+#TitleBarLabel {
+  font-family: "Barlow Condensed", "Barlow", sans-serif;
+  font-weight: 600; font-size: 15px;
+}
+/* WindowButtonClose 也要吃这条基础规则(尺寸/默认色跟其它两个按钮一致)，
+ * 只有 hover 态单独覆盖成 accent 底色——两个 objectName 都写进选择器，
+ * 因为 Qt 的 QSS 里一个 widget 只能有一个 objectName，没法用 HTML class
+ * 那种多标签叠加写法。 */
+#WindowButton, #WindowButtonClose {
+  background: transparent; border: none;
+  min-width: 28px; max-width: 28px; min-height: 22px; max-height: 22px;
+  color: rgba(29, 31, 32, 0.60);
+}
+#WindowButton:hover { background: rgba(29, 31, 32, 0.07); }
+#WindowButton:pressed { background: rgba(29, 31, 32, 0.14); }
+#WindowButtonClose:hover { background: #5980a6; color: #f2f2f3; }
+
+QTabWidget::pane { border: none; }
+QTabBar { qproperty-drawBase: 0; background: transparent; }
+QTabBar::tab {
+  background: transparent;
+  border: none;
+  border-right: 1px solid rgba(29, 31, 32, 0.16);
+  border-top: 2px solid transparent;      /* 激活标识占位，避免选中时跳动 */
+  padding: 0 10px;
+  min-width: 140px; max-width: 260px; height: 38px;
+  font-size: 13px;
+  color: rgba(29, 31, 32, 0.62);
+}
+QTabBar::tab:selected {
+  background: #f2f2f3;
+  border-top: 2px solid #5980a6;
+  border-left: 1px solid rgba(29, 31, 32, 0.16);
+  color: #1d1f20;
+  font-weight: 500;
+}
+QTabBar::tab:hover:!selected { color: #1d1f20; }
+/* 「连接」tab —— 有会话时由代码切到 36px */
+QTabBar::tab#ConnectionsTab { min-width: 36px; max-width: 90px; }
+QTabBar::close-button { image: url(:/icons/close.svg); width: 11px; height: 11px; }
+
+/* ── 图标栏（宽 54）──────────────────────────────── */
+#IconRail {
+  background: #f2f2f3;
+  border-right: 1px solid rgba(29, 31, 32, 0.16);
+  min-width: 54px; max-width: 54px;
+}
+#IconRail QToolButton {
+  background: transparent; border: none;
+  min-width: 38px; max-width: 38px; min-height: 38px; max-height: 38px;
+  qproperty-iconSize: 17px 17px;
+  color: rgba(29, 31, 32, 0.60);
+}
+#IconRail QToolButton:hover { background: rgba(89, 128, 166, 0.12); }
+#IconRail QToolButton:pressed { background: rgba(89, 128, 166, 0.20); }
+#IconRail QToolButton:checked { background: #5980a6; color: #f2f2f3; }
+/* 角标（待同步条数）由代码绘制，见 readme.md */
+
+/* ── 分组 / 分类面板（宽 236）─────────────────────── */
+#GroupPanel {
+  border-right: 1px solid rgba(29, 31, 32, 0.16);
+  min-width: 236px; max-width: 236px;
+}
+#GroupPanel QTreeView, #DocList QListView, #HostTable {
+  background: transparent; border: none;
+  outline: none;                 /* 焦点框由 item 自身表达 */
+  font-size: 13px;
+}
+#GroupPanel QTreeView::item {
+  height: 29px; padding-left: 10px;
+  border: none;
+}
+#GroupPanel QTreeView::item:!has-children { height: 26px; padding-left: 32px; }
+#GroupPanel QTreeView::item:hover { background: rgba(29, 31, 32, 0.05); }
+#GroupPanel QTreeView::item:selected { background: #5980a6; color: #f2f2f3; }
+#GroupPanel QTreeView::branch { background: transparent; }
+#SectionHeading {
+  font-family: "Barlow Condensed", "Barlow", sans-serif;
+  font-weight: 600; font-size: 13px;
+  text-transform: uppercase; letter-spacing: 1px;
+  color: rgba(29, 31, 32, 0.60);
+  padding: 14px 10px 3px;
+}
+
+/* ── 主机表 ─────────────────────────────────────── */
+#HostTable {
+  gridline-color: transparent;
+  selection-background-color: #eef6ff;
+  selection-color: #1d1f20;
+}
+#HostTable::item { padding: 7px; border-bottom: 1px solid rgba(29, 31, 32, 0.08); }
+#HostTable::item:selected { background: #eef6ff; color: #1d1f20; }
+QHeaderView::section {
+  background: transparent;
+  border: none; border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  padding: 7px; height: 26px;
+  font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+  color: rgba(29, 31, 32, 0.60);
+}
+QHeaderView::section:hover { color: #1d1f20; }
+
+/* ── 详情面板（宽 266）──────────────────────────── */
+#DetailPanel {
+  background: #e9e9ea;
+  border-left: 1px solid rgba(29, 31, 32, 0.16);
+  min-width: 266px; max-width: 266px;
+}
+#Kicker {
+  /* 设计稿原文没点 font-family，但 readme 里"地址/端口/计时这类技术性
+   * 标签用 IBM Plex Mono"的约定 + 设计系统自己的 .card-kicker 都是等宽，
+   * 补上，不然会掉回裸 QWidget 规则的 Barlow 正文字体。 */
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+  color: #416180;
+}
+#DetailTitle {
+  font-family: "Barlow Condensed", "Barlow", sans-serif;
+  font-weight: 600; font-size: 20px;
+}
+
+/* ── 状态栏（高 28）─────────────────────────────── */
+#StatusBar {
+  background: #e9e9ea;
+  border-top: 1px solid rgba(29, 31, 32, 0.16);
+  min-height: 28px; max-height: 28px;
+  font-family: "IBM Plex Mono", monospace; font-size: 11px;
+  color: rgba(29, 31, 32, 0.62);
+}
+#StatusBar::item { border: none; }         /* 去掉 QStatusBar 默认分隔框 */
+#StatusPrimary { color: #416180; font-weight: 500; }
+
+/* ── 按钮 ───────────────────────────────────────── */
+QPushButton {
+  background: transparent;
+  border: 1px solid rgba(29, 31, 32, 0.16);
+  border-radius: 0;
+  padding: 0 12px; height: 32px;
+  font-size: 13px; color: #1d1f20;
+}
+QPushButton:hover { background: rgba(29, 31, 32, 0.07); }
+QPushButton:pressed { background: rgba(29, 31, 32, 0.14); }
+QPushButton:focus { border-color: #5980a6; }
+QPushButton:disabled { color: rgba(29, 31, 32, 0.45); border-color: rgba(29, 31, 32, 0.10); }
+
+QPushButton[variant="primary"] {
+  background: #5980a6; border-color: #5980a6; color: #f2f2f3; font-weight: 500;
+}
+QPushButton[variant="primary"]:hover { background: #597ea3; border-color: #597ea3; }
+QPushButton[variant="primary"]:pressed { background: #416180; border-color: #416180; }
+QPushButton[variant="primary"]:disabled { background: rgba(89, 128, 166, 0.45); border-color: transparent; }
+
+QPushButton[variant="ghost"] {
+  border-color: transparent; color: #416180; padding: 0 4px;
+}
+QPushButton[variant="ghost"]:hover { background: rgba(89, 128, 166, 0.10); }
+
+QPushButton[variant="danger"] { color: #2c455d; }
+
+/* ── 输入 ───────────────────────────────────────── */
+QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QComboBox {
+  background: #e9e9ea;
+  border: 1px solid rgba(29, 31, 32, 0.16);
+  border-radius: 0;
+  padding: 0 10px; min-height: 36px;
+  font-size: 14px;
+  selection-background-color: #5980a6; selection-color: #f2f2f3;
+}
+QPlainTextEdit, QTextEdit { padding: 7px 10px; }
+QLineEdit:hover, QComboBox:hover { border-color: rgba(29, 31, 32, 0.45); }
+QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QComboBox:focus {
+  border-color: #5980a6;
+}
+QLineEdit[readOnly="true"] { color: rgba(29, 31, 32, 0.62); }
+QComboBox::drop-down { border: none; width: 22px; }
+QComboBox::down-arrow { image: url(:/icons/chevron-down.svg); width: 10px; height: 10px; }
+QComboBox QAbstractItemView {
+  background: #f2f2f3;
+  border: 1px solid rgba(29, 31, 32, 0.16);
+  selection-background-color: #5980a6; selection-color: #f2f2f3;
+  outline: none;
+}
+#FieldLabel {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px; letter-spacing: 1px;
+  color: rgba(29, 31, 32, 0.62);
+}
+
+QCheckBox, QRadioButton { spacing: 8px; font-size: 13px; }
+QCheckBox::indicator, QRadioButton::indicator {
+  width: 14px; height: 14px;
+  border: 1px solid rgba(29, 31, 32, 0.45);
+  background: #f2f2f3;
+}
+QRadioButton::indicator { border-radius: 7px; }
+QCheckBox::indicator:hover, QRadioButton::indicator:hover { border-color: #5980a6; }
+QCheckBox::indicator:checked {
+  background: #5980a6; border-color: #5980a6;
+  image: url(:/icons/check.svg);
+}
+QRadioButton::indicator:checked {
+  background: #5980a6; border: 4px solid #f2f2f3;
+  outline: 1px solid #5980a6;
+}
+
+/* 分段控件：一排 checkable QToolButton，容器 objectName=Segmented */
+#Segmented {
+  border: 1px solid rgba(29, 31, 32, 0.16);
+}
+#Segmented QToolButton {
+  background: transparent; border: none;
+  padding: 0 10px; height: 30px; font-size: 12px;
+  color: rgba(29, 31, 32, 0.75);
+}
+#Segmented QToolButton:hover { background: rgba(29, 31, 32, 0.06); }
+#Segmented QToolButton:checked { background: #5980a6; color: #f2f2f3; font-weight: 500; }
+
+/* ── 菜单（托盘菜单、终端右键菜单）──────────────── */
+QMenu {
+  background: #f2f2f3;
+  border: 1px solid rgba(29, 31, 32, 0.35);
+  padding: 7px 0;
+}
+QMenu::item {
+  height: 29px; padding: 0 10px 0 30px;
+  font-size: 13px;
+}
+QMenu::item:selected { background: #5980a6; color: #f2f2f3; }
+QMenu::item:disabled { color: rgba(29, 31, 32, 0.35); }
+QMenu::separator {
+  height: 1px; margin: 7px 10px;
+  background: rgba(29, 31, 32, 0.16);
+}
+QMenu::icon { left: 10px; width: 14px; height: 14px; }
+QMenu::right-arrow { image: url(:/icons/chevron-right.svg); width: 10px; height: 10px; }
+
+/* ── 标签 / 徽标（QLabel + property）─────────────── */
+QLabel[tag="neutral"] {
+  background: #e7e7ea; color: #424244;
+  padding: 3px 8px; font-size: 11px;
+}
+QLabel[tag="accent"] {
+  background: #eef6ff; color: #2c455d;
+  padding: 3px 8px; font-size: 11px;
+}
+QLabel[tag="outline"] {
+  border: 1px solid rgba(29, 31, 32, 0.35); color: #1d1f20;
+  padding: 2px 7px; font-size: 11px;
+}
+QLabel[mono="true"] { font-family: "IBM Plex Mono", monospace; font-size: 12px; }
+QLabel[muted="true"] { color: rgba(29, 31, 32, 0.62); }
+QLabel[accentText="true"] { color: #416180; }
+
+/* ── 进度（账号窗口同步进度）────────────────────── */
+QProgressBar {
+  background: #e7e7ea; border: none; border-radius: 0;
+  min-height: 6px; max-height: 6px; text-align: center;
+}
+QProgressBar::chunk { background: #5980a6; }
+
+/* ── 滚动条 ─────────────────────────────────────── */
+QScrollBar:vertical { background: transparent; width: 10px; margin: 0; }
+QScrollBar::handle:vertical {
+  background: rgba(29, 31, 32, 0.25); min-height: 28px; border-radius: 0;
+}
+QScrollBar::handle:vertical:hover { background: rgba(29, 31, 32, 0.40); }
+QScrollBar:horizontal { background: transparent; height: 10px; margin: 0; }
+QScrollBar::handle:horizontal {
+  background: rgba(29, 31, 32, 0.25); min-width: 28px;
+}
+QScrollBar::add-line, QScrollBar::sub-line { height: 0; width: 0; }
+QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
+
+/* ── 分割条 ─────────────────────────────────────── */
+QSplitter::handle { background: rgba(29, 31, 32, 0.16); }
+QSplitter::handle:horizontal { width: 1px; }
+QSplitter::handle:vertical { height: 1px; }
+QSplitter::handle:hover { background: #5980a6; }
+
+/* ── 终端（QTermWidget 的容器；配色由 .colorscheme 决定）── */
+#TerminalHost { background: #1d2d3d; border: none; }
+
+/* ── 远程桌面 ───────────────────────────────────── */
+#RemoteHost { background: #1d2d3d; }
+#RemoteToolbar {
+  background: rgba(242, 242, 243, 0.96);
+  border: 1px solid rgba(29, 31, 32, 0.35);
+  min-height: 40px; max-height: 40px;
+}
+#RemoteToolbar QToolButton {
+  background: transparent; border: none; padding: 0 10px; height: 30px; font-size: 13px;
+}
+#RemoteToolbar QToolButton:hover { background: rgba(89, 128, 166, 0.14); }
+#RemoteToolbarTitle { background: #5980a6; color: #f2f2f3; padding: 0 10px; }
+
+/* ── 知识库编辑器 ───────────────────────────────── */
+#DocList { border-right: 1px solid rgba(29, 31, 32, 0.16); min-width: 268px; max-width: 268px; }
+#DocList QListView::item {
+  padding: 10px; border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+}
+#DocList QListView::item:selected {
+  background: #eef6ff; color: #1d1f20;
+  border-left: 2px solid #5980a6;
+}
+#EditorTitle {
+  font-family: "Barlow Condensed", "Barlow", sans-serif;
+  font-weight: 600; font-size: 22px;
+  background: transparent; border: none; padding: 0;
+}
+#EditorHint {                              /* 「已在剪贴板，按 Ctrl+V」提示条 */
+  background: rgba(89, 128, 166, 0.10);
+  border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  padding: 7px 10px; font-size: 12px;
+}
+#EditorSource {                            /* 源码模式 */
+  background: #e9e9ea; border: none;
+  font-family: "IBM Plex Mono", monospace; font-size: 12px;
+}
+#EditorPreview { background: #f2f2f3; border: none; }

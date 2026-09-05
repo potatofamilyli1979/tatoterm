@@ -1,0 +1,209 @@
+#pragma once
+
+#include <QColor>
+#include <QFont>
+#include <QIcon>
+#include <QString>
+#include <functional>
+
+class QApplication;
+class QPainter;
+class QRect;
+class QPushButton;
+class QWidget;
+
+// Industry 设计系统的浅色调色板/间距/字号/尺寸常量——色值/间距/圆角这些
+// 一律照抄自设计系统本身的 token 源文件
+// design/TatoTerm 跨平台工具设计/_ds/industry-9c9fca12-a3b1-4ea6-95fa-56bfb86e20b3/styles.css
+// (:root 里的 --color-*/--space-*/--radius-*/--shadow-*)，不要自己近似或
+// 改动；跟具体 App 布局相关的尺寸(tab 宽度、面板宽度等)取自设计稿的
+// design/TatoTerm 跨平台工具设计/design/TatoTerm 尺寸标注.dc.html，两者
+// 来源不同、放在一起是为了用着方便。
+//
+// 圆角:styles.css 里 --radius-md 等 token 本身是 2/4/7px，但样式表末尾
+// ".card, .btn, .input, .tag, .seg, .dialog { border-radius: 0; }" 覆盖
+// 回了 0——TatoTerm 实际呈现(以及尺寸标注里"圆角 0 — 全部方角"这条)用的
+// 是覆盖后的效果，所以这里直接按 0 处理，不重复实现两层圆角再覆盖。
+//
+// 深色模式:bg()/surface()/text()(以及派生的 textAlpha 等)跟着系统深浅色
+// 偏好变，见 theme.cpp 里这几个函数的实现 + watchColorScheme()。accent
+// 色阶/neutral 色阶这些数值仍然是写死的浅色版本——accent() 本身两套主题
+// 用的是同一个值(跟设计稿 tokens.h 一致，蓝色不分深浅)，但 accent100/
+// accent700 这类"给深浅底强调用"的具体色阶点，深色模式下设计稿换了完全
+// 不同的色阶位置(比如强调文字浅色用 accent700，深色用的是 accent400)，
+// 这套语义映射这一轮只在 QSS 里做了(assets/qss/tatoterm-dark.qss)，
+// 没有回填到这几个 C++ 色阶访问器上，自绘控件里如果直接拿 accent700()
+// 之类的当强调色用，深色模式下颜色不会跟着换——范围小、影响可控，先不
+// 展开成对每一级色阶都做深浅两份。
+namespace theme
+{
+
+// 这三个不是 inline 常量——会跟着系统深浅色变(见 theme.cpp 的实现 +
+// watchColorScheme())，自绘控件(TabItem/HoverRowDelegate/FilterRow 等)
+// 在 paintEvent 里直接调用这几个函数拿到的就是当前生效的颜色，不需要
+// 自己关心深浅色状态。textAlpha()/dividerColor()/tableRuleColor() 是在
+// text() 基础上算透明度，跟着一起变，不用单独处理。
+QColor bg();
+QColor surface();
+QColor text();
+
+// accent 色阶(100-900)，OKLCH 生成的等视觉权重色阶——100-300 用于浅色底纹/
+// hover/细边框，500 是基准色(未在 UI 里直接用到，仍收录以保持色阶完整)，
+// 700-900 用于文字/深色底上的强调、按下态。accent() 本身即 accent-600 之外
+// 的品牌基准色(#5980a6，色阶里没有单列，等价于设计稿里裸的 --color-accent)。
+inline QColor accent() { return QColor(0x59, 0x80, 0xa6); }
+inline QColor accent100() { return QColor(0xee, 0xf6, 0xff); }
+inline QColor accent200() { return QColor(0xd6, 0xeb, 0xff); }
+inline QColor accent300() { return QColor(0xb5, 0xd9, 0xfd); }
+inline QColor accent400() { return QColor(0x94, 0xbc, 0xe3); }
+inline QColor accent500() { return QColor(0x74, 0x9d, 0xc4); }
+inline QColor accent600() { return QColor(0x59, 0x7e, 0xa3); } // btn-primary:hover
+inline QColor accent700() { return QColor(0x41, 0x61, 0x80); } // btn-primary:active / 小字强调
+inline QColor accent800() { return QColor(0x2c, 0x45, 0x5d); }
+inline QColor accent900() { return QColor(0x1d, 0x2d, 0x3d); } // 终端墨底
+
+// neutral 色阶，用于 tag-neutral 等中性底纹。
+inline QColor neutral100() { return QColor(0xf5, 0xf5, 0xf8); }
+inline QColor neutral200() { return QColor(0xe7, 0xe7, 0xea); }
+inline QColor neutral300() { return QColor(0xd4, 0xd4, 0xd7); }
+inline QColor neutral400() { return QColor(0xb7, 0xb7, 0xba); }
+inline QColor neutral500() { return QColor(0x98, 0x98, 0x9b); }
+inline QColor neutral600() { return QColor(0x7a, 0x7a, 0x7d); }
+inline QColor neutral700() { return QColor(0x5d, 0x5d, 0x60); }
+inline QColor neutral800() { return QColor(0x42, 0x42, 0x44); }
+inline QColor neutral900() { return QColor(0x2b, 0x2b, 0x2d); }
+
+// 设计稿里大量使用 color-mix(in srgb, var(--color-text) NN%, transparent)
+// 这种"叠加在背景上的半透明文本色"写法——这里直接用同样 alpha 的 QColor
+// 近似，视觉效果足够接近，不需要真的做颜色混合计算。
+QColor textAlpha(int percent);
+QColor dividerColor();   // text 16%，1px 发线分隔用
+QColor tableRuleColor(); // text 8%，表格行线用
+
+// 转成 Qt 样式表能直接使用的 rgba(...) 写法。
+QString cssRgba(const QColor &color);
+
+// 间距刻度(逻辑像素，四舍五入到整数)——原始刻度是 3.4 的倍数。
+constexpr int kSpace1 = 3;
+constexpr int kSpace2 = 7;
+constexpr int kSpace3 = 10;
+constexpr int kSpace4 = 14;
+constexpr int kSpace6 = 20;
+constexpr int kSpace8 = 27;
+
+// 主窗口骨架尺寸。
+constexpr int kTopBarHeight = 40;
+constexpr int kIconRailWidth = 54;
+constexpr int kGroupPanelWidth = 236;
+constexpr int kDetailPanelWidth = 266;
+constexpr int kDocListWidth = 268; // 知识库文档列表列(#DocList)，见 assets/qss
+constexpr int kStatusBarHeight = 28;
+
+constexpr int kConnectionTabWidth = 90;
+constexpr int kConnectionTabCollapsedWidth = 36;
+constexpr int kSessionTabMinWidth = 140;
+constexpr int kSessionTabMaxWidth = 260;
+constexpr int kNewTabButtonWidth = 30;
+
+constexpr int kWindowButtonWidth = 28;
+constexpr int kWindowButtonHeight = 22;
+
+constexpr int kDefaultWindowWidth = 1280;
+constexpr int kDefaultWindowHeight = 768;
+constexpr int kMinWindowWidth = 960;
+constexpr int kMinWindowHeight = 600;
+
+// 圆角:styles.css 的组件覆盖规则把卡片/按钮/输入框/tab 全部按 0 处理，
+// 见文件顶部说明——这里就不重复定义 --radius-sm/md/lg 三档了，全局用 0。
+constexpr int kCornerRadius = 0;
+
+// --shadow-lg 对应的阴影色(color-mix(#2b2b2d 22%, transparent) 近似)。设计
+// token 原文是"0 12px 32px"(向下偏移)，但实测反馈窗口/弹窗的阴影不应该偏向
+// 一侧，改成四周均匀扩散——SessionWindow/FramelessDialog 都用
+// QGraphicsDropShadowEffect 复现：setOffset(0, kWindowShadowOffsetY)、
+// setBlurRadius(kWindowShadowBlurRadius)、setColor(shadowLgColor())，
+// kWindowShadowOffsetY 因此固定是 0，不是抄 token 那个 12。
+inline QColor shadowLgColor() { return QColor(0x2b, 0x2b, 0x2d, static_cast<int>(255 * 0.22)); }
+constexpr int kWindowShadowBlurRadius = 32;
+constexpr int kWindowShadowOffsetY = 0;
+
+// SessionWindow 是 WA_TranslucentBackground 的无边框窗口，真正可见的内容
+// (TopBar+tab 内容)包在里面一层 m_card 里，四周留出这一圈透明边距给阴影
+// "溢出"用，否则 QGraphicsDropShadowEffect 画出来的模糊范围会被窗口自己
+// 的矩形边界裁掉。同时这圈透明边距也是可拖拽缩放窗口的抓取区(GNOME/Mutter
+// 对无边框窗口不会自己补一圈这个东西，见 sessionwindow.cpp 的 edgeAt())。
+constexpr int kWindowShadowMargin = 24;
+
+// 绘制 Industry 设计系统里 .blueprint 卡片的招牌视觉——1px 发线边框 + 四角
+// "+"形注册标记(对应 styles.css 的 .blueprint/.corner:11x11px 标记，中心在
+// 矩形四角向外 -6px 处，由一条竖线(x=5)和一条横线(y=5)组成，颜色是
+// text 55% 透明度)。SessionWindow 外框用它画出跟设计稿一致的边框；Phase 1
+// 的卡片/对话框会复用同一个函数。rect 是要画边框的矩形本身(不含标记向外
+// 探出的部分，调用方需要预留至少 6px 的外边距，否则标记会被裁掉)。
+void paintBlueprintFrame(QPainter &painter, const QRect &rect);
+
+// 按钮的三种变体——对应新版 QSS(assets/qss/tatoterm-light.qss)里
+// QPushButton[variant="..."] 那几条全局规则。这个函数不再自己拼 QSS，
+// 只是设置 "variant" 动态属性再 polish 一下，让全局样式表接管，见
+// theme.cpp 的实现注释。QLineEdit/QComboBox 不需要对应的 style×() 函数
+// 了——新 QSS 对它们是无 objectName 限定的全局规则，创建后天然生效，
+// 以前专门拼一份局部 QSS 的 styleLineEdit()/styleComboBox() 已删除。
+enum class ButtonVariant { Primary, Secondary, Ghost };
+void styleButton(QPushButton *button, ButtonVariant variant);
+
+// 应用/托盘图标——正式品牌资产，从 assets/icons.qrc 里的多分辨率 PNG 组一份
+// QIcon(16-256px，Qt 会按实际需要的尺寸自动挑最合适的那张，不需要在运行时
+// 缩放)。源文件见 design/TatoTerm_Logo_icon/design/icons/(tatoterm.svg 是
+// 权威源，assets/ 下这份是 build.sh 生成并挑出来提交到仓库的产物)。
+QIcon appIcon();
+
+// IBM Plex Mono / Barlow(Condensed) 是设计稿走 Google Fonts CDN 引入的——
+// 桌面客户端不适合联网拉字体，这里给等宽/无衬线候选族做兜底，字重/观感
+// 不完全一致，等打包阶段决定要不要随包分发这两款(OFL 协议，可以分发)字体
+// 再替换成精确版本。
+QFont monoFont(int pointSize = 9);
+QFont headingFont(int pointSize = 11, int weight = QFont::DemiBold);
+
+// 应用最基础的全局配色。跟 applyStyleSheet() 配合：新版 QSS 主题系统落地
+// 时(见那个函数)实测过，裸 QWidget 选择器上设 background/color 会顺着
+// 控件树渗透进 QTermWidget 内部没有自己 objectName 的子 widget，导致
+// 终端里没输出过内容的格子变成主题背景色(输出过的格子才是正确的黑底)——
+// 这个项目已经踩过两次同一个坑。现在的解法是 assets/qss/tatoterm-*.qss
+// 的裸 QWidget 规则只留 font-family/font-size，不设 background/color，
+// 这两个默认值改回来交给这里的 QPalette 兜底(不会被 QSS 覆盖到的具体
+// 容器，比如 TitleBar/GroupPanel，各自的 #objectName 规则显式声明了
+// background，不受这条限制)。
+void applyBasePalette(QApplication &app);
+
+// 加载 assets/qss/tatoterm-{light,dark}.qss 并 setStyleSheet()，随系统
+// 深浅色偏好变化重新拼装(见 style/colorschemewatcher.h，不是直接用
+// QStyleHints::colorSchemeChanged)。跟 applyBasePalette() 配合使用，
+// 不能只调这一个——见上面那个函数的注释。
+void applyStyleSheet(QApplication &app);
+
+// 让 bg()/surface()/text() 这几个函数知道"现在是深色还是浅色"——跟
+// applyBasePalette()/applyStyleSheet() 一样订阅同一个共享的
+// ColorSchemeWatcher，变化时除了记下新状态，还会把应用内所有 widget
+// 都 update() 一遍，逼自绘控件(TabItem 等)用新颜色重画一遍 paintEvent
+// (它们不会自己知道这几个函数的返回值变了)。main.cpp 里跟另外两个
+// apply* 一起调，三个都要调，缺一个深色模式都不完整。
+void watchColorScheme(QApplication &app);
+
+// 给"用 theme:: 颜色拼了一段一次性 setStyleSheet() 字符串"的控件用——
+// 这类局部样式(跟 IconRail/GroupPanel 那种交给全局样式表 objectName 规则
+// 的不是一回事)不会因为 app.setStyleSheet() 重新加载就自动更新，字符串
+// 在第一次调用 apply() 时就已经拼死了。传一个"怎么重新设一遍样式"的
+// lambda 进来，这个函数负责先跑一次、再在往后每次深浅色变化时重新跑一遍；
+// lambda 通常直接捕获 widget 的 this 指针，跟 widget 的生命周期绑定靠
+// connect() 的 context 参数(widget 本身)自动处理——widget 销毁后这个
+// 连接自动失效，不用手动摘。
+//
+// 用法：把原来的
+//   widget->setStyleSheet(QStringLiteral("...").arg(theme::xxx()));
+// 包一层变成
+//   theme::styleDynamic(widget, [widget]() {
+//       widget->setStyleSheet(QStringLiteral("...").arg(theme::xxx()));
+//   });
+void styleDynamic(QWidget *widget, std::function<void()> apply);
+
+} // namespace theme

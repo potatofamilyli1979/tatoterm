@@ -1,0 +1,190 @@
+# TatoTerm 后端架构（Phase 6：账号同步 + 论坛）
+
+对应 `docs/ARCHITECTURE.md` 里的 Phase 6a——账号系统、连接配置同步、三板块论坛的
+Django 后端，代码在仓库根目录下的 `server/`，跟 `src/`(Qt 客户端) 平级、同一个仓库，
+但技术栈和部署生命周期完全独立。
+
+## 1. 技术选型
+
+| 领域 | 选择 |
+|---|---|
+| 框架 | Django 6 + Django REST Framework |
+| 数据库 | 生产用 PostgreSQL 16；本地开发用 SQLite（`config/settings/dev.py`，免装 Postgres） |
+| 认证 | 网页端(账号管理页/论坛)：Django session + CSRF。TatoTerm 桌面客户端：`djangorestframework-simplejwt`(JWT access/refresh) |
+| 部署 | Docker Compose：`web`(gunicorn) + `db`(postgres) + `nginx`(反代+静态/媒体文件)，跑在自己的云主机上 |
+| 头像/媒体存储 | 本地磁盘(`MEDIA_ROOT`)，Nginx 直接 serve `/media/`；单机部署够用，以后要做冗余再换 `django-storages` |
+
+## 2. 目录结构
+
+```
+server/
+  manage.py
+  requirements.txt / requirements-dev.txt
+  Dockerfile
+  docker-compose.yml
+  nginx/tatoterm.conf
+  .env.example
+  config/                # Django project
+    settings/{base,dev,prod}.py
+    urls.py / wsgi.py / asgi.py
+  accounts/              # 账号系统
+  sync/                  # 连接配置同步
+  forum/                 # 三板块论坛
+  templates/             # 全局 base.html + 各 app 的模板
+  static/
+```
+
+`accounts`/`sync`/`forum` 三个 app 之间只通过 `User` 外键关联，没有循环依赖——
+以后要单独重构某一块（比如论坛想换成更专业的方案）不会牵连别的。
+
+## 3. 账号系统(`accounts`)
+
+**模型**：`User`(`AbstractBaseUser` + `PermissionsMixin`，没有 `username`——登录身份
+是邮箱，`AUTH_USER_MODEL = "accounts.User"`)
+
+| 字段 | 说明 |
+|---|---|
+| `email` | 登录身份(`USERNAME_FIELD = "email"`)，唯一 |
+| `phone_number` | 注册时收集，暂不校验格式/不接短信验证，为以后铺垫 |
+| `password` | Django 自带的哈希存储 |
+| `nickname` | 展示用昵称 |
+| `avatar` | `ImageField`，上传路径 `avatars/<user_id>.<ext>`，重新上传直接覆盖旧文件 |
+| `is_active` | **邮箱验证通过之前是 `False`**，两条登录路径(session/JWT)底层都会检查这个字段，未验证账号自然登录不了 |
+| `created_at` | 注册时间 |
+
+**注册 + 邮箱验证流程**(纯网页，桌面客户端不做注册，只登录)：
+`/accounts/register/` 提交邮箱+手机号+密码 → 建一条 `is_active=False` 的 `User` +
+一条 `EmailVerificationToken`(UUID，24 小时有效)→ 发验证邮件(`accounts/emails.py`
+的 `send_verification_email()`)→ 用户点邮件里的链接 `/accounts/verify-email/<token>/`
+→ `is_active` 翻 `True`，之后网页/客户端都能登录。`/accounts/resend-verification/`
+可以重新发一封，无论邮箱是否存在都给同样的提示，防止拿来探测已注册邮箱。
+
+**认证两条腿走路**：
+- 网页(账号管理页、论坛)：`django.contrib.auth` 自带的登录/登出/改密视图，session+CSRF。
+- 桌面客户端：`POST /api/auth/token/`(邮箱+密码换 access/refresh JWT——
+  `djangorestframework-simplejwt` 按 `User.USERNAME_FIELD` 自动把请求体字段名定成
+  `email`，不是 `username`)、`POST /api/auth/token/refresh/`，后续同步请求带
+  `Authorization: Bearer <access>`。
+
+**端点**：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/auth/token/` | 邮箱+密码登录换 JWT(simplejwt 自带视图，body: `{"email", "password"}`) |
+| POST | `/api/auth/token/refresh/` | 用 refresh token 换新 access token |
+| GET/PATCH | `/api/me/` | 查看/更新自己的资料(昵称/头像/手机号)，JWT 鉴权 |
+| — | `/accounts/register/`、`/accounts/register/pending/`、`/accounts/verify-email/<uuid:token>/`、`/accounts/resend-verification/` | 注册 + 邮箱验证(网页) |
+| — | `/accounts/login/`、`/accounts/logout/`、`/accounts/profile/`、`/accounts/password/` | 网页版账号管理(session 登录) |
+
+**邮件发送配置**：`EMAIL_HOST`/`EMAIL_PORT`/`EMAIL_HOST_USER`/`EMAIL_HOST_PASSWORD`/
+`EMAIL_USE_TLS`/`DEFAULT_FROM_EMAIL` 走环境变量(`.env.example` 有占位)，生产默认走
+标准 SMTP；本地开发(`config/settings/dev.py`)强制用 Django 自带的 console backend，
+验证邮件直接打印到控制台，不需要真实邮箱账号就能测完整流程。
+
+## 4. 连接配置同步(`sync`)
+
+**核心原则**：服务端存的是客户端 `ConnectionProfile`(`src/core/connectionprofile.h`)
+去掉凭据字段之后的镜像——`credentialRef` 指向的系统密钥链条目、密码、私钥口令
+**完全不出现在服务端数据库里**。换新设备后这些要重新手输一次，这是有意为之的
+安全边界，不是遗漏。
+
+**模型**（主键统一用 UUID，不用客户端本地的自增 id，避免多设备各自生成的 id 冲突）：
+
+| 模型 | 字段 | 说明 |
+|---|---|---|
+| `SyncGroup` | `id`(UUID) `owner` `parent`(自引用，可空) `name` `updated_at` `deleted_at` | 对应客户端 `ConnectionGroup` |
+| `SyncTag` | `id`(UUID) `owner` `name` `updated_at` `deleted_at` | |
+| `SyncProfile` | `id`(UUID) `owner` `name` `protocol` `host` `port` `username` `auth_method` `private_key_path` `jump_host`(自引用) `group`(FK) `tags`(M2M) `favorite` `login_command` `terminal_color_scheme` `protocol_options`(JSON) `updated_at` `deleted_at` | 没有 `credential_ref`/密码列 |
+
+`updated_at`(`auto_now`) 是增量拉取和冲突判定的依据；`deleted_at` 非空 = 墓碑，
+表示"这条在某个设备上被删了，其它设备同步时也要删掉本地那份"。
+
+**端点**：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/sync/pull/?since=<ISO时间戳>` | 拉取该用户自 `since` 起变化的 `groups`/`tags`/`profiles`(含墓碑)；不传 `since` = 全量 |
+| POST | `/api/sync/push/` | 推送本地变更，body: `{"groups": [...], "tags": [...], "profiles": [...]}`，逐条按 `id` upsert |
+
+**冲突策略**：last-write-wins，按 `updated_at` 比较。push 时如果服务端某条记录的
+`updated_at` 不早于客户端传上来的版本，服务端丢弃客户端这条改动，把服务端当前
+版本放进响应的 `conflicts` 里，客户端据此覆盖本地缓存，不出二次弹窗要求用户
+手动合并。
+
+**已知简化 / 后续要收紧的点**（记在 `sync/models.py` 的代码注释里，方便实现时对照）：
+`jump_host`/`group`/`tags` 目前的序列化 queryset 没有按 `owner` 过滤，理论上存在
+"用别人的记录 id 探测/挂载"的问题，正式上线前需要收紧成"只能引用自己名下的记录"。
+
+**客户端侧(Phase 6b，已完成)**：
+- `ProfileStore` 的 SQLite 表加了 `server_id` 列 + 独立的 `sync_tombstones` 墓碑表
+  (本地是真删行，不是软删，删除事件靠墓碑表传播，见 `profilestore.cpp` 顶部注释)。
+- `core/syncclient.h/cpp` 走上面这两个端点做定期(5 分钟)/手动同步；pull 落地时也做了
+  last-write-wins 比较(不只 push 侧)，避免"本地刚编辑完还没来得及推上去，就被 pull
+  回来的旧版本覆盖掉"。
+- `IconRail`(见 `connectionmanager/connectionmanagerview.cpp`)新增一个入口图标，
+  点开 `AccountSyncDialog` 登录/查看同步状态/手动同步。
+- 已知限制：`kServerBaseUrl` 硬编码在 `syncclient.cpp` 里，还没有可配置的地址输入
+  UI(Phase 6c 或以后再补)。
+
+## 5. 论坛(`forum`)
+
+三个板块**固定**、不可由用户新建，靠一条数据迁移(`forum/migrations/0002_seed_categories.py`)
+写死：
+
+| slug | 名称 |
+|---|---|
+| `discussion` | 使用交流 |
+| `bug-report` | 问题报告 |
+| `feature-request` | 新功能建议 |
+
+**模型**：`Category`(slug/name/description/order) → `Thread`(category/author/title/
+`is_pinned`/`is_locked`) → `Post`(thread/author/`body`(Markdown 源文本)/`created_at`/
+`edited_at`)。约定"一个 Thread 至少有一个 Post"：发帖 = 同时建 Thread + 第一条 Post，
+回帖 = 在已有 Thread 下加 Post，Thread 本身不单独存正文。
+
+**页面**(纯网页，不在 TatoTerm 客户端里嵌入)：
+
+| 路径 | 说明 |
+|---|---|
+| `/` | 板块列表 |
+| `/c/<slug>/` | 某板块下的帖子列表 |
+| `/c/<slug>/new/` | 发新帖(需登录) |
+| `/t/<id>/` | 帖子详情(楼层式 Post 列表 + 回复表单) |
+| `/t/<id>/reply/` | 回帖(需登录，`POST`) |
+
+v1 先把"发帖-讨论"这个核心闭环做对，不做点赞/表情/@提醒/搜索这些增强——
+按需求出现再加。
+
+## 6. 部署
+
+`server/docker-compose.yml` 三个服务：`db`(postgres:16) / `web`(Dockerfile 里装依赖，
+gunicorn 跑 `config.wsgi:application`，启动时自动 `migrate`+`collectstatic`) / `nginx`
+(反代 `web` + 直接 serve `/static/`、`/media/`)。
+
+`.env.example` 列出需要的环境变量(`SECRET_KEY`/`POSTGRES_*`/`ALLOWED_HOSTS`/JWT 有效期)，
+复制成 `.env` 后按实际云主机环境填值，真正的 `.env` 不进 git。
+
+生产上线前还要做但这一轮没做的：真实域名 + TLS 证书(certbot 或
+nginx-proxy+acme-companion)、`nginx/tatoterm.conf` 里的 `server_name` 换成实际域名。
+
+### 本地开发
+
+```bash
+cd server
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+python manage.py migrate          # 默认走 dev settings，SQLite，不用装 Postgres
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+打开 `http://127.0.0.1:8000/admin/` 能看到 `accounts`/`sync`/`forum` 三个 app 的模型；
+`http://127.0.0.1:8000/` 是论坛首页，能看到写死的三个板块。
+
+### 用 Docker Compose 跑生产配置
+
+```bash
+cd server
+cp .env.example .env   # 按需改 SECRET_KEY/POSTGRES_*/ALLOWED_HOSTS
+docker compose up --build
+```

@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="_ds/industry-9c9fca12-a3b1-4ea6-95fa-56bfb86e20b3/styles.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; background:var(--color-bg); }
+  a { color: var(--color-accent-700); text-decoration:none; }
+  a:hover { color: var(--color-accent); }
+</style>
+</helmet>
+
+<section style="padding:80px 96px 40px;display:flex;flex-direction:column;gap:48px;font-family:var(--font-body);">
+  <div id="3a" style="display:flex;flex-direction:column;gap:40px;">
+
+    <div style="display:flex;align-items:flex-end;gap:20px;border-bottom:1px solid var(--color-divider);padding-bottom:20px;">
+      <span class="tag tag-outline" style="font-family:'IBM Plex Mono',monospace;">3a</span>
+      <h1 style="margin:0;font-size:40px;flex:none;white-space:nowrap;">单窗口 · 连接 tab</h1>
+      <div style="display:flex;flex-direction:column;gap:2px;padding-bottom:6px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:var(--color-accent-700);">SESSIONWINDOW = 连接管理器 + 会话 TAB</span>
+        <span style="font-size:13px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">管理器成为最左侧固定 tab，打开连接即在同一窗口追加 tab。原方案见 <a href="#2a">2a</a>。</span>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">01</span>
+        <h4 style="margin:0;flex:none;white-space:nowrap;">连接 tab 激活</h4>
+        <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">窗口只有一个，标题栏那条空白正好被 tab 条占满；管理器 tab 只占图标 + 两个字的宽度。</span>
+      </div>
+
+      <div class="blueprint elev-lg" style="width:1280px;height:768px;background:var(--color-bg);display:flex;flex-direction:column;overflow:hidden;">
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+
+        <div style="height:40px;flex:none;background:var(--color-surface);border-bottom:1px solid var(--color-divider);display:flex;align-items:stretch;padding-left:var(--space-3);">
+          <div style="display:flex;align-items:center;padding-right:var(--space-3);"><div style="width:13px;height:13px;background:var(--color-accent);"></div></div>
+          <div style="display:flex;align-items:stretch;">
+            <div style="display:flex;align-items:center;gap:7px;padding:0 var(--space-3);background:var(--color-bg);border-left:1px solid var(--color-divider);border-right:1px solid var(--color-divider);border-top:2px solid var(--color-accent);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-700)" stroke-width="1.5"><rect x="3" y="4" width="18" height="7"></rect><rect x="3" y="14" width="18" height="6"></rect></svg>
+              <span style="font-size:13px;font-weight:500;">连接</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:0 var(--space-3);border-right:1px solid var(--color-divider);opacity:.62;">
+              <span style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;">SSH</span>
+              <span style="font-size:13px;">deploy@k8s-node-web-04</span>
+              <span style="width:5px;height:5px;border-radius:50%;background:var(--color-accent);"></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:0 var(--space-3);border-right:1px solid var(--color-divider);opacity:.62;">
+              <span style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;">LOCAL</span>
+              <span style="font-size:13px;">zsh — ~/work</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:0 var(--space-3);border-right:1px solid var(--color-divider);opacity:.62;">
+              <span style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;">SPICE</span>
+              <span style="font-size:13px;">spice-node2</span>
+            </div>
+            <div style="width:30px;display:grid;place-items:center;opacity:.6;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"></path></svg>
+            </div>
+          </div>
+          <div style="flex:1;"></div>
+          <div style="display:flex;align-items:center;gap:var(--space-1);padding-right:var(--space-2);color:color-mix(in srgb, var(--color-text) 60%, transparent);font:11px 'IBM Plex Mono',monospace;">
+            <span style="width:28px;height:22px;display:grid;place-items:center;">—</span>
+            <span style="width:28px;height:22px;display:grid;place-items:center;">□</span>
+            <span style="width:28px;height:22px;display:grid;place-items:center;">✕</span>
+          </div>
+        </div>
+
+        <div style="flex:1;display:flex;min-height:0;">
+          <div style="width:54px;flex:none;border-right:1px solid var(--color-divider);display:flex;flex-direction:column;align-items:center;padding:var(--space-3) 0;gap:var(--space-1);">
+            <div style="width:38px;height:38px;background:var(--color-accent);display:grid;place-items:center;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--color-bg)" stroke-width="1.5"><rect x="3" y="4" width="18" height="16"></rect><path d="M7 10l2.5 2L7 14"></path><path d="M12.5 15h4"></path></svg>
+            </div>
+            <div style="width:38px;height:38px;display:grid;place-items:center;color:color-mix(in srgb, var(--color-text) 60%, transparent);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3.5 2"></path></svg>
+            </div>
+            <div style="width:38px;height:38px;display:grid;place-items:center;color:color-mix(in srgb, var(--color-text) 60%, transparent);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4l2.4 5 5.6.7-4 3.9 1 5.4L12 16.4 7 19l1-5.4-4-3.9 5.6-.7z"></path></svg>
+            </div>
+            <div style="flex:1;"></div>
+            <div style="width:38px;height:38px;display:grid;place-items:center;color:color-mix(in srgb, var(--color-text) 60%, transparent);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3.2"></circle><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"></path></svg>
+            </div>
+          </div>
+
+          <div style="width:236px;flex:none;border-right:1px solid var(--color-divider);display:flex;flex-direction:column;min-height:0;">
+            <div style="padding:var(--space-3);border-bottom:1px solid var(--color-divider);">
+              <div class="input" style="display:flex;align-items:center;gap:7px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:.55;flex:none;"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5L21 21"></path></svg>
+                <span style="font-size:13px;color:color-mix(in srgb, var(--color-text) 45%, transparent);">筛选分组</span>
+              </div>
+            </div>
+            <div style="flex:1;overflow:hidden;padding:var(--space-2) 0;">
+              <h6 style="margin:0 0 var(--space-1);padding:0 var(--space-3);opacity:.6;">当前会话</h6>
+              <div style="display:flex;align-items:center;gap:8px;height:28px;padding:0 var(--space-3);">
+                <span style="width:5px;height:5px;border-radius:50%;background:var(--color-accent);"></span>
+                <span style="font-size:13px;">k8s-node-web-04</span><div style="flex:1;"></div>
+                <span style="font:11px 'IBM Plex Mono',monospace;opacity:.5;">14:06</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;height:28px;padding:0 var(--space-3);">
+                <span style="width:5px;height:5px;border-radius:50%;background:var(--color-accent);"></span>
+                <span style="font-size:13px;">zsh — ~/work</span><div style="flex:1;"></div>
+                <span style="font:11px 'IBM Plex Mono',monospace;opacity:.5;">02:11</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;height:28px;padding:0 var(--space-3);">
+                <span style="width:5px;height:5px;border-radius:50%;background:var(--color-accent);"></span>
+                <span style="font-size:13px;">spice-node2</span><div style="flex:1;"></div>
+                <span style="font:11px 'IBM Plex Mono',monospace;opacity:.5;">03:41</span>
+              </div>
+
+              <h6 style="margin:var(--space-4) 0 var(--space-1);padding:0 var(--space-3);opacity:.6;">全部</h6>
+              <div style="display:flex;align-items:center;gap:9px;height:29px;padding:0 var(--space-3);background:var(--color-accent);color:var(--color-bg);">
+                <span style="font-size:13.5px;font-weight:500;">全部主机</span><div style="flex:1;"></div>
+                <span style="font:500 11px 'IBM Plex Mono',monospace;">312</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:9px;height:29px;padding:0 var(--space-3);">
+                <span style="font-size:13.5px;">收藏</span><div style="flex:1;"></div><span style="font:11px 'IBM Plex Mono',monospace;opacity:.55;">14</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:9px;height:29px;padding:0 var(--space-3);">
+                <span style="font-size:13.5px;">最近 7 天</span><div style="flex:1;"></div><span style="font:11px 'IBM Plex Mono',monospace;opacity:.55;">37</span>
+              </div>
+              <h6 style="margin:var(--space-4) 0 var(--space-1);padding:0 var(--space-3);opacity:.6;">分组</h6>
+              <div style="display:flex;align-items:center;gap:8px;height:28px;padding:0 var(--space-3);">
+                <span style="font:11px 'IBM Plex Mono',monospace;opacity:.5;width:9px;">▾</span>
+                <span style="font-size:13.5px;">生产 IDC-BJ</span><div style="flex:1;"></div><span style="font:11px 'IBM Plex Mono',monospace;opacity:.55;">128</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;height:26px;padding:0 var(--space-3) 0 32px;background:color-mix(in srgb, var(--color-accent) 12%, transparent);">
+                <span style="font-size:13px;font-weight:500;">k8s-node</span><div style="flex:1;"></div><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">48</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;height:26px;padding:0 var(--space-3) 0 32px;">
+                <span style="font-size:13px;opacity:.8;">web</span><div style="flex:1;"></div><span style="font:11px 'IBM Plex Mono',monospace;opacity:.45;">54</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;height:28px;padding:0 var(--space-3);">
+                <span style="font:11px 'IBM Plex Mono',monospace;opacity:.5;width:9px;">▸</span>
+                <span style="font-size:13.5px;">桌面云 VDI</span><div style="flex:1;"></div><span style="font:11px 'IBM Plex Mono',monospace;opacity:.55;">62</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;">
+            <div style="padding:var(--space-3);border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:var(--space-2);">
+              <div style="display:flex;gap:var(--space-2);">
+                <div class="input" style="flex:1;display:flex;align-items:center;gap:8px;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:.55;flex:none;"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5L21 21"></path></svg>
+                  <span class="tag tag-accent" style="font-family:'IBM Plex Mono',monospace;">group:k8s-node</span>
+                  <span style="font:13px 'IBM Plex Mono',monospace;">web-0</span>
+                  <div style="flex:1;"></div>
+                  <span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">⌘K</span>
+                </div>
+                <button class="btn btn-primary" style="flex:none;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"></path></svg>
+                  新建连接
+                </button>
+                <button class="btn btn-secondary" style="flex:none;">本地终端</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:var(--space-2);">
+                <span style="font:11px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:color-mix(in srgb, var(--color-text) 55%, transparent);">命中 12 / 312 台 · ENTER 在本窗口新增 tab</span>
+                <div style="flex:1;"></div>
+                <div class="seg" style="font-size:12px;">
+                  <label class="seg-opt" style="background:var(--color-accent);color:var(--color-bg);"><input type="radio" name="v3sort">最近使用</label>
+                  <label class="seg-opt"><input type="radio" name="v3sort">名称</label>
+                </div>
+              </div>
+            </div>
+
+            <div style="flex:1;min-height:0;overflow:hidden;padding:0 var(--space-3);">
+              <table class="table">
+                <thead><tr>
+                  <th style="width:38%;">名称</th><th style="width:64px;">协议</th>
+                  <th style="width:24%;">地址</th><th style="width:19%;">分组</th><th style="width:80px;text-align:right;">状态</th>
+                </tr></thead>
+                <tbody>
+                  <tr style="background:color-mix(in srgb, var(--color-accent) 14%, transparent);">
+                    <td><div style="display:flex;align-items:center;gap:8px;"><span style="width:3px;height:15px;background:var(--color-accent);"></span><span style="font-weight:500;">k8s-node-web-04</span><span class="tag tag-neutral">gpu</span></div></td>
+                    <td><span class="tag tag-outline" style="font-family:'IBM Plex Mono',monospace;">SSH</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">10.8.12.34:22</td>
+                    <td style="font-size:13px;opacity:.75;">生产 IDC-BJ / k8s</td>
+                    <td style="text-align:right;"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">已连接</span></td>
+                  </tr>
+                  <tr>
+                    <td><div style="padding-left:11px;">k8s-node-web-05</div></td>
+                    <td><span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">SSH</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">10.8.12.35:22</td>
+                    <td style="font-size:13px;opacity:.75;">生产 IDC-BJ / k8s</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.55;text-align:right;">14 分钟</td>
+                  </tr>
+                  <tr>
+                    <td><div style="padding-left:11px;">k8s-node-web-06</div></td>
+                    <td><span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">SSH</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">10.8.12.36:22</td>
+                    <td style="font-size:13px;opacity:.75;">生产 IDC-BJ / k8s</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.55;text-align:right;">昨天</td>
+                  </tr>
+                  <tr>
+                    <td><div style="padding-left:11px;">win-vdi-03</div></td>
+                    <td><span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">RDP</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">10.20.4.13:3389</td>
+                    <td style="font-size:13px;opacity:.75;">桌面云 VDI</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.55;text-align:right;">今天</td>
+                  </tr>
+                  <tr>
+                    <td><div style="padding-left:11px;">spice-node2 桌面</div></td>
+                    <td><span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">SPICE</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">10.20.4.52:5930</td>
+                    <td style="font-size:13px;opacity:.75;">桌面云 VDI</td>
+                    <td style="text-align:right;"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">已连接</span></td>
+                  </tr>
+                  <tr>
+                    <td><div style="padding-left:11px;">nas-storage-01</div></td>
+                    <td><span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">VNC</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">10.20.9.7:5901</td>
+                    <td style="font-size:13px;opacity:.75;">生产 IDC-SH</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.55;text-align:right;">3 天</td>
+                  </tr>
+                  <tr>
+                    <td><div style="padding-left:11px;">本地 zsh</div></td>
+                    <td><span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">本地</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">/bin/zsh</td>
+                    <td style="font-size:13px;opacity:.5;">—</td>
+                    <td style="text-align:right;"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">已连接</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="height:28px;flex:none;border-top:1px solid var(--color-divider);display:flex;align-items:center;padding:0 var(--space-3);gap:var(--space-3);font:11.5px 'IBM Plex Mono',monospace;color:color-mix(in srgb, var(--color-text) 55%, transparent);">
+              <span>ENTER 新增 tab</span><span>⇧ENTER 新窗口</span><span>CTRL+0 回到连接 tab</span>
+              <div style="flex:1;"></div><span>3 个会话</span>
+            </div>
+          </div>
+
+          <div style="width:266px;flex:none;border-left:1px solid var(--color-divider);display:flex;flex-direction:column;background:var(--color-surface);">
+            <div style="padding:var(--space-4) var(--space-3);border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:var(--space-2);">
+              <span class="card-kicker">SSH · 生产 IDC-BJ</span>
+              <h4 style="margin:0;">k8s-node-web-04</h4>
+              <span style="font:12px 'IBM Plex Mono',monospace;opacity:.7;">deploy@10.8.12.34:22</span>
+              <div style="display:flex;gap:var(--space-2);margin-top:var(--space-2);">
+                <button class="btn btn-primary" style="flex:1;">切到该 tab</button>
+                <button class="btn btn-secondary">再开一个</button>
+              </div>
+            </div>
+            <div style="padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-3);">
+              <div style="display:flex;flex-direction:column;gap:var(--space-1);">
+                <h6 style="margin:0;opacity:.6;">连接</h6>
+                <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="opacity:.7;">跳板机</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;">bastion-bj</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="opacity:.7;">认证</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;">id_ed25519</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="opacity:.7;">口令</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;">密钥链</span></div>
+              </div>
+              <div style="height:1px;background:var(--color-divider);"></div>
+              <div style="display:flex;flex-direction:column;gap:var(--space-1);">
+                <h6 style="margin:0;opacity:.6;">本次会话</h6>
+                <div style="display:flex;justify-content:space-between;font:12px 'IBM Plex Mono',monospace;opacity:.75;"><span>已连接</span><span>00:14:06</span></div>
+                <div style="display:flex;justify-content:space-between;font:12px 'IBM Plex Mono',monospace;opacity:.75;"><span>RTT</span><span>12 ms</span></div>
+                <div style="display:flex;justify-content:space-between;font:12px 'IBM Plex Mono',monospace;opacity:.75;"><span>窗口</span><span>168×34</span></div>
+              </div>
+              <div style="height:1px;background:var(--color-divider);"></div>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                <span class="tag tag-neutral">k8s</span><span class="tag tag-neutral">gpu</span><span class="tag tag-neutral">idc-bj</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:64px;align-items:flex-start;">
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">02</span>
+          <h4 style="margin:0;flex:none;white-space:nowrap;">tab 条状态</h4>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:var(--space-4);width:660px;">
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <span style="font:11px 'IBM Plex Mono',monospace;letter-spacing:.08em;opacity:.55;">刚启动 · 只有连接 tab</span>
+            <div class="blueprint" style="background:var(--color-surface);height:40px;display:flex;align-items:stretch;padding-left:var(--space-3);">
+              <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+              <div style="display:flex;align-items:center;padding-right:var(--space-3);"><div style="width:13px;height:13px;background:var(--color-accent);"></div></div>
+              <div style="display:flex;align-items:center;gap:7px;padding:0 var(--space-3);background:var(--color-bg);border-left:1px solid var(--color-divider);border-right:1px solid var(--color-divider);border-top:2px solid var(--color-accent);">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-700)" stroke-width="1.5"><rect x="3" y="4" width="18" height="7"></rect><rect x="3" y="14" width="18" height="6"></rect></svg>
+                <span style="font-size:13px;font-weight:500;">连接</span>
+              </div>
+              <div style="width:30px;display:grid;place-items:center;opacity:.6;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"></path></svg>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <span style="font:11px 'IBM Plex Mono',monospace;letter-spacing:.08em;opacity:.55;">会话激活 · 连接 tab 收成图标</span>
+            <div class="blueprint" style="background:var(--color-surface);height:40px;display:flex;align-items:stretch;padding-left:var(--space-3);">
+              <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+              <div style="display:flex;align-items:center;padding-right:var(--space-3);"><div style="width:13px;height:13px;background:var(--color-accent);"></div></div>
+              <div style="width:36px;display:grid;place-items:center;border-right:1px solid var(--color-divider);opacity:.6;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="7"></rect><rect x="3" y="14" width="18" height="6"></rect></svg>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:0 var(--space-3);background:var(--color-bg);border-right:1px solid var(--color-divider);border-top:2px solid var(--color-accent);">
+                <span style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:var(--color-accent-700);">SSH</span>
+                <span style="font-size:13px;font-weight:500;">deploy@k8s-node-web-04</span>
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;opacity:.5;">✕</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:0 var(--space-3);border-right:1px solid var(--color-divider);opacity:.62;">
+                <span style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;">SPICE</span><span style="font-size:13px;">spice-node2</span>
+              </div>
+              <div style="width:30px;display:grid;place-items:center;opacity:.6;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"></path></svg>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <span style="font:11px 'IBM Plex Mono',monospace;letter-spacing:.08em;opacity:.55;">后台 tab 有输出 / 断线重连</span>
+            <div class="blueprint" style="background:var(--color-surface);height:40px;display:flex;align-items:stretch;padding-left:var(--space-3);">
+              <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+              <div style="display:flex;align-items:center;padding-right:var(--space-3);"><div style="width:13px;height:13px;background:var(--color-accent);"></div></div>
+              <div style="width:36px;display:grid;place-items:center;border-right:1px solid var(--color-divider);opacity:.6;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="7"></rect><rect x="3" y="14" width="18" height="6"></rect></svg>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:0 var(--space-3);background:var(--color-bg);border-right:1px solid var(--color-divider);border-top:2px solid var(--color-accent);">
+                <span style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:var(--color-accent-700);">LOCAL</span>
+                <span style="font-size:13px;font-weight:500;">zsh — ~/work</span>
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;opacity:.5;">✕</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:0 var(--space-3);border-right:1px solid var(--color-divider);opacity:.62;">
+                <span style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;">SSH</span>
+                <span style="font-size:13px;">k8s-node-web-04</span>
+                <span style="width:5px;height:5px;background:var(--color-accent);"></span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:0 var(--space-3);border-right:1px solid var(--color-divider);opacity:.62;">
+                <span style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;">RDP</span>
+                <span style="font-size:13px;">win-vdi-03</span>
+                <span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">重连中</span>
+              </div>
+              <div style="width:30px;display:grid;place-items:center;opacity:.6;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">03</span>
+          <h4 style="margin:0;flex:none;white-space:nowrap;">合并后的行为约定</h4>
+        </div>
+        <div class="blueprint" style="width:440px;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">01</span><span style="font-size:13.5px;">连接 tab 固定最左、不可关闭；有会话时收成图标宽度，Ctrl+0 或双击托盘图标回到它。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">02</span><span style="font-size:13.5px;">Enter 在本窗口追加 tab 并切过去；⇧Enter 开新窗口（多屏摆放用）。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">03</span><span style="font-size:13.5px;">关掉最后一个会话不关窗口，回到连接 tab；关窗口时若有活动会话，逐条确认。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">04</span><span style="font-size:13.5px;">列表里已连接的主机显示「已连接」，Enter 是切到那个 tab 而不是再连一次；要再开一份用「再开一个」。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">05</span><span style="font-size:13.5px;">分组面板顶部多出「当前会话」区，作为 tab 条之外的第二个会话入口（tab 多了以后靠它跳）。</span></div>
+          <div style="display:flex;gap:var(--space-3);"><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);width:22px;flex:none;">06</span><span style="font-size:13.5px;">托盘左键：有窗口就激活置前；没有则新建窗口并停在连接 tab。</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding:40px 96px 140px;display:flex;flex-direction:column;gap:56px;font-family:var(--font-body);">
+
+  <div id="2a" style="display:flex;flex-direction:column;gap:48px;">
+
+    <div style="display:flex;align-items:flex-end;gap:20px;border-bottom:1px solid var(--color-divider);padding-bottom:20px;">
+      <span class="tag tag-outline" style="font-family:'IBM Plex Mono',monospace;">2a</span>
+      <h1 style="margin:0;font-size:44px;flex:none;white-space:nowrap;">TATOTERM</h1>
+      <div style="display:flex;flex-direction:column;gap:2px;padding-bottom:6px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:var(--color-accent-700);">QT6 · C++17 · QTERMWIDGET / FREERDP3 / SPICE-GLIB</span>
+        <span style="font-size:13px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">图标栏 + 列表面板骨架 · 搜索优先（数百台主机）· 主流程离线可用 · 跟随系统深浅</span>
+      </div>
+    </div>
+
+    <!-- ══════════ 01 连接管理器 ══════════ -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">01</span>
+        <h4 style="margin:0;flex:none;white-space:nowrap;">连接管理器</h4>
+        <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">托盘左键点击且无会话窗口时打开。左侧图标栏切换视图，中间面板筛选，右侧详情面板给出连接前确认。</span>
+      </div>
+
+      <div class="blueprint elev-lg" style="width:1280px;height:768px;background:var(--color-bg);display:flex;flex-direction:column;overflow:hidden;">
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+
+        <!-- 自绘标题栏（三平台统一） -->
+        <div style="height:38px;flex:none;background:var(--color-surface);border-bottom:1px solid var(--color-divider);display:flex;align-items:center;padding:0 var(--space-3);gap:var(--space-3);">
+          <div style="width:13px;height:13px;background:var(--color-accent);"></div>
+          <span style="font-family:var(--font-heading);font-weight:600;font-size:15px;letter-spacing:.02em;">TATOTERM</span>
+          <span style="width:1px;height:14px;background:var(--color-divider);"></span>
+          <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">连接管理器</span>
+          <div style="flex:1;"></div>
+          <div style="display:flex;gap:2px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:color-mix(in srgb, var(--color-text) 60%, transparent);">
+            <span style="width:28px;height:22px;display:grid;place-items:center;">—</span>
+            <span style="width:28px;height:22px;display:grid;place-items:center;">□</span>
+            <span style="width:28px;height:22px;display:grid;place-items:center;">✕</span>
+          </div>
+        </div>
+
+        <div style="flex:1;display:flex;min-height:0;">
+          <!-- 图标栏 -->
+          <div style="width:54px;flex:none;border-right:1px solid var(--color-divider);display:flex;flex-direction:column;align-items:center;padding:var(--space-3) 0;gap:var(--space-1);">
+            <div style="width:38px;height:38px;background:var(--color-accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--color-bg)" stroke-width="1.5"><rect x="3" y="4" width="18" height="16"></rect><path d="M7 10l2.5 2L7 14"></path><path d="M12.5 15h4"></path></svg>
+            </div>
+            <div style="width:38px;height:38px;display:grid;place-items:center;color:color-mix(in srgb, var(--color-text) 60%, transparent);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3.5 2"></path></svg>
+            </div>
+            <div style="width:38px;height:38px;display:grid;place-items:center;color:color-mix(in srgb, var(--color-text) 60%, transparent);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4l2.4 5 5.6.7-4 3.9 1 5.4L12 16.4 7 19l1-5.4-4-3.9 5.6-.7z"></path></svg>
+            </div>
+            <div style="width:38px;height:38px;display:grid;place-items:center;color:color-mix(in srgb, var(--color-text) 60%, transparent);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="12"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>
+            </div>
+            <div style="flex:1;"></div>
+            <div style="width:38px;height:38px;display:grid;place-items:center;color:color-mix(in srgb, var(--color-text) 60%, transparent);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3.2"></circle><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"></path></svg>
+            </div>
+          </div>
+
+          <!-- 分组 / 筛选面板 -->
+          <div style="width:236px;flex:none;border-right:1px solid var(--color-divider);display:flex;flex-direction:column;min-height:0;">
+            <div style="padding:var(--space-3);border-bottom:1px solid var(--color-divider);">
+              <div class="input" style="display:flex;align-items:center;gap:7px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:.55;flex:none;"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5L21 21"></path></svg>
+                <span style="font-size:13px;color:color-mix(in srgb, var(--color-text) 45%, transparent);">筛选分组</span>
+              </div>
+            </div>
+            <div style="flex:1;overflow:hidden;padding:var(--space-2) 0;">
+              <div style="display:flex;align-items:center;gap:9px;height:29px;padding:0 var(--space-3);background:var(--color-accent);color:var(--color-bg);">
+                <span style="font-size:13.5px;font-weight:500;">全部主机</span><div style="flex:1;"></div>
+                <span style="font:500 11px 'IBM Plex Mono',monospace;">312</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:9px;height:29px;padding:0 var(--space-3);">
+                <span style="font-size:13.5px;">收藏</span><div style="flex:1;"></div>
+                <span style="font:11px 'IBM Plex Mono',monospace;opacity:.55;">14</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:9px;height:29px;padding:0 var(--space-3);">
+                <span style="font-size:13.5px;">最近 7 天</span><div style="flex:1;"></div>
+                <span style="font:11px 'IBM Plex Mono',monospace;opacity:.55;">37</span>
+              </div>
+
+              <h6 style="margin:var(--space-4) 0 var(--space-1);padding:0 var(--space-3);opacity:.6;">分组</h6>
+              <div style="display:flex;align-items:center;gap:8px;height:28px;padding:0 var(--space-3);">
+                <span style="font:11px 'IBM Plex Mono',monospace;opacity:.5;width:9px;">▾</span>
+                <span style="font-size:13.5px;">生产 IDC-BJ</span><div style="flex:1;"></div>
+                <span style="font:11px 'IBM Plex Mono',monospace;opacity:.55;">128</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;height:26px;padding:0 var(--space-3) 0 32px;">
+                <span style="font-size:13px;opacity:.8;">web</span><div style="flex:1;"></div><span style="font:11px 'IBM Plex Mono',monospace;opacity:.45;">54</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;height:26px;padding:0 var(--space-3) 0 32px;background:color-mix(in srgb, var(--color-accent) 12%, transparent);">
+                <span style="font-size:13px;font-weight:500;">k8s-node</span><div style="flex:1;"></div><span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">48</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;height:26px;padding:0 var(--space-3) 0 32px;">
+                <span style="font-size:13px;opacity:.8;">db</span><div style="flex:1;"></div><span style="font:11px 'IBM Plex Mono',monospace;opacity:.45;">26</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;height:28px;padding:0 var(--space-3);">
+                <span style="font:11px 'IBM Plex Mono',monospace;opacity:.5;width:9px;">▸</span>
+                <span style="font-size:13.5px;">生产 IDC-SH</span><div style="flex:1;"></div><span style="font:11px 'IBM Plex Mono',monospace;opacity:.55;">96</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;height:28px;padding:0 var(--space-3);">
+                <span style="font:11px 'IBM Plex Mono',monospace;opacity:.5;width:9px;">▸</span>
+                <span style="font-size:13.5px;">桌面云 VDI</span><div style="flex:1;"></div><span style="font:11px 'IBM Plex Mono',monospace;opacity:.55;">62</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;height:28px;padding:0 var(--space-3);">
+                <span style="font:11px 'IBM Plex Mono',monospace;opacity:.5;width:9px;">▸</span>
+                <span style="font-size:13.5px;">网络设备</span><div style="flex:1;"></div><span style="font:11px 'IBM Plex Mono',monospace;opacity:.55;">26</span>
+              </div>
+
+              <h6 style="margin:var(--space-4) 0 var(--space-2);padding:0 var(--space-3);opacity:.6;">标签</h6>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;padding:0 var(--space-3);">
+                <span class="tag tag-neutral">k8s</span><span class="tag tag-neutral">bastion</span>
+                <span class="tag tag-neutral">win-vdi</span><span class="tag tag-neutral">ceph</span>
+                <span class="tag tag-neutral">gpu</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 主机列表 -->
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;">
+            <div style="padding:var(--space-3);border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:var(--space-2);">
+              <div style="display:flex;gap:var(--space-2);">
+                <div class="input" style="flex:1;display:flex;align-items:center;gap:8px;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:.55;flex:none;"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5L21 21"></path></svg>
+                  <span class="tag tag-accent" style="font-family:'IBM Plex Mono',monospace;">group:k8s-node</span>
+                  <span class="tag tag-accent" style="font-family:'IBM Plex Mono',monospace;">proto:ssh</span>
+                  <span style="font:13px 'IBM Plex Mono',monospace;">web-0</span>
+                  <div style="flex:1;"></div>
+                  <span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">⌘K</span>
+                </div>
+                <button class="btn btn-primary" style="flex:none;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"></path></svg>
+                  新建连接
+                </button>
+                <button class="btn btn-secondary" style="flex:none;">本地终端</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:var(--space-2);">
+                <span style="font:11px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:color-mix(in srgb, var(--color-text) 55%, transparent);">命中 12 / 312 台</span>
+                <div style="flex:1;"></div>
+                <div class="seg" style="font-size:12px;">
+                  <label class="seg-opt" style="background:var(--color-accent);color:var(--color-bg);"><input type="radio" name="v2sort">最近使用</label>
+                  <label class="seg-opt"><input type="radio" name="v2sort">名称</label>
+                  <label class="seg-opt"><input type="radio" name="v2sort">分组</label>
+                </div>
+              </div>
+            </div>
+
+            <div style="flex:1;min-height:0;overflow:hidden;padding:0 var(--space-3);">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th style="width:38%;">名称</th><th style="width:64px;">协议</th>
+                    <th style="width:24%;">地址</th><th style="width:19%;">分组</th><th style="width:80px;text-align:right;">最近</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="background:color-mix(in srgb, var(--color-accent) 14%, transparent);">
+                    <td><div style="display:flex;align-items:center;gap:8px;"><span style="width:3px;height:15px;background:var(--color-accent);"></span><span style="font-weight:500;">k8s-node-web-04</span><span class="tag tag-neutral">gpu</span></div></td>
+                    <td><span class="tag tag-outline" style="font-family:'IBM Plex Mono',monospace;">SSH</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">10.8.12.34:22</td>
+                    <td style="font-size:13px;opacity:.75;">生产 IDC-BJ / k8s</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.6;text-align:right;">刚刚</td>
+                  </tr>
+                  <tr>
+                    <td><div style="display:flex;align-items:center;gap:8px;padding-left:11px;">k8s-node-web-05</div></td>
+                    <td><span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">SSH</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">10.8.12.35:22</td>
+                    <td style="font-size:13px;opacity:.75;">生产 IDC-BJ / k8s</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.6;text-align:right;">14 分钟</td>
+                  </tr>
+                  <tr>
+                    <td><div style="display:flex;align-items:center;gap:8px;padding-left:11px;">k8s-node-web-06</div></td>
+                    <td><span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">SSH</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">10.8.12.36:22</td>
+                    <td style="font-size:13px;opacity:.75;">生产 IDC-BJ / k8s</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.6;text-align:right;">昨天</td>
+                  </tr>
+                  <tr>
+                    <td><div style="display:flex;align-items:center;gap:8px;padding-left:11px;">k8s-node-web-07<span class="tag tag-neutral">bastion</span></div></td>
+                    <td><span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">SSH</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">10.8.12.37:22</td>
+                    <td style="font-size:13px;opacity:.75;">生产 IDC-BJ / k8s</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.6;text-align:right;">昨天</td>
+                  </tr>
+                  <tr>
+                    <td><div style="display:flex;align-items:center;gap:8px;padding-left:11px;">win-vdi-03</div></td>
+                    <td><span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">RDP</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">10.20.4.13:3389</td>
+                    <td style="font-size:13px;opacity:.75;">桌面云 VDI</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.6;text-align:right;">今天</td>
+                  </tr>
+                  <tr>
+                    <td><div style="display:flex;align-items:center;gap:8px;padding-left:11px;">spice-node2 桌面</div></td>
+                    <td><span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">SPICE</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">10.20.4.52:5930</td>
+                    <td style="font-size:13px;opacity:.75;">桌面云 VDI</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.6;text-align:right;">09:12</td>
+                  </tr>
+                  <tr>
+                    <td><div style="display:flex;align-items:center;gap:8px;padding-left:11px;">nas-storage-01</div></td>
+                    <td><span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">VNC</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">10.20.9.7:5901</td>
+                    <td style="font-size:13px;opacity:.75;">生产 IDC-SH</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.6;text-align:right;">3 天</td>
+                  </tr>
+                  <tr>
+                    <td><div style="display:flex;align-items:center;gap:8px;padding-left:11px;">sw-core-01</div></td>
+                    <td><span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">SSH</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">10.0.0.2:22</td>
+                    <td style="font-size:13px;opacity:.75;">网络设备</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.6;text-align:right;">上周</td>
+                  </tr>
+                  <tr>
+                    <td><div style="display:flex;align-items:center;gap:8px;padding-left:11px;">本地 zsh</div></td>
+                    <td><span class="tag tag-neutral" style="font-family:'IBM Plex Mono',monospace;">本地</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">/bin/zsh</td>
+                    <td style="font-size:13px;opacity:.5;">—</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12px;opacity:.6;text-align:right;">刚刚</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="height:28px;flex:none;border-top:1px solid var(--color-divider);display:flex;align-items:center;padding:0 var(--space-3);gap:var(--space-3);font:11.5px 'IBM Plex Mono',monospace;color:color-mix(in srgb, var(--color-text) 55%, transparent);">
+              <span>ENTER 连接</span><span>⇧ENTER 新窗口</span><span>SPACE 预览</span>
+              <div style="flex:1;"></div><span>密钥链 已解锁</span>
+            </div>
+          </div>
+
+          <!-- 详情面板 -->
+          <div style="width:266px;flex:none;border-left:1px solid var(--color-divider);display:flex;flex-direction:column;background:var(--color-surface);">
+            <div style="padding:var(--space-4) var(--space-3);border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:var(--space-2);">
+              <span class="card-kicker">SSH · 生产 IDC-BJ</span>
+              <h4 style="margin:0;flex:none;white-space:nowrap;">k8s-node-web-04</h4>
+              <span style="font:12px 'IBM Plex Mono',monospace;opacity:.7;">deploy@10.8.12.34:22</span>
+              <div style="display:flex;gap:var(--space-2);margin-top:var(--space-2);">
+                <button class="btn btn-primary" style="flex:1;">连接</button>
+                <button class="btn btn-secondary">编辑</button>
+              </div>
+            </div>
+            <div style="padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-3);">
+              <div style="display:flex;flex-direction:column;gap:var(--space-1);">
+                <h6 style="margin:0;opacity:.6;">连接</h6>
+                <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="opacity:.7;">跳板机</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;">bastion-bj</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="opacity:.7;">认证</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;">id_ed25519</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="opacity:.7;">口令</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;">密钥链</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;"><span style="opacity:.7;">启动命令</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;">tmux a</span></div>
+              </div>
+              <div style="height:1px;background:var(--color-divider);"></div>
+              <div style="display:flex;flex-direction:column;gap:var(--space-1);">
+                <h6 style="margin:0;opacity:.6;">最近会话</h6>
+                <div style="display:flex;justify-content:space-between;font:12px 'IBM Plex Mono',monospace;opacity:.75;"><span>09:41</span><span>14 分 06 秒</span></div>
+                <div style="display:flex;justify-content:space-between;font:12px 'IBM Plex Mono',monospace;opacity:.75;"><span>昨天 18:22</span><span>1 时 02 分</span></div>
+                <div style="display:flex;justify-content:space-between;font:12px 'IBM Plex Mono',monospace;opacity:.75;"><span>昨天 09:05</span><span>26 分 44 秒</span></div>
+              </div>
+              <div style="height:1px;background:var(--color-divider);"></div>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                <span class="tag tag-neutral">k8s</span><span class="tag tag-neutral">gpu</span><span class="tag tag-neutral">idc-bj</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ 02 会话窗口 · 终端 ══════════ -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">02</span>
+        <h4 style="margin:0;flex:none;white-space:nowrap;">会话窗口 · 终端 tab</h4>
+        <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">tab 条并入自绘标题栏，省掉一整条菜单栏；每个 tab 一个协议，tab 上以字母标记协议与连接状态点。</span>
+      </div>
+
+      <div class="blueprint elev-lg" style="width:1280px;height:720px;background:var(--color-bg);display:flex;flex-direction:column;overflow:hidden;">
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+
+        <div style="height:40px;flex:none;background:var(--color-surface);border-bottom:1px solid var(--color-divider);display:flex;align-items:stretch;padding-left:var(--space-3);">
+          <div style="display:flex;align-items:center;gap:var(--space-3);padding-right:var(--space-3);">
+            <div style="width:13px;height:13px;background:var(--color-accent);"></div>
+          </div>
+          <div style="display:flex;align-items:stretch;">
+            <div style="display:flex;align-items:center;gap:8px;padding:0 var(--space-3);background:var(--color-bg);border-left:1px solid var(--color-divider);border-right:1px solid var(--color-divider);border-top:2px solid var(--color-accent);">
+              <span style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:var(--color-accent-700);">SSH</span>
+              <span style="font-size:13px;font-weight:500;">deploy@k8s-node-web-04</span>
+              <span style="width:5px;height:5px;border-radius:50%;background:var(--color-accent);"></span>
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;opacity:.5;">✕</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:0 var(--space-3);border-right:1px solid var(--color-divider);opacity:.62;">
+              <span style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;">LOCAL</span>
+              <span style="font-size:13px;">zsh — ~/work</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:0 var(--space-3);border-right:1px solid var(--color-divider);opacity:.62;">
+              <span style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;">RDP</span>
+              <span style="font-size:13px;">win-vdi-03</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:0 var(--space-3);border-right:1px solid var(--color-divider);opacity:.62;">
+              <span style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;">SPICE</span>
+              <span style="font-size:13px;">spice-node2</span>
+            </div>
+            <div style="width:30px;display:grid;place-items:center;opacity:.6;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"></path></svg>
+            </div>
+          </div>
+          <div style="flex:1;"></div>
+          <div style="display:flex;align-items:center;gap:var(--space-1);padding-right:var(--space-2);color:color-mix(in srgb, var(--color-text) 60%, transparent);">
+            <span style="width:28px;height:24px;display:grid;place-items:center;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16"></rect><path d="M12 4v16"></path></svg>
+            </span>
+            <span style="width:28px;height:24px;display:grid;place-items:center;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5L21 21"></path></svg>
+            </span>
+            <span style="width:1px;height:15px;background:var(--color-divider);margin:0 5px;"></span>
+            <span style="width:28px;height:22px;display:grid;place-items:center;font:11px 'IBM Plex Mono',monospace;">—</span>
+            <span style="width:28px;height:22px;display:grid;place-items:center;font:11px 'IBM Plex Mono',monospace;">□</span>
+            <span style="width:28px;height:22px;display:grid;place-items:center;font:11px 'IBM Plex Mono',monospace;">✕</span>
+          </div>
+        </div>
+
+        <div style="flex:1;min-height:0;background:var(--color-accent-900);padding:var(--space-4) var(--space-6);font:13.5px/1.6 'IBM Plex Mono',monospace;color:color-mix(in srgb, #f2f2f3 80%, transparent);white-space:pre;overflow:hidden;">
+<div style="white-space:pre"><span style="color:#94bce3;">tato@thinkpad</span><span style="opacity:.5;">:</span><span style="color:#d6ebff;">~</span><span style="opacity:.5;">$ </span>ssh k8s-node-web-04</div>
+<div style="white-space:pre;opacity:.6;">Last login: Tue Sep  1 21:14:02 2026 from 10.8.0.4</div>
+<div style="white-space:pre;opacity:.6;">Rocky Linux 9.4 (Blue Onyx) · kernel 5.14.0-427 · 32 vCPU / 128 GiB</div>
+<div style="white-space:pre"> </div>
+<div style="white-space:pre"><span style="color:#94bce3;">deploy@k8s-node-web-04</span><span style="opacity:.5;">:</span><span style="color:#d6ebff;">~</span><span style="opacity:.5;">$ </span>kubectl get pods -n payments -o wide | head -8</div>
+<div style="white-space:pre;opacity:.55;">NAME                          READY   STATUS    RESTARTS   AGE    NODE</div>
+<div style="white-space:pre">payments-api-7c9f4d8b6-2xk4p   1/1     <span style="color:#b5d9fd;">Running</span>   0          4d2h   web-04</div>
+<div style="white-space:pre">payments-api-7c9f4d8b6-9vqzt   1/1     <span style="color:#b5d9fd;">Running</span>   0          4d2h   web-05</div>
+<div style="white-space:pre">payments-worker-5b8d7-4hgnc    1/1     <span style="color:#b5d9fd;">Running</span>   2          6d11h  web-04</div>
+<div style="white-space:pre">payments-worker-5b8d7-pk2wl    0/1     <span style="color:#f2f2f3;">CrashLoopBackOff</span>   7   19m    web-06</div>
+<div style="white-space:pre">payments-cron-29123-t8mzr      1/1     <span style="color:#b5d9fd;">Running</span>   0          3m12s  web-04</div>
+<div style="white-space:pre"> </div>
+<div style="white-space:pre"><span style="color:#94bce3;">deploy@k8s-node-web-04</span><span style="opacity:.5;">:</span><span style="color:#d6ebff;">~</span><span style="opacity:.5;">$ </span>journalctl -u kubelet -f --since -2m</div>
+<div style="white-space:pre;opacity:.7;">Sep 02 09:41:18 web-04 kubelet[1287]: I0902 09:41:18.442 pod_workers.go:1298] "Pod ready" pod="payments/payments-cron-29123-t8mzr"</div>
+<div style="white-space:pre;opacity:.7;">Sep 02 09:41:22 web-04 kubelet[1287]: I0902 09:41:22.118 kubelet_volumes.go:161] "Cleaned up orphaned pod volumes"</div>
+<div style="white-space:pre;opacity:.7;">Sep 02 09:41:29 web-04 kubelet[1287]: W0902 09:41:29.907 prober.go:107] "Readiness probe failed" pod="payments-worker-5b8d7-pk2wl"</div>
+<div style="white-space:pre">^C</div>
+<div style="white-space:pre"><span style="color:#94bce3;">deploy@k8s-node-web-04</span><span style="opacity:.5;">:</span><span style="color:#d6ebff;">~</span><span style="opacity:.5;">$ </span><span style="background:#d6ebff;color:#1d2d3d;">&nbsp;</span></div>
+        </div>
+
+        <div style="height:28px;flex:none;background:var(--color-surface);border-top:1px solid var(--color-divider);display:flex;align-items:center;padding:0 var(--space-3);gap:var(--space-3);font:11.5px 'IBM Plex Mono',monospace;color:color-mix(in srgb, var(--color-text) 62%, transparent);">
+          <span style="color:var(--color-accent-700);font-weight:500;">SSH deploy@10.8.12.34:22</span>
+          <span>经 bastion-bj</span><span>RTT 12ms</span><span>UTF-8</span><span>168×34</span>
+          <div style="flex:1;"></div><span>00:14:06</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ 03 会话窗口 · SPICE / RDP ══════════ -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">03</span>
+        <h4 style="margin:0;flex:none;white-space:nowrap;">会话窗口 · SPICE / RDP tab</h4>
+        <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">远程桌面占满 tab 区域，工具条悬浮、鼠标移到顶部才显形；不常用项收进 ⋯ 菜单。</span>
+      </div>
+
+      <div class="blueprint elev-lg" style="width:1280px;height:720px;background:var(--color-bg);display:flex;flex-direction:column;overflow:hidden;">
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+
+        <div style="height:40px;flex:none;background:var(--color-surface);border-bottom:1px solid var(--color-divider);display:flex;align-items:stretch;padding-left:var(--space-3);">
+          <div style="display:flex;align-items:center;padding-right:var(--space-3);"><div style="width:13px;height:13px;background:var(--color-accent);"></div></div>
+          <div style="display:flex;align-items:stretch;">
+            <div style="display:flex;align-items:center;gap:8px;padding:0 var(--space-3);border-right:1px solid var(--color-divider);opacity:.62;">
+              <span style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;">SSH</span><span style="font-size:13px;">deploy@k8s-node-web-04</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:0 var(--space-3);border-right:1px solid var(--color-divider);opacity:.62;">
+              <span style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;">LOCAL</span><span style="font-size:13px;">zsh — ~/work</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;padding:0 var(--space-3);background:var(--color-bg);border-left:1px solid var(--color-divider);border-right:1px solid var(--color-divider);border-top:2px solid var(--color-accent);">
+              <span style="font:500 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:var(--color-accent-700);">SPICE</span>
+              <span style="font-size:13px;font-weight:500;">spice-node2 桌面</span>
+              <span style="width:5px;height:5px;border-radius:50%;background:var(--color-accent);"></span>
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;opacity:.5;">✕</span>
+            </div>
+            <div style="width:30px;display:grid;place-items:center;opacity:.6;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"></path></svg>
+            </div>
+          </div>
+          <div style="flex:1;"></div>
+          <div style="display:flex;align-items:center;gap:var(--space-1);padding-right:var(--space-2);color:color-mix(in srgb, var(--color-text) 60%, transparent);font:11px 'IBM Plex Mono',monospace;">
+            <span style="width:28px;height:22px;display:grid;place-items:center;">—</span>
+            <span style="width:28px;height:22px;display:grid;place-items:center;">□</span>
+            <span style="width:28px;height:22px;display:grid;place-items:center;">✕</span>
+          </div>
+        </div>
+
+        <div style="flex:1;min-height:0;position:relative;background:repeating-linear-gradient(135deg, var(--color-surface) 0 11px, var(--color-bg) 11px 22px);display:grid;place-items:center;">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+            <span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.16em;color:color-mix(in srgb, var(--color-text) 55%, transparent);">远程桌面画面</span>
+            <span style="font:11.5px 'IBM Plex Mono',monospace;color:color-mix(in srgb, var(--color-text) 40%, transparent);">spice-client-glib · 1920×1080 · 自适应缩放</span>
+          </div>
+
+          <div style="position:absolute;top:16px;left:0;right:0;display:flex;justify-content:center;">
+            <div class="blueprint elev-md" style="width:max-content;white-space:nowrap;background:var(--color-bg);display:flex;align-items:center;padding:var(--space-1);gap:2px;">
+              <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+              <div style="display:flex;align-items:center;gap:7px;padding:0 var(--space-3);height:30px;background:var(--color-accent);color:var(--color-bg);">
+                <span style="width:5px;height:5px;border-radius:50%;background:currentColor;"></span>
+                <span style="font:500 11.5px 'IBM Plex Mono',monospace;">spice-node2</span>
+              </div>
+              <span style="width:1px;height:18px;background:var(--color-divider);margin:0 5px;"></span>
+              <span style="height:30px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13px;">全屏</span>
+              <span style="height:30px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13px;">分辨率自适应</span>
+              <span style="height:30px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13px;">剪贴板</span>
+              <span style="height:30px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13px;">USB 重定向</span>
+              <span style="height:30px;display:flex;align-items:center;padding:0 var(--space-3);font-family:'IBM Plex Mono',monospace;font-size:13px;">⋯</span>
+              <span style="width:1px;height:18px;background:var(--color-divider);margin:0 5px;"></span>
+              <span style="height:30px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13px;color:var(--color-accent-800);border:1px solid var(--color-divider);">断开</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="height:28px;flex:none;background:var(--color-surface);border-top:1px solid var(--color-divider);display:flex;align-items:center;padding:0 var(--space-3);gap:var(--space-3);font:11.5px 'IBM Plex Mono',monospace;color:color-mix(in srgb, var(--color-text) 62%, transparent);">
+          <span style="color:var(--color-accent-700);font-weight:500;">SPICE 10.20.4.52:5930</span>
+          <span>TLS</span><span>h264 · 28fps</span><span>音频 开</span><span>剪贴板 双向</span><span>USB 1 台</span>
+          <div style="flex:1;"></div><span>00:03:41</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ 04 新建连接 + 托盘 ══════════ -->
+    <div style="display:flex;flex-wrap:wrap;gap:64px;align-items:flex-start;">
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">04</span>
+          <h4 style="margin:0;flex:none;white-space:nowrap;">新建 / 编辑连接</h4>
+        </div>
+        <div class="blueprint elev-lg" style="width:540px;background:var(--color-bg);display:flex;flex-direction:column;">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div style="height:38px;flex:none;background:var(--color-surface);border-bottom:1px solid var(--color-divider);display:flex;align-items:center;padding:0 var(--space-3);">
+            <span style="font-family:var(--font-heading);font-weight:600;font-size:15px;">新建连接</span>
+            <div style="flex:1;"></div><span style="font:11px 'IBM Plex Mono',monospace;opacity:.6;">✕</span>
+          </div>
+
+          <div style="padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-4);">
+            <div class="seg" style="width:100%;">
+              <label class="seg-opt" style="flex:1;justify-content:center;background:var(--color-accent);color:var(--color-bg);"><input type="radio" name="v2proto">SSH</label>
+              <label class="seg-opt" style="flex:1;justify-content:center;"><input type="radio" name="v2proto">本地</label>
+              <label class="seg-opt" style="flex:1;justify-content:center;"><input type="radio" name="v2proto">RDP</label>
+              <label class="seg-opt" style="flex:1;justify-content:center;"><input type="radio" name="v2proto">SPICE</label>
+              <label class="seg-opt" style="flex:1;justify-content:center;"><input type="radio" name="v2proto">VNC</label>
+            </div>
+
+            <div class="field"><label>名称</label><div class="input">k8s-node-web-04</div></div>
+
+            <div style="display:grid;grid-template-columns:1fr 92px;gap:var(--space-3);">
+              <div class="field"><label>主机</label><div class="input" style="font-family:'IBM Plex Mono',monospace;border-color:var(--color-accent);">10.8.12.34</div></div>
+              <div class="field"><label>端口</label><div class="input" style="font-family:'IBM Plex Mono',monospace;">22</div></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3);">
+              <div class="field"><label>用户名</label><div class="input" style="font-family:'IBM Plex Mono',monospace;">deploy</div></div>
+              <div class="field"><label>认证方式</label><div class="input" style="display:flex;align-items:center;">私钥文件<div style="flex:1;"></div><span style="font-size:10px;opacity:.6;">▾</span></div></div>
+            </div>
+
+            <div class="field">
+              <label>私钥</label>
+              <div style="display:flex;gap:var(--space-2);">
+                <div class="input" style="font-family:'IBM Plex Mono',monospace;font-size:13px;">~/.ssh/id_ed25519</div>
+                <button class="btn btn-secondary" style="flex:none;">浏览</button>
+              </div>
+              <label class="radio" style="margin-top:var(--space-2);"><input type="radio"><span class="dot" style="border-color:var(--color-accent);background:var(--color-accent);box-shadow:inset 0 0 0 4px var(--color-bg);"></span>口令保存到系统密钥链（libsecret / Credential Manager）</label>
+            </div>
+
+            <div style="height:1px;background:var(--color-divider);"></div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3);">
+              <div class="field"><label>跳板机</label><div class="input" style="display:flex;align-items:center;">bastion-bj<div style="flex:1;"></div><span style="font-size:10px;opacity:.6;">▾</span></div></div>
+              <div class="field"><label>分组</label><div class="input" style="display:flex;align-items:center;">生产 IDC-BJ / k8s<div style="flex:1;"></div><span style="font-size:10px;opacity:.6;">▾</span></div></div>
+            </div>
+
+            <div class="field"><label>登录后执行</label><div class="input" style="font-family:'IBM Plex Mono',monospace;font-size:13px;">tmux attach || tmux new</div></div>
+
+            <div style="display:flex;align-items:center;gap:var(--space-3);">
+              <span style="font-size:12px;color:color-mix(in srgb, var(--color-text) 70%, transparent);">终端配色</span>
+              <div style="display:flex;gap:var(--space-2);">
+                <div style="width:22px;height:22px;background:var(--color-accent-900);outline:2px solid var(--color-accent);outline-offset:2px;"></div>
+                <div style="width:22px;height:22px;background:var(--color-neutral-900);"></div>
+                <div style="width:22px;height:22px;background:var(--color-accent-700);"></div>
+                <div style="width:22px;height:22px;background:var(--color-neutral-100);border:1px solid var(--color-divider);"></div>
+              </div>
+              <div style="flex:1;"></div>
+              <span style="font-size:12.5px;color:var(--color-accent-700);">高级选项 ▸</span>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid var(--color-divider);background:var(--color-surface);padding:var(--space-3) var(--space-4);display:flex;align-items:center;gap:var(--space-2);">
+            <button class="btn btn-secondary">测试连接</button>
+            <div style="flex:1;"></div>
+            <button class="btn btn-ghost">取消</button>
+            <button class="btn btn-secondary">保存</button>
+            <button class="btn btn-primary">保存并连接</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:48px;">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;align-items:baseline;gap:12px;">
+            <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">05</span>
+            <h4 style="margin:0;flex:none;white-space:nowrap;">托盘菜单</h4>
+          </div>
+          <div class="blueprint elev-lg" style="width:284px;background:var(--color-bg);padding:var(--space-2) 0;">
+            <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+            <div style="padding:0 var(--space-2) var(--space-2);">
+              <div class="input" style="display:flex;align-items:center;gap:7px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:.55;"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5L21 21"></path></svg>
+                <span style="font-size:13px;color:color-mix(in srgb, var(--color-text) 45%, transparent);">快速连接…</span>
+              </div>
+            </div>
+            <h6 style="margin:var(--space-2) 0 var(--space-1);padding:0 var(--space-3);opacity:.55;">最近会话</h6>
+            <div style="height:29px;display:flex;align-items:center;gap:9px;padding:0 var(--space-3);background:var(--color-accent);color:var(--color-bg);">
+              <span style="font:500 10px 'IBM Plex Mono',monospace;width:38px;">SSH</span><span style="font-size:13px;">k8s-node-web-04</span>
+            </div>
+            <div style="height:29px;display:flex;align-items:center;gap:9px;padding:0 var(--space-3);">
+              <span style="font:500 10px 'IBM Plex Mono',monospace;width:38px;opacity:.6;">RDP</span><span style="font-size:13px;">win-vdi-03</span>
+            </div>
+            <div style="height:29px;display:flex;align-items:center;gap:9px;padding:0 var(--space-3);">
+              <span style="font:500 10px 'IBM Plex Mono',monospace;width:38px;opacity:.6;">SPICE</span><span style="font-size:13px;">spice-node2 桌面</span>
+            </div>
+            <div style="height:1px;background:var(--color-divider);margin:var(--space-2) 0;"></div>
+            <div style="height:29px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13px;">新建本地终端<div style="flex:1;"></div><span style="font:11px 'IBM Plex Mono',monospace;opacity:.5;">Ctrl+⇧+T</span></div>
+            <div style="height:29px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13px;">收藏主机<div style="flex:1;"></div><span style="font-size:10px;opacity:.5;">▸</span></div>
+            <div style="height:29px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13px;">打开连接管理器</div>
+            <div style="height:1px;background:var(--color-divider);margin:var(--space-2) 0;"></div>
+            <div style="min-height:34px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13px;">
+              <div style="display:flex;flex-direction:column;">
+                <span>同步配置</span>
+                <span style="font:10.5px 'IBM Plex Mono',monospace;opacity:.55;">未登录 · 仅本机</span>
+              </div>
+              <div style="flex:1;"></div>
+              <span style="width:6px;height:6px;background:var(--color-neutral-400);"></span>
+            </div>
+            <div style="height:29px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13px;">设置…</div>
+            <div style="height:29px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13px;">退出 TatoTerm</div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;align-items:baseline;gap:12px;">
+            <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">06</span>
+            <h4 style="margin:0;flex:none;white-space:nowrap;">登录（仅在设置内）</h4>
+          </div>
+          <div class="blueprint elev-lg" style="width:392px;background:var(--color-bg);padding:var(--space-6) var(--space-6) var(--space-4);display:flex;flex-direction:column;gap:var(--space-4);">
+            <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+            <div style="display:flex;flex-direction:column;gap:var(--space-2);">
+              <span class="card-kicker">可选 · 不影响本地使用</span>
+              <h3 style="margin:0;">登录以同步配置</h3>
+              <p style="margin:0;font-size:13px;opacity:.75;">主机、分组、标签、外观与快捷键会同步到账号。密码与私钥口令只留在本机密钥链，不上传。</p>
+            </div>
+            <div class="field"><label>邮箱</label><div class="input">liu.zhen@corp.cn</div></div>
+            <div class="field"><label>密码</label><div class="input" style="display:flex;align-items:center;font-family:'IBM Plex Mono',monospace;letter-spacing:.18em;">••••••••<div style="flex:1;"></div><span style="font-family:var(--font-body);letter-spacing:0;font-size:12px;color:var(--color-accent-700);">显示</span></div></div>
+            <div style="display:flex;align-items:center;">
+              <label class="radio"><input type="radio"><span class="dot" style="border-color:var(--color-accent);background:var(--color-accent);box-shadow:inset 0 0 0 4px var(--color-bg);"></span>保持登录</label>
+              <div style="flex:1;"></div>
+              <span style="font-size:12.5px;color:var(--color-accent-700);">忘记密码</span>
+            </div>
+            <button class="btn btn-primary btn-block">登录</button>
+            <button class="btn btn-secondary btn-block">使用企业 SSO</button>
+            <div style="display:grid;place-items:center;"><span style="font-size:12.5px;opacity:.6;">稍后再说，继续离线使用</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ 07 设置 · 账号与同步 ══════════ -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">07</span>
+        <h4 style="margin:0;flex:none;white-space:nowrap;">设置 · 账号与同步</h4>
+        <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">登录入口只出现在这里；未登录时功能全部可用，同步区显示为「仅本机」。</span>
+      </div>
+
+      <div class="blueprint elev-lg" style="width:960px;height:660px;background:var(--color-bg);display:flex;flex-direction:column;overflow:hidden;">
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        <div style="height:38px;flex:none;background:var(--color-surface);border-bottom:1px solid var(--color-divider);display:flex;align-items:center;padding:0 var(--space-3);">
+          <span style="font-family:var(--font-heading);font-weight:600;font-size:15px;">设置</span>
+          <div style="flex:1;"></div><span style="font:11px 'IBM Plex Mono',monospace;opacity:.6;">✕</span>
+        </div>
+        <div style="flex:1;display:flex;min-height:0;">
+          <div style="width:194px;flex:none;border-right:1px solid var(--color-divider);padding:var(--space-3) 0;">
+            <div style="height:30px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13.5px;">通用</div>
+            <div style="height:30px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13.5px;">外观</div>
+            <div style="height:30px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13.5px;">终端</div>
+            <div style="height:30px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13.5px;">远程桌面</div>
+            <div style="height:30px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13.5px;">快捷键</div>
+            <div style="height:30px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13.5px;background:var(--color-accent);color:var(--color-bg);font-weight:500;">账号与同步</div>
+            <div style="height:30px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13.5px;">安全与密钥链</div>
+            <div style="height:30px;display:flex;align-items:center;padding:0 var(--space-3);font-size:13.5px;">关于</div>
+          </div>
+
+          <div style="flex:1;min-width:0;padding:var(--space-6);display:flex;flex-direction:column;gap:var(--space-6);overflow:hidden;">
+            <div class="blueprint" style="padding:var(--space-4);display:flex;align-items:center;gap:var(--space-4);">
+              <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+              <div style="width:42px;height:42px;background:var(--color-accent);color:var(--color-bg);display:grid;place-items:center;font:500 14px 'IBM Plex Mono',monospace;">LZ</div>
+              <div style="display:flex;flex-direction:column;gap:1px;">
+                <span style="font-family:var(--font-heading);font-weight:600;font-size:18px;">liu.zhen@corp.cn</span>
+                <span style="font:11.5px 'IBM Plex Mono',monospace;opacity:.6;">运维一组 · 3 台设备 · 上次同步 09:39</span>
+              </div>
+              <div style="flex:1;"></div>
+              <button class="btn btn-secondary">管理后台</button>
+              <button class="btn btn-secondary">退出登录</button>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:var(--space-3);">
+              <div style="display:flex;align-items:center;gap:var(--space-3);">
+                <h5 style="margin:0;">同步内容</h5>
+                <span style="font:11px 'IBM Plex Mono',monospace;letter-spacing:.06em;opacity:.55;">自动，每 5 分钟</span>
+                <div style="flex:1;"></div>
+                <button class="btn btn-primary">立即同步</button>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3);">
+                <div style="border:1px solid var(--color-divider);padding:var(--space-3);display:flex;align-items:center;gap:var(--space-3);">
+                  <label class="radio"><input type="radio"><span class="dot" style="border-color:var(--color-accent);background:var(--color-accent);box-shadow:inset 0 0 0 4px var(--color-bg);"></span></label>
+                  <div style="display:flex;flex-direction:column;"><span style="font-size:13.5px;">连接与分组</span><span style="font:11px 'IBM Plex Mono',monospace;opacity:.55;">312 台 · 8 组</span></div>
+                </div>
+                <div style="border:1px solid var(--color-divider);padding:var(--space-3);display:flex;align-items:center;gap:var(--space-3);">
+                  <label class="radio"><input type="radio"><span class="dot" style="border-color:var(--color-accent);background:var(--color-accent);box-shadow:inset 0 0 0 4px var(--color-bg);"></span></label>
+                  <div style="display:flex;flex-direction:column;"><span style="font-size:13.5px;">外观与终端配色</span><span style="font:11px 'IBM Plex Mono',monospace;opacity:.55;">主题跟随系统</span></div>
+                </div>
+                <div style="border:1px solid var(--color-divider);padding:var(--space-3);display:flex;align-items:center;gap:var(--space-3);">
+                  <label class="radio"><input type="radio"><span class="dot" style="border-color:var(--color-accent);background:var(--color-accent);box-shadow:inset 0 0 0 4px var(--color-bg);"></span></label>
+                  <div style="display:flex;flex-direction:column;"><span style="font-size:13.5px;">快捷键与片段</span><span style="font:11px 'IBM Plex Mono',monospace;opacity:.55;">24 项</span></div>
+                </div>
+                <div style="border:1px solid var(--color-divider);padding:var(--space-3);display:flex;align-items:center;gap:var(--space-3);opacity:.55;">
+                  <label class="radio"><input type="radio"><span class="dot"></span></label>
+                  <div style="display:flex;flex-direction:column;"><span style="font-size:13.5px;">密码与私钥口令</span><span style="font:11px 'IBM Plex Mono',monospace;">仅本机密钥链，不可上传</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:var(--space-3);">
+              <h5 style="margin:0;">冲突处理</h5>
+              <div class="seg">
+                <label class="seg-opt" style="background:var(--color-accent);color:var(--color-bg);"><input type="radio" name="v2cf">每次询问</label>
+                <label class="seg-opt"><input type="radio" name="v2cf">以云端为准</label>
+                <label class="seg-opt"><input type="radio" name="v2cf">以本机为准</label>
+                <label class="seg-opt"><input type="radio" name="v2cf">按修改时间</label>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:var(--space-2);">
+              <h5 style="margin:0;">已登录设备</h5>
+              <table class="table">
+                <tbody>
+                  <tr>
+                    <td style="font-weight:500;">thinkpad-t14 <span class="tag tag-accent">当前设备</span></td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;opacity:.7;">Linux · Wayland</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;opacity:.7;">刚刚同步</td>
+                    <td style="text-align:right;opacity:.4;font-size:12.5px;">—</td>
+                  </tr>
+                  <tr>
+                    <td>win-office</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;opacity:.7;">Windows 11</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;opacity:.7;">昨天 19:22</td>
+                    <td style="text-align:right;"><span style="font-size:12.5px;color:var(--color-accent-700);">注销</span></td>
+                  </tr>
+                  <tr>
+                    <td>mac-mini-idc</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;opacity:.7;">macOS 15</td>
+                    <td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;opacity:.7;">8 月 28 日</td>
+                    <td style="text-align:right;"><span style="font-size:12.5px;color:var(--color-accent-700);">注销</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ 08 冲突 + 引导 ══════════ -->
+    <div style="display:flex;flex-wrap:wrap;gap:64px;align-items:flex-start;">
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">08</span>
+          <h4 style="margin:0;flex:none;white-space:nowrap;">同步冲突</h4>
+          <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">逐条对比，默认保留改动较新的一侧。</span>
+        </div>
+        <div class="blueprint elev-lg" style="width:640px;background:var(--color-bg);display:flex;flex-direction:column;">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div style="padding:var(--space-4) var(--space-4) var(--space-3);display:flex;flex-direction:column;gap:var(--space-2);border-bottom:1px solid var(--color-divider);">
+            <span class="card-kicker">同步 · 09:41</span>
+            <h3 style="margin:0;">3 处冲突需要确认</h3>
+            <p style="margin:0;font-size:13px;opacity:.75;">云端与本机在上次同步后都发生了修改。选择保留哪一侧，或合并到新条目。</p>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--color-divider);">
+            <div style="padding:var(--space-2) var(--space-4);border-right:1px solid var(--color-divider);"><h6 style="margin:0;opacity:.6;">本机 · thinkpad-t14</h6></div>
+            <div style="padding:var(--space-2) var(--space-4);"><h6 style="margin:0;opacity:.6;">云端 · 09:22 由 win-office 修改</h6></div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;">
+            <div style="padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:var(--space-2);">
+              <span style="font:500 12.5px 'IBM Plex Mono',monospace;">k8s-node-web-04 · 端口</span>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3);">
+                <div style="border:1px solid var(--color-accent);padding:var(--space-2) var(--space-3);display:flex;align-items:center;gap:var(--space-2);">
+                  <span style="font:13px 'IBM Plex Mono',monospace;">22</span><div style="flex:1;"></div><span class="tag tag-accent">保留</span>
+                </div>
+                <div style="border:1px solid var(--color-divider);padding:var(--space-2) var(--space-3);display:flex;align-items:center;">
+                  <span style="font:13px 'IBM Plex Mono',monospace;opacity:.7;">2222</span>
+                </div>
+              </div>
+            </div>
+            <div style="padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:var(--space-2);">
+              <span style="font:500 12.5px 'IBM Plex Mono',monospace;">win-vdi-03 · 分辨率</span>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3);">
+                <div style="border:1px solid var(--color-divider);padding:var(--space-2) var(--space-3);"><span style="font:13px 'IBM Plex Mono',monospace;opacity:.7;">1920×1080 固定</span></div>
+                <div style="border:1px solid var(--color-accent);padding:var(--space-2) var(--space-3);display:flex;align-items:center;gap:var(--space-2);">
+                  <span style="font:13px 'IBM Plex Mono',monospace;">自适应窗口</span><div style="flex:1;"></div><span class="tag tag-accent">保留</span>
+                </div>
+              </div>
+            </div>
+            <div style="padding:var(--space-3) var(--space-4);display:flex;flex-direction:column;gap:var(--space-2);">
+              <span style="font:500 12.5px 'IBM Plex Mono',monospace;">分组「桌面云 VDI」· 成员</span>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3);">
+                <div style="border:1px solid var(--color-divider);padding:var(--space-2) var(--space-3);"><span style="font:13px 'IBM Plex Mono',monospace;opacity:.7;">62 台</span></div>
+                <div style="border:1px solid var(--color-divider);padding:var(--space-2) var(--space-3);"><span style="font:13px 'IBM Plex Mono',monospace;opacity:.7;">64 台（+2）</span></div>
+              </div>
+              <label class="radio" style="margin-top:var(--space-1);"><input type="radio"><span class="dot" style="border-color:var(--color-accent);background:var(--color-accent);box-shadow:inset 0 0 0 4px var(--color-bg);"></span>合并两侧成员（推荐）</label>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid var(--color-divider);background:var(--color-surface);padding:var(--space-3) var(--space-4);display:flex;align-items:center;gap:var(--space-2);">
+            <span style="font:11.5px 'IBM Plex Mono',monospace;opacity:.6;">1 / 3</span>
+            <div style="flex:1;"></div>
+            <button class="btn btn-ghost">全部用云端</button>
+            <button class="btn btn-secondary">全部用本机</button>
+            <button class="btn btn-primary">应用所选</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">09</span>
+          <h4 style="margin:0;flex:none;white-space:nowrap;">首次启动引导</h4>
+        </div>
+        <div class="blueprint elev-lg" style="width:520px;background:var(--color-bg);display:flex;flex-direction:column;">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div style="padding:var(--space-6) var(--space-6) var(--space-4);display:flex;flex-direction:column;gap:var(--space-3);">
+            <div style="display:flex;align-items:center;gap:var(--space-2);">
+              <div style="width:13px;height:13px;background:var(--color-accent);"></div>
+              <span style="font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.14em;">步骤 1 / 3</span>
+              <div style="flex:1;"></div>
+              <div style="display:flex;gap:4px;">
+                <span style="width:22px;height:3px;background:var(--color-accent);"></span>
+                <span style="width:22px;height:3px;background:var(--color-neutral-300);"></span>
+                <span style="width:22px;height:3px;background:var(--color-neutral-300);"></span>
+              </div>
+            </div>
+            <h2 style="margin:0;">导入已有的连接</h2>
+            <p style="margin:0;font-size:13.5px;opacity:.75;">TatoTerm 可以读取本机已有的配置，不改动原文件。之后随时可以在设置里再导入。</p>
+          </div>
+
+          <div style="padding:0 var(--space-6) var(--space-6);display:flex;flex-direction:column;gap:var(--space-2);">
+            <div class="blueprint" style="padding:var(--space-3);display:flex;align-items:center;gap:var(--space-3);border-color:var(--color-accent);">
+              <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+              <label class="radio"><input type="radio"><span class="dot" style="border-color:var(--color-accent);background:var(--color-accent);box-shadow:inset 0 0 0 4px var(--color-bg);"></span></label>
+              <div style="display:flex;flex-direction:column;">
+                <span style="font-size:14px;font-weight:500;">~/.ssh/config</span>
+                <span style="font:11.5px 'IBM Plex Mono',monospace;opacity:.6;">找到 41 台主机 · 12 个 Host 通配段将被忽略</span>
+              </div>
+              <div style="flex:1;"></div><span class="tag tag-accent">SSH</span>
+            </div>
+            <div class="blueprint" style="padding:var(--space-3);display:flex;align-items:center;gap:var(--space-3);">
+              <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+              <label class="radio"><input type="radio"><span class="dot" style="border-color:var(--color-accent);background:var(--color-accent);box-shadow:inset 0 0 0 4px var(--color-bg);"></span></label>
+              <div style="display:flex;flex-direction:column;">
+                <span style="font-size:14px;font-weight:500;">Remmina</span>
+                <span style="font:11.5px 'IBM Plex Mono',monospace;opacity:.6;">找到 18 个连接 · RDP 14 / VNC 3 / SPICE 1</span>
+              </div>
+              <div style="flex:1;"></div><span class="tag tag-neutral">RDP</span>
+            </div>
+            <div class="blueprint" style="padding:var(--space-3);display:flex;align-items:center;gap:var(--space-3);opacity:.7;">
+              <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+              <label class="radio"><input type="radio"><span class="dot"></span></label>
+              <div style="display:flex;flex-direction:column;">
+                <span style="font-size:14px;">从文件导入…</span>
+                <span style="font:11.5px 'IBM Plex Mono',monospace;opacity:.7;">PuTTY / MobaXterm / TatoTerm 导出包</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid var(--color-divider);background:var(--color-surface);padding:var(--space-3) var(--space-4);display:flex;align-items:center;gap:var(--space-2);">
+            <button class="btn btn-ghost">跳过</button>
+            <div style="flex:1;"></div>
+            <span style="font:11.5px 'IBM Plex Mono',monospace;opacity:.6;">下一步：外观与快捷键</span>
+            <button class="btn btn-primary">导入 59 项</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+</x-dc>
+</body>
+</html>

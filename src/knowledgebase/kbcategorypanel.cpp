@@ -1,0 +1,202 @@
+#include "knowledgebase/kbcategorypanel.h"
+
+#include <QDateTime>
+#include <QHash>
+#include <QLabel>
+#include <QLineEdit>
+#include <QScrollArea>
+#include <QVBoxLayout>
+#include <functional>
+
+#include "connectionmanager/filterrow.h"
+#include "knowledgebase/kbdocumentstore.h"
+#include "style/theme.h"
+
+namespace
+{
+QLabel *makeSectionHeading(const QString &text, QWidget *parent)
+{
+    auto *label = new QLabel(text, parent);
+    label->setObjectName(QStringLiteral("SectionHeading"));
+    return label;
+}
+} // namespace
+
+KbCategoryPanel::KbCategoryPanel(KbDocumentStore *store, QWidget *parent) : QWidget(parent), m_store(store)
+{
+    setFixedWidth(theme::kGroupPanelWidth);
+    setAttribute(Qt::WA_StyledBackground, true);
+    // objectName 直接复用 GroupPanel 的，边框/宽度/SectionHeading 字体都交给
+    // 现成的 QSS，见头文件注释。
+    setObjectName(QStringLiteral("GroupPanel"));
+
+    auto *outer = new QVBoxLayout(this);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(0);
+
+    auto *searchWrap = new QWidget(this);
+    searchWrap->setAttribute(Qt::WA_StyledBackground, true);
+    searchWrap->setObjectName(QStringLiteral("groupPanelSearchWrap"));
+    theme::styleDynamic(searchWrap, [searchWrap]() {
+        searchWrap->setStyleSheet(
+            QStringLiteral("#groupPanelSearchWrap { border-bottom: 1px solid %1; }").arg(theme::cssRgba(theme::dividerColor())));
+    });
+    auto *searchLayout = new QVBoxLayout(searchWrap);
+    searchLayout->setContentsMargins(theme::kSpace3, theme::kSpace3, theme::kSpace3, theme::kSpace3);
+    auto *search = new QLineEdit(searchWrap);
+    search->setPlaceholderText(QStringLiteral("全文搜索"));
+    search->setClearButtonEnabled(true);
+    connect(search, &QLineEdit::textChanged, this, &KbCategoryPanel::searchTextChanged);
+    searchLayout->addWidget(search);
+    outer->addWidget(searchWrap);
+
+    auto *scrollArea = new QScrollArea(this);
+    scrollArea->setWidgetResizable(true);
+    scrollArea->setFrameShape(QFrame::NoFrame);
+    auto *rowsHost = new QWidget();
+    m_rowsLayout = new QVBoxLayout(rowsHost);
+    m_rowsLayout->setContentsMargins(0, theme::kSpace2, 0, theme::kSpace2);
+    m_rowsLayout->setSpacing(0);
+    m_rowsLayout->addStretch(1);
+    scrollArea->setWidget(rowsHost);
+    outer->addWidget(scrollArea, 1);
+
+    rebuildRows();
+}
+
+void KbCategoryPanel::reload()
+{
+    rebuildRows();
+}
+
+void KbCategoryPanel::rebuildRows()
+{
+    while (m_rowsLayout->count() > 1) {
+        QLayoutItem *item = m_rowsLayout->takeAt(0);
+        delete item->widget();
+        delete item;
+    }
+    m_rows.clear();
+
+    const QVector<KbDocument> docs = m_store->listDocuments();
+    constexpr qint64 kRecentWindowMs = 7LL * 24 * 60 * 60 * 1000;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+
+    int recentCount = 0;
+    int unsyncedCount = 0;
+    QHash<QString, int> directCount; // 直接挂在这个分类路径下的文档数(不含子孙)
+    QHash<QString, int> tagCounts;
+    for (const KbDocument &d : docs) {
+        if (d.updatedAt > 0 && now - d.updatedAt <= kRecentWindowMs)
+            ++recentCount;
+        if (d.unsynced())
+            ++unsyncedCount;
+        if (!d.categoryPath.isEmpty())
+            directCount[d.categoryPath] = directCount.value(d.categoryPath, 0) + 1;
+        for (const QString &tag : d.tags)
+            tagCounts[tag] = tagCounts.value(tag, 0) + 1;
+    }
+
+    // 分类路径按 "/" 切出层级：parent -> 直接子分类列表。
+    QHash<QString, QVector<QString>> childrenByParent;
+    QSet<QString> allPaths;
+    for (auto it = directCount.constBegin(); it != directCount.constEnd(); ++it) {
+        QString path = it.key();
+        while (!path.isEmpty()) {
+            allPaths.insert(path);
+            const int slash = path.lastIndexOf(QLatin1Char('/'));
+            const QString parent = slash >= 0 ? path.left(slash) : QString();
+            if (!childrenByParent[parent].contains(path))
+                childrenByParent[parent].append(path);
+            path = parent;
+        }
+    }
+    for (auto &list : childrenByParent)
+        std::sort(list.begin(), list.end());
+
+    // 每个分类路径"自己+所有子孙"的集合，父分类的计数/筛选范围都要覆盖子孙。
+    QHash<QString, QSet<QString>> descendantsMemo;
+    std::function<const QSet<QString> &(const QString &)> resolveDescendants =
+        [&](const QString &path) -> const QSet<QString> & {
+        auto it = descendantsMemo.find(path);
+        if (it != descendantsMemo.end())
+            return it.value();
+        QSet<QString> &set = descendantsMemo[path];
+        set.insert(path);
+        for (const QString &child : childrenByParent.value(path))
+            set.unite(resolveDescendants(child));
+        return set;
+    };
+
+    auto addRow = [this](const QString &label, int count, const KbFilter &filter, int depth, const QString &path,
+                          bool hasChildren) {
+        auto *row = new FilterRow(label, this);
+        row->setCount(count);
+        row->setIndent(depth * 12);
+        row->setSelected(filter == m_currentFilter);
+        if (hasChildren) {
+            row->setCollapsible(true);
+            row->setCollapsed(m_collapsedCategories.contains(path));
+            connect(row, &FilterRow::collapseToggled, this, [this, path]() {
+                if (!m_collapsedCategories.remove(path))
+                    m_collapsedCategories.insert(path);
+                rebuildRows();
+            });
+        }
+        connect(row, &FilterRow::clicked, this, [this, filter]() { selectFilter(filter); });
+        m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, row);
+        m_rows.append({row, filter, label});
+    };
+
+    m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(QStringLiteral("全部"), this));
+    addRow(QStringLiteral("全部文档"), docs.size(), KbFilter{KbFilter::Kind::All, {}, {}}, 0, {}, false);
+    addRow(QStringLiteral("最近编辑"), recentCount, KbFilter{KbFilter::Kind::RecentEdited, {}, {}}, 0, {}, false);
+    auto *unsyncedRow = new FilterRow(QStringLiteral("待同步"), this);
+    unsyncedRow->setCount(unsyncedCount);
+    unsyncedRow->setCountAccent(true);
+    const KbFilter unsyncedFilter{KbFilter::Kind::Unsynced, {}, {}};
+    unsyncedRow->setSelected(unsyncedFilter == m_currentFilter);
+    connect(unsyncedRow, &FilterRow::clicked, this, [this, unsyncedFilter]() { selectFilter(unsyncedFilter); });
+    m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, unsyncedRow);
+    m_rows.append({unsyncedRow, unsyncedFilter, QStringLiteral("待同步")});
+
+    if (!allPaths.isEmpty()) {
+        m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(QStringLiteral("分类"), this));
+        std::function<void(const QString &, int)> renderLevel = [&](const QString &parent, int depth) {
+            for (const QString &path : childrenByParent.value(parent)) {
+                const QSet<QString> &descendants = resolveDescendants(path);
+                int total = 0;
+                for (const QString &p : descendants)
+                    total += directCount.value(p, 0);
+                const bool hasChildren = !childrenByParent.value(path).isEmpty();
+                const QString label = path.mid(path.lastIndexOf(QLatin1Char('/')) + 1);
+                addRow(label, total, KbFilter{KbFilter::Kind::Category, descendants, {}}, depth, path, hasChildren);
+                if (!hasChildren || !m_collapsedCategories.contains(path))
+                    renderLevel(path, depth + 1);
+            }
+        };
+        renderLevel(QString(), 0);
+    }
+
+    if (!tagCounts.isEmpty()) {
+        m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(QStringLiteral("标签"), this));
+        QStringList tagNames = tagCounts.keys();
+        std::sort(tagNames.begin(), tagNames.end());
+        for (const QString &tag : std::as_const(tagNames))
+            addRow(tag, tagCounts.value(tag), KbFilter{KbFilter::Kind::Tag, {}, tag}, 0, {}, false);
+    }
+}
+
+void KbCategoryPanel::selectFilter(const KbFilter &filter)
+{
+    m_currentFilter = filter;
+    for (RowEntry &entry : m_rows)
+        entry.row->setSelected(entry.filter == filter);
+    emit filterChanged(filter);
+}
+
+// 这里以前照抄 GroupPanel::applySearchText()，筛的是这个面板自己的分类/标签
+// 行——那是"筛选分组"那种搜索框该有的行为，跟这个搜索框的"全文搜索"文案对不上
+// (全文搜索该搜的是文档标题/正文，不是分类/标签这几个字本身)，已经删掉这个
+// 方法。构造函数里搜索框的 textChanged 现在直接转发 searchTextChanged 信号，
+// 真正的过滤交给 KbDocFilterProxyModel(见 KbView 里的信号连接)。

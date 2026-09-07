@@ -53,8 +53,9 @@ public:
     // "widget 已经不再是焦点但状态还留着"的场景会让状态栏的"已抓取"提示
     // 显示过期状态。抓取期间 event() 会拦截 ShortcutOverride，让
     // Ctrl+0/Ctrl+Tab 这类本该是本地快捷键的组合也送进 keyPressEvent
-    // 转发给远端(F11 除外，全屏切换这个手柄留在本地，不然真进了全屏就
-    // 再也没有办法在不断开连接的情况下切出去)。
+    // 转发给远端(全屏切换那个组合除外，默认 F11、可以在设置页改绑，这个
+    // 手柄留在本地，不然真进了全屏就再也没有办法在不断开连接的情况下切
+    // 出去)。
     bool isCaptured() const { return m_captured; }
     // SessionWindow 切走这个 tab 时调用——交互规格"切 tab 切走时释放抓取"
     // (失焦释放已经在 focusOutEvent() 里处理了，这个方法是给"tab 被切换

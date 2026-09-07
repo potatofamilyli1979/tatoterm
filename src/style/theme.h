@@ -83,13 +83,20 @@ QColor tableRuleColor(); // text 8%，表格行线用
 // 转成 Qt 样式表能直接使用的 rgba(...) 写法。
 QString cssRgba(const QColor &color);
 
-// 间距刻度(逻辑像素，四舍五入到整数)——原始刻度是 3.4 的倍数。
-constexpr int kSpace1 = 3;
-constexpr int kSpace2 = 7;
-constexpr int kSpace3 = 10;
-constexpr int kSpace4 = 14;
-constexpr int kSpace6 = 20;
-constexpr int kSpace8 = 27;
+// 间距刻度(逻辑像素，四舍五入到整数)——原始刻度是 3.4 的倍数。函数而不是
+// constexpr 是"外观 · 信息密度"那一轮留下的历史遗留：曾经按 densityFactor()
+// 缩放，实测哪怕 ±35% 也感知不到差异(kSpace1-8 只是间距/内边距，真正决定
+// 观感密度的行高/面板宽度这类结构性常量故意没有一起缩放，纯间距的可调
+// 空间本来就小)，已经把这个功能整个撤掉——kSpace1() 这些现在就是包一层
+// 函数调用的字面量，不再读任何设置。留着函数形态而不是改回 constexpr 是
+// 因为全项目 38 个文件、211 处调用点已经是 theme::kSpaceN() 这种函数调用
+// 写法，改回常量得把这些调用点全部再动一遍，得不偿失。
+int kSpace1();
+int kSpace2();
+int kSpace3();
+int kSpace4();
+int kSpace6();
+int kSpace8();
 
 // 主窗口骨架尺寸。
 constexpr int kTopBarHeight = 40;
@@ -164,6 +171,14 @@ QIcon appIcon();
 QFont monoFont(int pointSize = 9);
 QFont headingFont(int pointSize = 11, int weight = QFont::DemiBold);
 
+// 设置页"外观 · 界面字体"——只影响 headingFont()(UI 标题/品牌字重那一路，
+// 见上面那个函数的注释)，不影响 monoFont()(终端字体是"终端"分页单独配的，
+// 两码事)。空字符串(默认，未设置)= 用 headingFont() 原有的 Barlow 候选族
+// 兜底；非空时插到候选族最前面优先匹配。跟缩放一样是"改动后需重启应用"，
+// 不做实时生效，理由同 zoomPercent() 的注释。
+void setUiHeadingFontFamily(const QString &family);
+QString uiHeadingFontFamily();
+
 // 应用最基础的全局配色。跟 applyStyleSheet() 配合：新版 QSS 主题系统落地
 // 时(见那个函数)实测过，裸 QWidget 选择器上设 background/color 会顺着
 // 控件树渗透进 QTermWidget 内部没有自己 objectName 的子 widget，导致
@@ -188,6 +203,28 @@ void applyStyleSheet(QApplication &app);
 // (它们不会自己知道这几个函数的返回值变了)。main.cpp 里跟另外两个
 // apply* 一起调，三个都要调，缺一个深色模式都不完整。
 void watchColorScheme(QApplication &app);
+
+// 用户在设置页(外观 · 主题)里选的深浅色覆盖——"system"(跟随系统，默认)/
+// "light"/"dark"。写入 QSettings 的 appearance/colorScheme 键，
+// bg()/surface()/text() 优先用这个值，覆盖不存在("system")时才退回
+// ColorSchemeWatcher 的系统实时值，见 theme.cpp 里 darkModeFlag() 相关实现。
+// setColorSchemeOverride() 写完设置后，复用 ColorSchemeWatcher::darkChanged
+// 这同一条"系统深浅色变了"的广播路径(watchColorScheme()/applyBasePalette()/
+// applyStyleSheet() 都已经连了这个信号)手动触发一次，让调色板/样式表/所有
+// 自绘控件立刻按新覆盖值重算，不需要重启，也不需要调用方自己另外实现一套
+// 重绘逻辑。colorSchemeOverride() 给设置页初始化三选一单选态用。
+void setColorSchemeOverride(const QString &mode);
+QString colorSchemeOverride();
+
+// 设置页"外观 · 缩放"(90/100/110/125，默认 100)——只缩放字体
+// (monoFont()/headingFont() 的 pointSize + QSS 里的 font-size 声明)，跟深浅色
+// 覆盖不是同一类：不做实时生效(设置页那一行的提示文案是"改动后需重启应用")，
+// 所以不需要另外广播一个信号——下次启动时 QSettings 里的新值会被
+// monoFont()/headingFont() 自然读到。zoomPercent() 只读缓存值，非法值/未
+// 设置一律退回默认 100。("外观 · 信息密度"是同一轮做的另一半，实测缩放
+// 幅度感知不到就整个撤掉了，见 kSpaceN() 的注释。)
+void setZoomPercent(int percent);
+int zoomPercent();
 
 // 给"用 theme:: 颜色拼了一段一次性 setStyleSheet() 字符串"的控件用——
 // 这类局部样式(跟 IconRail/GroupPanel 那种交给全局样式表 objectName 规则

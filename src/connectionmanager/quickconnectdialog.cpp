@@ -22,8 +22,8 @@ QuickConnectDialog::QuickConnectDialog(ProfileStore *store, QWidget *parent) : F
     setMinimumHeight(360);
 
     auto *layout = bodyLayout();
-    layout->setContentsMargins(theme::kSpace3, theme::kSpace3, theme::kSpace3, theme::kSpace3);
-    layout->setSpacing(theme::kSpace2);
+    layout->setContentsMargins(theme::kSpace3(), theme::kSpace3(), theme::kSpace3(), theme::kSpace3());
+    layout->setSpacing(theme::kSpace2());
 
     m_search = new QLineEdit(this);
     m_search->setPlaceholderText(QStringLiteral("名称 / 地址 / group:xxx proto:ssh…"));

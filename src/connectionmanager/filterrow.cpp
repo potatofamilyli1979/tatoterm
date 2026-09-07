@@ -61,7 +61,7 @@ constexpr int kArrowWidth = 16; // 箭头(或它的空位)固定宽度，见头�
 
 QRect FilterRow::arrowRect() const
 {
-    const int left = theme::kSpace3 + m_indent;
+    const int left = theme::kSpace3() + m_indent;
     return QRect(left, 0, kArrowWidth, height());
 }
 
@@ -101,7 +101,7 @@ void FilterRow::paintEvent(QPaintEvent * /*event*/)
         p.fillRect(r, theme::textAlpha(4));
 
     const QColor fg = m_selected ? theme::bg() : theme::text();
-    const int pad = theme::kSpace3;
+    const int pad = theme::kSpace3();
 
     int countWidth = 0;
     if (m_count >= 0) {
@@ -126,7 +126,7 @@ void FilterRow::paintEvent(QPaintEvent * /*event*/)
     p.setFont(labelFont);
     p.setPen(fg);
     const int left = pad + m_indent + kArrowWidth;
-    const int reserve = countWidth > 0 ? countWidth + theme::kSpace2 : 0;
+    const int reserve = countWidth > 0 ? countWidth + theme::kSpace2() : 0;
     const int textWidth = r.width() - left - pad - reserve;
     const QFontMetrics fm(labelFont);
     const QString elided = fm.elidedText(m_text, Qt::ElideRight, textWidth);

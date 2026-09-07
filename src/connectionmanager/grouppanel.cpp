@@ -43,7 +43,7 @@ GroupPanel::GroupPanel(ProfileStore *store, QWidget *parent) : QWidget(parent), 
                                        .arg(theme::cssRgba(theme::dividerColor())));
     });
     auto *searchLayout = new QVBoxLayout(searchWrap);
-    searchLayout->setContentsMargins(theme::kSpace3, theme::kSpace3, theme::kSpace3, theme::kSpace3);
+    searchLayout->setContentsMargins(theme::kSpace3(), theme::kSpace3(), theme::kSpace3(), theme::kSpace3());
     auto *search = new QLineEdit(searchWrap);
     search->setPlaceholderText(QStringLiteral("筛选分组"));
     search->setClearButtonEnabled(true);
@@ -56,7 +56,7 @@ GroupPanel::GroupPanel(ProfileStore *store, QWidget *parent) : QWidget(parent), 
     scrollArea->setFrameShape(QFrame::NoFrame);
     auto *rowsHost = new QWidget();
     m_rowsLayout = new QVBoxLayout(rowsHost);
-    m_rowsLayout->setContentsMargins(0, theme::kSpace2, 0, theme::kSpace2);
+    m_rowsLayout->setContentsMargins(0, theme::kSpace2(), 0, theme::kSpace2());
     m_rowsLayout->setSpacing(0);
     m_rowsLayout->addStretch(1);
     scrollArea->setWidget(rowsHost);

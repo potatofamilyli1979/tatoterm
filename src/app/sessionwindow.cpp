@@ -6,6 +6,7 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QSet>
+#include <QSettings>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
@@ -124,7 +125,8 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
     layout->addWidget(m_statusBar);
     m_activeTabId = TabBar::kConnectionTabId;
 
-    m_connectionManager = new ConnectionManagerView(m_store, m_credentials, m_syncClient, &m_kbStore, this);
+    m_connectionManager =
+        new ConnectionManagerView(m_store, m_credentials, m_syncClient, &m_kbStore, m_trustStore, this);
     m_stack->addWidget(m_connectionManager);
     connect(m_connectionManager, &ConnectionManagerView::newLocalTerminalRequested, this,
             &SessionWindow::openLocalTerminal);
@@ -152,7 +154,7 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
     connect(m_topBar->tabBar(), &TabBar::tabPreviewHideRequested, m_tabPreviewPopup, &QWidget::hide);
     // "+"按钮在还没有连接管理器实装(Phase 1)之前，没有别的目标可选，先固定
     // 开本地终端；等连接管理器能选协议了，这里要改成弹一个快速选择。
-    connect(m_topBar->tabBar(), &TabBar::newTabRequested, this, &SessionWindow::openLocalTerminal);
+    connect(m_topBar->tabBar(), &TabBar::newTabRequested, this, &SessionWindow::openDefaultNewTab);
 
     m_shortcuts = new ShortcutRouter(this);
     connect(m_shortcuts, &ShortcutRouter::goToConnectionTabRequested, this, [this]() {
@@ -164,7 +166,7 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
             &SessionWindow::handleGoToSessionIndex);
     connect(m_shortcuts, &ShortcutRouter::goToLastTabRequested, this, &SessionWindow::handleGoToLastTab);
     connect(m_shortcuts, &ShortcutRouter::cycleTabRequested, this, &SessionWindow::handleCycleTab);
-    connect(m_shortcuts, &ShortcutRouter::newLocalTerminalRequested, this, &SessionWindow::openLocalTerminal);
+    connect(m_shortcuts, &ShortcutRouter::newLocalTerminalRequested, this, &SessionWindow::openDefaultNewTab);
     connect(m_shortcuts, &ShortcutRouter::closeCurrentTabRequested, this,
             &SessionWindow::handleCloseCurrentTab);
     connect(m_shortcuts, &ShortcutRouter::quickConnectRequested, this, &SessionWindow::showQuickConnect);
@@ -180,6 +182,65 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
 void SessionWindow::openLocalTerminal()
 {
     addSession(new LocalTerminalSession(this));
+}
+
+QVector<qint64> SessionWindow::restorableSessionProfileIds() const
+{
+    QVector<qint64> ids;
+    for (const SessionEntry &entry : m_sessions) {
+        const SessionView::Protocol protocol = entry.view->protocol();
+        if (protocol == SessionView::Protocol::Local || protocol == SessionView::Protocol::Ssh)
+            ids << entry.profileId; // 本地终端固定是 0，SSH 是真实 profileId
+    }
+    return ids;
+}
+
+void SessionWindow::restoreSessions(const QVector<qint64> &profileIds)
+{
+    for (qint64 id : profileIds) {
+        if (id == 0) {
+            openLocalTerminal();
+            continue;
+        }
+        const auto profile = m_store->findProfile(id);
+        // profile 可能已经被删掉，或者(理论上不该发生，防御性判断)不是
+        // 快照时收进来的 Local/Ssh——两种情况都静默跳过，不是"必须恢复"。
+        if (!profile.has_value() || profile->protocol != ConnectionProtocol::Ssh)
+            continue;
+        connectToProfile(id);
+    }
+}
+
+void SessionWindow::openDefaultNewTab()
+{
+    const QString mode =
+        QSettings().value(QStringLiteral("app/defaultNewTab"), QStringLiteral("local")).toString();
+    if (mode == QStringLiteral("lastConnection")) {
+        qint64 bestId = 0;
+        qint64 bestAt = 0;
+        for (const ConnectionProfile &p : m_store->listProfiles()) {
+            if (p.lastConnectedAt > bestAt) {
+                bestAt = p.lastConnectedAt;
+                bestId = p.id;
+            }
+        }
+        if (bestId != 0) {
+            // "+"号的语义跟"本地终端"模式(openLocalTerminal()，从不复用、
+            // 永远新建一个 tab)保持一致——用 connectAgain() 而不是
+            // connectToProfile()：后者如果这条 profile 已经有 tab 开着，会
+            // 直接切过去、不新建 tab；"最近使用"排序修好之后(见
+            // touchLastConnected() 的注释)这条 profile 几乎总是"最近连过的
+            // 那个"，也就几乎总是已经开着，导致点"+"经常表现成"切到已有
+            // tab"甚至(如果那正好就是当前 tab)"看起来毫无反应"，跟设置页
+            // 这一项的提示文案"Ctrl+⇧+T 建的 tab 用哪种"里"建"字的预期
+            // (新建，不是复用)对不上。
+            connectAgain(bestId);
+            return;
+        }
+        // 没有任何连接记录(全新安装/从没连过)，退回本地终端，不留一个
+        // 打不开新 tab 的死角。
+    }
+    openLocalTerminal();
 }
 
 SessionWindow::SessionEntry *SessionWindow::findSession(int tabId)
@@ -231,7 +292,7 @@ void SessionWindow::addSession(SessionView *view, qint64 profileId)
 
     connect(view, &SessionView::titleChanged, this,
             [this, tabId](const QString &title) { m_topBar->tabBar()->setTabTitle(tabId, title); });
-    connect(view, &SessionView::stateChanged, this, [this, tabId, profileId, view](ConnectionState state) {
+    auto handleStateChange = [this, tabId, profileId, view](ConnectionState state) {
         m_topBar->tabBar()->setTabConnected(tabId, state == ConnectionState::Connected);
         QString statusText;
         switch (state) {
@@ -251,10 +312,9 @@ void SessionWindow::addSession(SessionView *view, qint64 profileId)
             statusText = QStringLiteral("已退出");
             break;
         case ConnectionState::Connected:
-            // "最近使用"排序、状态列的相对时间都靠这一列——之前哪儿都没写
-            // 过 last_connected_at，连上多少次都显示"从未"，排序自然也永远
-            // 没变化。真正连接成功(不是刚创建 tab 时的初始 Connecting)才
-            // 算一次"用过"，刷新一下连接管理器让列表立刻反映新的顺序/状态。
+            // "最近使用"排序、状态列的相对时间都靠这一列。真正连接成功
+            // (不是刚创建 tab 时的初始 Connecting)才算一次"用过"，刷新一下
+            // 连接管理器让列表立刻反映新的顺序/状态。
             if (profileId != 0) {
                 m_store->touchLastConnected(profileId);
                 m_connectionManager->refreshAll();
@@ -264,7 +324,20 @@ void SessionWindow::addSession(SessionView *view, qint64 profileId)
         m_topBar->tabBar()->setTabStatusText(tabId, statusText);
         if (tabId == m_activeTabId)
             m_statusBar->setSessionInfo(SessionView::protocolCode(view->protocol()), view->tabTitle(), state);
-    });
+    };
+    connect(view, &SessionView::stateChanged, this, handleStateChange);
+    // 本地终端/SSH(TerminalSessionBase::configureAndStart())在构造函数里就
+    // 同步把状态设成 Connected 了——发生在 createSessionForProfile() 里的
+    // `new SshSession(...)`，早于这个函数把 stateChanged 接上监听，那次
+    // "已连接"的转换天然错过，touchLastConnected() 永远不会为本地/SSH
+    // 连接执行，last_connected_at 就一直停在 0、"最近使用"排序看起来跟
+    // 没排一样(实测过：RDP/VNC/SPICE 走真实握手、状态是在 addSession() 之后
+    // 异步才变 Connected，所以这几种协议反而没有这个问题)。这里连上信号
+    // 之后立刻用当前状态重放一次同一套处理逻辑，把这次错过的转换补上；
+    // RDP/VNC/SPICE 这时候要么还是初始的 Connecting、要么(理论上级少数情况
+    // 下已经连上了)重放一次也是幂等的，不会有副作用。
+    if (view->state() == ConnectionState::Connected)
+        handleStateChange(view->state());
     connect(view, &SessionView::closeRequested, this, [this, tabId]() { closeSessionTab(tabId); });
     // 只有远程桌面协议会真的发这个信号(见 core/sessionview.h 里的注释)，
     // 对本地终端/SSH 这种连接来说这条连接永远不会触发，无害。
@@ -542,16 +615,57 @@ void SessionWindow::changeEvent(QEvent *event)
 
 void SessionWindow::closeEvent(QCloseEvent *event)
 {
+    // 设置页"通用 · 关闭窗口时"(SettingsGeneralPage)——选"最小化到托盘"时，
+    // 点 ✕ 等价于隐藏窗口，会话原样保留在这个窗口里继续跑，不走下面的
+    // "逐条确认"流程(那套是给真的要断开会话用的，最小化不断开任何东西)。
+    // main.cpp 的 ensureWindow() 用 QPointer 判断"窗口还在不在"，隐藏而不是
+    // 销毁正好让托盘点击/双击能直接把这同一个窗口找回来，不需要额外接线。
+    // 这里的兜底默认值必须跟 settingsgeneralpage.cpp 里那个 Segmented 控件
+    // 的兜底默认值(minimize)保持一致——两边曾经各写各的("quit" vs
+    // "minimize")，用户从没手动碰过这项设置时，设置页看起来选中的是"最小化
+    // 到托盘"，但 ✕ 按钮实际走的是"退出程序"分支，会把 SessionWindow(连带
+    // ConnectionManagerView 持有的 TeamStore/MessageStore，见
+    // SyncClient::attachTeamStore() 的注释)整个销毁掉，托盘重新打开的是一个
+    // 全新窗口——这正是"关主窗口再从托盘打开，团队/消息看起来没了"这类问题
+    // 的诱因之一。"最小化到托盘"也更符合 main.cpp 里"托盘常驻"这个设计初衷，
+    // 选它做默认值而不是反过来改设置页。
+    const QString closeAction =
+        QSettings().value(QStringLiteral("app/closeWindowAction"), QStringLiteral("minimize")).toString();
+    if (closeAction == QStringLiteral("minimize")) {
+        event->ignore();
+        hide();
+        return;
+    }
+
+    if (!prepareToQuit()) {
+        event->ignore();
+        return;
+    }
+    // 留在 m_sessions 里的(本来就不活跃的，或者刚断开过的)跟着
+    // WA_DeleteOnClose 正常销毁，不需要在这里额外处理。
+    event->accept();
+}
+
+bool SessionWindow::prepareToQuit()
+{
     // 交互规格"关窗口"一条：有活动会话时逐条勾选确认，被勾掉(取消勾选)
-    // 的 SSH/本地会话转"后台保持"而不是断开。QWidget::close() 触发这个
-    // 事件时窗口还没真的销毁，ignore() 可以安全地拦下来。
+    // 的 SSH/本地会话转"后台保持"而不是断开。
     QVector<int> activeTabIds;
     for (const SessionEntry &entry : m_sessions) {
         if (!entry.view->canCloseImmediately())
             activeTabIds << entry.tabId;
     }
 
-    if (!activeTabIds.isEmpty()) {
+    // 设置页"通用 · 关闭有活动会话的窗口前确认"——默认 true，跟这个开关
+    // 加进来之前的唯一行为(无条件弹清单)保持一致；关掉之后跳过弹窗，直接
+    // 断开全部活动会话(不留后台)，即"不问了，都断开"。
+    const bool confirmBeforeClose =
+        QSettings().value(QStringLiteral("app/confirmCloseWithSessions"), true).toBool();
+
+    if (!activeTabIds.isEmpty() && !confirmBeforeClose) {
+        for (int tabId : activeTabIds)
+            findSession(tabId)->view->disconnectSession();
+    } else if (!activeTabIds.isEmpty()) {
         QVector<CloseSessionsDialog::Item> items;
         for (int tabId : activeTabIds) {
             SessionEntry *entry = findSession(tabId);
@@ -559,10 +673,8 @@ void SessionWindow::closeEvent(QCloseEvent *event)
                                                 entry->view->tabTitle(), entry->view->supportsBackgroundKeepAlive()};
         }
         CloseSessionsDialog dialog(items, this);
-        if (dialog.exec() != QDialog::Accepted) {
-            event->ignore();
-            return;
-        }
+        if (dialog.exec() != QDialog::Accepted)
+            return false;
 
         const QVector<bool> disconnectFlags = dialog.disconnectFlags();
         // 先收集"要摘出去保留后台"的 tabId，不在下面这个循环里直接改
@@ -598,10 +710,7 @@ void SessionWindow::closeEvent(QCloseEvent *event)
             }
         }
     }
-
-    // 留在 m_sessions 里的(本来就不活跃的，或者刚断开过的)跟着
-    // WA_DeleteOnClose 正常销毁，不需要在这里额外处理。
-    event->accept();
+    return true;
 }
 
 void SessionWindow::handleFullscreenToggleRequested()

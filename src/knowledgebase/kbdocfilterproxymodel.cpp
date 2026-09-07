@@ -2,6 +2,7 @@
 
 #include <QDateTime>
 
+#include "knowledgebase/kbdocument.h"
 #include "knowledgebase/kbdoclistmodel.h"
 #include "knowledgebase/kbdocumentstore.h"
 
@@ -55,6 +56,10 @@ bool KbDocFilterProxyModel::filterAcceptsRow(int sourceRow, const QModelIndex &s
     }
     case KbFilter::Kind::Unsynced:
         return index.data(KbDocListModel::UnsyncedRole).toBool();
+    case KbFilter::Kind::SharedTeam:
+        return static_cast<KbShareScope>(index.data(KbDocListModel::ShareScopeRole).toInt()) == KbShareScope::Team;
+    case KbFilter::Kind::SharedPublic:
+        return static_cast<KbShareScope>(index.data(KbDocListModel::ShareScopeRole).toInt()) == KbShareScope::Public;
     case KbFilter::Kind::Category:
         return m_filter.categoryPaths.contains(index.data(KbDocListModel::CategoryRole).toString());
     case KbFilter::Kind::Tag:

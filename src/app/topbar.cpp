@@ -24,7 +24,7 @@ TopBar::TopBar(QWidget *parent) : QWidget(parent)
     setCursor(Qt::ArrowCursor);
 
     auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(theme::kSpace3, 0, 0, 0);
+    layout->setContentsMargins(theme::kSpace3(), 0, 0, 0);
     layout->setSpacing(0);
 
     // 设计稿里这里原来是一个纯 accent 色方块占位——正式图标资产定下来之后
@@ -35,7 +35,7 @@ TopBar::TopBar(QWidget *parent) : QWidget(parent)
     logo->setPixmap(QPixmap(QStringLiteral(":/icons/16.png"))
                          .scaled(14, 14, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     layout->addWidget(logo);
-    layout->addSpacing(theme::kSpace3);
+    layout->addSpacing(theme::kSpace3());
 
     m_tabBar = new TabBar(this);
     layout->addWidget(m_tabBar);
@@ -67,7 +67,7 @@ TopBar::TopBar(QWidget *parent) : QWidget(parent)
     closeButton->setFixedSize(theme::kWindowButtonWidth, theme::kWindowButtonHeight);
     connect(closeButton, &QToolButton::clicked, this, &TopBar::closeRequested);
     layout->addWidget(closeButton);
-    layout->addSpacing(theme::kSpace2);
+    layout->addSpacing(theme::kSpace2());
 }
 
 void TopBar::setMaximizedState(bool isMaximized)

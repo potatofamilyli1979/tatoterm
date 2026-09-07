@@ -1,0 +1,174 @@
+#include "app/settingsremotedesktoppage.h"
+
+#include <QCheckBox>
+#include <QComboBox>
+#include <QGridLayout>
+#include <QLabel>
+#include <QSettings>
+#include <QVBoxLayout>
+
+#include "app/settingsswitch.h"
+#include "app/settingswidgets.h"
+#include "style/theme.h"
+
+namespace
+{
+// RDP/SPICE/VNC 三个协议小节共用的"2 列网格，每格一个 label+control"布局——
+// 纯展示，不接后端，见头文件注释。用 QCheckBox 而不是 SettingsSwitch：这一
+// 组是紧凑网格里的行内勾选项，不是标准 SettingsRow 行(左名称右控件、
+// 44px 行高)那种场景，跟 AccountSyncDialog 的"保持登录"是同一种用法。
+QGridLayout *makeOptionsGrid(QWidget *parent)
+{
+    auto *grid = new QGridLayout();
+    grid->setHorizontalSpacing(theme::kSpace4());
+    grid->setVerticalSpacing(theme::kSpace2());
+    Q_UNUSED(parent);
+    return grid;
+}
+
+QComboBox *makeDropdownField(QWidget *parent, const QStringList &items)
+{
+    auto *combo = new QComboBox(parent);
+    combo->addItems(items);
+    combo->setFixedWidth(120);
+    return combo;
+}
+} // namespace
+
+SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(parent)
+{
+    QSettings settings;
+
+    auto *root = new QVBoxLayout(this);
+    root->setContentsMargins(theme::kSpace6(), theme::kSpace6(), theme::kSpace6(), theme::kSpace6());
+    root->setSpacing(theme::kSpace4());
+
+    // ── 通用(全部占位——这几项在 RDP/SPICE/VNC 三个协议客户端封装里都没有
+    // 对应能力，不是"没接默认值"，见头文件注释) ──
+    auto *generalSection = new QVBoxLayout();
+    generalSection->setSpacing(theme::kSpace2());
+    generalSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("通用")));
+    auto *generalRows = new QVBoxLayout();
+    generalRows->setContentsMargins(0, 0, 0, 0);
+    generalRows->setSpacing(0);
+
+    auto *scaleSeg = settingswidgets::makeSegmented(
+        this, {QStringLiteral("自适应窗口"), QStringLiteral("1:1"), QStringLiteral("保持比例")}, 0, nullptr);
+    scaleSeg->setEnabled(false);
+    generalRows->addWidget(settingswidgets::makeSettingsRow(this, QStringLiteral("默认缩放"), QString(), scaleSeg));
+
+    auto *clipboardSeg = settingswidgets::makeSegmented(
+        this, {QStringLiteral("双向"), QStringLiteral("仅本机→远端"), QStringLiteral("关闭")}, 0, nullptr);
+    clipboardSeg->setEnabled(false);
+    generalRows->addWidget(settingswidgets::makeSettingsRow(
+        this, QStringLiteral("剪贴板"), QStringLiteral("目前只有 SPICE 真的支持剪贴板，见下面 SPICE 小节"),
+        clipboardSeg));
+
+    auto *pauseSwitch = new SettingsSwitch(this);
+    pauseSwitch->setChecked(true);
+    pauseSwitch->setEnabled(false);
+    generalRows->addWidget(settingswidgets::makeSettingsRow(
+        this, QStringLiteral("切走 tab 时暂停渲染"), QStringLiteral("保持连接，只停画面，省 CPU"), pauseSwitch));
+
+    auto *grabSeg = settingswidgets::makeSegmented(
+        this, {QStringLiteral("获得焦点即抓取"), QStringLiteral("仅全屏时")}, 0, nullptr);
+    grabSeg->setEnabled(false);
+    auto *grabRow = settingswidgets::makeSettingsRow(
+        this, QStringLiteral("键鼠抓取"), QStringLiteral("释放键固定为 Ctrl+Alt+Enter，不可改"), grabSeg);
+    settingswidgets::markLastRow(grabRow);
+    generalRows->addWidget(grabRow);
+
+    generalSection->addLayout(generalRows);
+    root->addLayout(generalSection);
+
+    // ── RDP ──
+    auto *rdpSection = new QVBoxLayout();
+    rdpSection->setSpacing(theme::kSpace2());
+    rdpSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("RDP · FreeRDP 3")));
+    auto *rdpGrid = makeOptionsGrid(this);
+    rdpGrid->addWidget(new QLabel(QStringLiteral("色深"), this), 0, 0);
+    // 真实接生效——rdpworker.cpp 里 FreeRDP_ColorDepth 这个设置项本来就在用，
+    // 之前硬编码成了 32，见那边的注释。
+    auto *rdpColorDepthCombo = makeDropdownField(this, {QStringLiteral("32 bpp"), QStringLiteral("16 bpp")});
+    rdpColorDepthCombo->setCurrentIndex(
+        settings.value(QStringLiteral("remoteDesktop/rdpColorDepth"), 32).toInt() == 16 ? 1 : 0);
+    connect(rdpColorDepthCombo, &QComboBox::currentIndexChanged, this, [](int index) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/rdpColorDepth"), index == 1 ? 16 : 32);
+    });
+    rdpGrid->addWidget(rdpColorDepthCombo, 0, 1);
+    rdpGrid->addWidget(new QLabel(QStringLiteral("网络质量"), this), 0, 2);
+    auto *rdpNetworkCombo = makeDropdownField(
+        this, {QStringLiteral("自动"), QStringLiteral("局域网"), QStringLiteral("广域网")});
+    rdpNetworkCombo->setEnabled(false);
+    rdpGrid->addWidget(rdpNetworkCombo, 0, 3);
+    auto *rdpAudioCheck = new QCheckBox(QStringLiteral("音频重定向"), this);
+    rdpAudioCheck->setEnabled(false);
+    rdpGrid->addWidget(rdpAudioCheck, 1, 0, 1, 2);
+    auto *rdpFontCheck = new QCheckBox(QStringLiteral("字体平滑"), this);
+    rdpFontCheck->setEnabled(false);
+    rdpGrid->addWidget(rdpFontCheck, 1, 2, 1, 2);
+    auto *rdpDriveCheck = new QCheckBox(QStringLiteral("驱动器重定向"), this);
+    rdpDriveCheck->setEnabled(false);
+    rdpGrid->addWidget(rdpDriveCheck, 2, 0, 1, 2);
+    auto *rdpCompositionCheck = new QCheckBox(QStringLiteral("桌面合成"), this);
+    rdpCompositionCheck->setEnabled(false);
+    rdpGrid->addWidget(rdpCompositionCheck, 2, 2, 1, 2);
+    rdpSection->addLayout(rdpGrid);
+    root->addLayout(rdpSection);
+
+    // ── SPICE ──
+    auto *spiceSection = new QVBoxLayout();
+    spiceSection->setSpacing(theme::kSpace2());
+    spiceSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("SPICE · spice-client-glib")));
+    auto *spiceGrid = makeOptionsGrid(this);
+    spiceGrid->addWidget(new QLabel(QStringLiteral("视频编码"), this), 0, 0);
+    auto *spiceCodecCombo = makeDropdownField(this, {QStringLiteral("h264"), QStringLiteral("vp8")});
+    spiceCodecCombo->setEnabled(false);
+    spiceGrid->addWidget(spiceCodecCombo, 0, 1);
+    spiceGrid->addWidget(new QLabel(QStringLiteral("USB 重定向"), this), 0, 2);
+    auto *spiceUsbCombo =
+        makeDropdownField(this, {QStringLiteral("询问"), QStringLiteral("自动"), QStringLiteral("关闭")});
+    spiceUsbCombo->setEnabled(false);
+    spiceGrid->addWidget(spiceUsbCombo, 0, 3);
+    // 真实接生效——spiceclient.cpp 的剪贴板 grab/request 回调组本来就在
+    // 工作(一直是无条件双向)，这里只加一个整体开关，不是设计稿"双向/仅
+    // 本机→远端/关闭"那种方向细分(agent 协议的 grab/request 语义不是能
+    // 简单拆成单向的一个 flag，见头文件注释)。
+    auto *spiceClipboardSwitch = new SettingsSwitch(this);
+    spiceClipboardSwitch->setChecked(
+        settings.value(QStringLiteral("remoteDesktop/spiceClipboardEnabled"), true).toBool());
+    connect(spiceClipboardSwitch, &SettingsSwitch::toggled, this, [](bool checked) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/spiceClipboardEnabled"), checked);
+    });
+    spiceGrid->addWidget(new QLabel(QStringLiteral("剪贴板"), this), 1, 0);
+    spiceGrid->addWidget(spiceClipboardSwitch, 1, 1);
+    // 真实接生效——SpiceView::resizeEvent()/SpiceSession 里 agent 就绪补发
+    // 那处的分辨率跟随，本来就在工作，之前没有开关(恒开)。
+    auto *spiceResolutionSwitch = new SettingsSwitch(this);
+    spiceResolutionSwitch->setChecked(
+        settings.value(QStringLiteral("remoteDesktop/spiceDynamicResolution"), true).toBool());
+    connect(spiceResolutionSwitch, &SettingsSwitch::toggled, this, [](bool checked) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/spiceDynamicResolution"), checked);
+    });
+    spiceGrid->addWidget(new QLabel(QStringLiteral("动态分辨率（agent）"), this), 1, 2);
+    spiceGrid->addWidget(spiceResolutionSwitch, 1, 3);
+    spiceSection->addLayout(spiceGrid);
+    root->addLayout(spiceSection);
+
+    // ── VNC ──
+    auto *vncSection = new QVBoxLayout();
+    vncSection->setSpacing(theme::kSpace2());
+    vncSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("VNC")));
+    auto *vncGrid = makeOptionsGrid(this);
+    vncGrid->addWidget(new QLabel(QStringLiteral("压缩"), this), 0, 0);
+    auto *vncCompressionCombo = makeDropdownField(this, {QStringLiteral("Tight · 6"), QStringLiteral("ZRLE")});
+    vncCompressionCombo->setEnabled(false);
+    vncGrid->addWidget(vncCompressionCombo, 0, 1);
+    auto *vncViewOnlyCheck = new QCheckBox(QStringLiteral("仅查看模式"), this);
+    vncViewOnlyCheck->setEnabled(false);
+    vncGrid->addWidget(vncViewOnlyCheck, 0, 2, 1, 2);
+    vncSection->addLayout(vncGrid);
+    root->addLayout(vncSection);
+
+    root->addStretch(1);
+}

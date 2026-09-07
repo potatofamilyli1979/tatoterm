@@ -1,6 +1,7 @@
 #include "rdp/rdpworker.h"
 
 #include <QMutexLocker>
+#include <QSettings>
 
 #include <freerdp/codec/color.h>
 #include <freerdp/settings.h>
@@ -279,7 +280,15 @@ void RdpWorker::run()
                                  static_cast<UINT32>(m_params.desktopWidth > 0 ? m_params.desktopWidth : 1280));
     freerdp_settings_set_uint32(
         settings, FreeRDP_DesktopHeight, static_cast<UINT32>(m_params.desktopHeight > 0 ? m_params.desktopHeight : 800));
-    freerdp_settings_set_uint32(settings, FreeRDP_ColorDepth, 32);
+    // 设置页"远程桌面 · RDP · 色深"——全局默认，不是每条连接单独配(那需要
+    // ConnectionProfile::protocolOptions 真的被读取，这一轮没做，见
+    // docs/ARCHITECTURE.md 远程桌面页那一条的说明)。直接在这个 worker
+    // 线程里现读 QSettings(新建一个局部 QSettings 实例，线程安全)，不用
+    // 为了传一个 int 把 RdpConnectParams/RdpClient::ConnectParams 两层
+    // struct 都加一个字段。
+    const int colorDepth = QSettings().value(QStringLiteral("remoteDesktop/rdpColorDepth"), 32).toInt();
+    freerdp_settings_set_uint32(settings, FreeRDP_ColorDepth,
+                                 static_cast<UINT32>(colorDepth == 16 ? 16 : 32));
     freerdp_settings_set_bool(settings, FreeRDP_SoftwareGdi, TRUE);
     // RDPGFX(动态虚拟通道图形管线)先不接——需要额外注册 ChannelConnected
     // pubsub 回调去驱动 gdi_graphics_pipeline_init()，属于 Phase 4 路线图

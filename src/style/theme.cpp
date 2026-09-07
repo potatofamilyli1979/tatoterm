@@ -6,6 +6,8 @@
 #include <QPalette>
 #include <QPushButton>
 #include <QRect>
+#include <QRegularExpression>
+#include <QSettings>
 #include <QStyle>
 #include <QWidget>
 
@@ -34,7 +36,71 @@ bool &darkModeFlag()
     static bool dark = false;
     return dark;
 }
+
+// 用户显式覆盖("system"/"light"/"dark")，懒加载自 QSettings 的
+// appearance/colorScheme 键——第一次访问时读一遍磁盘，之后就是内存缓存
+// (跟 darkModeFlag() 一样是进程内单份状态)。main.cpp 已经在调
+// watchColorScheme() 之前设过 setOrganizationName()/setApplicationName()，
+// 这里默认构造的 QSettings 能定位到正确的配置文件。
+QString &colorSchemeOverrideFlag()
+{
+    static QString mode = QSettings().value(QStringLiteral("appearance/colorScheme"), QStringLiteral("system"))
+                               .toString();
+    return mode;
+}
+
+// darkModeFlag() 的"有效值"——覆盖是 light/dark 时直接决定，跟系统实际深浅色
+// 无关(验收要求"系统是深色、手动选浅色，界面应该变浅色")；覆盖是 system
+// (或者是任何非法值，按 system 兜底)时才用真实系统值。
+bool effectiveDark(bool systemDark)
+{
+    const QString mode = colorSchemeOverrideFlag();
+    if (mode == QStringLiteral("light"))
+        return false;
+    if (mode == QStringLiteral("dark"))
+        return true;
+    return systemDark;
+}
+
+// 缩放——跟 colorSchemeOverrideFlag() 一样懒加载自 QSettings，但不需要
+// 广播信号：设置页明确写了"改动后需重启应用"，下次启动时这个函数第一次
+// 被调用，自然会读到新写进去的值，不需要在运行时通知谁重新算一遍。
+int &zoomPercentFlag()
+{
+    static int percent = [] {
+        const int stored = QSettings().value(QStringLiteral("appearance/zoom"), 100).toInt();
+        return (stored == 90 || stored == 100 || stored == 110 || stored == 125) ? stored : 100;
+    }();
+    return percent;
+}
+
+double zoomFactor()
+{
+    return zoomPercentFlag() / 100.0;
+}
+
+// 同样懒加载缓存——headingFont() 跟 zoomFactor() 一样在每次 QFont 构造时
+// 都会被调用，缓存掉重复的 QSettings 读取。
+QString &uiHeadingFontFamilyFlag()
+{
+    static QString family =
+        QSettings().value(QStringLiteral("appearance/headingFontFamily")).toString().trimmed();
+    return family;
+}
 } // namespace
+
+// kSpace1()-kSpace8()：曾经按"外观 · 信息密度"设置乘一个 densityFactor()，
+// 实测哪怕 ±35% 都感知不到差异，已经把那个功能整个撤掉，见 theme.h 里
+// kSpace1() 声明处的注释。现在就是包一层函数调用的字面量，数值照抄自这几个
+// 常量原来的 constexpr 定义，没有变过；继续保留函数形态(而不是改回
+// constexpr)是因为全项目 211 处调用点已经是 theme::kSpaceN() 函数调用
+// 写法，改回常量得把这些调用点全部再动一遍，得不偿失。
+int kSpace1() { return 3; }
+int kSpace2() { return 7; }
+int kSpace3() { return 10; }
+int kSpace4() { return 14; }
+int kSpace6() { return 20; }
+int kSpace8() { return 27; }
 
 QColor bg() { return darkModeFlag() ? QColor(0x17, 0x19, 0x1a) : QColor(0xf2, 0xf2, 0xf3); }
 QColor surface() { return darkModeFlag() ? QColor(0x1f, 0x21, 0x23) : QColor(0xe9, 0xe9, 0xea); }
@@ -79,16 +145,19 @@ QFont monoFont(int pointSize)
 {
     QFont f(QStringList{QStringLiteral("IBM Plex Mono"), QStringLiteral("Consolas"),
                          QStringLiteral("DejaVu Sans Mono"), QStringLiteral("Menlo")},
-            pointSize);
+            qRound(pointSize * zoomFactor()));
     f.setStyleHint(QFont::Monospace);
     return f;
 }
 
 QFont headingFont(int pointSize, int weight)
 {
-    QFont f(QStringList{QStringLiteral("Barlow Condensed"), QStringLiteral("Barlow"),
-                         QStringLiteral("Arial Narrow")},
-            pointSize);
+    QStringList families;
+    const QString override = uiHeadingFontFamilyFlag();
+    if (!override.isEmpty())
+        families << override;
+    families << QStringLiteral("Barlow Condensed") << QStringLiteral("Barlow") << QStringLiteral("Arial Narrow");
+    QFont f(families, qRound(pointSize * zoomFactor()));
     f.setWeight(QFont::Weight(weight));
     return f;
 }
@@ -197,16 +266,77 @@ QString readResourceFile(const QString &path)
         return QString();
     return QString::fromUtf8(f.readAll());
 }
+
+// QSS 里 "font-size: Npx" 这一类声明是独立于 monoFont()/headingFont() 的
+// 第二条字号来源(那两个函数只管 C++ 里显式 setFont() 的地方，QSS 全局
+// 规则不会跟着变)——设置页"外观 · 缩放"要对两条路径都生效，这里做一次性
+// 正则替换，只动 font-size，不碰 border/min-width 这类(那些大多是 1px
+// 发线或者面板尺寸相关，不在这轮缩放范围内)。zoomFactor()==1.0(默认
+// 100%)时数值原样不变，不需要额外判断跳过。
+QString applyZoomToFontSizes(const QString &qss)
+{
+    static const QRegularExpression pattern(QStringLiteral("font-size:\\s*(\\d+)px"));
+    QString result = qss;
+    QRegularExpressionMatchIterator it = pattern.globalMatch(qss);
+    // 从后往前替换，避免前面替换导致后面 match 的位置(capturedStart())失效。
+    QVector<QRegularExpressionMatch> matches;
+    while (it.hasNext())
+        matches.append(it.next());
+    for (auto matchIt = matches.rbegin(); matchIt != matches.rend(); ++matchIt) {
+        const QRegularExpressionMatch &match = *matchIt;
+        const int original = match.captured(1).toInt();
+        const int scaled = qRound(original * zoomFactor());
+        result.replace(match.capturedStart(), match.capturedLength(),
+                       QStringLiteral("font-size: %1px").arg(scaled));
+    }
+    return result;
+}
+
+// "界面字体"跟"缩放"是同一类问题的另一半：QSS 里硬编码了一批
+// font-family: "Barlow"... / "Barlow Condensed", "Barlow"... 声明(标题/
+// 正文用的无衬线字体族)，headingFont() 的候选字体列表改了不会波及这些
+// 规则。这里只替换以 "Barlow 开头的 font-family 声明——不碰
+// "IBM Plex Mono"/monospace 那几条(等宽字体是终端/地址端口这类技术性文本
+// 专用的，不受"界面字体"这个设置影响，读音见 headingFont() 头顶的注释)。
+// uiHeadingFontFamilyFlag() 为空(用户没选过)时原样返回，不做任何替换。
+QString applyFontFamilyOverride(const QString &qss)
+{
+    const QString override = uiHeadingFontFamilyFlag();
+    if (override.isEmpty())
+        return qss;
+    static const QRegularExpression pattern(QStringLiteral("font-family:\\s*(\"Barlow[^;]*;)"));
+    QString result = qss;
+    QRegularExpressionMatchIterator it = pattern.globalMatch(qss);
+    QVector<QRegularExpressionMatch> matches;
+    while (it.hasNext())
+        matches.append(it.next());
+    for (auto matchIt = matches.rbegin(); matchIt != matches.rend(); ++matchIt) {
+        const QRegularExpressionMatch &match = *matchIt;
+        const QString rest = match.captured(1);
+        result.replace(match.capturedStart(), match.capturedLength(),
+                       QStringLiteral("font-family: \"%1\", %2").arg(override, rest));
+    }
+    return result;
+}
 } // namespace
 
 void applyStyleSheet(QApplication &app)
 {
     ColorSchemeWatcher &watcher = sharedColorSchemeWatcher(app);
-    const auto rebuild = [&app, &watcher]() {
+    // 用 darkModeFlag()(已经是"覆盖优先，否则系统值"的有效结果，见
+    // watchColorScheme()/effectiveDark())而不是直接问 watcher.isDark()——
+    // watcher 只知道真实系统深浅色，不知道用户在设置页选的覆盖；main.cpp
+    // 保证 watchColorScheme() 先于这个函数调用，所以第一次 rebuild() 时
+    // darkModeFlag() 已经是正确的初始有效值。之后每次 darkChanged 信号
+    // (不管是系统真的变了、还是 setColorSchemeOverride() 手动重放的同一个
+    // 信号)触发时，watchColorScheme() 连的那个 slot 在连接顺序上排在这个
+    // slot 前面(main.cpp 里 watchColorScheme() 先调用)，会先把 darkModeFlag()
+    // 更新成新的有效值，这里读到的就是新值。
+    const auto rebuild = [&app]() {
         QString qss = readResourceFile(QStringLiteral(":/qss/tatoterm-light.qss"));
-        if (watcher.isDark())
+        if (darkModeFlag())
             qss += readResourceFile(QStringLiteral(":/qss/tatoterm-dark.qss"));
-        app.setStyleSheet(qss);
+        app.setStyleSheet(applyFontFamilyOverride(applyZoomToFontSizes(qss)));
     };
     rebuild();
     QObject::connect(&watcher, &ColorSchemeWatcher::darkChanged, &app, [rebuild](bool) { rebuild(); });
@@ -215,9 +345,9 @@ void applyStyleSheet(QApplication &app)
 void watchColorScheme(QApplication &app)
 {
     ColorSchemeWatcher &watcher = sharedColorSchemeWatcher(app);
-    darkModeFlag() = watcher.isDark();
-    QObject::connect(&watcher, &ColorSchemeWatcher::darkChanged, &app, [](bool dark) {
-        darkModeFlag() = dark;
+    darkModeFlag() = effectiveDark(watcher.isDark());
+    QObject::connect(&watcher, &ColorSchemeWatcher::darkChanged, &app, [](bool systemDark) {
+        darkModeFlag() = effectiveDark(systemDark);
         // 自绘控件(TabItem/HoverRowDelegate/FilterRow 等)在 paintEvent 里
         // 直接调 bg()/text() 之类的函数，它们自己不知道这几个函数的返回值
         // 变了——挨个 update() 一遍逼它们用新颜色重画，笨但可靠，桌面应用
@@ -226,6 +356,61 @@ void watchColorScheme(QApplication &app)
         for (QWidget *w : widgets)
             w->update();
     });
+}
+
+void setColorSchemeOverride(const QString &mode)
+{
+    const QString normalized = (mode == QStringLiteral("light") || mode == QStringLiteral("dark"))
+        ? mode
+        : QStringLiteral("system");
+    QSettings settings;
+    settings.setValue(QStringLiteral("appearance/colorScheme"), normalized);
+    colorSchemeOverrideFlag() = normalized;
+
+    // 复用 ColorSchemeWatcher::darkChanged 这同一条广播路径——不新写一套
+    // "重新拼样式表 + 重刷调色板 + update() 全部 widget"的逻辑。watchColorScheme()/
+    // applyBasePalette()/applyStyleSheet() 三个函数已经把各自的 rebuild 逻辑连在
+    // 这个信号上了(main.cpp 里三个都调用过)，这里直接拿共享的 watcher 手动把信号
+    // 重放一遍，用真实系统值当参数——参数本身在 watchColorScheme() 的槽里会被
+    // effectiveDark() 重新按新的覆盖值计算一遍，不会被系统值污染。darkChanged
+    // 是 public 信号(class 定义里在 "public:" 之后没有另起 access specifier)，
+    // 外部可以直接调用触发。
+    if (qApp == nullptr)
+        return;
+    auto *application = qobject_cast<QApplication *>(qApp);
+    if (application == nullptr)
+        return;
+    ColorSchemeWatcher &watcher = sharedColorSchemeWatcher(*application);
+    emit watcher.darkChanged(watcher.isDark());
+}
+
+QString colorSchemeOverride()
+{
+    return colorSchemeOverrideFlag();
+}
+
+void setZoomPercent(int percent)
+{
+    const int normalized = (percent == 90 || percent == 100 || percent == 110 || percent == 125) ? percent : 100;
+    QSettings().setValue(QStringLiteral("appearance/zoom"), normalized);
+    zoomPercentFlag() = normalized;
+}
+
+int zoomPercent()
+{
+    return zoomPercentFlag();
+}
+
+void setUiHeadingFontFamily(const QString &family)
+{
+    const QString normalized = family.trimmed();
+    QSettings().setValue(QStringLiteral("appearance/headingFontFamily"), normalized);
+    uiHeadingFontFamilyFlag() = normalized;
+}
+
+QString uiHeadingFontFamily()
+{
+    return uiHeadingFontFamilyFlag();
 }
 
 void styleDynamic(QWidget *widget, std::function<void()> apply)

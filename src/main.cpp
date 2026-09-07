@@ -1,6 +1,7 @@
 #include <QApplication>
 #include <QDebug>
 #include <QPointer>
+#include <QSettings>
 
 #include "app/sessionwindow.h"
 #include "app/trayicon.h"
@@ -14,8 +15,21 @@
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+    // 之前这里试过强制 Fusion style 想解决下拉框箭头看不见的问题，实测
+    // 引入了更大的副作用——连接管理器/知识库里好几处 1px 发线分隔线整个
+    // 消失了(WA_StyledBackground + QSS border 在 Fusion 的 PE_Widget 绘制
+    // 路径下、配合这台机器的 HiDPI 缩放，hairline 边框被舍入没了，这个项目
+    // 已经不是第一次踩"1px 边框在某些绘制路径下消失"这类坑)。箭头看不见的
+    // 真正原因后来查到是 assets/qss 里引用的 chevron-down.svg 等几个图标
+    // 文件根本没有被真正加进 assets/icons.qrc(纯粹是资源缺失，跟 QStyle
+    // 无关)，已经在 icons.qrc/QSS 里补上，不需要靠换 style 来"兜底"一个
+    // 跟根因无关的东西——保留系统原生 style(这台机器是 qt6ct 配的 Breeze)。
     QApplication::setApplicationName(QStringLiteral("TatoTerm"));
     QApplication::setOrganizationName(QStringLiteral("TatoTerm"));
+    // TATOTERM_VERSION_STR 是 CMakeLists.txt 的 project(VERSION) 转过来的编译期
+    // 常量(见那边 target_compile_definitions())，关于页(SettingsAboutPage)
+    // 显示的版本号跟这里是同一个来源，不会对不上。
+    QApplication::setApplicationVersion(QStringLiteral(TATOTERM_VERSION_STR));
     // Wayland 下任务栏/Activities 概览的图标是桌面环境按窗口的 app_id 去匹配
     // 一个已安装的 .desktop 文件(Icon= 那一行)查出来的，不是靠
     // setWindowIcon() 那个运行时像素图(那个只在 X11 的 _NET_WM_ICON 生效)。
@@ -87,7 +101,21 @@ int main(int argc, char *argv[])
                       [&]() { ensureWindow(); });
     QObject::connect(&tray, &TrayIcon::newLocalTerminalRequested, &app,
                       [&]() { ensureWindow()->openLocalTerminal(); });
-    QObject::connect(&tray, &TrayIcon::quitRequested, &app, &QApplication::quit);
+    // 直接调 QApplication::quit() 会整个跳过 SessionWindow::closeEvent()
+    // (那只在真的收到 QCloseEvent 时才跑，托盘菜单"退出"这个动作根本不会
+    // 关闭/触发任何窗口的 close())——"有活动会话时逐条确认/转后台保持"这
+    // 一整套交互规格因此对托盘"退出"完全不生效，用户带着正连着的会话点
+    // 一下"退出 TatoTerm"就直接被无声断开，没有任何提示。窗口存在时先走
+    // SessionWindow::prepareToQuit()(跟 closeEvent() 共用的同一套确认/转
+    // 后台逻辑，但跳过"关闭窗口=最小化到托盘"那一步判断——托盘"退出"本来
+    // 就是要真退出，不该被那项设置拦下来退化成"隐藏窗口")，用户在确认
+    // 弹窗里点取消就不再继续退出。窗口不存在(已经完全最小化到托盘、没有
+    // 活跃 SessionWindow)时没有可确认的对象，直接退出。
+    QObject::connect(&tray, &TrayIcon::quitRequested, &app, [&]() {
+        if (!window.isNull() && !window->prepareToQuit())
+            return;
+        app.quit();
+    });
     QObject::connect(&tray, &TrayIcon::aboutToShowMenu, &app, [&]() {
         QStringList titles;
         for (const BackgroundSession &entry : backgroundSessions)
@@ -104,9 +132,32 @@ int main(int argc, char *argv[])
     });
     tray.show();
 
+    // 设置页"通用 · 启动时恢复上次会话"——退出时(不管是托盘"退出"还是
+    // 系统注销/关机发来的信号，aboutToQuit 都能收到)把当前窗口里的本地
+    // 终端/SSH 会话 profile id 存一份快照；下次启动如果开关开着就读回来。
+    // 存成 QStringList 而不是 QVariantList<qlonglong>——QSettings 不同后端
+    // 对数值类型列表的序列化不完全一致，字符串是最保险的写法。
+    QObject::connect(&app, &QApplication::aboutToQuit, &app, [&]() {
+        if (window.isNull())
+            return;
+        QStringList ids;
+        for (qint64 id : window->restorableSessionProfileIds())
+            ids << QString::number(id);
+        QSettings().setValue(QStringLiteral("session/lastSessionProfileIds"), ids);
+    });
+
     // Phase 0：启动即显示窗口，方便直接看到效果；要不要改成"仅托盘常驻、
     // 启动不弹窗"是产品层面的选择，留到后面按需调整。
     ensureWindow();
+
+    if (QSettings().value(QStringLiteral("app/restoreLastSession"), false).toBool()) {
+        const QStringList ids = QSettings().value(QStringLiteral("session/lastSessionProfileIds")).toStringList();
+        QVector<qint64> profileIds;
+        for (const QString &s : ids)
+            profileIds << s.toLongLong();
+        if (!profileIds.isEmpty())
+            window->restoreSessions(profileIds);
+    }
 
     return app.exec();
 }

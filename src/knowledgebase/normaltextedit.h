@@ -36,6 +36,12 @@ public:
     using ContextMenuBuilder = std::function<void(QMenu *)>;
     void setContextMenuBuilder(ContextMenuBuilder builder);
 
+    // 图片相对路径(如 "attachments/<docId>/pasted-xxx.png")解析用的根目录——
+    // KbEditorView 在 openDocument()/clearDocument() 时告知，通常就是
+    // KbDocumentStore::rootDir()。NormalTextEdit 本身不认识"文档"这个概念，
+    // 只知道"拼相对路径要用的一个目录"。
+    void setResourceBaseDir(const QString &dir);
+
 Q_SIGNALS:
     // 剪贴板里的原始图片要先落盘成文件才能变成真正的 QTextImageFormat 引用——
     // KbEditorView 知道当前文档该存到哪个 attachments 目录，由它来存文件+真正
@@ -65,4 +71,5 @@ private:
     QHash<QUrl, QImage> m_imageCache;
     QSet<QUrl> m_pendingRequests;
     ContextMenuBuilder m_menuBuilder;
+    QString m_resourceBaseDir;
 };

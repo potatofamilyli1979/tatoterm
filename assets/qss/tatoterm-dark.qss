@@ -116,3 +116,32 @@ QSplitter::handle:hover { background: #5980a6; }
 #EditorHint { background: rgba(148, 188, 227, 0.10); border-bottom: 1px solid rgba(233, 233, 234, 0.17); }
 #EditorSource { background: #1f2123; }
 #EditorPreview { background: #17191a; }
+
+#SettingsNav { border-right: 1px solid rgba(233, 233, 234, 0.17); }
+#SettingsNav QListView::item:hover { background: rgba(233, 233, 234, 0.06); }
+#SettingsNav QListView::item:selected { background: #5980a6; color: #f2f2f3; }
+#SettingsPane { background: #17191a; }
+#SettingsFooter { background: #1f2123; border-top: 1px solid rgba(233, 233, 234, 0.17); }
+
+#SettingsRow { border-bottom: 1px solid rgba(233, 233, 234, 0.17); }
+#SettingsRow[last="true"] { border-bottom: none; }
+#SettingsRow[highlight="true"] { background: rgba(148, 188, 227, 0.14); }
+#RowHint { color: rgba(233, 233, 234, 0.60); }
+
+#ChoiceCard { border-color: rgba(233, 233, 234, 0.17); }
+#ChoiceCard[selected="true"] { border-color: #5980a6; background: rgba(148, 188, 227, 0.10); }
+#Swatch { border-color: rgba(233, 233, 234, 0.17); }
+#Swatch[selected="true"] { border: 2px solid #5980a6; }
+
+#ShortcutTable::item { border-bottom: 1px solid rgba(233, 233, 234, 0.08); }
+#ShortcutTable::item:selected { background: #2c455d; color: #e9e9ea; }
+#ShortcutCapture { border-color: #94bce3; background: #1f2123; }
+#ConflictBar { background: rgba(148, 188, 227, 0.10); border-bottom: 1px solid rgba(233, 233, 234, 0.17); }
+
+#KeychainStatus { background: #1f2123; border-color: rgba(233, 233, 234, 0.17); }
+#FingerprintTable::item { border-bottom: 1px solid rgba(233, 233, 234, 0.08); }
+#FingerprintTable::item:selected { background: #2c455d; color: #e9e9ea; }
+
+#AboutTagline { color: #94bce3; }
+#AboutRow { border-bottom: 1px solid rgba(233, 233, 234, 0.17); }
+#AboutRow[last="true"] { border-bottom: none; }

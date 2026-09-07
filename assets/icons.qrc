@@ -8,5 +8,13 @@
         <file alias="64.png">icons/hicolor/64x64/apps/tatoterm.png</file>
         <file alias="128.png">icons/hicolor/128x128/apps/tatoterm.png</file>
         <file alias="256.png">icons/hicolor/256x256/apps/tatoterm.png</file>
+        <!-- QSS 里几个"子控件"图标(下拉箭头/关闭叉/选中勾/子菜单箭头)引用的
+             资源——这几个文件之前只在 QSS 里写了 url(:/icons/xxx.svg)，实际
+             文件从来没真的建过/登记进这个 qrc，导致下拉框箭头这类元素一直是
+             空的，这次一并补上。 -->
+        <file alias="chevron-down.svg">icons/ui/chevron-down.svg</file>
+        <file alias="chevron-right.svg">icons/ui/chevron-right.svg</file>
+        <file alias="close.svg">icons/ui/close.svg</file>
+        <file alias="check.svg">icons/ui/check.svg</file>
     </qresource>
 </RCC>

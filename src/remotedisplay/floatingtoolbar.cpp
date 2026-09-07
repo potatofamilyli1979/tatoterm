@@ -20,8 +20,8 @@ FloatingToolbar::FloatingToolbar(QWidget *parent) : QWidget(parent)
     hide();
 
     auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(theme::kSpace2, theme::kSpace1, theme::kSpace2, theme::kSpace1);
-    layout->setSpacing(theme::kSpace2);
+    layout->setContentsMargins(theme::kSpace2(), theme::kSpace1(), theme::kSpace2(), theme::kSpace1());
+    layout->setSpacing(theme::kSpace2());
 
     m_statusDot = new QLabel(this);
     m_statusDot->setFixedSize(8, 8);
@@ -54,7 +54,7 @@ FloatingToolbar::FloatingToolbar(QWidget *parent) : QWidget(parent)
     layout->addWidget(fullscreenButton);
 
     m_actionsLayout = new QHBoxLayout();
-    m_actionsLayout->setSpacing(theme::kSpace1);
+    m_actionsLayout->setSpacing(theme::kSpace1());
     layout->addLayout(m_actionsLayout);
 
     addDivider();

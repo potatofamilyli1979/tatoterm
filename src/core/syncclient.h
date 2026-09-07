@@ -1,8 +1,10 @@
 #pragma once
 
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QObject>
 #include <QString>
+#include <QVector>
 #include <functional>
 
 class QNetworkAccessManager;
@@ -10,6 +12,9 @@ class QNetworkReply;
 class QTimer;
 class ProfileStore;
 class CredentialStore;
+class KbDocumentStore;
+class TeamStore;
+class MessageStore;
 
 // 账号同步(Phase 6b)——把 ProfileStore 里的连接配置(分组/连接/标签，不含
 // 密码/私钥口令)跟 server/(Django+DRF，见 docs/SERVER_ARCHITECTURE.md)之间
@@ -20,6 +25,15 @@ class CredentialStore;
 // core/credentialstore.h 的 CredentialStore，固定 key，不用像
 // ConnectionProfile::credentialRef 那样每条连接各分配一个)；access token
 // 只留在内存里，进程重启后 restoreSession() 会用 refresh token 重新换一个。
+//
+// Phase 8c：syncNow() 现在是一条更长的链——profiles(原有) → 知识库 →
+// 团队/消息，一条接一条地跑，最后才收尾(m_syncInProgress=false + emit
+// syncFinished())。每一段都有自己独立的水位线(QSettings 里单独的 key)，跟
+// profiles 的 "sync/lastSyncedAt" 互不影响——知识库/团队数据变化不应该动到
+// profile 同步的水位线，反之亦然。attachKbStore()/attachTeamStore()/
+// attachMessageStore() 都是可选的：不 attach 就跳过对应那一段，只做
+// profiles 同步(向后兼容，防御性设计，实际使用中 ConnectionManagerView
+// 总是三个都会 attach)。
 class SyncClient : public QObject
 {
     Q_OBJECT
@@ -27,6 +41,22 @@ class SyncClient : public QObject
 public:
     SyncClient(ProfileStore *store, CredentialStore *credentials, QObject *parent = nullptr);
     ~SyncClient() override;
+
+    // 一条冲突条目——push 响应里的 conflicts 数组以前直接无条件覆盖本机，
+    // 现在覆盖之前先把本机原值存一份快照，供"账号与同步"页的冲突策略
+    // 是"每次询问"时弹出 ConflictDialog 用。不存完整 JSON、不做泛型
+    // 序列化——keepLocal 直接是一个闭包，捕获"覆盖前查出来的那个类型化
+    // struct"，用户选"改回本机"时调用，内部就是调该 store 自己现成的
+    // update 方法写回去(那些方法本来就会把 updated_at 打成当前时间，下次
+    // push 自然会赢)，见 syncclient.cpp 里几处 stageConflict 调用点的注释。
+    struct ConflictItem
+    {
+        QString categoryLabel; // "连接"/"分组"/"标签"/"知识库文档"/"团队"/"团队成员"
+        QString itemLabel;     // 人类可读的名字
+        QString localSummary;  // 本机版本一行摘要
+        QString remoteSummary; // 云端版本一行摘要
+        std::function<void()> keepLocal;
+    };
 
     // 启动时调一次：从系统密钥链读 refresh token，静默尝试续上会话(不会
     // 弹任何 UI)，读不到/换 token 失败就保持"未登录"状态，用户下次要用
@@ -44,6 +74,10 @@ public:
     // 登录/恢复会话后异步拉回来的昵称(GET /api/me/)，拿到之前是空——调用方
     // 该有"昵称拿不到就退回邮箱"的兜底，别假设非空。
     QString currentNickname() const { return m_nickname; }
+    // 同上，异步拉回来的服务端数字用户 id，拿到之前是 0。团队模块建团队/
+    // 建 membership 行时需要这个来正确填 TeamMembership.user(见
+    // team/teamstore.cpp createTeam() 的注释)。
+    qint64 currentUserId() const { return m_userId; }
     qint64 lastSyncedAt() const;
 
     // 账号窗口"在浏览器中注册"要拼 <server>/accounts/register/，不重复写
@@ -58,13 +92,38 @@ public:
     // 跑完又被点了一次/定时器撞上手动点击)会被直接忽略，不排队。
     void syncNow();
 
+    // Phase 8c——ConnectionManagerView 构造时各调一次，把知识库/团队/消息
+    // 三个 store 接给 SyncClient，syncNow() 才会跑对应的那一段。哪个不
+    // attach 就跳过哪个(见类注释)。
+    void attachKbStore(KbDocumentStore *store);
+    void attachTeamStore(TeamStore *store);
+    void attachMessageStore(MessageStore *store);
+
+    // "账号与同步"页的三个同步分类开关——categoryId 是
+    // "connections"/"kb"/"teams"，默认全部 true。不需要广播信号：跟
+    // theme::zoomPercent() 一个道理，下次 syncNow() 自然读到新值，不需要
+    // 中途改变已经在跑的这一轮。
+    void setCategoryEnabled(const QString &categoryId, bool enabled);
+    bool categoryEnabled(const QString &categoryId) const;
+
+    // 冲突策略——"ask"(每次询问，默认)/"cloud"(以云端为准)/"local"(以本机
+    // 为准)。设计稿原本是 4 选 1(多一个"按修改时间")，但那一项在这套
+    // 服务端实现下(LWW 本来就按时间戳判定)跟"以云端为准"永远是同一个
+    // 结果，合并掉了，见 finishSync() 的注释。
+    void setConflictPolicy(const QString &policy);
+    QString conflictPolicy() const;
+
 signals:
     void loginFinished(bool ok, const QString &error);
     void logoutFinished();
     void syncStarted();
     void syncFinished(bool ok, const QString &error);
-    void profileUpdated(); // currentNickname() 有新值了
+    void profileUpdated(); // currentNickname()/currentUserId() 有新值了
     void serverReachabilityChecked(bool reachable);
+    // 冲突策略是"ask"时，一轮 syncNow() 跑完如果有冲突就发这个信号(不是
+    // 中途暂停，见 finishSync() 的注释)——ConnectionManagerView 接住它弹
+    // ConflictDialog。
+    void conflictsPending(const QVector<ConflictItem> &items);
 
 private:
     void refreshAccessToken(const std::function<void(bool ok)> &onDone);
@@ -74,22 +133,72 @@ private:
     // {"groups": [...], "tags": [...], "profiles": [...]}——落地到本地
     // 的逻辑完全一样，两处共用这一个方法。
     void applyEntitiesPayload(const QJsonObject &payload);
-    void fetchProfile();
+    // onDone(如果给了)在成功/失败两种情况下都会被调一次——调用方(login()/
+    // restoreSession())靠它把紧接着的 syncNow() 排到 m_userId 真正落地之后
+    // 再跑，不然团队 pull 落地时 applyTeamsPayload() 判断"这条 membership
+    // 是不是我自己"用的就是还没来得及写进去的 0，见 applyTeamsPayload() 里
+    // isMe 那段注释。
+    void fetchProfile(const std::function<void()> &onDone = nullptr);
     void handleAuthFailure();
     void startAutoSyncTimer();
     void stopAutoSyncTimer();
+    // 整条 syncNow() 链的收尾——无论走到哪一段失败/全部成功，都从这里
+    // 统一 m_syncInProgress=false + emit syncFinished()。
+    void finishSync(bool ok, const QString &error);
+
+    // ---- 知识库(Phase 8c)，见 performPull() 之后紧接着调用 ----
+    void performKbPull(bool isRetryAfterRefresh);
+    void performKbPush();
+    void applyKbDocumentsPayload(const QJsonArray &documents);
+    // 文档 pull/push 都做完之后的附件同步——上传本地新增的、下载远端新增的，
+    // 见 .cpp 里的详细注释。全部完成(不管每一步成功与否，网络错误只是跳过
+    // 那一个文件，不中断整条链)后继续 performTeamsPull()。
+    void performKbAttachmentSync();
+
+    // ---- 团队/消息(Phase 8c) ----
+    void performTeamsPull(bool isRetryAfterRefresh);
+    void performTeamsPush();
+    void applyTeamsPayload(const QJsonObject &payload); // 形状 {teams, memberships, messages}
 
     QNetworkAccessManager *m_network = nullptr;
     ProfileStore *m_store = nullptr;
     CredentialStore *m_credentials = nullptr;
     QTimer *m_autoSyncTimer = nullptr;
 
+    KbDocumentStore *m_kbStore = nullptr;
+    TeamStore *m_teamStore = nullptr;
+    MessageStore *m_messageStore = nullptr;
+
     QString m_email;
     QString m_nickname;
+    qint64 m_userId = 0;
     QString m_accessToken;
     QString m_refreshToken;
     bool m_syncInProgress = false;
     // performPull() 从响应里记的服务端 server_time(毫秒)，push 成功后拿
     // 它写 sync/lastSyncedAt，不用本地墙钟——见 syncclient.cpp 里的注释。
     qint64 m_pendingWatermarkMs = 0;
+    qint64 m_pendingKbWatermarkMs = 0;
+    qint64 m_pendingTeamsWatermarkMs = 0;
+    // 团队/消息的同步水位线——故意不像 profiles(sync/lastSyncedAt)/知识库
+    // (sync/kbLastSyncedAt)那样落盘到 QSettings。TeamStore/MessageStore 是
+    // 纯内存、没有本地持久化(见 team/teamstore.h 类注释)，每次进程重启
+    // m_teams 都是空的；如果水位线是跨进程持久的，重启后第一次 syncNow()
+    // 会带着"上次同步到几点"的旧水位线去发增量 pull，服务端只返回"上次
+    // 同步之后又变了"的那一部分(通常是空的，因为期间什么都没变)，已经
+    // 同步过、但这个新进程从来没见过的团队就这样"同步成功但表现得像没
+    // 保存"——这正是"团队创建后重启看不到"这个 bug 的根因，知识库不受
+    // 影响是因为它的数据本来就在本地磁盘上，delta pull 拿不拿得到都无所谓。
+    // 保持纯内存意味着每个新进程的第一次 syncNow() 都是一次全量 pull(足够
+    // 便宜，团队数据量小)，之后同一进程内的后续同步才真正走增量。
+    qint64 m_teamsWatermarkMs = 0;
+    // 这一轮 kb pull 拿到的 attachments 元数据(id/document/filename/
+    // updated_at/deleted_at)，先存起来，等文档 push 完、每篇文档都确认
+    // 已经有 serverId 之后，performKbAttachmentSync() 再用它决定哪些附件
+    // 要下载。
+    QJsonArray m_pendingKbAttachmentsMeta;
+    // 这一轮 syncNow() 里三段 push(profiles/kb/teams)各自遇到的冲突条目，
+    // syncNow() 一开始清空，finishSync() 里按 conflictPolicy() 处理完之后
+    // 也清空——不跨轮次累积。
+    QVector<ConflictItem> m_pendingConflicts;
 };

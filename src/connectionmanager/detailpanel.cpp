@@ -23,7 +23,7 @@ DetailPanel::DetailPanel(ProfileStore *store, QWidget *parent) : QWidget(parent)
     m_emptyHint = new QLabel(QStringLiteral("选中左侧一台主机查看详情"), this);
     m_emptyHint->setAlignment(Qt::AlignCenter);
     m_emptyHint->setWordWrap(true);
-    m_emptyHint->setContentsMargins(theme::kSpace4, theme::kSpace6, theme::kSpace4, theme::kSpace4);
+    m_emptyHint->setContentsMargins(theme::kSpace4(), theme::kSpace6(), theme::kSpace4(), theme::kSpace4());
     theme::styleDynamic(m_emptyHint, [this]() {
         m_emptyHint->setStyleSheet(
             QStringLiteral("color: %1; font-size: 13px;").arg(theme::cssRgba(theme::textAlpha(55))));
@@ -48,8 +48,8 @@ DetailPanel::DetailPanel(ProfileStore *store, QWidget *parent) : QWidget(parent)
                                    .arg(theme::cssRgba(theme::dividerColor())));
     });
     auto *headerLayout = new QVBoxLayout(header);
-    headerLayout->setContentsMargins(theme::kSpace3, theme::kSpace4, theme::kSpace3, theme::kSpace3);
-    headerLayout->setSpacing(theme::kSpace2);
+    headerLayout->setContentsMargins(theme::kSpace3(), theme::kSpace4(), theme::kSpace3(), theme::kSpace3());
+    headerLayout->setSpacing(theme::kSpace2());
 
     m_kicker = new QLabel(header);
     m_kicker->setObjectName(QStringLiteral("Kicker"));
@@ -68,7 +68,7 @@ DetailPanel::DetailPanel(ProfileStore *store, QWidget *parent) : QWidget(parent)
     headerLayout->addWidget(m_address);
 
     auto *buttonRow = new QHBoxLayout();
-    buttonRow->setSpacing(theme::kSpace2);
+    buttonRow->setSpacing(theme::kSpace2());
     m_primaryButton = new QPushButton(header);
     theme::styleButton(m_primaryButton, theme::ButtonVariant::Primary);
     connect(m_primaryButton, &QPushButton::clicked, this, &DetailPanel::connectRequested);
@@ -89,8 +89,8 @@ DetailPanel::DetailPanel(ProfileStore *store, QWidget *parent) : QWidget(parent)
 
     auto *infoHost = new QWidget(m_content);
     m_infoLayout = new QVBoxLayout(infoHost);
-    m_infoLayout->setContentsMargins(theme::kSpace3, theme::kSpace3, theme::kSpace3, theme::kSpace3);
-    m_infoLayout->setSpacing(theme::kSpace3);
+    m_infoLayout->setContentsMargins(theme::kSpace3(), theme::kSpace3(), theme::kSpace3(), theme::kSpace3());
+    m_infoLayout->setSpacing(theme::kSpace3());
     contentLayout->addWidget(infoHost);
     contentLayout->addStretch(1);
 
@@ -157,7 +157,7 @@ void DetailPanel::addKeyValueRow(const QString &label, const QString &value)
     auto *row = new QWidget(this);
     auto *layout = new QHBoxLayout(row);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(theme::kSpace2);
+    layout->setSpacing(theme::kSpace2());
 
     auto *labelWidget = new QLabel(label, row);
     theme::styleDynamic(labelWidget, [labelWidget]() {

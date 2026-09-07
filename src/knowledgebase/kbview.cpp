@@ -8,7 +8,7 @@
 #include "knowledgebase/kbdocumentstore.h"
 #include "knowledgebase/kbeditorview.h"
 
-KbView::KbView(KbDocumentStore *store, QWidget *parent) : QWidget(parent), m_store(store)
+KbView::KbView(KbDocumentStore *store, TeamStore *teamStore, QWidget *parent) : QWidget(parent), m_store(store)
 {
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -20,7 +20,7 @@ KbView::KbView(KbDocumentStore *store, QWidget *parent) : QWidget(parent), m_sto
     m_docListPanel = new KbDocListPanel(m_store, this);
     layout->addWidget(m_docListPanel);
 
-    m_editorView = new KbEditorView(m_store, this);
+    m_editorView = new KbEditorView(m_store, teamStore, this);
     layout->addWidget(m_editorView, 1);
 
     connect(m_categoryPanel, &KbCategoryPanel::filterChanged, m_docListPanel, &KbDocListPanel::setKbFilter);

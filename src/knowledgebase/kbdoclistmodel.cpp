@@ -42,6 +42,8 @@ QVariant KbDocListModel::data(const QModelIndex &index, int role) const
         return row.updatedAt;
     case SummaryRole:
         return row.summary;
+    case ShareScopeRole:
+        return static_cast<int>(row.shareScope);
     default:
         return QVariant();
     }

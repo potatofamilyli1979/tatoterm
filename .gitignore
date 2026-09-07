@@ -2,6 +2,12 @@
 build/
 cmcc-spice-poc/build/
 
+# Linux 打包产物/工具缓存(cpack 产的 .deb 直接进 build/，已被上面那条盖住；
+# 这里单独处理 AppImage 打包脚本的中间产物和自动下载的 linuxdeploy 系工具)
+packaging/linux/AppDir/
+packaging/linux/dist/
+packaging/linux/.cache/
+
 # Qt Creator 工程文件
 .qtcreator/
 CMakeLists.txt.user

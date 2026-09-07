@@ -12,6 +12,8 @@
 
 #include <cmath>
 
+#include "app/shortcutregistry.h"
+
 RemoteDisplayView::RemoteDisplayView(QWidget *parent) : QWidget(parent)
 {
     // 纯粹是命名对齐设计稿(assets/qss/tatoterm-light.qss 的 #RemoteHost)，
@@ -94,16 +96,25 @@ bool RemoteDisplayView::handleCtrlAltDeleteKey(QKeyEvent *event)
 
 bool RemoteDisplayView::event(QEvent *event)
 {
-    // 抓取期间把 ShortcutOverride 吃掉(F11 除外)，Qt 就不会把这次按键
-    // 当成本地 QShortcut 处理，会正常走到 keyPressEvent()——交互规格
-    // "远程桌面 tab 激活且键鼠已抓取时，除 Ctrl+Alt+Enter、F11 外全部
-    // 透传，包括 Ctrl+⇧ 与 Ctrl+数字"。Ctrl+Alt+Enter/End 本身不需要在
+    // 抓取期间把 ShortcutOverride 吃掉(全屏切换那个组合除外)，Qt 就不会把
+    // 这次按键当成本地 QShortcut 处理，会正常走到 keyPressEvent()——交互
+    // 规格"远程桌面 tab 激活且键鼠已抓取时，除 Ctrl+Alt+Enter、全屏切换外
+    // 全部透传，包括 Ctrl+⇧ 与 Ctrl+数字"。Ctrl+Alt+Enter/End 本身不需要在
     // 这里特殊放行，它们没有注册成本地 QShortcut，本来就不会触发
     // ShortcutOverride，会自然走到 keyPressEvent() 里被
     // handleCaptureToggleKey()/handleCtrlAltDeleteKey() 处理掉。
+    //
+    // 全屏切换这个组合现读 ShortcutRegistry(window.fullscreenToggle)而不是
+    // 硬编码 Qt::Key_F11——这是这一轮唯一允许改键的窗口级动作，用户如果把
+    // 它从 F11 改绑到别的组合，这里必须跟 ShortcutRouter 里真正生效的组合
+    // 保持一致，否则改完键之后全屏切换会在抓取状态下被这里直接吃掉、
+    // 转发不到 keyPressEvent()，表现得像"改键改坏了"。
     if (m_captured && event->type() == QEvent::ShortcutOverride) {
         auto *keyEvent = static_cast<QKeyEvent *>(event);
-        if (keyEvent->key() != Qt::Key_F11) {
+        const QKeySequence pressed(keyEvent->keyCombination());
+        const QKeySequence fullscreenToggle =
+            ShortcutRegistry::instance().current(QStringLiteral("window.fullscreenToggle"));
+        if (pressed != fullscreenToggle) {
             event->accept();
             return true;
         }

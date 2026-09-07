@@ -6,6 +6,7 @@
 #include <QKeyEvent>
 #include <QPainter>
 #include <QResizeEvent>
+#include <QSettings>
 #include <QTimer>
 
 #include <cstdlib>
@@ -142,7 +143,9 @@ void SpiceView::resizeEvent(QResizeEvent *event)
     // 内部走 spice-client-glib 自带的 1 秒防抖，这里不用自己再包一层节流。
     // 宽高先各自往下取偶：部分虚拟机侧显示驱动/agent 对奇数分辨率处理不
     // 一致，取偶是更保守、兼容性更好的默认行为。
-    if (m_client)
+    // 设置页"远程桌面 · SPICE · 动态分辨率(agent)"开关——理由同上面剪贴板
+    // 那处的注释，全局默认、现读 QSettings。
+    if (m_client && QSettings().value(QStringLiteral("remoteDesktop/spiceDynamicResolution"), true).toBool())
         m_client->updateDisplayResolution(width() & ~1, height() & ~1);
 }
 

@@ -9,6 +9,7 @@
 #include <functional>
 
 #include "connectionmanager/filterrow.h"
+#include "knowledgebase/kbdocument.h"
 #include "knowledgebase/kbdocumentstore.h"
 #include "style/theme.h"
 
@@ -42,7 +43,7 @@ KbCategoryPanel::KbCategoryPanel(KbDocumentStore *store, QWidget *parent) : QWid
             QStringLiteral("#groupPanelSearchWrap { border-bottom: 1px solid %1; }").arg(theme::cssRgba(theme::dividerColor())));
     });
     auto *searchLayout = new QVBoxLayout(searchWrap);
-    searchLayout->setContentsMargins(theme::kSpace3, theme::kSpace3, theme::kSpace3, theme::kSpace3);
+    searchLayout->setContentsMargins(theme::kSpace3(), theme::kSpace3(), theme::kSpace3(), theme::kSpace3());
     auto *search = new QLineEdit(searchWrap);
     search->setPlaceholderText(QStringLiteral("全文搜索"));
     search->setClearButtonEnabled(true);
@@ -55,7 +56,7 @@ KbCategoryPanel::KbCategoryPanel(KbDocumentStore *store, QWidget *parent) : QWid
     scrollArea->setFrameShape(QFrame::NoFrame);
     auto *rowsHost = new QWidget();
     m_rowsLayout = new QVBoxLayout(rowsHost);
-    m_rowsLayout->setContentsMargins(0, theme::kSpace2, 0, theme::kSpace2);
+    m_rowsLayout->setContentsMargins(0, theme::kSpace2(), 0, theme::kSpace2());
     m_rowsLayout->setSpacing(0);
     m_rowsLayout->addStretch(1);
     scrollArea->setWidget(rowsHost);
@@ -84,6 +85,8 @@ void KbCategoryPanel::rebuildRows()
 
     int recentCount = 0;
     int unsyncedCount = 0;
+    int sharedTeamCount = 0;
+    int sharedPublicCount = 0;
     QHash<QString, int> directCount; // 直接挂在这个分类路径下的文档数(不含子孙)
     QHash<QString, int> tagCounts;
     for (const KbDocument &d : docs) {
@@ -91,6 +94,10 @@ void KbCategoryPanel::rebuildRows()
             ++recentCount;
         if (d.unsynced())
             ++unsyncedCount;
+        if (d.shareScope == KbShareScope::Team)
+            ++sharedTeamCount;
+        else if (d.shareScope == KbShareScope::Public)
+            ++sharedPublicCount;
         if (!d.categoryPath.isEmpty())
             directCount[d.categoryPath] = directCount.value(d.categoryPath, 0) + 1;
         for (const QString &tag : d.tags)
@@ -159,6 +166,12 @@ void KbCategoryPanel::rebuildRows()
     connect(unsyncedRow, &FilterRow::clicked, this, [this, unsyncedFilter]() { selectFilter(unsyncedFilter); });
     m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, unsyncedRow);
     m_rows.append({unsyncedRow, unsyncedFilter, QStringLiteral("待同步")});
+    // 团队共享/公开共享——Phase 9 共享功能加的两个筛选维度，见 kbdocument.h
+    // 的 shareScope 字段；"分享给我"(别人共享给自己的文档)这轮没有真实服务端
+    // 数据，不做，见 sharedialog.cpp 顶部注释。
+    addRow(QStringLiteral("团队共享"), sharedTeamCount, KbFilter{KbFilter::Kind::SharedTeam, {}, {}}, 0, {}, false);
+    addRow(QStringLiteral("公开共享"), sharedPublicCount, KbFilter{KbFilter::Kind::SharedPublic, {}, {}}, 0, {},
+           false);
 
     if (!allPaths.isEmpty()) {
         m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(QStringLiteral("分类"), this));

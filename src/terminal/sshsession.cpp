@@ -1,5 +1,7 @@
 #include "terminal/sshsession.h"
 
+#include <QSettings>
+
 namespace
 {
 // embedPort：ssh 的主目标参数不支持内嵌 `:端口`(端口只能走单独的 -p)，
@@ -25,6 +27,12 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
     setAutoCloseTabOnFinish(false);
 
     QStringList args;
+    // 设置页"安全与密钥链 · SSH agent 转发"——这一轮是全局开关，对所有 SSH
+    // 连接一视同仁，没有做成单条连接可覆盖(那需要先把 protocolOptions 接成
+    // 真的会被读取的字段，这一轮不做，见 Phase 6d 计划里远程桌面页那条同类
+    // 限制的说明)。
+    if (QSettings().value(QStringLiteral("security/sshAgentForwarding"), false).toBool())
+        args << QStringLiteral("-A");
     if (!params.privateKeyPath.isEmpty())
         args << QStringLiteral("-i") << params.privateKeyPath;
     if (params.port != 0 && params.port != 22)

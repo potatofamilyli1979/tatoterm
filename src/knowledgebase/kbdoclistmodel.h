@@ -21,6 +21,7 @@ public:
         UnsyncedRole,
         ModifiedRole,
         SummaryRole,
+        ShareScopeRole, // Phase 9 共享标记——int，实际是 KbShareScope
     };
 
     explicit KbDocListModel(QObject *parent = nullptr);

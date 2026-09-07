@@ -1,68 +1,54 @@
 #include "connectionmanager/connectionmanagerview.h"
 
 #include <QButtonGroup>
-#include <QFont>
 #include <QHBoxLayout>
-#include <QPainter>
-#include <QPaintEvent>
 #include <QStackedWidget>
 #include <QToolButton>
 #include <QVBoxLayout>
 
 #include "app/accountsyncdialog.h"
+#include "app/badgedtoolbutton.h"
+#include "app/conflictdialog.h"
+#include "app/settingsdialog.h"
+#include "app/upgradedialog.h"
 #include "connectionmanager/connectiondialog.h"
 #include "connectionmanager/detailpanel.h"
 #include "connectionmanager/grouppanel.h"
 #include "connectionmanager/hostlistview.h"
 #include "core/profilestore.h"
 #include "core/syncclient.h"
+#include "knowledgebase/kbdocument.h"
 #include "knowledgebase/kbdocumentstore.h"
 #include "knowledgebase/kbview.h"
+#include "messages/messagecenterdialog.h"
+#include "messages/messagestore.h"
 #include "style/theme.h"
-
-namespace
-{
-// 图标栏账号按钮专用：在基类画完之后叠画右上角待同步条数角标(14x14 的
-// accent 方块 + 9px mono 数字)，为 0 时不画。约定见
-// design/TatoTerm_知识库/design/qt/readme.md 的"图标栏角标"条目。
-class BadgedToolButton : public QToolButton
-{
-public:
-    using QToolButton::QToolButton;
-
-    void setBadgeCount(int count)
-    {
-        m_badgeCount = count;
-        update();
-    }
-
-protected:
-    void paintEvent(QPaintEvent *event) override
-    {
-        QToolButton::paintEvent(event);
-        if (m_badgeCount <= 0)
-            return;
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        const QRectF badgeRect(width() - 14, 0, 14, 14);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(theme::accent());
-        painter.drawRect(badgeRect);
-        painter.setPen(QColor(0xf2, 0xf2, 0xf3));
-        QFont font(QStringLiteral("IBM Plex Mono"), 9);
-        painter.setFont(font);
-        painter.drawText(badgeRect, Qt::AlignCenter, QString::number(qMin(m_badgeCount, 99)));
-    }
-
-private:
-    int m_badgeCount = 0;
-};
-} // namespace
+#include "team/teamstore.h"
+#include "team/teamview.h"
 
 ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStore *credentials,
-                                             SyncClient *syncClient, KbDocumentStore *kbStore, QWidget *parent)
-    : QWidget(parent), m_store(store), m_credentials(credentials), m_syncClient(syncClient), m_kbStore(kbStore)
+                                             SyncClient *syncClient, KbDocumentStore *kbStore, TrustStore *trustStore,
+                                             QWidget *parent)
+    : QWidget(parent), m_store(store), m_credentials(credentials), m_syncClient(syncClient), m_kbStore(kbStore),
+      m_trustStore(trustStore)
 {
+    // Phase 9(共享/团队/消息中心/升级)：TeamStore/MessageStore 都是纯内存
+    // 模拟数据，这个类自己 new/持有，不用像 KbDocumentStore 那样由
+    // SessionWindow 传进来——见头文件的说明。
+    m_teamStore = new TeamStore(this);
+    m_messageStore = new MessageStore(m_teamStore, this);
+
+    // Phase 8c：把知识库/团队/消息接进真实的账号同步——m_syncClient/m_kbStore
+    // 这两个指针本来就是构造函数参数传进来的，m_teamStore/m_messageStore
+    // 刚 new 完，四个都齐了。UI 层完全感知不到这一步，见
+    // src/core/syncclient.h、src/team/teamstore.h、
+    // src/messages/messagestore.h 的类注释。
+    m_syncClient->attachKbStore(m_kbStore);
+    m_syncClient->attachTeamStore(m_teamStore);
+    m_syncClient->attachMessageStore(m_messageStore);
+    m_teamStore->attachSyncClient(m_syncClient);
+    m_messageStore->attachSyncClient(m_syncClient);
+
     auto *root = new QHBoxLayout(this);
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);
@@ -70,35 +56,24 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     // ---- 图标栏 ----
     // "最近 7 天"/"收藏"已经是 GroupPanel 自己的两行(点了同样能筛选)，
     // 图标栏上再放两个功能重复的按钮没有意义，这里不做——设计稿里这两个
-    // 位置的方案不采用。上半部分是"连接"/"知识库"两个互斥的主区视图切换；
-    // 下半部分是"账号/设置"两个弹窗入口。尺寸/hover/checked 底色都交给
-    // assets/qss 里的 #IconRail 规则。
+    // 位置的方案不采用，Phase 9 设计稿新画的顺序也一样不恢复这两个图标。
+    // 上半部分是"连接"/"知识库"/"团队"三个互斥的主区视图切换；下半部分是
+    // "消息"/"升级"(条件可见)/"账号"/"设置"几个弹窗入口。尺寸/hover/checked
+    // 底色都交给 assets/qss 里的 #IconRail 规则。
     auto *iconRail = new QWidget(this);
     iconRail->setFixedWidth(theme::kIconRailWidth);
     iconRail->setAttribute(Qt::WA_StyledBackground, true);
     iconRail->setObjectName(QStringLiteral("IconRail"));
     auto *railLayout = new QVBoxLayout(iconRail);
-    railLayout->setContentsMargins(0, theme::kSpace3, 0, theme::kSpace3);
-    railLayout->setSpacing(theme::kSpace1);
+    railLayout->setContentsMargins(0, theme::kSpace3(), 0, theme::kSpace3());
+    railLayout->setSpacing(theme::kSpace1());
 
-    auto placeholderIcon = [iconRail, railLayout](const QString &tooltip) {
-        auto *placeholder = new QWidget(iconRail);
-        placeholder->setFixedSize(38, 38);
-        placeholder->setAttribute(Qt::WA_StyledBackground, true);
-        placeholder->setObjectName(QStringLiteral("connectionManagerIconPlaceholder"));
-        placeholder->setToolTip(tooltip);
-        theme::styleDynamic(placeholder, [placeholder]() {
-            placeholder->setStyleSheet(
-                QStringLiteral("#connectionManagerIconPlaceholder { border: 1px dashed %1; }")
-                    .arg(theme::cssRgba(theme::dividerColor())));
-        });
-        railLayout->addWidget(placeholder, 0, Qt::AlignHCenter);
-    };
+    m_kbView = new KbView(m_kbStore, m_teamStore, this);
+    m_teamView = new TeamView(m_teamStore, m_messageStore, this);
+    connect(m_teamView, &TeamView::openMessageCenterRequested, this, &ConnectionManagerView::openMessageCenter);
 
-    m_kbView = new KbView(m_kbStore, this);
-
-    // "连接"/"知识库"互斥——点哪个，m_mainStack 就切到对应主区内容；"连接"
-    // 顺带把筛选重置回全部主机(延续原来单一视图时就有的行为)。
+    // "连接"/"知识库"/"团队"互斥——点哪个，m_mainStack 就切到对应主区内容；
+    // "连接"顺带把筛选重置回全部主机(延续原来单一视图时就有的行为)。
     auto *viewGroup = new QButtonGroup(this);
     viewGroup->setExclusive(true);
     auto *connectionsButton = new QToolButton(iconRail);
@@ -114,7 +89,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     });
     railLayout->addWidget(connectionsButton, 0, Qt::AlignHCenter);
 
-    m_kbButton = new QToolButton(iconRail);
+    m_kbButton = new BadgedToolButton(iconRail);
     m_kbButton->setCheckable(true);
     // 纯 Unicode 符号占位，不用 emoji——跟"连接"的 ⌂、账号/设置区的 ⇄/✕ 是
     // 同一个约定，真正的图标资产定下来之后再换。
@@ -125,9 +100,36 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     connect(m_kbButton, &QToolButton::clicked, this, &ConnectionManagerView::switchToKnowledgeBaseView);
     railLayout->addWidget(m_kbButton, 0, Qt::AlignHCenter);
 
+    m_teamButton = new QToolButton(iconRail);
+    m_teamButton->setCheckable(true);
+    m_teamButton->setText(QStringLiteral("☺"));
+    m_teamButton->setToolTip(QStringLiteral("团队"));
+    m_teamButton->setCursor(Qt::PointingHandCursor);
+    viewGroup->addButton(m_teamButton);
+    connect(m_teamButton, &QToolButton::clicked, this, &ConnectionManagerView::switchToTeamView);
+    railLayout->addWidget(m_teamButton, 0, Qt::AlignHCenter);
+
     railLayout->addStretch(1);
 
-    // ---- 账号/设置(下半部分，弹窗入口) ----
+    // ---- 消息/升级/账号/设置(下半部分，弹窗入口) ----
+    m_messageButton = new BadgedToolButton(iconRail);
+    m_messageButton->setText(QStringLiteral("✉"));
+    m_messageButton->setToolTip(QStringLiteral("消息"));
+    m_messageButton->setCursor(Qt::PointingHandCursor);
+    connect(m_messageButton, &QToolButton::clicked, this, &ConnectionManagerView::openMessageCenter);
+    railLayout->addWidget(m_messageButton, 0, Qt::AlignHCenter);
+
+    m_upgradeButton = new BadgedToolButton(iconRail);
+    m_upgradeButton->setText(QStringLiteral("↑"));
+    m_upgradeButton->setToolTip(QStringLiteral("升级"));
+    m_upgradeButton->setCursor(Qt::PointingHandCursor);
+    m_upgradeButton->setBadgeDot(true);
+    // 这一轮升级整个是本地模拟——没有真实的"检查更新"请求，默认就当作已经
+    // 发现新版本(UpgradeDialog 本身也没有"已是最新"态，见那个类的注释)，
+    // 图标默认可见，点"跳过此版本"之后才隐藏。
+    connect(m_upgradeButton, &QToolButton::clicked, this, &ConnectionManagerView::openUpgradeDialog);
+    railLayout->addWidget(m_upgradeButton, 0, Qt::AlignHCenter);
+
     m_accountButton = new BadgedToolButton(iconRail);
     m_accountButton->setCursor(Qt::PointingHandCursor);
     connect(m_accountButton, &QToolButton::clicked, this, [this]() {
@@ -137,7 +139,12 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     });
     railLayout->addWidget(m_accountButton, 0, Qt::AlignHCenter);
 
-    placeholderIcon(QStringLiteral("设置(即将上线)"));
+    auto *settingsButton = new QToolButton(iconRail);
+    settingsButton->setText(QStringLiteral("⚙"));
+    settingsButton->setToolTip(QStringLiteral("设置"));
+    settingsButton->setCursor(Qt::PointingHandCursor);
+    connect(settingsButton, &QToolButton::clicked, this, &ConnectionManagerView::openSettingsDialog);
+    railLayout->addWidget(settingsButton, 0, Qt::AlignHCenter);
 
     root->addWidget(iconRail);
 
@@ -145,10 +152,21 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     connect(m_syncClient, &SyncClient::logoutFinished, this, [this]() { refreshAccountIcon(); });
     connect(m_syncClient, &SyncClient::syncFinished, this, [this](bool, const QString &) { refreshAccountIcon(); });
     connect(m_syncClient, &SyncClient::profileUpdated, this, [this]() { refreshAccountIcon(); });
+    // 冲突策略是"每次询问"时，一轮同步跑完如果有冲突就在这里弹
+    // ConflictDialog——见 SyncClient::finishSync() 的"事后补确认"设计。
+    connect(m_syncClient, &SyncClient::conflictsPending, this,
+            [this](const QVector<SyncClient::ConflictItem> &items) {
+                auto *dialog = new ConflictDialog(items, this);
+                dialog->setAttribute(Qt::WA_DeleteOnClose);
+                dialog->show();
+            });
     refreshAccountIcon();
 
+    connect(m_messageStore, &MessageStore::messagesChanged, this, &ConnectionManagerView::refreshMessageIcon);
+    refreshMessageIcon();
+
     // ---- "连接"页：GroupPanel+HostListView+DetailPanel 包成一个 page，跟
-    // m_kbView 一起放进 m_mainStack，由 IconRail 的"连接"/"知识库"按钮切换。
+    // m_kbView/m_teamView 一起放进 m_mainStack，由 IconRail 的三个按钮切换。
     m_connectionsPage = new QWidget(this);
     auto *connectionsLayout = new QHBoxLayout(m_connectionsPage);
     connectionsLayout->setContentsMargins(0, 0, 0, 0);
@@ -198,9 +216,12 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     m_mainStack = new QStackedWidget(this);
     m_mainStack->addWidget(m_connectionsPage); // index 0
     m_mainStack->addWidget(m_kbView);          // index 1
+    m_mainStack->addWidget(m_teamView);        // index 2
     root->addWidget(m_mainStack, 1);
 
     connect(m_kbStore, &KbDocumentStore::documentsChanged, m_kbView, &KbView::refresh);
+    connect(m_kbStore, &KbDocumentStore::documentsChanged, this, &ConnectionManagerView::refreshKbIcon);
+    refreshKbIcon();
 }
 
 void ConnectionManagerView::switchToKnowledgeBaseView()
@@ -208,6 +229,13 @@ void ConnectionManagerView::switchToKnowledgeBaseView()
     m_mainStack->setCurrentIndex(1);
     m_kbButton->setChecked(true);
     m_kbView->refresh();
+}
+
+void ConnectionManagerView::switchToTeamView()
+{
+    m_mainStack->setCurrentIndex(2);
+    m_teamButton->setChecked(true);
+    m_teamView->refresh();
 }
 
 void ConnectionManagerView::openKnowledgeBaseWithNewDocument(const QString &sourceHost, const QString &content)
@@ -279,5 +307,49 @@ void ConnectionManagerView::refreshAccountIcon()
         pending = m_store->groupsChangedSince(since).size() + m_store->profilesChangedSince(since).size() +
             m_store->tagsChangedSince(since).size();
     }
-    static_cast<BadgedToolButton *>(m_accountButton)->setBadgeCount(pending);
+    m_accountButton->setBadgeCount(pending);
+}
+
+void ConnectionManagerView::refreshMessageIcon()
+{
+    m_messageButton->setBadgeCount(m_messageStore->unreadCount());
+}
+
+void ConnectionManagerView::refreshKbIcon()
+{
+    bool anyUnsynced = false;
+    for (const KbDocument &doc : m_kbStore->listDocuments()) {
+        if (doc.unsynced()) {
+            anyUnsynced = true;
+            break;
+        }
+    }
+    m_kbButton->setBadgeDot(anyUnsynced);
+}
+
+void ConnectionManagerView::openMessageCenter()
+{
+    auto *dialog = new MessageCenterDialog(m_messageStore, m_teamStore, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    connect(dialog, &MessageCenterDialog::openUpgradeRequested, this, &ConnectionManagerView::openUpgradeDialog);
+    connect(dialog, &MessageCenterDialog::switchToTeamRequested, this,
+            [this](const QString &) { switchToTeamView(); });
+    connect(dialog, &MessageCenterDialog::openKbDocumentRequested, this,
+            &ConnectionManagerView::switchToKnowledgeBaseView);
+    dialog->show();
+}
+
+void ConnectionManagerView::openUpgradeDialog()
+{
+    auto *dialog = new UpgradeDialog(this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    connect(dialog, &UpgradeDialog::skipRequested, this, [this]() { m_upgradeButton->hide(); });
+    dialog->show();
+}
+
+void ConnectionManagerView::openSettingsDialog()
+{
+    auto *dialog = new SettingsDialog(m_store, m_credentials, m_syncClient, m_trustStore, m_kbStore, m_teamStore, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->show();
 }

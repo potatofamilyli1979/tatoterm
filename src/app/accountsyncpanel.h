@@ -1,0 +1,66 @@
+#pragma once
+
+#include <QWidget>
+
+class SyncClient;
+class ProfileStore;
+class QLineEdit;
+class QCheckBox;
+class QLabel;
+class QPushButton;
+class QProgressBar;
+
+// AccountSyncDialog 原来"未登录表单 + 已登录同步统计"这块内容体，抽成独立
+// QWidget——Phase 6d 的设置窗口"账号与同步"分页要在设置窗口内嵌入这一整块
+// (不新画设计稿 8a 那套 4 卡片同步分类/冲突策略/设备表，这轮明确说了功能
+// 不新增)，同时 AccountSyncDialog 本身还要继续作为 IconRail 账号按钮的
+// 独立弹窗使用——两处需要同一份构造/刷新逻辑，抽出来避免复制 300 行。
+// AccountSyncDialog 现在只是"FramelessDialog chrome + 塞一个 AccountSyncPanel
+// 进 bodyLayout()"，行为跟抽取前完全一样。
+class AccountSyncPanel : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, QWidget *parent = nullptr);
+
+signals:
+    // 登录/未登录两套子页可见性切换后触发一次——AccountSyncDialog(独立弹窗,
+    // 宽度固定、高度随内容走)拿这个信号去调 adjustSize()，跟抽取前
+    // refreshMode() 末尾直接调 adjustSize() 是同一个效果；嵌进设置页(固定
+    // 960×660)的那份用不上这个信号，不连接就是了。
+    void modeChanged();
+
+private:
+    void refreshMode();          // 未登录/已登录两种界面之间切换
+    void refreshStatusText();    // 已登录界面里"上次同步"那行文字
+    void refreshSyncStats();     // 已登录界面里的同步统计卡片
+    void refreshAccountHeader(); // 已登录界面头部的头像/昵称/邮箱
+    void handleLoginClicked();
+    void togglePasswordVisibility();
+
+    SyncClient *m_syncClient = nullptr;
+    ProfileStore *m_store = nullptr;
+
+    // ---- 未登录页 ----
+    QWidget *m_loginPage = nullptr;
+    QLineEdit *m_emailEdit = nullptr;
+    QLineEdit *m_passwordEdit = nullptr;
+    QPushButton *m_togglePasswordButton = nullptr;
+    QCheckBox *m_rememberMeCheck = nullptr;
+    QLabel *m_serverStatusDot = nullptr;
+    QLabel *m_serverStatusLabel = nullptr;
+    QLabel *m_loginStatusLabel = nullptr;
+    QPushButton *m_loginButton = nullptr;
+
+    // ---- 已登录页 ----
+    QWidget *m_syncPage = nullptr;
+    QLabel *m_avatarLabel = nullptr;
+    QLabel *m_nameLabel = nullptr;
+    QLabel *m_emailSubLabel = nullptr;
+    QProgressBar *m_syncProgressBar = nullptr;
+    QLabel *m_statsCountLabel = nullptr;
+    QLabel *m_statsPendingLabel = nullptr;
+    QLabel *m_syncStatusLabel = nullptr;
+    QPushButton *m_syncNowButton = nullptr;
+};

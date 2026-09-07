@@ -4,9 +4,13 @@
 
 #include <QFontDatabase>
 #include <QFontInfo>
+#include <QKeyEvent>
 #include <QMenu>
+#include <QSettings>
+#include <QTimer>
 #include <QVBoxLayout>
 
+#include "app/shortcutregistry.h"
 #include "style/theme.h"
 
 namespace {
@@ -42,6 +46,57 @@ QFont resolveTerminalMonoFont(int pointSize)
     return systemFont;
 }
 
+// 下面这几个 settings* 辅助函数把设置页(SettingsTerminalPage)写进 QSettings
+// 的 terminal/ 域读出来，键名约定跟 src/core/syncclient.cpp 建立的
+// "<domain>/<camelCaseKey>" 一致。只有新开的 tab 才读一次(构造函数里)，
+// 已经开着的 tab 不会动态跟着设置变——这是这一轮明确认可的验证惯例，见
+// Phase 6d 计划"终端页"验证方式那条。
+
+// 字体：terminal/fontFamily 为空(默认，从没在设置页显式选过) 时完全维持
+// resolveTerminalMonoFont() 那套"系统等宽字体 + fixedPitch 校验回退"逻辑，
+// 不因为加了这个设置项就退化；只有用户在设置页显式选了一个字体族，才用
+// 那个字体族直接构造 QFont(不走 fixedPitch 校验——用户自己选的，信任这个
+// 选择)。terminal/fontSize 独立于是否显式选字体族都生效，默认 11 跟以前
+// 硬编码的字号一致。
+QFont settingsTerminalFont()
+{
+    QSettings settings;
+    const int pointSize = settings.value(QStringLiteral("terminal/fontSize"), 11).toInt();
+    const QString family = settings.value(QStringLiteral("terminal/fontFamily")).toString();
+    if (family.isEmpty())
+        return resolveTerminalMonoFont(pointSize);
+    return QFont(family, pointSize);
+}
+
+// 配色方案：terminal/colorScheme 为空或者显式等于内置默认名字时，走原来
+// 硬编码的资源路径(TatoTerm.colorscheme 不是通过 QTermWidget 的
+// "已安装配色方案"目录发现的，是打包进 qrc 的资源文件，不能只传名字给
+// setColorScheme()，见其构造函数原来的注释)；其余情况直接把设置页从
+// QTermWidget::availableColorSchemes() 里选出的名字原样传下去。
+QString settingsTerminalColorScheme()
+{
+    QSettings settings;
+    const QString scheme = settings.value(QStringLiteral("terminal/colorScheme")).toString();
+    if (scheme.isEmpty() || scheme == QStringLiteral("TatoTerm"))
+        return QStringLiteral(":/colorschemes/TatoTerm.colorscheme");
+    return scheme;
+}
+
+// 光标形状：terminal/cursorShape 是字符串("block"/"bar"/"underline")而不是
+// 直接存 int——设置页用字符串在 QSettings 里更好读/不容易因为枚举顺序变化
+// 错位，映射到 QTermWidget 需要的 Konsole::Emulation::KeyboardCursorShape
+// 在这里做。design 稿"竖线"对应 IBeamCursor(逻辑上是竖线光标)。
+QTermWidget::KeyboardCursorShape settingsTerminalCursorShape()
+{
+    QSettings settings;
+    const QString shape = settings.value(QStringLiteral("terminal/cursorShape"), QStringLiteral("block")).toString();
+    if (shape == QStringLiteral("bar"))
+        return QTermWidget::KeyboardCursorShape::IBeamCursor;
+    if (shape == QStringLiteral("underline"))
+        return QTermWidget::KeyboardCursorShape::UnderlineCursor;
+    return QTermWidget::KeyboardCursorShape::BlockCursor;
+}
+
 } // namespace
 
 TerminalSessionBase::TerminalSessionBase(QWidget *parent) : SessionView(parent)
@@ -61,18 +116,47 @@ TerminalSessionBase::TerminalSessionBase(QWidget *parent) : SessionView(parent)
     // (另见 assets/qss/tatoterm-light.qss 里 #TerminalHost 的排除规则——光有
     // 这里选对字体还不够，全局 QSS 的 QWidget 字体规则会通过继承渗透进
     // QTermWidget 内部子控件，两处要配合着看。)
-    m_term->setTerminalFont(resolveTerminalMonoFont(11));
+    // 字体/配色/光标/回滚行数/粘贴确认全部改成从 QSettings 的 terminal/ 域读
+    // (设置页 SettingsTerminalPage 写进去的)，只在没有显式设置时保留原来的
+    // 硬编码默认值——见上面几个 settingsTerminal*() 辅助函数的注释。
+    m_term->setTerminalFont(settingsTerminalFont());
+    // 这里设一遍还不够——用离屏渲染实测验证过：QTermWidget 内部真正画字符的
+    // 子控件没有自己的 objectName，会被上面提到的 #TerminalHost * 那条 QSS
+    // 规则匹配到；这条规则的样式在控件第一次真正显示(被加进 tab 的
+    // QStackedWidget、这个 tab 变成当前激活 tab)时才由 Qt 的样式引擎 polish
+    // 一遍，会用 QSS 里那个泛化的 "monospace" 关键字把这里刚设好的具体字体
+    // 族(比如用户在设置页选的 Courier 10 Pitch)整个覆盖掉——构造函数这个
+    // 时间点控件还没显示过，setTerminalFont() 设进去的值堵不住这次事后
+    // 覆盖。实测过：显示之后再补设一次就不会再被覆盖(没有第二次 polish 把它
+    // 冲掉)，所以延后到下一轮事件循环(这时候 addSession() 已经把这个 tab
+    // 加进 stack、切成当前 tab，控件已经真正显示过一次)重新设一遍。
+    QTimer::singleShot(0, this, [this]() { m_term->setTerminalFont(settingsTerminalFont()); });
     // 显式选一个配色方案，不留空——留空时的兜底颜色不确定，配合 Phase 0
     // 那次误用全局 QSS 的坑实测出来是整块空白看不见任何内容，见
     // style/theme.h 里 applyBasePalette() 的注释。setColorScheme() 接受
-    // 一个完整路径(见 qtermwidget.h 的文档注释)，直接指到打包进资源文件
-    // 的 TatoTerm.colorscheme(assets/qss.qrc)，对应设计稿的 accent-900
-    // 墨底配色。
-    m_term->setColorScheme(QStringLiteral(":/colorschemes/TatoTerm.colorscheme"));
-    m_term->setHistorySize(10000);
-    // 对应交互规格"粘贴超过 3 行或含换行时，终端先给一次确认"——QTermWidget
-    // 自带这个能力，不用自己在 keyPressEvent/剪贴板信号里重新实现一遍。
-    m_term->setConfirmMultilinePaste(true);
+    // 一个完整路径或者 availableColorSchemes() 里的名字(见 qtermwidget.h 的
+    // 文档注释)，默认情况下(没设置过)仍然指到打包进资源文件的
+    // TatoTerm.colorscheme(assets/qss.qrc)，对应设计稿的 accent-900 墨底配色。
+    m_term->setColorScheme(settingsTerminalColorScheme());
+    {
+        QSettings settings;
+        m_term->setHistorySize(settings.value(QStringLiteral("terminal/scrollbackLines"), 10000).toInt());
+        // 对应交互规格"粘贴超过 3 行或含换行时，终端先给一次确认"——QTermWidget
+        // 自带这个能力，不用自己在 keyPressEvent/剪贴板信号里重新实现一遍。
+        m_term->setConfirmMultilinePaste(
+            settings.value(QStringLiteral("terminal/confirmMultilinePaste"), true).toBool());
+        m_term->setKeyboardCursorShape(settingsTerminalCursorShape());
+        m_term->setBlinkingCursor(settings.value(QStringLiteral("terminal/cursorBlink"), false).toBool());
+        // 设置页"终端 · 选中即复制"——QTermWidget 没有直接对应的开关，用
+        // copyAvailable(选区非空时为 true)顺手调 copyClipboard()凑出同样的
+        // 效果(选中即写进系统剪贴板，不需要再按 Ctrl+⇧+C)。
+        if (settings.value(QStringLiteral("terminal/copyOnSelect"), false).toBool()) {
+            connect(m_term, &QTermWidget::copyAvailable, this, [this](bool available) {
+                if (available)
+                    m_term->copyClipboard();
+            });
+        }
+    }
     m_term->setTrimPastedTrailingNewlines(true);
     // false：子进程退出后终端画面保留最后一屏(ssh 认证失败之类的报错就印
     // 在上面)，不要连画面一起收掉——之前设成 true，配合 handleFinished()
@@ -87,6 +171,10 @@ TerminalSessionBase::TerminalSessionBase(QWidget *parent) : SessionView(parent)
     // 策略会完全接管(标准 Qt 语义)，见头文件 showContextMenu() 的注释。
     m_term->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_term, &QWidget::customContextMenuRequested, this, &TerminalSessionBase::showContextMenu);
+
+    // 抢在 QTermWidget 自己的按键处理之前拦截"复制"/"粘贴"——见头文件
+    // eventFilter() 声明处的注释和 shortcutregistry.h 的说明。
+    m_term->installEventFilter(this);
 
     layout->addWidget(m_term);
     setFocusProxy(m_term);
@@ -152,11 +240,14 @@ void TerminalSessionBase::showContextMenu(const QPoint &pos)
     // "保存到知识库"。
     const bool hasSelection = !m_term->selectedText().isEmpty();
 
+    auto &registry = ShortcutRegistry::instance();
     QMenu menu(m_term);
-    QAction *copyAction = menu.addAction(QStringLiteral("复制\tCtrl+⇧+C"));
+    QAction *copyAction =
+        menu.addAction(QStringLiteral("复制\t%1").arg(registry.current(QStringLiteral("terminal.copy")).toString()));
     copyAction->setEnabled(hasSelection);
     connect(copyAction, &QAction::triggered, m_term, &QTermWidget::copyClipboard);
-    QAction *pasteAction = menu.addAction(QStringLiteral("粘贴\tCtrl+⇧+V"));
+    QAction *pasteAction =
+        menu.addAction(QStringLiteral("粘贴\t%1").arg(registry.current(QStringLiteral("terminal.paste")).toString()));
     connect(pasteAction, &QAction::triggered, m_term, &QTermWidget::pasteClipboard);
 
     menu.addSeparator();
@@ -175,4 +266,24 @@ void TerminalSessionBase::showContextMenu(const QPoint &pos)
     }
 
     menu.exec(m_term->mapToGlobal(pos));
+}
+
+bool TerminalSessionBase::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_term && event->type() == QEvent::KeyPress) {
+        auto *keyEvent = static_cast<QKeyEvent *>(event);
+        const QKeySequence pressed(keyEvent->keyCombination());
+        auto &registry = ShortcutRegistry::instance();
+        // 现读、不缓存——每个终端 tab 各自的这个 eventFilter 都会实时看到
+        // 设置页刚改完的值，不需要额外订阅 shortcutChanged。
+        if (!pressed.isEmpty() && pressed == registry.current(QStringLiteral("terminal.copy"))) {
+            m_term->copyClipboard();
+            return true;
+        }
+        if (!pressed.isEmpty() && pressed == registry.current(QStringLiteral("terminal.paste"))) {
+            m_term->pasteClipboard();
+            return true;
+        }
+    }
+    return QObject::eventFilter(watched, event);
 }

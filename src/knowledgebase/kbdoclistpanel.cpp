@@ -31,8 +31,8 @@ KbDocListPanel::KbDocListPanel(KbDocumentStore *store, QWidget *parent) : QWidge
             QStringLiteral("border-bottom: 1px solid %1;").arg(theme::cssRgba(theme::dividerColor())));
     });
     auto *headerLayout = new QHBoxLayout(headerRow);
-    headerLayout->setContentsMargins(theme::kSpace3, theme::kSpace3, theme::kSpace3, theme::kSpace3);
-    headerLayout->setSpacing(theme::kSpace2);
+    headerLayout->setContentsMargins(theme::kSpace3(), theme::kSpace3(), theme::kSpace3(), theme::kSpace3());
+    headerLayout->setSpacing(theme::kSpace2());
     auto *newButton = new QPushButton(QStringLiteral("新建文档"), headerRow);
     theme::styleButton(newButton, theme::ButtonVariant::Primary);
     connect(newButton, &QPushButton::clicked, this, &KbDocListPanel::newDocumentRequested);
@@ -79,7 +79,7 @@ KbDocListPanel::KbDocListPanel(KbDocumentStore *store, QWidget *parent) : QWidge
 
     m_footerLabel = new QLabel(this);
     m_footerLabel->setFixedHeight(28);
-    m_footerLabel->setContentsMargins(theme::kSpace3, 0, theme::kSpace3, 0);
+    m_footerLabel->setContentsMargins(theme::kSpace3(), 0, theme::kSpace3(), 0);
     m_footerLabel->setFont(theme::monoFont(9));
     theme::styleDynamic(m_footerLabel, [this]() {
         m_footerLabel->setStyleSheet(QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(55))));

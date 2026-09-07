@@ -1,7 +1,12 @@
 #include "core/syncclient.h"
 
 #include <QDateTime>
+#include <QDebug>
+#include <QDir>
+#include <QFile>
 #include <QHash>
+#include <QHttpMultiPart>
+#include <QHttpPart>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QNetworkAccessManager>
@@ -9,15 +14,24 @@
 #include <QNetworkRequest>
 #include <QSet>
 #include <QSettings>
+#include <QSharedPointer>
 #include <QTimeZone>
 #include <QTimer>
 #include <QUrl>
 #include <QUrlQuery>
 #include <QUuid>
+#include <algorithm>
+#include <optional>
 
 #include "core/connectionprofile.h"
 #include "core/credentialstore.h"
 #include "core/profilestore.h"
+#include "knowledgebase/kbdocument.h"
+#include "knowledgebase/kbdocumentstore.h"
+#include "messages/messagemodels.h"
+#include "messages/messagestore.h"
+#include "team/teammodels.h"
+#include "team/teamstore.h"
 
 namespace
 {
@@ -33,10 +47,11 @@ const QString kRefreshTokenKey = QStringLiteral("tatoterm-sync-refresh-token");
 
 constexpr int kAutoSyncIntervalMs = 5 * 60 * 1000;
 
-// 本地 updated_at(groups/tags/connections)用毫秒精度存(见 profilestore.cpp
-// 的 nowEpochMs() 注释)——秒级精度在"短时间内连续同步"这种场景下会跟服务端
-// (Django auto_now，微秒精度)的 updated_at 撞到同一秒，导致 LWW 判定时
-// "本地明明更晚，却因为截断成同一秒而判负"，实测(headless 联调)真的踩到过。
+// 本地 updated_at(groups/tags/connections/知识库文档/团队/成员关系/消息)统一
+// 用毫秒精度存(见 profilestore.cpp 的 nowEpochMs() 注释)——秒级精度在"短时间
+// 内连续同步"这种场景下会撞到同一秒，跟服务端(Django auto_now，微秒精度)的
+// updated_at 撞到同一秒，导致 LWW 判定时"本地明明更晚，却因为截断成同一秒而
+// 判负"，实测(headless 联调)真的踩到过。
 qint64 isoToEpochMs(const QString &iso)
 {
     QDateTime dt = QDateTime::fromString(iso, Qt::ISODateWithMs);
@@ -67,6 +82,26 @@ QJsonObject readJsonObject(QNetworkReply *reply)
 {
     return QJsonDocument::fromJson(reply->readAll()).object();
 }
+
+// 知识库独立的同步水位线 key——见 syncclient.h 类注释：跟 profiles 的
+// "sync/lastSyncedAt" 互不影响。团队/消息的水位线不放在这——见
+// SyncClient::m_teamsWatermarkMs 的注释，那个必须是纯内存、不能落盘。
+qint64 kbLastSyncedAt()
+{
+    return QSettings().value(QStringLiteral("sync/kbLastSyncedAt"), 0).toLongLong();
+}
+
+// "账号与同步"页三个同步分类开关的 QSettings key——categoryId 是
+// "connections"/"kb"/"teams"，非法值一律当 "connections" 处理(不会真的
+// 发生，三个调用点都是字面量)。
+QString categorySettingsKey(const QString &categoryId)
+{
+    if (categoryId == QStringLiteral("kb"))
+        return QStringLiteral("sync/categoryKb");
+    if (categoryId == QStringLiteral("teams"))
+        return QStringLiteral("sync/categoryTeams");
+    return QStringLiteral("sync/categoryConnections");
+}
 } // namespace
 
 SyncClient::SyncClient(ProfileStore *store, CredentialStore *credentials, QObject *parent)
@@ -95,7 +130,19 @@ void SyncClient::restoreSession()
         refreshAccessToken([this](bool refreshed) {
             if (refreshed) {
                 startAutoSyncTimer();
-                fetchProfile();
+                // fetchProfile() 的 onDone 里才调 syncNow()，不是各发各的——
+                // 定时器 start() 只会在 5 分钟后第一次触发(kAutoSyncIntervalMs)，
+                // 而 TeamStore/MessageStore 是纯内存、重启即空(见 teamstore.h
+                // 类注释)，不立刻同步一次的话"重启 app 之后团队/消息要等最多
+                // 5 分钟才会重新出现"，用户看起来就像"没保存"。但立刻同步还
+                // 不够——如果 fetchProfile()/syncNow() 各自并发发出去，
+                // teams pull 的响应完全可能在 /api/me/ 响应之前就处理完，
+                // 那时 m_userId 还是 0，applyTeamsPayload() 会把"是不是我
+                // 自己的 membership"全部判成 false(见那边 isMe 的注释)，团队
+                // 表面上"同步成功"但看起来还是没有出现在"我的团队"里，跟压根
+                // 没同步一样。必须让 syncNow() 严格排在 fetchProfile() 完成
+                // 之后再发。
+                fetchProfile([this]() { syncNow(); });
             } else {
                 handleAuthFailure(); // refresh token 已经失效(比如服务端吊销了)，退回未登录
             }
@@ -121,15 +168,28 @@ void SyncClient::checkServerReachable()
     });
 }
 
-void SyncClient::fetchProfile()
+void SyncClient::fetchProfile(const std::function<void()> &onDone)
 {
     QNetworkReply *reply = m_network->get(jsonRequest(QStringLiteral("/api/me/"), m_accessToken));
-    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, onDone]() {
         reply->deleteLater();
-        if (reply->error() != QNetworkReply::NoError)
-            return; // 静默失败，昵称拿不到就继续用邮箱兜底，不打断登录/恢复会话主流程
-        m_nickname = readJsonObject(reply).value(QStringLiteral("nickname")).toString();
+        if (reply->error() != QNetworkReply::NoError) {
+            // 静默失败，昵称/user id 拿不到就继续用邮箱兜底，不打断登录/
+            // 恢复会话主流程——但 onDone 仍然要调，不然调用方排在后面的
+            // syncNow() 永远等不到这一步。
+            if (onDone)
+                onDone();
+            return;
+        }
+        const QJsonObject o = readJsonObject(reply);
+        m_nickname = o.value(QStringLiteral("nickname")).toString();
+        // 团队模块建团队/建 membership 行时需要真实的服务端数字 user id
+        // (见 team/teamstore.cpp createTeam() 的注释)，/api/me/ 本来就会
+        // 返回它(UserSerializer 的 "id" 字段)，顺手存下来。
+        m_userId = o.value(QStringLiteral("id")).toVariant().toLongLong();
         emit profileUpdated();
+        if (onDone)
+            onDone();
     });
 }
 
@@ -166,9 +226,14 @@ void SyncClient::login(const QString &email, const QString &password, bool remem
             });
         }
         startAutoSyncTimer();
-        fetchProfile();
         emit loginFinished(true, QString());
-        syncNow();
+        // syncNow() 排在 fetchProfile() 的 onDone 里，不是各发各的——见
+        // restoreSession() 里同样写法那段注释：teams pull 落地时判断
+        // "是不是我自己的 membership"要用 fetchProfile() 才会填上的
+        // m_userId，两个请求各自并发发出去的话，teams pull 的响应经常会
+        // 先于 /api/me/ 处理完，新建的团队就会因为 isMe 误判成 false 而
+        // 表面同步成功、实际没出现在"我的团队"里。
+        fetchProfile([this]() { syncNow(); });
     });
 }
 
@@ -179,6 +244,8 @@ void SyncClient::logout()
     m_refreshToken.clear();
     m_email.clear();
     m_nickname.clear();
+    m_userId = 0;
+    m_teamsWatermarkMs = 0; // 换账号登录时也要强制下一次全量 pull，理由同 m_teamsWatermarkMs 的类注释
     m_credentials->remove(kRefreshTokenKey);
     QSettings().remove(QStringLiteral("sync/email"));
     emit logoutFinished();
@@ -202,6 +269,69 @@ void SyncClient::startAutoSyncTimer()
 void SyncClient::stopAutoSyncTimer()
 {
     m_autoSyncTimer->stop();
+}
+
+void SyncClient::attachKbStore(KbDocumentStore *store)
+{
+    m_kbStore = store;
+}
+
+void SyncClient::attachTeamStore(TeamStore *store)
+{
+    // TeamStore 是 ConnectionManagerView 自己 new 出来的、随窗口生命周期走的
+    // (见 connectionmanagerview.cpp)——"关闭窗口时"设成"退出程序"(或者哪怕
+    // 是"最小化"，只要真的走到窗口被销毁那条分支)会让 SessionWindow 连带
+    // ConnectionManagerView/TeamStore 一起析构，之后从托盘重新打开窗口会
+    // new 出一个全新、空的 TeamStore 再 attach 上来；但 SyncClient 自己是
+    // main.cpp 里的进程级单例，不会跟着重建，m_teamsWatermarkMs 还停在
+    // 上一个 TeamStore 同步到的位置。不在这里清零的话，下一次 syncNow()
+    // 会拿着这个"旧"水位线对这个全新的空 store 发增量 pull，命中跟
+    // m_teamsWatermarkMs 类注释里描述的完全一样的问题(delta 拉不到已经
+    // 同步过的团队，这个新 store 表现得像"团队没了")，只是触发路径从
+    // "进程重启"变成了"这个进程里窗口被重新创建"。新 store 只要不是空指针
+    // (解绑用 nullptr 调这个方法，不代表真的换了一个新 store)，一律当成
+    // "全新、什么都没见过"处理，强制下一次 pull 是全量的。
+    m_teamStore = store;
+    if (store != nullptr) {
+        m_teamsWatermarkMs = 0;
+        // 光清零水位线还不够——m_autoSyncTimer 是进程级的，早在这个新窗口
+        // 出现之前就已经在倒计时了(startAutoSyncTimer() 的 isActive() 保护
+        // 不会重新掐表)，不主动 syncNow() 一下的话，这个全新的空 TeamStore
+        // 要等到计时器下一次自然到点(最长接近 5 分钟)才会填上数据，用户
+        // 眼里还是"团队暂时没了"。isLoggedIn() 判断 syncNow() 内部已经做了，
+        // 未登录时这里调用是安全的空操作；m_teamStore 必须先赋值完再调，
+        // 保证 performTeamsPull() 里的判空检查看到的已经是这个新指针。
+        syncNow();
+    }
+}
+
+void SyncClient::attachMessageStore(MessageStore *store)
+{
+    m_messageStore = store;
+}
+
+void SyncClient::setCategoryEnabled(const QString &categoryId, bool enabled)
+{
+    QSettings().setValue(categorySettingsKey(categoryId), enabled);
+}
+
+bool SyncClient::categoryEnabled(const QString &categoryId) const
+{
+    return QSettings().value(categorySettingsKey(categoryId), true).toBool();
+}
+
+void SyncClient::setConflictPolicy(const QString &policy)
+{
+    const QString normalized =
+        (policy == QStringLiteral("cloud") || policy == QStringLiteral("local")) ? policy : QStringLiteral("ask");
+    QSettings().setValue(QStringLiteral("sync/conflictPolicy"), normalized);
+}
+
+QString SyncClient::conflictPolicy() const
+{
+    const QString stored =
+        QSettings().value(QStringLiteral("sync/conflictPolicy"), QStringLiteral("ask")).toString();
+    return (stored == QStringLiteral("cloud") || stored == QStringLiteral("local")) ? stored : QStringLiteral("ask");
 }
 
 void SyncClient::refreshAccessToken(const std::function<void(bool ok)> &onDone)
@@ -236,6 +366,7 @@ void SyncClient::syncNow()
     if (!isLoggedIn())
         return;
     m_syncInProgress = true;
+    m_pendingConflicts.clear();
     emit syncStarted();
 
     if (m_accessToken.isEmpty()) {
@@ -252,8 +383,42 @@ void SyncClient::syncNow()
     performPull(false);
 }
 
+void SyncClient::finishSync(bool ok, const QString &error)
+{
+    m_syncInProgress = false;
+    // 冲突是"事后补确认"，不是同步过程中真的暂停——冲突条目在
+    // performPush()/performKbPush()/performTeamsPush() 里已经按"云端版本
+    // 覆盖本机"的既有逻辑处理完了(不管走哪个策略，这一步都不变)，这里只是
+    // 决定"覆盖之后要不要再做点什么"："local" 策略自动把每一条都改回本机
+    // (调 keepLocal()，内部会把本机原值用该 store 自己的 update 方法重新
+    // 写回去，顺带把 updated_at 打成当前时间，下次 push 就轮到本机赢)；
+    // "ask" 策略弹给 UI 层处理；"cloud" 策略(以及被合并掉的"按修改时间"，
+    // 见 conflictPolicy() 声明处的注释)什么都不用做，云端版本已经是最终
+    // 状态。三种情况都在这里统一分流，不需要在三处 performXPush() 里各自
+    // 重复一遍策略判断。
+    if (ok && !m_pendingConflicts.isEmpty()) {
+        const QString policy = conflictPolicy();
+        if (policy == QStringLiteral("local")) {
+            for (const ConflictItem &item : m_pendingConflicts)
+                item.keepLocal();
+        } else if (policy == QStringLiteral("ask")) {
+            emit conflictsPending(m_pendingConflicts);
+        }
+    }
+    m_pendingConflicts.clear();
+    emit syncFinished(ok, error);
+}
+
 void SyncClient::performPull(bool isRetryAfterRefresh)
 {
+    // "账号与同步"页"连接与分组"分类开关——ProfileStore 是构造函数必传的
+    // 参数，不像 kb/teams store 那样有"没 attach 就跳过"的天然判断，这里
+    // 单独补一个：关掉就直接跳到下一段(知识库)，这一路完全不发请求。
+    if (!categoryEnabled(QStringLiteral("connections"))) {
+        performKbPull(false);
+        return;
+    }
+
     QUrl url(QString::fromLatin1(kServerBaseUrl) + QStringLiteral("/api/sync/pull/"));
     QUrlQuery query;
     if (lastSyncedAt() > 0)
@@ -279,8 +444,7 @@ void SyncClient::performPull(bool isRetryAfterRefresh)
             return;
         }
         if (reply->error() != QNetworkReply::NoError) {
-            m_syncInProgress = false;
-            emit syncFinished(false, reply->errorString());
+            finishSync(false, reply->errorString());
             return;
         }
 
@@ -505,8 +669,7 @@ void SyncClient::performPush()
             [this, reply, groupWireIdToLocalId, tagWireIdToLocalId, profileWireIdToLocalId, tombstoneServerIds]() {
                 reply->deleteLater();
                 if (reply->error() != QNetworkReply::NoError) {
-                    m_syncInProgress = false;
-                    emit syncFinished(false, reply->errorString());
+                    finishSync(false, reply->errorString());
                     return;
                 }
 
@@ -535,13 +698,710 @@ void SyncClient::performPush()
                                                      isoToEpochMs(o.value(QStringLiteral("updated_at")).toString()));
                 }
 
-                applyEntitiesPayload(root.value(QStringLiteral("conflicts")).toObject());
+                const QJsonObject conflicts = root.value(QStringLiteral("conflicts")).toObject();
+                // 冲突快照——只做"连接"这一级(profiles)，不做分组/标签：
+                // ProfileStore 没有按 id 查单条分组/标签的方法(只有
+                // listGroups()/listTags()，标签甚至只是 QStringList，没有
+                // 独立的 update 方法)，工程量跟收益不成比例，分组/标签的
+                // 冲突继续走原来的"服务端版本静默覆盖"，不进冲突对话框。
+                for (const QJsonValue &v : conflicts.value(QStringLiteral("profiles")).toArray()) {
+                    const QJsonObject o = v.toObject();
+                    const QString serverId = o.value(QStringLiteral("id")).toString();
+                    const qint64 localId = m_store->findProfileIdByServerId(serverId);
+                    if (localId == 0)
+                        continue; // 本地已经没有这条了，没什么好"改回"的
+                    const auto local = m_store->findProfile(localId);
+                    if (!local)
+                        continue;
+                    const ConnectionProfile snapshot = *local;
+                    m_pendingConflicts.append(ConflictItem{
+                        QStringLiteral("连接"), snapshot.name,
+                        QStringLiteral("%1:%2").arg(snapshot.host).arg(snapshot.port),
+                        QStringLiteral("%1:%2")
+                            .arg(o.value(QStringLiteral("host")).toString())
+                            .arg(o.value(QStringLiteral("port")).toInt()),
+                        [this, snapshot]() { m_store->updateProfile(snapshot); }});
+                }
+                applyEntitiesPayload(conflicts); // 不变——冲突依旧立刻用服务端版本覆盖
 
                 m_store->clearTombstones(tombstoneServerIds);
-                m_syncInProgress = false;
                 // 水位线用 performPull() 里记的服务端 server_time，不用本地
                 // 墙钟——见那边的注释。
                 QSettings().setValue(QStringLiteral("sync/lastSyncedAt"), m_pendingWatermarkMs);
-                emit syncFinished(true, QString());
+
+                // profiles 这一段做完，继续知识库 → 团队/消息，见类头注释——
+                // syncNow() 现在是一条更长的链，finishSync() 只在链的最后调。
+                performKbPull(false);
+            });
+}
+
+// ============================================================
+// 知识库同步(Phase 8c)
+// ============================================================
+
+void SyncClient::performKbPull(bool isRetryAfterRefresh)
+{
+    if (!m_kbStore || !categoryEnabled(QStringLiteral("kb"))) {
+        performTeamsPull(false);
+        return;
+    }
+
+    QUrl url(QString::fromLatin1(kServerBaseUrl) + QStringLiteral("/api/kb/pull/"));
+    QUrlQuery query;
+    if (kbLastSyncedAt() > 0)
+        query.addQueryItem(QStringLiteral("since"), epochMsToIso(kbLastSyncedAt()));
+    url.setQuery(query);
+
+    QNetworkRequest request = jsonRequest(QStringLiteral("/api/kb/pull/"), m_accessToken);
+    request.setUrl(url);
+    QNetworkReply *reply = m_network->get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, isRetryAfterRefresh]() {
+        reply->deleteLater();
+        const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+
+        if (statusCode == 401 && !isRetryAfterRefresh) {
+            refreshAccessToken([this](bool ok) {
+                if (!ok) {
+                    m_syncInProgress = false;
+                    handleAuthFailure();
+                    return;
+                }
+                performKbPull(true);
+            });
+            return;
+        }
+        if (reply->error() != QNetworkReply::NoError) {
+            finishSync(false, reply->errorString());
+            return;
+        }
+
+        const QJsonObject root = QJsonDocument::fromJson(reply->readAll()).object();
+        m_pendingKbWatermarkMs = isoToEpochMs(root.value(QStringLiteral("server_time")).toString());
+        applyKbDocumentsPayload(root.value(QStringLiteral("documents")).toArray());
+        // 附件元数据先存起来，文档 push 完(确认每篇文档都有 serverId)之后
+        // 的附件同步阶段才用得上，见 performKbAttachmentSync()。
+        m_pendingKbAttachmentsMeta = root.value(QStringLiteral("attachments")).toArray();
+        performKbPush();
+    });
+}
+
+void SyncClient::applyKbDocumentsPayload(const QJsonArray &documents)
+{
+    for (const QJsonValue &v : documents) {
+        const QJsonObject o = v.toObject();
+        const bool deleted = !o.value(QStringLiteral("deleted_at")).isNull();
+        KbDocument remote;
+        remote.id = o.value(QStringLiteral("id")).toString();
+        remote.title = o.value(QStringLiteral("title")).toString();
+        remote.categoryPath = o.value(QStringLiteral("category_path")).toString();
+        for (const QJsonValue &t : o.value(QStringLiteral("tags")).toArray())
+            remote.tags << t.toString();
+        remote.shareScope = kbShareScopeFromCode(o.value(QStringLiteral("share_scope")).toString());
+        const QJsonValue sharedTeam = o.value(QStringLiteral("shared_team"));
+        remote.sharedTeamId = sharedTeam.isNull() ? QString() : sharedTeam.toString();
+        remote.sharedEditable = o.value(QStringLiteral("shared_editable")).toBool();
+        remote.updatedAt = isoToEpochMs(o.value(QStringLiteral("updated_at")).toString());
+        const QString body = o.value(QStringLiteral("body")).toString();
+        m_kbStore->applyRemoteDocument(remote, body, deleted);
+    }
+}
+
+void SyncClient::performKbPush()
+{
+    const qint64 since = kbLastSyncedAt();
+    const QVector<KbDocument> docs = m_kbStore->documentsChangedSince(since);
+    const QVector<KbDocumentStore::KbTombstone> tombstones = m_kbStore->pendingTombstones();
+
+    QJsonArray documentsJson;
+    for (const KbDocument &d : docs) {
+        QJsonObject o;
+        o[QStringLiteral("id")] = d.id;
+        o[QStringLiteral("title")] = d.title;
+        o[QStringLiteral("body")] = m_kbStore->loadBody(d.id);
+        o[QStringLiteral("category_path")] = d.categoryPath;
+        o[QStringLiteral("tags")] = QJsonArray::fromStringList(d.tags);
+        // sharedTeamId 早年(Phase 9 团队还是纯内存模拟数据时)可能存过
+        // "team-ops1" 这种假 id，不是真 UUID——服务端的 shared_team 是外键，
+        // 校验格式不通过就 400，会卡住这篇文档往后每一轮同步。真遇到这种
+        // 陈旧数据，就当没设过团队共享处理(不把这个字段传上去)，不让一篇
+        // 坏文档拖垮整个 push。
+        const bool hasValidTeamId = !d.sharedTeamId.isEmpty() && !QUuid::fromString(d.sharedTeamId).isNull();
+        o[QStringLiteral("share_scope")] =
+            kbShareScopeCode(d.shareScope == KbShareScope::Team && !hasValidTeamId ? KbShareScope::Private
+                                                                                     : d.shareScope);
+        if (hasValidTeamId)
+            o[QStringLiteral("shared_team")] = d.sharedTeamId;
+        o[QStringLiteral("shared_editable")] = d.sharedEditable;
+        o[QStringLiteral("updated_at")] = epochMsToIso(d.updatedAt);
+        documentsJson.append(o);
+    }
+    QStringList tombstoneIds;
+    for (const KbDocumentStore::KbTombstone &t : tombstones) {
+        QJsonObject o;
+        o[QStringLiteral("id")] = t.id;
+        o[QStringLiteral("deleted_at")] = epochMsToIso(t.deletedAt);
+        o[QStringLiteral("updated_at")] = epochMsToIso(t.deletedAt);
+        documentsJson.append(o);
+        tombstoneIds << t.id;
+    }
+
+    QJsonObject body;
+    body[QStringLiteral("documents")] = documentsJson;
+
+    QNetworkReply *reply = m_network->post(jsonRequest(QStringLiteral("/api/kb/push/"), m_accessToken),
+                                            QJsonDocument(body).toJson(QJsonDocument::Compact));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, tombstoneIds]() {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) {
+            finishSync(false, reply->errorString());
+            return;
+        }
+
+        const QJsonObject root = QJsonDocument::fromJson(reply->readAll()).object();
+        const QJsonObject applied = root.value(QStringLiteral("applied")).toObject();
+        for (const QJsonValue &v : applied.value(QStringLiteral("documents")).toArray()) {
+            const QJsonObject o = v.toObject();
+            m_kbStore->markDocumentSynced(o.value(QStringLiteral("id")).toString(),
+                                           isoToEpochMs(o.value(QStringLiteral("updated_at")).toString()));
+        }
+
+        const QJsonArray kbConflicts = root.value(QStringLiteral("conflicts")).toObject().value(QStringLiteral("documents")).toArray();
+        if (!kbConflicts.isEmpty()) {
+            // listDocuments() 而不是直接查 sidecar——KbDocumentStore 的
+            // readSidecar() 是私有方法，SyncClient 只能通过公开的
+            // listDocuments()/loadBody() 拿到覆盖前的本机快照。
+            const QVector<KbDocument> localDocs = m_kbStore->listDocuments();
+            for (const QJsonValue &v : kbConflicts) {
+                const QJsonObject o = v.toObject();
+                const QString id = o.value(QStringLiteral("id")).toString();
+                auto it = std::find_if(localDocs.begin(), localDocs.end(),
+                                        [&id](const KbDocument &d) { return d.id == id; });
+                if (it == localDocs.end())
+                    continue;
+                const KbDocument snapshot = *it;
+                const QString snapshotBody = m_kbStore->loadBody(id);
+                m_pendingConflicts.append(ConflictItem{
+                    QStringLiteral("知识库文档"), snapshot.title,
+                    QStringLiteral("%1 字").arg(snapshotBody.size()),
+                    QStringLiteral("云端已更新"),
+                    [this, snapshot, snapshotBody]() {
+                        m_kbStore->updateMetadata(snapshot.id, snapshot);
+                        m_kbStore->saveBody(snapshot.id, snapshotBody);
+                    }});
+            }
+        }
+        applyKbDocumentsPayload(kbConflicts);
+
+        m_kbStore->clearTombstones(tombstoneIds);
+        QSettings().setValue(QStringLiteral("sync/kbLastSyncedAt"), m_pendingKbWatermarkMs);
+
+        performKbAttachmentSync();
+    });
+}
+
+void SyncClient::performKbAttachmentSync()
+{
+    struct UploadTask
+    {
+        QString docId;
+        QString filename;
+    };
+    struct DownloadTask
+    {
+        QString attachmentId;
+        QString docId;
+        QString filename;
+        qint64 updatedAt = 0;
+    };
+
+    QVector<UploadTask> uploads;
+    for (const KbDocument &doc : m_kbStore->listDocuments()) {
+        // 没同步过的文档服务端还不认识这个 id，attachments/upload/ 会
+        // 404(见 KbAttachmentUploadView 的 document lookup)——这篇文档的
+        // 附件留到它自己先同步过之后的下一轮再传。
+        if (doc.serverId.isEmpty())
+            continue;
+        for (const QString &filename : m_kbStore->attachmentFilesOnDisk(doc.id)) {
+            bool uploaded = false;
+            for (const KbAttachmentRef &ref : doc.attachments) {
+                if (ref.filename == filename && !ref.serverId.isEmpty()) {
+                    uploaded = true;
+                    break;
+                }
+            }
+            if (!uploaded)
+                uploads << UploadTask{doc.id, filename};
+        }
+    }
+
+    QVector<DownloadTask> downloads;
+    for (const QJsonValue &v : std::as_const(m_pendingKbAttachmentsMeta)) {
+        const QJsonObject o = v.toObject();
+        if (!o.value(QStringLiteral("deleted_at")).isNull())
+            continue; // 已删除的附件这一轮不做本地清理，见计划文档"这轮不做"
+        const QString docId = o.value(QStringLiteral("document")).toString();
+        const QString filename = o.value(QStringLiteral("filename")).toString();
+        const QString attachmentId = o.value(QStringLiteral("id")).toString();
+        if (docId.isEmpty() || filename.isEmpty())
+            continue;
+        const QString localPath = m_kbStore->attachmentsDirFor(docId) + QLatin1Char('/') + filename;
+        if (!QFile::exists(localPath)) {
+            downloads << DownloadTask{attachmentId, docId, filename,
+                                       isoToEpochMs(o.value(QStringLiteral("updated_at")).toString())};
+        }
+    }
+
+    const int total = uploads.size() + downloads.size();
+    if (total == 0) {
+        performTeamsPull(false);
+        return;
+    }
+
+    // "先用最直接的整批拉齐"(见计划文档)——全部并发发出去，一个共享计数器
+    // 数完成数，不管每一个单独成功与否，全部有了结果(成功或失败)之后才
+    // 继续下一段；不做队列/节流/重试。
+    auto remaining = QSharedPointer<int>::create(total);
+    auto advance = [this, remaining]() {
+        if (--(*remaining) <= 0)
+            performTeamsPull(false);
+    };
+
+    for (const UploadTask &task : uploads) {
+        auto *file = new QFile(m_kbStore->attachmentsDirFor(task.docId) + QLatin1Char('/') + task.filename);
+        if (!file->open(QIODevice::ReadOnly)) {
+            delete file;
+            advance();
+            continue;
+        }
+
+        auto *multiPart = new QHttpMultiPart(QHttpMultiPart::FormDataType);
+
+        QHttpPart documentPart;
+        documentPart.setHeader(QNetworkRequest::ContentDispositionHeader,
+                                QVariant(QStringLiteral("form-data; name=\"document\"")));
+        documentPart.setBody(task.docId.toUtf8());
+        multiPart->append(documentPart);
+
+        QHttpPart filenamePart;
+        filenamePart.setHeader(QNetworkRequest::ContentDispositionHeader,
+                                QVariant(QStringLiteral("form-data; name=\"filename\"")));
+        filenamePart.setBody(task.filename.toUtf8());
+        multiPart->append(filenamePart);
+
+        QHttpPart filePart;
+        filePart.setHeader(
+            QNetworkRequest::ContentDispositionHeader,
+            QVariant(QStringLiteral("form-data; name=\"file\"; filename=\"%1\"").arg(task.filename)));
+        filePart.setBodyDevice(file);
+        file->setParent(multiPart);
+        multiPart->append(filePart);
+
+        QNetworkRequest request(
+            QUrl(QString::fromLatin1(kServerBaseUrl) + QStringLiteral("/api/kb/attachments/upload/")));
+        request.setRawHeader("Authorization", "Bearer " + m_accessToken.toUtf8());
+        QNetworkReply *reply = m_network->post(request, multiPart);
+        multiPart->setParent(reply);
+        connect(reply, &QNetworkReply::finished, this, [this, reply, task, advance]() {
+            reply->deleteLater();
+            if (reply->error() == QNetworkReply::NoError) {
+                const QJsonObject o = QJsonDocument::fromJson(reply->readAll()).object();
+                const QString serverId = o.value(QStringLiteral("id")).toString();
+                if (!serverId.isEmpty()) {
+                    KbAttachmentRef ref;
+                    ref.filename = task.filename;
+                    ref.serverId = serverId;
+                    ref.updatedAt = isoToEpochMs(o.value(QStringLiteral("updated_at")).toString());
+                    m_kbStore->setAttachmentRef(task.docId, ref);
+                }
+            } else {
+                qWarning() << "KB 附件上传失败：" << task.docId << task.filename << reply->errorString();
+            }
+            advance();
+        });
+    }
+
+    for (const DownloadTask &task : downloads) {
+        QNetworkRequest request(QUrl(QString::fromLatin1(kServerBaseUrl) +
+                                      QStringLiteral("/api/kb/attachments/%1/download/").arg(task.attachmentId)));
+        request.setRawHeader("Authorization", "Bearer " + m_accessToken.toUtf8());
+        QNetworkReply *reply = m_network->get(request);
+        connect(reply, &QNetworkReply::finished, this, [this, reply, task, advance]() {
+            reply->deleteLater();
+            if (reply->error() == QNetworkReply::NoError) {
+                const QByteArray data = reply->readAll();
+                QDir().mkpath(m_kbStore->attachmentsDirFor(task.docId));
+                QFile out(m_kbStore->attachmentsDirFor(task.docId) + QLatin1Char('/') + task.filename);
+                if (out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+                    out.write(data);
+                    out.close();
+                    KbAttachmentRef ref;
+                    ref.filename = task.filename;
+                    ref.serverId = task.attachmentId;
+                    ref.updatedAt = task.updatedAt;
+                    m_kbStore->setAttachmentRef(task.docId, ref);
+                }
+            } else {
+                qWarning() << "KB 附件下载失败：" << task.docId << task.filename << reply->errorString();
+            }
+            advance();
+        });
+    }
+}
+
+// ============================================================
+// 团队/消息同步(Phase 8c)
+// ============================================================
+
+void SyncClient::performTeamsPull(bool isRetryAfterRefresh)
+{
+    if (!m_teamStore || !categoryEnabled(QStringLiteral("teams"))) {
+        finishSync(true, QString());
+        return;
+    }
+
+    QUrl url(QString::fromLatin1(kServerBaseUrl) + QStringLiteral("/api/teams/pull/"));
+    QUrlQuery query;
+    if (m_teamsWatermarkMs > 0)
+        query.addQueryItem(QStringLiteral("since"), epochMsToIso(m_teamsWatermarkMs));
+    url.setQuery(query);
+
+    QNetworkRequest request = jsonRequest(QStringLiteral("/api/teams/pull/"), m_accessToken);
+    request.setUrl(url);
+    QNetworkReply *reply = m_network->get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, isRetryAfterRefresh]() {
+        reply->deleteLater();
+        const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+
+        if (statusCode == 401 && !isRetryAfterRefresh) {
+            refreshAccessToken([this](bool ok) {
+                if (!ok) {
+                    m_syncInProgress = false;
+                    handleAuthFailure();
+                    return;
+                }
+                performTeamsPull(true);
+            });
+            return;
+        }
+        if (reply->error() != QNetworkReply::NoError) {
+            finishSync(false, reply->errorString());
+            return;
+        }
+
+        const QJsonObject root = QJsonDocument::fromJson(reply->readAll()).object();
+        m_pendingTeamsWatermarkMs = isoToEpochMs(root.value(QStringLiteral("server_time")).toString());
+        applyTeamsPayload(root);
+        performTeamsPush();
+    });
+}
+
+void SyncClient::applyTeamsPayload(const QJsonObject &payload)
+{
+    // 落地顺序：teams → memberships → messages。memberships 引用的
+    // team——TeamsPullView 的 queryset 保证"我所在团队的全部成员关系"跟
+    // "我相关的团队"是同一个条件(见 server/teams/api.py 的注释)，所以这一批
+    // 里 memberships 引用的 team 必定也在同一批 teams 里(或者本地此前已经
+    // 落地过)，不需要像 profile 同步里 group/profile 那样分两遍处理。
+    const QJsonArray teams = payload.value(QStringLiteral("teams")).toArray();
+    for (const QJsonValue &v : teams) {
+        const QJsonObject o = v.toObject();
+        const bool deleted = !o.value(QStringLiteral("deleted_at")).isNull();
+        Team remote;
+        remote.id = o.value(QStringLiteral("id")).toString();
+        remote.name = o.value(QStringLiteral("name")).toString();
+        remote.org = o.value(QStringLiteral("org")).toString();
+        remote.description = o.value(QStringLiteral("description")).toString();
+        remote.requiresApproval = o.value(QStringLiteral("requires_approval")).toBool();
+        remote.createdAt = isoToEpochMs(o.value(QStringLiteral("created_at")).toString());
+        remote.updatedAt = isoToEpochMs(o.value(QStringLiteral("updated_at")).toString());
+        m_teamStore->applyRemoteTeam(remote, deleted);
+    }
+
+    const QJsonArray memberships = payload.value(QStringLiteral("memberships")).toArray();
+    for (const QJsonValue &v : memberships) {
+        const QJsonObject o = v.toObject();
+        const bool deleted = !o.value(QStringLiteral("deleted_at")).isNull();
+        const QString teamId = o.value(QStringLiteral("team")).toString();
+
+        TeamMember remote;
+        remote.id = o.value(QStringLiteral("id")).toString();
+        remote.teamId = teamId;
+        remote.role = teamRoleFromCode(o.value(QStringLiteral("role")).toString());
+        remote.status = memberStatusFromCode(o.value(QStringLiteral("status")).toString());
+        remote.inviteEmail = o.value(QStringLiteral("invite_email")).toString();
+        const QJsonValue userVal = o.value(QStringLiteral("user"));
+        remote.userId = userVal.isNull() ? 0 : userVal.toVariant().toInt();
+        const QJsonValue joinedAtVal = o.value(QStringLiteral("joined_at"));
+        remote.joinedAt = joinedAtVal.isNull() ? 0 : isoToEpochMs(joinedAtVal.toString());
+        remote.updatedAt = isoToEpochMs(o.value(QStringLiteral("updated_at")).toString());
+
+        // 服务端的 TeamMembership 没有邮箱/昵称快照，只有 user 数字 id 和
+        // (可能已经被清空的)invite_email——见 accounts/views.py
+        // _claim_pending_team_invites()：对方一旦被解析成真实用户，
+        // invite_email 就会被服务端清空，不能拿它来判断"这一行是不是我"。
+        // 只有 userId 跟当前登录用户的 id 比对是可靠的。是我自己的话，直接
+        // 用登录时已经知道的邮箱/昵称补上，好让 myTeams()(按邮箱找"我自己
+        // 那一行 Active")在纯靠 pull 落地的新设备上也能正常工作；不是我的
+        // 话就只有 invite_email 能展示(对方一旦注册成功这个字段会变空)，
+        // 这是服务端数据模型本身的展示局限，不是这里漏接。
+        const bool isMe = (m_userId != 0 && remote.userId == m_userId);
+        if (isMe) {
+            remote.email = m_email;
+            remote.name = m_nickname.isEmpty() ? m_email : m_nickname;
+        } else {
+            remote.email = remote.inviteEmail;
+            remote.name = QString();
+        }
+
+        const bool applied = m_teamStore->applyRemoteMembership(teamId, remote, deleted);
+
+        // 见 messages/messagestore.h 类注释：服务端这一轮没有跨用户 Message
+        // 投递能力，"你被邀请加入了 XX 团队"这条通知靠这里从刚落地的
+        // membership 状态兜底合成，只对"确认是我自己、状态还是待接受"的行
+        // 触发，且 ensureInviteMessage() 内部按 membershipId 派生的确定性
+        // id 天然去重，不会每次 sync 都合成一条新的。
+        if (applied && !deleted && isMe && remote.status == MemberStatus::PendingInvite && m_messageStore) {
+            const std::optional<Team> team = m_teamStore->findTeam(teamId);
+            m_messageStore->ensureInviteMessage(teamId, team ? team->name : QString(), remote.id);
+        }
+    }
+
+    const QJsonArray messages = payload.value(QStringLiteral("messages")).toArray();
+    for (const QJsonValue &v : messages) {
+        const QJsonObject o = v.toObject();
+        const bool deleted = !o.value(QStringLiteral("deleted_at")).isNull();
+        Message remote;
+        remote.id = o.value(QStringLiteral("id")).toString();
+        remote.category = messageCategoryFromCode(o.value(QStringLiteral("category")).toString());
+        remote.title = o.value(QStringLiteral("title")).toString();
+        remote.body = o.value(QStringLiteral("body")).toString();
+        const QJsonValue teamVal = o.value(QStringLiteral("team"));
+        remote.teamId = teamVal.isNull() ? QString() : teamVal.toString();
+        remote.read = o.value(QStringLiteral("read")).toBool();
+        remote.resolved = o.value(QStringLiteral("resolved")).toBool();
+        remote.resolutionText = o.value(QStringLiteral("resolution_text")).toString();
+        remote.timestamp = isoToEpochMs(o.value(QStringLiteral("created_at")).toString());
+        remote.updatedAt = isoToEpochMs(o.value(QStringLiteral("updated_at")).toString());
+        if (m_messageStore)
+            m_messageStore->applyRemoteMessage(remote, deleted);
+    }
+}
+
+void SyncClient::performTeamsPush()
+{
+    const qint64 since = m_teamsWatermarkMs;
+    const QVector<Team> teams = m_teamStore->teamsChangedSince(since);
+    const QVector<TeamMember> memberships = m_teamStore->membershipsChangedSince(since);
+    const QVector<TeamStore::TeamTombstone> teamTombstones = m_teamStore->pendingTeamTombstones();
+    const QVector<TeamStore::MembershipTombstone> membershipTombstones = m_teamStore->pendingMembershipTombstones();
+    const QVector<Message> messages =
+        m_messageStore ? m_messageStore->messagesChangedSince(since) : QVector<Message>();
+    const QVector<MessageStore::MessageTombstone> messageTombstones =
+        m_messageStore ? m_messageStore->pendingTombstones() : QVector<MessageStore::MessageTombstone>();
+
+    const QString myEmail = TeamStore::currentUserEmail();
+
+    // 跟下面 memberships 那段同一个道理(见那边的详细注释)：teamsChangedSince()
+    // 会把"刚从这一轮 pull 落地、其实我根本没改过"的团队也收进来——服务端
+    // 只允许创建者编辑团队(见 server/teams/api.py _push_teams 的
+    // created_by_id 检查，比 memberships 更严格，不接受"随便一个管理员")。
+    // 这一轮的功能范围内，"myRole==Admin"就等价于"是不是创建者"(邀请成员
+    // 目前永远给 role=member，没有"设成管理员"这个操作，见
+    // TeamStore::inviteMembers())——已经同步过、但我不是管理员的团队，原样
+    // 回推只会被拒绝，不用白跑一趟。
+    QJsonArray teamsJson;
+    for (const Team &t : teams) {
+        if (t.synced && t.myRole != TeamRole::Admin)
+            continue;
+        QJsonObject o;
+        o[QStringLiteral("id")] = t.id;
+        o[QStringLiteral("name")] = t.name;
+        o[QStringLiteral("org")] = t.org;
+        o[QStringLiteral("description")] = t.description;
+        o[QStringLiteral("requires_approval")] = t.requiresApproval;
+        o[QStringLiteral("updated_at")] = epochMsToIso(t.updatedAt);
+        teamsJson.append(o);
+    }
+    QStringList teamTombstoneIds;
+    for (const TeamStore::TeamTombstone &tb : teamTombstones) {
+        QJsonObject o;
+        o[QStringLiteral("id")] = tb.id;
+        o[QStringLiteral("deleted_at")] = epochMsToIso(tb.deletedAt);
+        o[QStringLiteral("updated_at")] = epochMsToIso(tb.deletedAt);
+        teamsJson.append(o);
+        teamTombstoneIds << tb.id;
+    }
+
+    // memberships 的字段裁剪——服务端对"自己编辑自己的行"限制得很严(只能碰
+    // status/deleted_at，见 server/teams/api.py
+    // _self_edit_touches_protected_field())，多带一个 role/joined_at 哪怕
+    // 值没变化也会被拒绝；从没同步过的新行/别人的行则没有这个限制，见
+    // teammodels.h TeamMember::synced 的注释。
+    //
+    // 另外一个必须过滤掉的情况(实测踩到过)：membershipsChangedSince(since)
+    // 是按"这一行 updatedAt 是否晚于*上一次*水位线"筛选的，而水位线要等
+    // 这整个 push 周期结束才会往前推进——所以刚从这一轮 pull 落地的、
+    // 属于*别人*的行(比如团队里其他成员的行)，updatedAt 也会晚于旧水位线，
+    // 跟着被收进这次要 push 的集合里，尽管本地压根没有改过它，纯粹是"刚
+    // 拉下来"。这种情况下原样带着 role 回推给服务端，如果我不是这个团队的
+    // 管理员，会被 _push_memberships 当成"改别人的行"直接拒绝(进
+    // rejected 桶，见下面处理 rejected 的注释)——数据不会错，但纯属多余的
+    // 一次往返 + 一条 rejected 日志。既然"不是自己、也不是这个团队的管理员"
+    // 的行本来就没有任何字段是我有权改的，干脆不推，见下面的 continue。
+    QJsonArray membershipsJson;
+    for (const TeamMember &m : memberships) {
+        const bool isSelf = !myEmail.isEmpty() && m.email.compare(myEmail, Qt::CaseInsensitive) == 0;
+        if (m.synced && !isSelf) {
+            const std::optional<Team> owningTeam = m_teamStore->findTeam(m.teamId);
+            const bool amAdminOfThisTeam = owningTeam && owningTeam->myRole == TeamRole::Admin;
+            if (!amAdminOfThisTeam)
+                continue; // 别人的、已存在的行，我又不是这个团队的管理员——没有任何字段我有权改，不用推
+        }
+        QJsonObject o;
+        o[QStringLiteral("id")] = m.id;
+        o[QStringLiteral("team")] = m.teamId;
+        o[QStringLiteral("status")] = memberStatusCode(m.status);
+        o[QStringLiteral("updated_at")] = epochMsToIso(m.updatedAt);
+        if (!m.synced) {
+            o[QStringLiteral("role")] = teamRoleCode(m.role);
+            if (m.userId != 0)
+                o[QStringLiteral("user")] = m.userId;
+            else if (!m.inviteEmail.isEmpty())
+                o[QStringLiteral("invite_email")] = m.inviteEmail;
+            if (m.status == MemberStatus::Active && m.joinedAt > 0)
+                o[QStringLiteral("joined_at")] = epochMsToIso(m.joinedAt);
+        } else if (!isSelf) {
+            o[QStringLiteral("role")] = teamRoleCode(m.role);
+        }
+        // else：已存在 + 自己的行——只带 id/team/status/updated_at(+
+        // deleted_at，如果是墓碑)，一个字段都不多带。
+        membershipsJson.append(o);
+    }
+    QStringList membershipTombstoneIds;
+    for (const TeamStore::MembershipTombstone &tb : membershipTombstones) {
+        QJsonObject o;
+        o[QStringLiteral("id")] = tb.id;
+        o[QStringLiteral("team")] = tb.teamId;
+        o[QStringLiteral("deleted_at")] = epochMsToIso(tb.deletedAt);
+        o[QStringLiteral("updated_at")] = epochMsToIso(tb.deletedAt);
+        membershipsJson.append(o);
+        membershipTombstoneIds << tb.id;
+    }
+
+    QJsonArray messagesJson;
+    for (const Message &m : messages) {
+        QJsonObject o;
+        o[QStringLiteral("id")] = m.id;
+        o[QStringLiteral("category")] = messageCategoryCode(m.category);
+        o[QStringLiteral("title")] = m.title;
+        o[QStringLiteral("body")] = m.body;
+        if (!m.teamId.isEmpty())
+            o[QStringLiteral("team")] = m.teamId;
+        o[QStringLiteral("read")] = m.read;
+        o[QStringLiteral("resolved")] = m.resolved;
+        o[QStringLiteral("resolution_text")] = m.resolutionText;
+        o[QStringLiteral("updated_at")] = epochMsToIso(m.updatedAt);
+        messagesJson.append(o);
+    }
+    QStringList messageTombstoneIds;
+    for (const MessageStore::MessageTombstone &tb : messageTombstones) {
+        QJsonObject o;
+        o[QStringLiteral("id")] = tb.id;
+        o[QStringLiteral("deleted_at")] = epochMsToIso(tb.deletedAt);
+        o[QStringLiteral("updated_at")] = epochMsToIso(tb.deletedAt);
+        messagesJson.append(o);
+        messageTombstoneIds << tb.id;
+    }
+
+    QJsonObject body;
+    body[QStringLiteral("teams")] = teamsJson;
+    body[QStringLiteral("memberships")] = membershipsJson;
+    body[QStringLiteral("messages")] = messagesJson;
+
+    QNetworkReply *reply = m_network->post(jsonRequest(QStringLiteral("/api/teams/push/"), m_accessToken),
+                                            QJsonDocument(body).toJson(QJsonDocument::Compact));
+    connect(reply, &QNetworkReply::finished, this,
+            [this, reply, teamTombstoneIds, membershipTombstoneIds, messageTombstoneIds]() {
+                reply->deleteLater();
+                if (reply->error() != QNetworkReply::NoError) {
+                    finishSync(false, reply->errorString());
+                    return;
+                }
+
+                const QJsonObject root = QJsonDocument::fromJson(reply->readAll()).object();
+                const QJsonObject applied = root.value(QStringLiteral("applied")).toObject();
+
+                for (const QJsonValue &v : applied.value(QStringLiteral("teams")).toArray()) {
+                    const QJsonObject o = v.toObject();
+                    m_teamStore->markTeamSynced(o.value(QStringLiteral("id")).toString(),
+                                                 isoToEpochMs(o.value(QStringLiteral("updated_at")).toString()));
+                }
+                for (const QJsonValue &v : applied.value(QStringLiteral("memberships")).toArray()) {
+                    const QJsonObject o = v.toObject();
+                    m_teamStore->markMembershipSynced(
+                        o.value(QStringLiteral("team")).toString(), o.value(QStringLiteral("id")).toString(),
+                        isoToEpochMs(o.value(QStringLiteral("updated_at")).toString()));
+                }
+                if (m_messageStore) {
+                    for (const QJsonValue &v : applied.value(QStringLiteral("messages")).toArray()) {
+                        const QJsonObject o = v.toObject();
+                        m_messageStore->markMessageSynced(
+                            o.value(QStringLiteral("id")).toString(),
+                            isoToEpochMs(o.value(QStringLiteral("updated_at")).toString()));
+                    }
+                }
+
+                const QJsonObject teamConflicts = root.value(QStringLiteral("conflicts")).toObject();
+                // 冲突快照——只做"团队"这一级(名称/组织/描述/加入方式)，不做
+                // "团队成员"这一级：TeamStore 没有一个通用的"改某个成员任意
+                // 字段"方法(成员变更都是走 removeMember()/approveJoinRequest()
+                // 这类语义明确的动作方法)，member 冲突这轮继续走原来的
+                // "服务端版本静默覆盖"，不进冲突对话框。
+                for (const QJsonValue &v : teamConflicts.value(QStringLiteral("teams")).toArray()) {
+                    const QJsonObject o = v.toObject();
+                    const QString teamId = o.value(QStringLiteral("id")).toString();
+                    const std::optional<Team> local = m_teamStore->findTeam(teamId);
+                    if (!local)
+                        continue;
+                    const Team snapshot = *local;
+                    m_pendingConflicts.append(ConflictItem{
+                        QStringLiteral("团队"), snapshot.name,
+                        QStringLiteral("%1 人").arg(snapshot.members.size()),
+                        o.value(QStringLiteral("name")).toString(),
+                        [this, snapshot]() {
+                            // updateTeamProfile() 只有当前用户是这个团队的
+                            // 管理员才会真的写(见 teamstore.h 的注释)，非
+                            // 管理员选"改回本机"这里会静默不生效——这是
+                            // 已有方法自带的权限限制，不是这里漏做校验。
+                            m_teamStore->updateTeamProfile(snapshot.id, snapshot.name, snapshot.org,
+                                                            snapshot.description, snapshot.requiresApproval);
+                        }});
+                }
+                applyTeamsPayload(teamConflicts);
+
+                // rejected——服务端因为权限/业务规则拒绝的条目，不是 LWW
+                // 冲突。按计划文档的指引："客户端这一条直接丢弃改动，下次
+                // pull 会拿到服务端权威状态覆盖回来"——这里只打日志，不做
+                // 特殊处理：不把它们标记成 synced，下次 pull 时只要服务端
+                // 有(或没有)对应行，applyRemoteTeam()/applyRemoteMembership()
+                // 的 LWW 比较自然会用服务端版本覆盖掉本地这条没推送成功的
+                // 改动，不需要额外的协调代码。
+                const QJsonObject rejected = root.value(QStringLiteral("rejected")).toObject();
+                for (const QString &kind :
+                     {QStringLiteral("teams"), QStringLiteral("memberships"), QStringLiteral("messages")}) {
+                    for (const QJsonValue &v : rejected.value(kind).toArray()) {
+                        const QJsonObject o = v.toObject();
+                        qWarning() << "teams push rejected:" << kind << o.value(QStringLiteral("id")).toString()
+                                   << o.value(QStringLiteral("reason")).toString();
+                    }
+                }
+
+                m_teamStore->clearTeamTombstones(teamTombstoneIds);
+                m_teamStore->clearMembershipTombstones(membershipTombstoneIds);
+                if (m_messageStore)
+                    m_messageStore->clearTombstones(messageTombstoneIds);
+
+                m_teamsWatermarkMs = m_pendingTeamsWatermarkMs;
+                finishSync(true, QString());
             });
 }

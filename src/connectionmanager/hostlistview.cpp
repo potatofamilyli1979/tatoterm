@@ -92,8 +92,8 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     // 表头那一条就够把"筛选/操作区"和"数据区"分开了。
     auto *toolbar = new QWidget(this);
     auto *toolbarLayout = new QVBoxLayout(toolbar);
-    toolbarLayout->setContentsMargins(theme::kSpace3, theme::kSpace3, theme::kSpace3, theme::kSpace3);
-    toolbarLayout->setSpacing(theme::kSpace2);
+    toolbarLayout->setContentsMargins(theme::kSpace3(), theme::kSpace3(), theme::kSpace3(), theme::kSpace3());
+    toolbarLayout->setSpacing(theme::kSpace2());
 
     auto *searchRow = new QHBoxLayout();
     m_search = new QLineEdit(toolbar);
@@ -248,7 +248,7 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     statusBar->setAttribute(Qt::WA_StyledBackground, true);
     statusBar->setObjectName(QStringLiteral("StatusBar"));
     auto *statusLayout = new QHBoxLayout(statusBar);
-    statusLayout->setContentsMargins(theme::kSpace3, 0, theme::kSpace3, 0);
+    statusLayout->setContentsMargins(theme::kSpace3(), 0, theme::kSpace3(), 0);
     auto *hint = new QLabel(QStringLiteral("双击 / 回车连接"), statusBar);
     statusLayout->addWidget(hint);
     statusLayout->addStretch(1);

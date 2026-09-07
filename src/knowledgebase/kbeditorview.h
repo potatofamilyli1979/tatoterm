@@ -5,6 +5,7 @@
 #include "knowledgebase/kbdocument.h"
 
 class KbDocumentStore;
+class TeamStore;
 class NormalTextEdit;
 class MarkdownHighlighter;
 class CodeHighlighter;
@@ -29,7 +30,9 @@ class KbEditorView : public QWidget
     Q_OBJECT
 
 public:
-    explicit KbEditorView(KbDocumentStore *store, QWidget *parent = nullptr);
+    // teamStore 给标题行"共享"按钮弹出的 ShareDialog 用(团队共享的团队下拉
+    // 列表来源)——Phase 9 新增，不影响不涉及共享的既有调用路径。
+    explicit KbEditorView(KbDocumentStore *store, TeamStore *teamStore, QWidget *parent = nullptr);
 
     QString currentDocumentId() const { return m_currentId; }
 
@@ -76,11 +79,13 @@ private:
 
     void markDirty();
     void updateSaveState();
+    void openShareDialog();
     void updateFooter();
     void rebuildTagsRow();
     void addTagPrompt();
 
     KbDocumentStore *m_store = nullptr;
+    TeamStore *m_teamStore = nullptr;
     QString m_currentId;
     KbDocument m_meta;
     bool m_dirty = false;
@@ -93,6 +98,7 @@ private:
     QLineEdit *m_titleEdit = nullptr;
     QLabel *m_saveStateLabel = nullptr;
     QPushButton *m_saveButton = nullptr;
+    QPushButton *m_shareButton = nullptr;
     QToolButton *m_normalModeButton = nullptr;
     QToolButton *m_sourceModeButton = nullptr;
     QWidget *m_tagsRow = nullptr;
@@ -108,4 +114,12 @@ private:
 
     QAction *m_headingActions[6] = {};
     QAction *m_paragraphAction = nullptr;
+    QAction *m_saveAction = nullptr;
+    // 加粗/斜体/下划线——以前只在 buildFormatMenu() 里临时 new 一份塞进
+    // 右键菜单，菜单关掉这个"快捷键"就跟着没了；现在提升成常驻 action
+    // (createEditingActions() 里 addAction() 挂到 this 上)，才是真正随时
+    // 生效的快捷键，也才能被 ShortcutRegistry 统一管理/改键。
+    QAction *m_boldAction = nullptr;
+    QAction *m_italicAction = nullptr;
+    QAction *m_underlineAction = nullptr;
 };

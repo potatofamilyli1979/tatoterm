@@ -4,6 +4,7 @@
 #include <QFontMetrics>
 #include <QPainter>
 
+#include "knowledgebase/kbdocument.h"
 #include "knowledgebase/kbdoclistmodel.h"
 #include "style/theme.h"
 
@@ -76,10 +77,30 @@ void KbDocItemDelegate::paint(QPainter *painter, const QStyleOptionViewItem &opt
     painter->setPen(mutedColor);
     painter->drawText(timeRect, Qt::AlignRight | Qt::AlignVCenter, timeText);
 
+    // Phase 9 共享标记——设计稿 7a/02"列表里的共享标记"，团队/公开共享各一个
+    // 文字 tag，画在标题行、时间左边；"仅自己"(默认)不画。放在这一行而不是
+    // 摘要那一行，是因为摘要行本来就要用满整行宽度，没有余量再挤一个 tag。
+    const auto shareScope = static_cast<KbShareScope>(index.data(KbDocListModel::ShareScopeRole).toInt());
+    qreal shareTagLeft = timeRect.left();
+    if (shareScope != KbShareScope::Private) {
+        const QString shareText = shareScope == KbShareScope::Team ? QStringLiteral("团队") : QStringLiteral("公开");
+        QFont shareFont = theme::monoFont(8);
+        painter->setFont(shareFont);
+        const QFontMetricsF shareMetrics(shareFont);
+        const qreal shareWidth = shareMetrics.horizontalAdvance(shareText) + 10;
+        const QRectF shareRect(timeRect.left() - 6 - shareWidth, contentRect.top() + 2, shareWidth, kLineHeight - 4);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(selected ? theme::bg() : theme::accent100());
+        painter->drawRect(shareRect);
+        painter->setPen(selected ? theme::accent() : theme::accent700());
+        painter->drawText(shareRect, Qt::AlignCenter, shareText);
+        shareTagLeft = shareRect.left();
+    }
+
     QFont titleFont = theme::headingFont(11);
     painter->setFont(titleFont);
     const QFontMetrics titleMetrics(titleFont);
-    const qreal titleWidth = qMax<qreal>(0, timeRect.left() - 6 - contentRect.left());
+    const qreal titleWidth = qMax<qreal>(0, shareTagLeft - 6 - contentRect.left());
     const QRectF titleRect(contentRect.left(), contentRect.top(), titleWidth, kLineHeight);
     const QString elidedTitle =
         titleMetrics.elidedText(index.data(Qt::DisplayRole).toString(), Qt::ElideRight, int(titleWidth));

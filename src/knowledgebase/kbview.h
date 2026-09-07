@@ -3,6 +3,7 @@
 #include <QWidget>
 
 class KbDocumentStore;
+class TeamStore;
 class KbCategoryPanel;
 class KbDocListPanel;
 class KbEditorView;
@@ -15,7 +16,8 @@ class KbView : public QWidget
     Q_OBJECT
 
 public:
-    explicit KbView(KbDocumentStore *store, QWidget *parent = nullptr);
+    // teamStore 只是原样转发给 KbEditorView(共享弹窗要用)，KbView 自己不碰。
+    explicit KbView(KbDocumentStore *store, TeamStore *teamStore, QWidget *parent = nullptr);
 
 public slots:
     void refresh();

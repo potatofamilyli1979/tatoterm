@@ -102,7 +102,7 @@ FramelessDialog::FramelessDialog(QWidget *parent) : QDialog(parent)
 
     auto *header = new DialogHeaderBar(card);
     auto *headerLayout = new QHBoxLayout(header);
-    headerLayout->setContentsMargins(theme::kSpace3, 0, theme::kSpace2, 0);
+    headerLayout->setContentsMargins(theme::kSpace3(), 0, theme::kSpace2(), 0);
     m_titleLabel = new QLabel(header);
     m_titleLabel->setFont(theme::headingFont(15));
     headerLayout->addWidget(m_titleLabel);

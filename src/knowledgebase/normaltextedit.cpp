@@ -26,6 +26,7 @@
 #include <QMimeData>
 #include <QToolTip>
 #include <QFileInfo>
+#include <QDir>
 #include <QRegularExpression>
 
 #include "style/theme.h"
@@ -164,6 +165,21 @@ QVariant NormalTextEdit::loadResource(int type, const QUrl &url)
         }
         return placeholderImage();
     }
+
+    // 相对路径的本地图片(贴图存下来的引用，形如 "attachments/<docId>/xxx.png")
+    // ——Qt 默认的 loadResource() 实现在 name.toLocalFile() 为空时会直接把
+    // name.toString() 当文件名交给 QFile/QImage,相对路径就会被解释成"相对于
+    // 进程当前工作目录",不是我们想要的"相对于知识库根目录"。这里在真正落到
+    // 默认实现之前,把相对路径拼成绝对路径再交给基类,行为上跟原本"本地绝对
+    // 路径直接原样交给 Qt 默认实现"一致，只是多了一步拼接。
+    if (type == QTextDocument::ImageResource) {
+        const QString raw = url.toString();
+        if (!raw.isEmpty() && url.scheme().isEmpty() && !QDir::isAbsolutePath(raw) && !m_resourceBaseDir.isEmpty()) {
+            const QString absolutePath = QDir(m_resourceBaseDir).filePath(raw);
+            return QTextEdit::loadResource(type, QUrl::fromLocalFile(absolutePath));
+        }
+    }
+
     return QTextEdit::loadResource(type, url);
 }
 
@@ -363,6 +379,11 @@ void NormalTextEdit::mouseReleaseEvent(QMouseEvent *event)
 void NormalTextEdit::setContextMenuBuilder(ContextMenuBuilder builder)
 {
     m_menuBuilder = std::move(builder);
+}
+
+void NormalTextEdit::setResourceBaseDir(const QString &dir)
+{
+    m_resourceBaseDir = dir;
 }
 
 void NormalTextEdit::contextMenuEvent(QContextMenuEvent *event)

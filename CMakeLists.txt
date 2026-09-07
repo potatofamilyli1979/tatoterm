@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
-project(tatoterm LANGUAGES CXX)
+# 0.1.0：这是这个项目第一次给自己定版本号(Phase 6d 之前 project() 没写
+# VERSION，about 页也没有真实版本号可显示)，仓库里也没有任何 tag/changelog
+# 能推出"应该是几"，先给一个合理的起点，后面每次发布再按语义化版本递增。
+project(tatoterm VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -93,6 +96,7 @@ add_executable(tatoterm
     src/connectionmanager/quickconnectdialog.h
     src/connectionmanager/quickconnectdialog.cpp
     src/knowledgebase/kbdocument.h
+    src/knowledgebase/kbdocument.cpp
     src/knowledgebase/kbdocumentstore.h
     src/knowledgebase/kbdocumentstore.cpp
     src/knowledgebase/markdownexporter.h
@@ -117,6 +121,8 @@ add_executable(tatoterm
     src/knowledgebase/kbdoclistpanel.cpp
     src/knowledgebase/kbview.h
     src/knowledgebase/kbview.cpp
+    src/knowledgebase/sharedialog.h
+    src/knowledgebase/sharedialog.cpp
     src/app/tabitem.h
     src/app/tabitem.cpp
     src/app/tabbar.h
@@ -127,14 +133,74 @@ add_executable(tatoterm
     src/app/framelessdialog.cpp
     src/app/accountsyncdialog.h
     src/app/accountsyncdialog.cpp
+    src/app/accountsyncpanel.h
+    src/app/accountsyncpanel.cpp
+    src/app/settingsswitch.h
+    src/app/settingsswitch.cpp
+    src/app/settingswidgets.h
+    src/app/settingswidgets.cpp
+    src/app/settingsdialog.h
+    src/app/settingsdialog.cpp
+    src/app/settingsgeneralpage.h
+    src/app/settingsgeneralpage.cpp
+    src/app/settingsappearancepage.h
+    src/app/settingsappearancepage.cpp
+    src/app/settingsterminalpage.h
+    src/app/settingsterminalpage.cpp
+    src/app/settingsremotedesktoppage.h
+    src/app/settingsremotedesktoppage.cpp
+    src/app/settingsshortcutspage.h
+    src/app/settingsshortcutspage.cpp
+    src/app/settingsaccountpage.h
+    src/app/settingsaccountpage.cpp
+    src/app/settingssecuritypage.h
+    src/app/settingssecuritypage.cpp
+    src/app/settingsaboutpage.h
+    src/app/settingsaboutpage.cpp
+    src/app/badgedtoolbutton.h
+    src/app/badgedtoolbutton.cpp
+    src/app/upgradedialog.h
+    src/app/upgradedialog.cpp
+    src/team/teammodels.h
+    src/team/teammodels.cpp
+    src/team/teamstore.h
+    src/team/teamstore.cpp
+    src/team/teamlistpanel.h
+    src/team/teamlistpanel.cpp
+    src/team/teamdetailpanel.h
+    src/team/teamdetailpanel.cpp
+    src/team/createteamdialog.h
+    src/team/createteamdialog.cpp
+    src/team/invitemembersdialog.h
+    src/team/invitemembersdialog.cpp
+    src/team/teamview.h
+    src/team/teamview.cpp
+    src/messages/messagemodels.h
+    src/messages/messagemodels.cpp
+    src/messages/messagestore.h
+    src/messages/messagestore.cpp
+    src/messages/messagerowwidget.h
+    src/messages/messagerowwidget.cpp
+    src/messages/messagecenterdialog.h
+    src/messages/messagecenterdialog.cpp
     src/app/topbar.h
     src/app/topbar.cpp
     src/app/sessionstatusbar.h
     src/app/sessionstatusbar.cpp
     src/app/closesessionsdialog.h
     src/app/closesessionsdialog.cpp
+    src/app/conflictdialog.h
+    src/app/conflictdialog.cpp
+    src/app/auditlogdialog.h
+    src/app/auditlogdialog.cpp
     src/app/shortcutrouter.h
     src/app/shortcutrouter.cpp
+    src/app/shortcutregistry.h
+    src/app/shortcutregistry.cpp
+    src/app/shortcutcaptureedit.h
+    src/app/shortcutcaptureedit.cpp
+    src/app/shortcutcapturedialog.h
+    src/app/shortcutcapturedialog.cpp
     src/app/sessionwindow.h
     src/app/sessionwindow.cpp
     src/app/trayicon.h
@@ -142,6 +208,19 @@ add_executable(tatoterm
 )
 
 target_include_directories(tatoterm PRIVATE src)
+
+# 关于页(SettingsAboutPage)运行时依赖库版本表——CMake 配置阶段各
+# find_package()/pkg_check_modules() 已经拿到这些版本号，编译期常量的方式
+# 转交给 C++ 用，不用再单独 configure_file() 生成一个头文件。QT_VERSION_STR
+# 是 Qt 自己在 <QtCore/qglobal.h> 里定义的现成宏，不需要在这里重复定义。
+target_compile_definitions(tatoterm PRIVATE
+    TATOTERM_VERSION_STR="${PROJECT_VERSION}"
+    QTERMWIDGET_VERSION_STR="${QTERMWIDGET_VERSION}"
+    FREERDP_VERSION_STR="${FREERDP_VERSION}"
+    SPICE_CLIENT_GLIB_VERSION_STR="${SPICE_CLIENT_GLIB_VERSION}"
+    VNCCLIENT_VERSION_STR="${VNCCLIENT_VERSION}"
+    QTKEYCHAIN_VERSION_STR="${Qt6Keychain_VERSION}"
+)
 
 target_link_libraries(tatoterm
     PRIVATE
@@ -157,6 +236,10 @@ target_link_libraries(tatoterm
         PkgConfig::FREERDP_CLIENT
         PkgConfig::WINPR
 )
+
+# Linux 打包(install()/CPack)单独放一个文件里，不跟主 CMakeLists.txt 的目标
+# 定义混在一起——见 cmake/Install.cmake 顶部注释。
+include(cmake/Install.cmake)
 
 # spiceclient.cpp 里 GObject 的 "signals"/"emit" 之类不会跟 Qt 冲突(见文件
 # 顶部注释解释的 include 顺序)，但保险起见仍然规定：任何

@@ -12,6 +12,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QSettings>
 #include <QVBoxLayout>
 
 #include "core/credentialstore.h"
@@ -83,8 +84,8 @@ void ConnectionDialog::buildUi()
 
     auto *body = new QWidget(this);
     auto *layout = new QVBoxLayout(body);
-    layout->setContentsMargins(theme::kSpace4 + 6, theme::kSpace4 + 6, theme::kSpace4 + 6, theme::kSpace4);
-    layout->setSpacing(theme::kSpace4);
+    layout->setContentsMargins(theme::kSpace4() + 6, theme::kSpace4() + 6, theme::kSpace4() + 6, theme::kSpace4());
+    layout->setSpacing(theme::kSpace4());
 
     // ---- 协议分段控件 ----
     auto *segRow = new QWidget(body);
@@ -127,7 +128,7 @@ void ConnectionDialog::buildUi()
     m_hostRow = new QWidget(body);
     auto *hostGrid = new QHBoxLayout(m_hostRow);
     hostGrid->setContentsMargins(0, 0, 0, 0);
-    hostGrid->setSpacing(theme::kSpace3);
+    hostGrid->setSpacing(theme::kSpace3());
     m_hostEdit = new QLineEdit(m_hostRow);
     m_hostEdit->setFont(theme::monoFont(10));
     m_portEdit = new QLineEdit(m_hostRow);
@@ -176,13 +177,20 @@ void ConnectionDialog::buildUi()
     m_passwordRow = new QWidget(body);
     auto *passwordLayout = new QVBoxLayout(m_passwordRow);
     passwordLayout->setContentsMargins(0, 0, 0, 0);
-    passwordLayout->setSpacing(theme::kSpace2);
+    passwordLayout->setSpacing(theme::kSpace2());
     m_passwordEdit = new QLineEdit(m_passwordRow);
     m_passwordEdit->setEchoMode(QLineEdit::Password);
     passwordLayout->addWidget(fieldRow(QStringLiteral("密码"), m_passwordEdit, m_passwordRow));
     m_savePasswordCheck = new QCheckBox(QStringLiteral("保存到系统密钥链（libsecret / Credential Manager）"),
                                          m_passwordRow);
     m_savePasswordCheck->setChecked(true);
+    // 设置页"安全与密钥链 · 保存密码与私钥口令"是全局开关——关掉之后这条
+    // 复选框直接锁死不勾，跟单条连接各自的选择无关(全局禁止级别高于单条
+    // 连接的偏好)；开着的时候行为跟这个全局开关加进来之前完全一样。
+    if (!QSettings().value(QStringLiteral("security/savePasswords"), true).toBool()) {
+        m_savePasswordCheck->setChecked(false);
+        m_savePasswordCheck->setEnabled(false);
+    }
     passwordLayout->addWidget(m_savePasswordCheck);
     layout->addWidget(m_passwordRow);
 
@@ -229,8 +237,8 @@ void ConnectionDialog::buildUi()
     // detailpanel.cpp header 处同类问题的注释。
     footer->setObjectName(QStringLiteral("connectionDialogFooter"));
     auto *footerLayout = new QHBoxLayout(footer);
-    footerLayout->setContentsMargins(theme::kSpace4, theme::kSpace3, theme::kSpace4, theme::kSpace3);
-    footerLayout->setSpacing(theme::kSpace2);
+    footerLayout->setContentsMargins(theme::kSpace4(), theme::kSpace3(), theme::kSpace4(), theme::kSpace3());
+    footerLayout->setSpacing(theme::kSpace2());
 
     auto *cancelButton = new QPushButton(QStringLiteral("取消"), footer);
     theme::styleButton(cancelButton, theme::ButtonVariant::Ghost);
@@ -384,8 +392,13 @@ bool ConnectionDialog::trySave(bool alsoConnect)
 
     // 密码：只有"密码行可见 + 用户勾了保存 + 确实输入了新密码"才写密钥链；
     // 编辑已有连接、密码框留空时保留原来的 credentialRef 不动(用户没打算
-    // 改密码)。
-    if (m_passwordRow->isVisible() && m_savePasswordCheck->isChecked() && !m_passwordEdit->text().isEmpty()) {
+    // 改密码)。全局开关(security/savePasswords)在这里再判一次而不是只在
+    // 构造函数里禁用复选框——fillFromProfile() 编辑已有连接时会按
+    // profile.credentialRef 是否非空重新勾选这个框，只靠"禁用控件"挡不住
+    // 这条回写路径，必须在真正落盘前也拦一遍。
+    const bool savePasswordsAllowed = QSettings().value(QStringLiteral("security/savePasswords"), true).toBool();
+    if (savePasswordsAllowed && m_passwordRow->isVisible() && m_savePasswordCheck->isChecked() &&
+        !m_passwordEdit->text().isEmpty()) {
         if (profile.credentialRef.isEmpty())
             profile.credentialRef = CredentialStore::newCredentialRef();
         // 异步写系统密钥链，不阻塞对话框关闭——本地 D-Bus 调用通常几毫秒

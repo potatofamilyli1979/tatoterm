@@ -15,8 +15,8 @@ CloseSessionsDialog::CloseSessionsDialog(const QVector<Item> &items, QWidget *pa
     setFixedWidth(420);
 
     auto *layout = bodyLayout();
-    layout->setContentsMargins(theme::kSpace4, theme::kSpace4, theme::kSpace4, theme::kSpace3);
-    layout->setSpacing(theme::kSpace3);
+    layout->setContentsMargins(theme::kSpace4(), theme::kSpace4(), theme::kSpace4(), theme::kSpace3());
+    layout->setSpacing(theme::kSpace3());
 
     auto *hint = new QLabel(
         QStringLiteral("以下连接仍处于活动状态。勾选的会在关闭窗口时断开；取消勾选的 SSH/本地终端会"
@@ -35,13 +35,13 @@ CloseSessionsDialog::CloseSessionsDialog(const QVector<Item> &items, QWidget *pa
     auto *listHost = new QWidget(scrollArea);
     auto *listLayout = new QVBoxLayout(listHost);
     listLayout->setContentsMargins(0, 0, 0, 0);
-    listLayout->setSpacing(theme::kSpace2);
+    listLayout->setSpacing(theme::kSpace2());
 
     for (const Item &item : items) {
         auto *row = new QWidget(listHost);
         auto *rowLayout = new QHBoxLayout(row);
         rowLayout->setContentsMargins(0, 0, 0, 0);
-        rowLayout->setSpacing(theme::kSpace2);
+        rowLayout->setSpacing(theme::kSpace2());
 
         auto *checkBox = new QCheckBox(row);
         checkBox->setChecked(true); // 默认全部勾选=断开，跟"点了关闭窗口"这个动作的默认意图一致

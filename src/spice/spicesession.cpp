@@ -3,6 +3,7 @@
 #include <QDebug>
 #include <QPointer>
 #include <QPushButton>
+#include <QSettings>
 #include <QVBoxLayout>
 
 #include "core/credentialstore.h"
@@ -64,6 +65,11 @@ SpiceSession::SpiceSession(const SpiceConnectParams &params, CredentialStore *cr
     // 就已经发出去了，会被 spice-gtk 内部静默丢弃，不补发的话虚拟机会一直
     // 停留在上一次会话结束时的旧分辨率。
     connect(m_client, &SpiceClient::agentConnected, this, [this]() {
+        // 同一个开关(见 spiceview.cpp resizeEvent() 的注释)——关掉之后连
+        // 这次"agent 就绪补发一次"也跳过，不然开关等于只管了后续窗口
+        // resize，agent 刚连上那一下还是会强制切一次分辨率。
+        if (!QSettings().value(QStringLiteral("remoteDesktop/spiceDynamicResolution"), true).toBool())
+            return;
         m_client->updateDisplayResolution(m_view->width() & ~1, m_view->height() & ~1);
         m_client->flushDisplayResolution();
     });

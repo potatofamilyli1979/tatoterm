@@ -16,8 +16,8 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
     setObjectName(QStringLiteral("StatusBar"));
 
     auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(theme::kSpace3, 0, theme::kSpace3, 0);
-    layout->setSpacing(theme::kSpace2);
+    layout->setContentsMargins(theme::kSpace3(), 0, theme::kSpace3(), 0);
+    layout->setSpacing(theme::kSpace2());
 
     m_captureHint = new QLabel(this);
     m_captureHint->setObjectName(QStringLiteral("StatusPrimary"));

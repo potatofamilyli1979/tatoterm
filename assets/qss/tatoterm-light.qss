@@ -378,3 +378,76 @@ QSplitter::handle:hover { background: #5980a6; }
   font-family: "IBM Plex Mono", monospace; font-size: 12px;
 }
 #EditorPreview { background: #f2f2f3; border: none; }
+
+/* ── 设置窗口 ───────────────────────────────────── */
+#SettingsNav {
+  border-right: 1px solid rgba(29, 31, 32, 0.16);
+  min-width: 194px; max-width: 194px;
+}
+#SettingsNav QListView { background: transparent; border: none; outline: none; font-size: 13px; }
+#SettingsNav QListView::item { height: 30px; padding-left: 10px; border: none; }
+#SettingsNav QListView::item:hover { background: rgba(29, 31, 32, 0.05); }
+#SettingsNav QListView::item:selected { background: #5980a6; color: #f2f2f3; }
+#SettingsPane { background: #f2f2f3; }     /* 内容区，padding 20 由布局给 */
+#SettingsFooter {
+  background: #e9e9ea;
+  border-top: 1px solid rgba(29, 31, 32, 0.16);
+  min-height: 44px; max-height: 44px;
+}
+
+/* 条目行：SettingsRow 内左侧名称/说明、右侧控件；最后一行加 last=true 去掉发线 */
+#SettingsRow {
+  border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  min-height: 44px;
+}
+#SettingsRow[dense="true"] { min-height: 40px; }
+#SettingsRow[last="true"] { border-bottom: none; }
+#SettingsRow[highlight="true"] { background: rgba(89, 128, 166, 0.14); }  /* 搜索命中 */
+#RowName { font-size: 13px; }
+#RowHint { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: rgba(29, 31, 32, 0.60); }
+
+/* 开关：无原生控件，用 checkable QAbstractButton 自绘（见 readme），QSS 只给尺寸 */
+#Switch {
+  background: transparent; border: none;
+  min-width: 32px; max-width: 32px; min-height: 18px; max-height: 18px;
+}
+
+/* 主题预览卡片 / 终端配色色块 —— 选中态靠 selected 属性 */
+#ChoiceCard { border: 1px solid rgba(29, 31, 32, 0.16); background: transparent; padding: 7px; }
+#ChoiceCard[selected="true"] { border-color: #5980a6; background: rgba(89, 128, 166, 0.10); }
+#Swatch { border: 1px solid rgba(29, 31, 32, 0.16); min-height: 40px; }
+#Swatch[selected="true"] { border: 2px solid #5980a6; }
+
+/* 快捷键（只读展示，这一轮不支持录制） */
+#ShortcutTable::item { padding: 7px; border-bottom: 1px solid rgba(29, 31, 32, 0.08); }
+#ShortcutTable::item:selected { background: #eef6ff; color: #1d1f20; }
+#ShortcutCapture {                          /* 录入中的行内输入框，预留给后续录制功能 */
+  border: 1px solid #5980a6; background: #e9e9ea;
+  min-height: 28px; padding: 0 8px;
+  font-family: "IBM Plex Mono", monospace; font-size: 12px;
+}
+#ConflictBar {
+  background: rgba(89, 128, 166, 0.10);
+  border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  padding: 7px 20px; font-size: 12px;
+}
+
+/* 安全与密钥链 */
+#KeychainStatus {
+  background: #e9e9ea; border: 1px solid rgba(29, 31, 32, 0.16);
+  padding: 10px 14px;
+}
+#FingerprintTable::item { padding: 7px; border-bottom: 1px solid rgba(29, 31, 32, 0.08); }
+#FingerprintTable::item:selected { background: #eef6ff; color: #1d1f20; }
+
+/* 关于 */
+#AboutName {
+  font-family: "Barlow Condensed", "Barlow", sans-serif;
+  font-weight: 600; font-size: 34px; letter-spacing: 0.34px;
+}
+#AboutTagline {
+  font-family: "IBM Plex Mono", monospace; font-size: 11px;
+  letter-spacing: 1.32px; color: #416180;
+}
+#AboutRow { border-bottom: 1px solid rgba(29, 31, 32, 0.16); min-height: 36px; }
+#AboutRow[last="true"] { border-bottom: none; }

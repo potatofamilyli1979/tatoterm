@@ -41,7 +41,8 @@ public:
                            SyncClient *syncClient, QWidget *parent = nullptr);
 
     // 新建一个本地终端 tab 并切过去(不关联任何 profile，不参与"已连接
-    // 复用"逻辑)——托盘菜单、Ctrl+⇧+T 都走这一个方法。
+    // 复用"逻辑)——托盘菜单、连接管理器里明确点"本地终端"都走这一个方法，
+    // 这几处都是用户明确要本地终端的意思，不受"默认新建"设置影响。
     void openLocalTerminal();
 
     // 把一个已经存在、正在运行的 SessionView 接到这个窗口里，开一个新
@@ -51,6 +52,26 @@ public:
     // 内部创建全新 SessionView 再调用它)共用同一个方法，不重复一遍
     // "开 tab、接信号、setActiveTab"这一整套逻辑。
     void addSession(SessionView *view, qint64 profileId = 0);
+
+    // 设置页"通用 · 启动时恢复上次会话"——main.cpp 在 aboutToQuit 时调
+    // restorableSessionProfileIds() 存一份快照到 QSettings，下次启动如果
+    // 开关开着就读回来调 restoreSessions()。0 代表一个不关联 profile 的本地
+    // 终端(跟 SessionEntry::profileId 的"0=本地终端"语义一致)；远程桌面
+    // (Rdp/Spice/Vnc)三种协议不收进快照，见头文件"仅本地终端与 SSH"的约定。
+    QVector<qint64> restorableSessionProfileIds() const;
+    // id==0 开一个新的本地终端；非 0 尝试 connectToProfile()，profile 已经
+    // 被删或者协议不是 Local/Ssh 就跳过(不报错，静默忽略——这是"尽量恢复"
+    // 不是"必须恢复"的语义)。
+    void restoreSessions(const QVector<qint64> &profileIds);
+
+    // 真正要退出整个程序前调("退出 TatoTerm"托盘菜单项，main.cpp 接线)——
+    // 跟 closeEvent() 里"关窗口"那一半共用同一套"有活动会话就逐条确认/
+    // 转后台保持"逻辑(见 closeEvent() 的注释)，但跳过最前面"关闭窗口时=
+    // 最小化到托盘"那一步判断，因为托盘"退出"这个动作本来就是要真退出，
+    // 不是"关一下窗口"，不该被那项设置拦下来退化成隐藏窗口。返回 false
+    // 表示用户在确认弹窗里点了取消，调用方不应该再继续调
+    // QApplication::quit()。
+    bool prepareToQuit();
 
 signals:
     // 关窗口时用户选择"保留到后台"的会话(仅 SSH/本地，见
@@ -95,6 +116,11 @@ private:
     // tab、明知已经连了还要再开一份。三者都要从 profileId 反查出完整的
     // ConnectionProfile 再决定创建哪种 SessionView，逻辑写在一起。
     void connectToProfile(qint64 profileId);
+    // "+" tab 按钮/Ctrl+⇧+T 走这个方法(不是 openLocalTerminal())——读设置页
+    // "通用 · 默认新建"(general/defaultNewTab)：默认本地终端就直接转发给
+    // openLocalTerminal()；选"上次连接"时找 lastConnectedAt 最大的 profile
+    // 连过去，没有任何连接记录(全新安装)时照样退回本地终端，不报错。
+    void openDefaultNewTab();
     void switchToProfileTab(qint64 profileId);
     void connectAgain(qint64 profileId);
     SessionView *createSessionForProfile(const ConnectionProfile &profile);

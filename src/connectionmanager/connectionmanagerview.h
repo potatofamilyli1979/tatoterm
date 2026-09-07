@@ -16,6 +16,11 @@ class HostListView;
 class DetailPanel;
 class QToolButton;
 class QStackedWidget;
+class TeamStore;
+class MessageStore;
+class TeamView;
+class BadgedToolButton;
+class TrustStore;
 
 // "连接"tab 的内容——图标栏(占位) + GroupPanel + HostListView + DetailPanel，
 // 对应设计稿 2a/3a。这一层只负责把子组件的信号翻译成"要不要打开新连接
@@ -23,13 +28,20 @@ class QStackedWidget;
 // 不是已经开着 tab，都是 SessionWindow 的事——ConnectionManagerView 自己
 // 不知道 tab/SessionView 的存在，只通过 connectedProfileIds 这个只读集合
 // 知道"哪些 profile 当前有会话"。
+//
+// Phase 9(共享/团队/消息中心/升级)是"纯 UI + 交互 shell"：TeamStore/
+// MessageStore 都是这个类自己 new 出来、纯内存模拟的数据，不像 KbDocumentStore
+// 那样由 SessionWindow 持有再传进来——团队/消息不需要被终端右键菜单那样的
+// 外部信号触及，没必要往上提一层。见 design/TatoTerm_7/ 7a 节 + 对应的 plan。
 class ConnectionManagerView : public QWidget
 {
     Q_OBJECT
 
 public:
+    // trustStore 只是原样转给 SettingsDialog(安全与密钥链页要用)，
+    // ConnectionManagerView 自己不碰指纹数据。
     explicit ConnectionManagerView(ProfileStore *store, CredentialStore *credentials, SyncClient *syncClient,
-                                   KbDocumentStore *kbStore, QWidget *parent = nullptr);
+                                   KbDocumentStore *kbStore, TrustStore *trustStore, QWidget *parent = nullptr);
 
     // SessionWindow 在会话增删时调用，驱动主机列表"已连接"状态和详情面板
     // 按钮文案("连接" vs "切到该 tab")。
@@ -55,27 +67,43 @@ private:
     void handleEditRequested(qint64 profileId);
     void handleSelectionChanged();
 
-    // "连接"/"知识库"两个 IconRail 按钮 + m_mainStack 三者的切换逻辑只写
-    // 这一处，点击处理函数和 openKnowledgeBase*() 三个公开方法都调它，不用
-    // 各自重复一遍"切 index + 勾选按钮 + 刷新"。
+    // "连接"/"知识库"/"团队"三个 IconRail 按钮 + m_mainStack 的切换逻辑只写
+    // 这一处，点击处理函数和 openKnowledgeBase*() 都调它，不用各自重复一遍
+    // "切 index + 勾选按钮 + 刷新"。
     void switchToKnowledgeBaseView();
+    void switchToTeamView();
 
     // 账号图标的文字(登录状态)和角标(待同步条数)——构造时读一次，之后
     // 跟着 SyncClient 的登录/登出/同步完成信号刷新。
     void refreshAccountIcon();
+    // 消息图标的未读数角标——跟着 MessageStore::messagesChanged() 刷新。
+    void refreshMessageIcon();
+    // 知识库图标的"待同步"dot 角标——跟着 KbDocumentStore::documentsChanged() 刷新。
+    void refreshKbIcon();
+
+    void openMessageCenter();
+    void openUpgradeDialog();
+    void openSettingsDialog();
 
     ProfileStore *m_store = nullptr;
     CredentialStore *m_credentials = nullptr;
     SyncClient *m_syncClient = nullptr;
     KbDocumentStore *m_kbStore = nullptr;
+    TrustStore *m_trustStore = nullptr;
+    TeamStore *m_teamStore = nullptr;
+    MessageStore *m_messageStore = nullptr;
     QStackedWidget *m_mainStack = nullptr;
     QWidget *m_connectionsPage = nullptr;
     KbView *m_kbView = nullptr;
-    QToolButton *m_kbButton = nullptr;
+    TeamView *m_teamView = nullptr;
+    QToolButton *m_teamButton = nullptr;
+    BadgedToolButton *m_kbButton = nullptr;
+    BadgedToolButton *m_messageButton = nullptr;
+    BadgedToolButton *m_upgradeButton = nullptr;
     GroupPanel *m_groupPanel = nullptr;
     HostListView *m_hostList = nullptr;
     DetailPanel *m_detailPanel = nullptr;
-    QToolButton *m_accountButton = nullptr;
+    BadgedToolButton *m_accountButton = nullptr;
 
     QSet<qint64> m_connectedIds;
     std::optional<ConnectionProfile> m_selectedProfile;

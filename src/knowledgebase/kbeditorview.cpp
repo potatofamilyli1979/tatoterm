@@ -21,11 +21,13 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include "app/shortcutregistry.h"
 #include "knowledgebase/codehighlighter.h"
 #include "knowledgebase/kbdocumentstore.h"
 #include "knowledgebase/markdownexporter.h"
 #include "knowledgebase/markdownhighlighter.h"
 #include "knowledgebase/normaltextedit.h"
+#include "knowledgebase/sharedialog.h"
 #include "style/theme.h"
 
 namespace
@@ -49,7 +51,8 @@ QWidget *makeDivider(QWidget *parent)
 }
 } // namespace
 
-KbEditorView::KbEditorView(KbDocumentStore *store, QWidget *parent) : QWidget(parent), m_store(store)
+KbEditorView::KbEditorView(KbDocumentStore *store, TeamStore *teamStore, QWidget *parent)
+    : QWidget(parent), m_store(store), m_teamStore(teamStore)
 {
     buildUi();
     createEditingActions();
@@ -68,7 +71,7 @@ void KbEditorView::buildUi()
     m_hintBar->setObjectName(QStringLiteral("EditorHint"));
     m_hintBar->setVisible(false);
     auto *hintLayout = new QHBoxLayout(m_hintBar);
-    hintLayout->setContentsMargins(theme::kSpace3, theme::kSpace2, theme::kSpace3, theme::kSpace2);
+    hintLayout->setContentsMargins(theme::kSpace3(), theme::kSpace2(), theme::kSpace3(), theme::kSpace2());
     m_hintLabel = new QLabel(m_hintBar);
     hintLayout->addWidget(m_hintLabel, 1);
     auto *hintClose = new QToolButton(m_hintBar);
@@ -80,8 +83,8 @@ void KbEditorView::buildUi()
     // ---- 标题行 ----
     auto *titleRow = new QWidget(this);
     auto *titleLayout = new QHBoxLayout(titleRow);
-    titleLayout->setContentsMargins(theme::kSpace3, theme::kSpace3, theme::kSpace3, theme::kSpace2);
-    titleLayout->setSpacing(theme::kSpace2);
+    titleLayout->setContentsMargins(theme::kSpace3(), theme::kSpace3(), theme::kSpace3(), theme::kSpace2());
+    titleLayout->setSpacing(theme::kSpace2());
     m_titleEdit = new QLineEdit(titleRow);
     m_titleEdit->setObjectName(QStringLiteral("EditorTitle"));
     m_titleEdit->setPlaceholderText(QStringLiteral("未命名文档"));
@@ -93,6 +96,10 @@ void KbEditorView::buildUi()
         m_saveStateLabel->setStyleSheet(QStringLiteral("color: %1;").arg(theme::accent700().name()));
     });
     titleLayout->addWidget(m_saveStateLabel);
+    m_shareButton = new QPushButton(QStringLiteral("共享"), titleRow);
+    theme::styleButton(m_shareButton, theme::ButtonVariant::Secondary);
+    connect(m_shareButton, &QPushButton::clicked, this, &KbEditorView::openShareDialog);
+    titleLayout->addWidget(m_shareButton);
     m_saveButton = new QPushButton(QStringLiteral("保存"), titleRow);
     theme::styleButton(m_saveButton, theme::ButtonVariant::Secondary);
     connect(m_saveButton, &QPushButton::clicked, this, [this]() { save(); });
@@ -102,8 +109,8 @@ void KbEditorView::buildUi()
     // ---- 模式切换 + 标签行 ----
     auto *toolRow = new QWidget(this);
     auto *toolLayout = new QHBoxLayout(toolRow);
-    toolLayout->setContentsMargins(theme::kSpace3, 0, theme::kSpace3, theme::kSpace2);
-    toolLayout->setSpacing(theme::kSpace3);
+    toolLayout->setContentsMargins(theme::kSpace3(), 0, theme::kSpace3(), theme::kSpace2());
+    toolLayout->setSpacing(theme::kSpace3());
 
     auto *segmented = new QWidget(toolRow);
     segmented->setObjectName(QStringLiteral("Segmented"));
@@ -132,7 +139,7 @@ void KbEditorView::buildUi()
     m_tagsRow = new QWidget(toolRow);
     auto *tagsLayout = new QHBoxLayout(m_tagsRow);
     tagsLayout->setContentsMargins(0, 0, 0, 0);
-    tagsLayout->setSpacing(theme::kSpace1);
+    tagsLayout->setSpacing(theme::kSpace1());
     toolLayout->addWidget(m_tagsRow);
 
     toolLayout->addStretch(1);
@@ -169,7 +176,7 @@ void KbEditorView::buildUi()
     auto *footer = new QWidget(this);
     footer->setFixedHeight(28);
     auto *footerLayout = new QHBoxLayout(footer);
-    footerLayout->setContentsMargins(theme::kSpace3, 0, theme::kSpace3, 0);
+    footerLayout->setContentsMargins(theme::kSpace3(), 0, theme::kSpace3(), 0);
     m_footerLeftLabel = new QLabel(footer);
     m_footerLeftLabel->setFont(theme::monoFont(9));
     theme::styleDynamic(m_footerLeftLabel, [this]() {
@@ -191,11 +198,61 @@ void KbEditorView::buildUi()
 // 组装进右键菜单。----
 void KbEditorView::createEditingActions()
 {
-    auto *saveAction = new QAction(this);
-    saveAction->setShortcut(QKeySequence::Save);
-    saveAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
-    connect(saveAction, &QAction::triggered, this, [this]() { save(); });
-    addAction(saveAction);
+    auto &registry = ShortcutRegistry::instance();
+
+    m_saveAction = new QAction(this);
+    m_saveAction->setShortcut(registry.current(QStringLiteral("kb.save")));
+    m_saveAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    connect(m_saveAction, &QAction::triggered, this, [this]() { save(); });
+    addAction(m_saveAction);
+
+    // 加粗/斜体/下划线以前是 buildFormatMenu() 里的临时局部 QAction，只有
+    // 右键菜单开着的时候才算数；提升成这里的常驻成员，addAction() 挂到
+    // this 上，才是真正随时生效的快捷键(跟 saveAction 现在的写法一致)。
+    m_boldAction = new QAction(QStringLiteral("粗体"), this);
+    m_boldAction->setShortcut(registry.current(QStringLiteral("kb.bold")));
+    m_boldAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    connect(m_boldAction, &QAction::triggered, this, [this]() {
+        QTextCursor cursor = m_normalEdit->textCursor();
+        QTextCharFormat fmt;
+        fmt.setFontWeight(cursor.charFormat().fontWeight() == QFont::Bold ? QFont::Normal : QFont::Bold);
+        cursor.mergeCharFormat(fmt);
+    });
+    addAction(m_boldAction);
+
+    m_italicAction = new QAction(QStringLiteral("斜体"), this);
+    m_italicAction->setShortcut(registry.current(QStringLiteral("kb.italic")));
+    m_italicAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    connect(m_italicAction, &QAction::triggered, this, [this]() {
+        QTextCursor cursor = m_normalEdit->textCursor();
+        QTextCharFormat fmt;
+        fmt.setFontItalic(!cursor.charFormat().fontItalic());
+        cursor.mergeCharFormat(fmt);
+    });
+    addAction(m_italicAction);
+
+    m_underlineAction = new QAction(QStringLiteral("下划线"), this);
+    m_underlineAction->setShortcut(registry.current(QStringLiteral("kb.underline")));
+    m_underlineAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    connect(m_underlineAction, &QAction::triggered, this, [this]() {
+        QTextCursor cursor = m_normalEdit->textCursor();
+        QTextCharFormat fmt;
+        fmt.setFontUnderline(!cursor.charFormat().fontUnderline());
+        cursor.mergeCharFormat(fmt);
+    });
+    addAction(m_underlineAction);
+
+    connect(&registry, &ShortcutRegistry::shortcutChanged, this,
+            [this](const QString &id, const QKeySequence &seq) {
+                if (id == QStringLiteral("kb.save"))
+                    m_saveAction->setShortcut(seq);
+                else if (id == QStringLiteral("kb.bold"))
+                    m_boldAction->setShortcut(seq);
+                else if (id == QStringLiteral("kb.italic"))
+                    m_italicAction->setShortcut(seq);
+                else if (id == QStringLiteral("kb.underline"))
+                    m_underlineAction->setShortcut(seq);
+            });
 
     for (int i = 0; i < 6; ++i) {
         const int level = i + 1;
@@ -234,24 +291,14 @@ void KbEditorView::extendContextMenu(QMenu *menu)
 
 void KbEditorView::buildFormatMenu(QMenu *menu)
 {
-    menu->addAction(QStringLiteral("粗体\tCtrl+B"), this, [this]() {
-        QTextCursor cursor = m_normalEdit->textCursor();
-        QTextCharFormat fmt;
-        fmt.setFontWeight(cursor.charFormat().fontWeight() == QFont::Bold ? QFont::Normal : QFont::Bold);
-        cursor.mergeCharFormat(fmt);
-    })->setShortcut(QKeySequence::Bold);
-    menu->addAction(QStringLiteral("斜体\tCtrl+I"), this, [this]() {
-        QTextCursor cursor = m_normalEdit->textCursor();
-        QTextCharFormat fmt;
-        fmt.setFontItalic(!cursor.charFormat().fontItalic());
-        cursor.mergeCharFormat(fmt);
-    })->setShortcut(QKeySequence::Italic);
-    menu->addAction(QStringLiteral("下划线\tCtrl+U"), this, [this]() {
-        QTextCursor cursor = m_normalEdit->textCursor();
-        QTextCharFormat fmt;
-        fmt.setFontUnderline(!cursor.charFormat().fontUnderline());
-        cursor.mergeCharFormat(fmt);
-    })->setShortcut(QKeySequence::Underline);
+    // 复用 createEditingActions() 里已经建好的常驻 action，不再各自 new 一份
+    // 局部的——那样菜单一关这份局部 action 就跟着销毁，快捷键也就只在菜单
+    // 开着时才算数，见头文件 m_boldAction 等成员的注释。QAction 只要设了
+    // setShortcut()，Qt 会自动在菜单项右侧显示对应的按键文本，不需要再手写
+    // "\tCtrl+B" 这种制表符 hack。
+    menu->addAction(m_boldAction);
+    menu->addAction(m_italicAction);
+    menu->addAction(m_underlineAction);
     menu->addAction(QStringLiteral("删除线"), this, [this]() {
         QTextCursor cursor = m_normalEdit->textCursor();
         QTextCharFormat fmt;
@@ -332,6 +379,11 @@ void KbEditorView::openDocument(const QString &id, bool focusTitle)
     m_titleEdit->setText(m_meta.title);
     m_titleEdit->blockSignals(false);
 
+    // 必须在 setMarkdown() 之前设——setMarkdown() 会立刻触发文档里每个图片
+    // 引用的 loadResource() 调用，晚设的话这次加载就会拿不到 base dir、图片
+    // 解析失败(要等下一次不相关的 repaint 才可能重新触发加载)。
+    m_normalEdit->setResourceBaseDir(m_store->rootDir());
+
     const QString markdown = m_store->loadBody(id);
     m_sourceEdit->blockSignals(true);
     m_sourceEdit->setPlainText(markdown);
@@ -360,6 +412,9 @@ void KbEditorView::clearDocument()
     m_currentId.clear();
     m_meta = KbDocument{};
     setEnabled(false);
+    // 没有文档打开时不应该有任何图片在渲染，清空 base dir 只是让状态干净、
+    // 不留上一篇文档的根目录——不清空也不会真正出错(没有 markdown 内容可加载)。
+    m_normalEdit->setResourceBaseDir(QString());
     m_titleEdit->clear();
     m_sourceEdit->blockSignals(true);
     m_sourceEdit->clear();
@@ -387,6 +442,24 @@ bool KbEditorView::save()
     updateSaveState();
     emit documentSaved(m_currentId);
     return true;
+}
+
+void KbEditorView::openShareDialog()
+{
+    if (m_currentId.isEmpty())
+        return;
+    ShareDialog dialog(m_teamStore, m_meta.title.isEmpty() ? QStringLiteral("未命名文档") : m_meta.title, m_meta,
+                        this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    m_meta.shareScope = dialog.selectedScope();
+    m_meta.sharedTeamId = dialog.selectedTeamId();
+    m_meta.sharedEditable = dialog.selectedEditable();
+    m_store->updateMetadata(m_currentId, m_meta);
+    // doSave() 那条路径改完 emit documentSaved() 触发 KbView::refresh()(列表
+    // 共享标记/分类面板"团队共享"·"公开共享"计数都靠这个刷新)，这里之前漏发了
+    // ——数据其实已经正确写盘，只是界面上看起来"选了跟没选一样"。
+    emit documentSaved(m_currentId);
 }
 
 void KbEditorView::showHint(const QString &text)
@@ -751,15 +824,26 @@ void KbEditorView::handlePastedImage(const QImage &image)
 {
     if (image.isNull() || m_currentId.isEmpty())
         return;
-    const QString dir = m_store->attachmentsDir();
+    // 按文档分目录存(kb 根目录下 attachments/<docId>/)，对应服务端按文档存储
+    // 的路径(kb/{owner_id}/{document_id}/{attachment_id}.{ext})——同步时整篇
+    // 文档的附件天然聚在一起，不用额外靠文件名前缀关联文档。
+    const QString dir = m_store->attachmentsDirFor(m_currentId);
     QDir().mkpath(dir);
     const QString fileName =
         QStringLiteral("pasted-%1.png").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmsszzz")));
-    const QString path = QDir(dir).filePath(fileName);
-    if (!image.save(path, "PNG"))
+    const QString absolutePath = QDir(dir).filePath(fileName);
+    if (!image.save(absolutePath, "PNG"))
         return;
+    // 插入的是相对于知识库根目录的路径(attachments/<docId>/<filename>)，不是
+    // 绝对路径——这样导出的 markdown 换台设备/换用户名都能打开，是知识库同步
+    // (Phase 8c)的前提。NormalTextEdit::loadResource() 靠 setResourceBaseDir()
+    // 拿到的根目录把这个相对路径拼回绝对路径再加载。
+    //
+    // 已知限制：这个改动之前贴的图，正文里存的还是绝对路径，这轮不做自动迁移
+    // ——旧文档的图片链接换设备后依然是死链接，需要用户手动重新贴一次图。
+    const QString relativePath = QStringLiteral("attachments/%1/%2").arg(m_currentId, fileName);
     QTextCursor cursor = m_normalEdit->textCursor();
-    cursor.insertImage(image, path);
+    cursor.insertImage(image, relativePath);
     m_normalEdit->rescaleImages();
 }
 

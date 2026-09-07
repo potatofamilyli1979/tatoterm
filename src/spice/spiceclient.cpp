@@ -17,6 +17,7 @@
 #include <QHash>
 #include <QMimeData>
 #include <QPointer>
+#include <QSettings>
 #include <QTimer>
 
 // ---------------------------------------------------------------------
@@ -57,6 +58,14 @@ struct SpiceClient::Impl
     static gboolean onClipboardSelectionGrab(SpiceMainChannel * /*main*/, guint selection,
                                               guint32 *types, guint ntypes, gpointer userData)
     {
+        // 设置页"远程桌面 · SPICE · 剪贴板"开关——全局默认，见
+        // rdpworker.cpp 里 RDP 色深那处同样的"现读 QSettings，不为一个
+        // bool 改一遍 ConnectParams 传参链"的写法。这里只做整体开关(不像
+        // 设计稿画的"双向/仅本机→远端/关闭"三态)——SPICE 的剪贴板本来就是
+        // agent 协议自己的一对 grab/request 语义，不是一个能简单拆成"只发
+        // 不收"的单一 flag，见 docs/ARCHITECTURE.md 远程桌面页那条的说明。
+        if (!QSettings().value(QStringLiteral("remoteDesktop/spiceClipboardEnabled"), true).toBool())
+            return FALSE;
         auto *impl = static_cast<Impl *>(userData);
         if (selection != VD_AGENT_CLIPBOARD_SELECTION_CLIPBOARD) {
             return FALSE;
@@ -81,6 +90,8 @@ struct SpiceClient::Impl
                                           gpointer data, guint size, gpointer userData)
     {
         Q_UNUSED(main);
+        if (!QSettings().value(QStringLiteral("remoteDesktop/spiceClipboardEnabled"), true).toBool())
+            return;
         auto *impl = static_cast<Impl *>(userData);
         if (selection != VD_AGENT_CLIPBOARD_SELECTION_CLIPBOARD || type != VD_AGENT_CLIPBOARD_UTF8_TEXT) {
             return;
@@ -106,6 +117,10 @@ struct SpiceClient::Impl
                                                  gpointer userData)
     {
         Q_UNUSED(userData);
+        if (!QSettings().value(QStringLiteral("remoteDesktop/spiceClipboardEnabled"), true).toBool()) {
+            spice_main_channel_clipboard_selection_notify(main, selection, type, nullptr, 0);
+            return FALSE;
+        }
         if (selection != VD_AGENT_CLIPBOARD_SELECTION_CLIPBOARD || type != VD_AGENT_CLIPBOARD_UTF8_TEXT) {
             spice_main_channel_clipboard_selection_notify(main, selection, type, nullptr, 0);
             return FALSE;
@@ -584,6 +599,9 @@ void SpiceClient::handleLocalClipboardChanged()
         return;
     }
     if (!d->mainChannel) {
+        return;
+    }
+    if (!QSettings().value(QStringLiteral("remoteDesktop/spiceClipboardEnabled"), true).toBool()) {
         return;
     }
 

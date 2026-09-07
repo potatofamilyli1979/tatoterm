@@ -104,6 +104,40 @@ void TrustStore::trustFingerprint(const QString &host, quint16 port, const QStri
         m_errorString = q.lastError().text();
 }
 
+QVector<TrustedFingerprint> TrustStore::listTrustedFingerprints() const
+{
+    QVector<TrustedFingerprint> result;
+    QSqlQuery q(m_db);
+    if (!q.exec(QStringLiteral(
+            "SELECT host, port, protocol, fingerprint FROM trusted_fingerprints ORDER BY host ASC"))) {
+        m_errorString = q.lastError().text();
+        return result;
+    }
+    while (q.next()) {
+        TrustedFingerprint entry;
+        entry.host = q.value(0).toString();
+        entry.port = static_cast<quint16>(q.value(1).toUInt());
+        entry.protocol = q.value(2).toString();
+        entry.fingerprint = q.value(3).toString();
+        result.append(entry);
+    }
+    return result;
+}
+
+bool TrustStore::deleteTrustedFingerprint(const QString &host, quint16 port, const QString &protocol)
+{
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("DELETE FROM trusted_fingerprints WHERE host=? AND port=? AND protocol=?"));
+    q.addBindValue(host);
+    q.addBindValue(port);
+    q.addBindValue(protocol);
+    if (!q.exec()) {
+        m_errorString = q.lastError().text();
+        return false;
+    }
+    return q.numRowsAffected() > 0;
+}
+
 void TrustStore::logFingerprintDecision(const QString &host, quint16 port, const QString &protocol,
                                          const QString &oldFingerprint, const QString &newFingerprint,
                                          bool accepted)
@@ -121,4 +155,27 @@ void TrustStore::logFingerprintDecision(const QString &host, quint16 port, const
     q.addBindValue(accepted ? 1 : 0);
     if (!q.exec())
         m_errorString = q.lastError().text();
+}
+
+QVector<FingerprintAuditEntry> TrustStore::listAuditLogEntries() const
+{
+    QVector<FingerprintAuditEntry> result;
+    QSqlQuery q(m_db);
+    if (!q.exec(QStringLiteral("SELECT created_at, host, port, protocol, old_fingerprint, new_fingerprint, accepted "
+                               "FROM fingerprint_audit_log ORDER BY created_at DESC"))) {
+        m_errorString = q.lastError().text();
+        return result;
+    }
+    while (q.next()) {
+        FingerprintAuditEntry entry;
+        entry.createdAt = q.value(0).toLongLong();
+        entry.host = q.value(1).toString();
+        entry.port = static_cast<quint16>(q.value(2).toUInt());
+        entry.protocol = q.value(3).toString();
+        entry.oldFingerprint = q.value(4).toString();
+        entry.newFingerprint = q.value(5).toString();
+        entry.accepted = q.value(6).toInt() != 0;
+        result.append(entry);
+    }
+    return result;
 }

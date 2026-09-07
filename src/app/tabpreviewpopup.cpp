@@ -9,8 +9,13 @@
 
 namespace
 {
-constexpr int kPad = theme::kSpace3;
-constexpr int kGap = theme::kSpace2;
+// 不能是命名空间作用域的变量(哪怕不是 constexpr)——理由见
+// tabitem.cpp 同名改动的注释：命名空间作用域的初始化发生在 main() 之前，
+// 那时 QApplication 还没配好组织/应用名，theme::kSpaceN() 内部读
+// QSettings 会读到错的实例，把密度设置的缓存永久锁死在默认值——这是实测
+// 抓到的真实 bug，不是理论风险。改成函数，调用点用到时才真正触发读取。
+int kPad() { return theme::kSpace3(); }
+int kGap() { return theme::kSpace2(); }
 constexpr int kTitleHeight = 18;
 constexpr int kMaxThumbWidth = 220;
 constexpr int kMaxThumbHeight = 140;
@@ -44,11 +49,11 @@ void TabPreviewPopup::showFor(const QString &title, const QPixmap &thumbnail, co
         thumbSize = m_thumbnail.deviceIndependentSize().toSize();
         thumbSize.scale(kMaxThumbWidth, kMaxThumbHeight, Qt::KeepAspectRatio);
         contentWidth = qMax(contentWidth, thumbSize.width());
-        contentHeight += kGap + thumbSize.height();
+        contentHeight += kGap() + thumbSize.height();
     }
 
-    const int totalWidth = qMax(kMinWidth, contentWidth + kPad * 2);
-    const int totalHeight = contentHeight + kPad * 2;
+    const int totalWidth = qMax(kMinWidth, contentWidth + kPad() * 2);
+    const int totalHeight = contentHeight + kPad() * 2;
     resize(totalWidth, totalHeight);
 
     QPoint pos = anchorGlobalPos;
@@ -75,21 +80,21 @@ void TabPreviewPopup::paintEvent(QPaintEvent * /*event*/)
     p.fillRect(r, theme::bg());
     theme::paintBlueprintFrame(p, r);
 
-    int y = kPad;
+    int y = kPad();
     QFont titleFont = font();
     titleFont.setBold(true);
     p.setFont(titleFont);
     p.setPen(theme::text());
     const QFontMetrics titleFm(titleFont);
-    const QString elided = titleFm.elidedText(m_title, Qt::ElideMiddle, width() - kPad * 2);
-    p.drawText(QRect(kPad, y, width() - kPad * 2, kTitleHeight), Qt::AlignVCenter | Qt::AlignLeft, elided);
+    const QString elided = titleFm.elidedText(m_title, Qt::ElideMiddle, width() - kPad() * 2);
+    p.drawText(QRect(kPad(), y, width() - kPad() * 2, kTitleHeight), Qt::AlignVCenter | Qt::AlignLeft, elided);
     y += kTitleHeight;
 
     if (!m_thumbnail.isNull()) {
-        y += kGap;
+        y += kGap();
         QSize thumbSize = m_thumbnail.deviceIndependentSize().toSize();
-        thumbSize.scale(width() - kPad * 2, kMaxThumbHeight, Qt::KeepAspectRatio);
-        const int x = kPad + (width() - kPad * 2 - thumbSize.width()) / 2;
+        thumbSize.scale(width() - kPad() * 2, kMaxThumbHeight, Qt::KeepAspectRatio);
+        const int x = kPad() + (width() - kPad() * 2 - thumbSize.width()) / 2;
         const QRect targetRect(x, y, thumbSize.width(), thumbSize.height());
         // drawPixmap(target, pixmap, source) 让 QPainter 自己按 pixmap 的
         // devicePixelRatio 处理缩放，不用先手动 .scaled() 出一份物理像素

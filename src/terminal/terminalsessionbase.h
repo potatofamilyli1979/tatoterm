@@ -54,6 +54,12 @@ private slots:
 
 private:
     void setTitleInternal(const QString &title);
+    // 装在 m_term 上，抢在 QTermWidget 自己的按键处理之前拦截"复制"/"粘贴"
+    // 这两个动作——QTermWidget 的复制/粘贴键位是编译后库代码里处理的，没有
+    // 任何头文件暴露的 API 能改，唯一能让它们变成可改快捷键的办法就是在
+    // 事件到达 QTermWidget 内部处理之前先拦下来，见 shortcutregistry.h 和
+    // .cpp 里的说明。
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
     QTermWidget *m_term = nullptr;
     ConnectionState m_state = ConnectionState::Connecting;

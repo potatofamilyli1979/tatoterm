@@ -10,8 +10,18 @@
 
 namespace
 {
-constexpr int kHPad = theme::kSpace3;
-constexpr int kGap = theme::kSpace2;
+// 不再是 constexpr 常量、也不能是命名空间作用域的 const 变量——
+// theme::kSpaceN() 现在是运行时函数(信息密度设置接进去之后，见
+// style/theme.h)。命名空间作用域的变量会在 main() 开始之前的"静态初始化"
+// 阶段就完成初始化，那时候 QApplication 还没构造、
+// setOrganizationName()/setApplicationName() 还没调用，theme::kSpace3()
+// 内部读 QSettings 会读到一个组织/应用名都没配置好的实例，把
+// densityModeFlag() 的缓存永久"毒死"成默认值(这是实测抓到的真实 bug：
+// 不管 QSettings 文件里存的是什么，进程全程都读到 "medium")。改成函数，
+// 调用点(paintEvent 等)每次用到时才真正调 theme::kSpace3()，那时候早就
+// 过了 main() 里配置 QApplication 名字的阶段，不会有这个问题。
+int kHPad() { return theme::kSpace3(); }
+int kGap() { return theme::kSpace2(); }
 constexpr int kCloseSize = 16;
 // 悬停多久才弹预览——太短的话鼠标划过时会疯狂闪现，跟原生 tooltip 的
 // 延迟感保持接近即可。
@@ -80,7 +90,7 @@ void TabItem::setClosable(bool closable)
 
 QRect TabItem::closeIconRect() const
 {
-    return QRect(width() - kHPad - kCloseSize, (height() - kCloseSize) / 2, kCloseSize, kCloseSize);
+    return QRect(width() - kHPad() - kCloseSize, (height() - kCloseSize) / 2, kCloseSize, kCloseSize);
 }
 
 QSize TabItem::sizeHint() const
@@ -93,8 +103,8 @@ QSize TabItem::sizeHint() const
     // "超出后等比压缩并省略中段文字"是多个 tab 联动的整体布局算法，属于
     // 视觉打磨项；Phase 0 先用单个 tab 自己 clamp + elide，够用。
     const QFontMetrics fm(font());
-    int content = kHPad * 2 + fm.horizontalAdvance(m_protocolCode) + kGap + fm.horizontalAdvance(m_title) +
-                  kGap + 14;
+    int content = kHPad() * 2 + fm.horizontalAdvance(m_protocolCode) + kGap() + fm.horizontalAdvance(m_title) +
+                  kGap() + 14;
     content = qBound(theme::kSessionTabMinWidth, content, theme::kSessionTabMaxWidth);
     return QSize(content, theme::kTopBarHeight);
 }
@@ -162,7 +172,7 @@ void TabItem::paintEvent(QPaintEvent * /*event*/)
         p.setPen(Qt::NoPen);
         p.setBrush(theme::accent700());
         const int iconW = 15;
-        const int iconX = m_collapsed ? (r.width() - iconW) / 2 : kHPad;
+        const int iconX = m_collapsed ? (r.width() - iconW) / 2 : kHPad();
         const int iconY = midY - 6;
         p.drawRect(iconX, iconY, iconW, 5);
         p.drawRect(iconX, iconY + 7, iconW, 5);
@@ -172,7 +182,7 @@ void TabItem::paintEvent(QPaintEvent * /*event*/)
             f.setBold(true);
             p.setFont(f);
             p.setPen(theme::text());
-            p.drawText(QRect(iconX + iconW + kGap, 0, r.width(), r.height()), Qt::AlignVCenter | Qt::AlignLeft,
+            p.drawText(QRect(iconX + iconW + kGap(), 0, r.width(), r.height()), Qt::AlignVCenter | Qt::AlignLeft,
                        QStringLiteral("连接"));
         }
         p.setOpacity(1.0);
@@ -182,7 +192,7 @@ void TabItem::paintEvent(QPaintEvent * /*event*/)
     // Session kind：协议码(mono，小写字号) + 标题(elide) + 状态点/文字 + 关闭。
     p.setOpacity(contentOpacity);
 
-    int x = kHPad;
+    int x = kHPad();
     QFont protoFont = theme::monoFont(8);
     p.setFont(protoFont);
     p.setPen(m_active ? theme::accent700() : theme::text());
@@ -190,11 +200,11 @@ void TabItem::paintEvent(QPaintEvent * /*event*/)
     const QString protoUpper = m_protocolCode.toUpper();
     const int protoWidth = protoFm.horizontalAdvance(protoUpper);
     p.drawText(QRect(x, 0, protoWidth, r.height()), Qt::AlignVCenter | Qt::AlignLeft, protoUpper);
-    x += protoWidth + kGap;
+    x += protoWidth + kGap();
 
     const bool showClose = m_closable && (m_active || m_hovered);
-    const int trailingReserve = showClose ? (kCloseSize + kGap) : (kGap + 10);
-    const int titleMaxWidth = qMax(10, r.width() - x - trailingReserve - kHPad);
+    const int trailingReserve = showClose ? (kCloseSize + kGap()) : (kGap() + 10);
+    const int titleMaxWidth = qMax(10, r.width() - x - trailingReserve - kHPad());
 
     QFont titleFont = font();
     titleFont.setBold(m_active);
@@ -203,7 +213,7 @@ void TabItem::paintEvent(QPaintEvent * /*event*/)
     const QFontMetrics titleFm(titleFont);
     const QString elided = titleFm.elidedText(m_title, Qt::ElideMiddle, titleMaxWidth);
     p.drawText(QRect(x, 0, titleMaxWidth, r.height()), Qt::AlignVCenter | Qt::AlignLeft, elided);
-    x += titleFm.horizontalAdvance(elided) + kGap;
+    x += titleFm.horizontalAdvance(elided) + kGap();
 
     // 状态指示和关闭按钮不跟随 62% 的整体降透明度——即使 tab 未激活，
     // "有输出"/"重连中"这类信息也要保持可读(见交互规格 02 "后台 tab 有
@@ -213,7 +223,7 @@ void TabItem::paintEvent(QPaintEvent * /*event*/)
         QFont statusFont = theme::monoFont(8);
         p.setFont(statusFont);
         p.setPen(theme::accent700());
-        p.drawText(QRect(x, 0, r.width() - x - kHPad, r.height()), Qt::AlignVCenter | Qt::AlignLeft,
+        p.drawText(QRect(x, 0, r.width() - x - kHPad(), r.height()), Qt::AlignVCenter | Qt::AlignLeft,
                    m_statusText);
     } else if (m_connected) {
         p.setPen(Qt::NoPen);

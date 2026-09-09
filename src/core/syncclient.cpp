@@ -1,5 +1,6 @@
 #include "core/syncclient.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDebug>
 #include <QDir>
@@ -14,6 +15,7 @@
 #include <QNetworkRequest>
 #include <QSet>
 #include <QSettings>
+#include <QSysInfo>
 #include <QSharedPointer>
 #include <QTimeZone>
 #include <QTimer>
@@ -35,15 +37,36 @@
 
 namespace
 {
-// 自托管场景没有官方默认地址——先写死占位值，Phase 6b 范围明确不包含
-// "服务器地址可配置"这个 UI，见 docs/ARCHITECTURE.md Phase 6b 条目。
-// 临时指向本地测试服务器，方便你自己在真实 UI 里测登录/同步——正式上线前
-// 记得换回真实域名(还要照 Phase 6b 那条已知限制补一个地址可配置的设置项)。
-constexpr const char *kServerBaseUrl = "http://127.0.0.1:8811";
+// 服务器地址。这个常量是默认值，QSettings 的 sync/serverUrl 覆盖它。
+//
+// 注意"可配置"是过渡手段,不是最终形态:计划是注册正式域名之后把域名写死在
+// 这个常量里,设置页那一行到时候可以直接去掉(或者保留给自托管用户)。现在做
+// 成可配置纯粹是因为线上服务器还只有 IP:端口、而且随时可能换,写死会让每次
+// 换地址都要重新编译。所以别在这个基础上再往上叠"多服务器切换""地址历史
+// 记录"之类的东西,那不是这个设计要去的方向。
+constexpr const char *kDefaultServerBaseUrl = "http://127.0.0.1:8811";
+const QString kServerUrlKey = QStringLiteral("sync/serverUrl");
 
 // 一台设备只登录一个账号，不需要像 ConnectionProfile::credentialRef 那样
 // 每条连接各分配一个 key。
 const QString kRefreshTokenKey = QStringLiteral("tatoterm-sync-refresh-token");
+
+// 本机设备标识。首次用到时生成一个 UUID 存进 QSettings，之后一直不变——
+// 服务端"已同步设备"列表靠它认出"这还是那台机器"，见 server/accounts/models.py
+// 的 Device。放在客户端生成而不是服务端分配:换账号登录时应该还是同一台设备,
+// 服务端分配做不到。它只是个标识,不承担鉴权职责(鉴权始终是 JWT)。
+const QString kDeviceIdKey = QStringLiteral("sync/deviceId");
+
+QString localDeviceId()
+{
+    QSettings settings;
+    QString id = settings.value(kDeviceIdKey).toString();
+    if (id.isEmpty()) {
+        id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        settings.setValue(kDeviceIdKey, id);
+    }
+    return id;
+}
 
 constexpr int kAutoSyncIntervalMs = 5 * 60 * 1000;
 
@@ -69,10 +92,22 @@ QString epochMsToIso(qint64 epochMs)
     return QDateTime::fromMSecsSinceEpoch(epochMs, QTimeZone::UTC).toString(Qt::ISODateWithMs);
 }
 
+// 服务器地址的唯一真源。写成匿名命名空间里的自由函数而不是只有
+// SyncClient::serverBaseUrl() 这一个成员，是因为下面 jsonRequest() 也是自由
+// 函数、拿不到 this；SyncClient::serverBaseUrl() 转调它，两边不会读出不同的值。
+QString currentServerBaseUrl()
+{
+    const QString configured = QSettings().value(kServerUrlKey).toString().trimmed();
+    return configured.isEmpty() ? QString::fromLatin1(kDefaultServerBaseUrl) : configured;
+}
+
 QNetworkRequest jsonRequest(const QString &path, const QString &accessToken = QString())
 {
-    QNetworkRequest request(QUrl(QString::fromLatin1(kServerBaseUrl) + path));
+    QNetworkRequest request(QUrl(currentServerBaseUrl() + path));
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+    // 每个请求都带上设备标识——服务端据此维护"已同步设备"列表，并拒绝已被
+    // 用户撤销的设备(见 server/accounts/permissions.py 的 DeviceNotRevoked)。
+    request.setRawHeader("X-TatoTerm-Device", localDeviceId().toUtf8());
     if (!accessToken.isEmpty())
         request.setRawHeader("Authorization", "Bearer " + accessToken.toUtf8());
     return request;
@@ -127,8 +162,9 @@ void SyncClient::restoreSession()
         if (!ok || secret.isEmpty())
             return;
         m_refreshToken = secret;
-        refreshAccessToken([this](bool refreshed) {
-            if (refreshed) {
+        refreshAccessToken([this](RefreshOutcome outcome) {
+            switch (outcome) {
+            case RefreshOutcome::Success:
                 startAutoSyncTimer();
                 // fetchProfile() 的 onDone 里才调 syncNow()，不是各发各的——
                 // 定时器 start() 只会在 5 分钟后第一次触发(kAutoSyncIntervalMs)，
@@ -143,8 +179,19 @@ void SyncClient::restoreSession()
                 // 没同步一样。必须让 syncNow() 严格排在 fetchProfile() 完成
                 // 之后再发。
                 fetchProfile([this]() { syncNow(); });
-            } else {
+                break;
+            case RefreshOutcome::AuthRejected:
                 handleAuthFailure(); // refresh token 已经失效(比如服务端吊销了)，退回未登录
+                break;
+            case RefreshOutcome::NetworkError:
+                // 只是暂时连不上服务器(比如这时候 server 还没启动)，refresh
+                // token 本身没问题——不清掉密钥链里的存档、不退到未登录。
+                // 启动自动同步定时器，下一次定时器触发(或者用户手动点"立即
+                // 同步")时如果服务器已经能连上了，会用这同一份 refresh token
+                // 自动续上，不需要用户重新登录，这正是"账号只要成功登录过，
+                // 连上服务器后应该自动登录"这条反馈要的效果。
+                startAutoSyncTimer();
+                break;
             }
         });
     });
@@ -152,7 +199,32 @@ void SyncClient::restoreSession()
 
 QString SyncClient::serverBaseUrl() const
 {
-    return QString::fromLatin1(kServerBaseUrl);
+    return currentServerBaseUrl();
+}
+
+void SyncClient::setServerBaseUrl(const QString &url)
+{
+    // 末尾斜杠统一去掉——所有调用点都是 serverBaseUrl() + "/api/..." 这样直接
+    // 拼的，用户手填时很容易带一个尾斜杠，不归一化就会拼出 //api/ 这种路径。
+    QString normalized = url.trimmed();
+    while (normalized.endsWith(QLatin1Char('/')))
+        normalized.chop(1);
+    if (normalized == serverBaseUrl())
+        return;
+
+    // 换服务器必须先退登录：access/refresh token 是旧服务器签发的，对新服务器
+    // 无效；本地缓存的 server_id 也全是旧服务器的主键，继续拿着它们去 push 会
+    // 往新服务器写一堆对不上的引用。退登录会清 token，server_id 的处理沿用
+    // 既有的"换账号登录"路径(下一次 pull 走全量)。
+    if (isLoggedIn())
+        logout();
+
+    QSettings settings;
+    if (normalized.isEmpty())
+        settings.remove(kServerUrlKey);
+    else
+        settings.setValue(kServerUrlKey, normalized);
+    emit serverBaseUrlChanged(serverBaseUrl());
 }
 
 void SyncClient::checkServerReachable()
@@ -334,10 +406,10 @@ QString SyncClient::conflictPolicy() const
     return (stored == QStringLiteral("cloud") || stored == QStringLiteral("local")) ? stored : QStringLiteral("ask");
 }
 
-void SyncClient::refreshAccessToken(const std::function<void(bool ok)> &onDone)
+void SyncClient::refreshAccessToken(const std::function<void(RefreshOutcome outcome)> &onDone)
 {
     if (m_refreshToken.isEmpty()) {
-        onDone(false);
+        onDone(RefreshOutcome::AuthRejected); // 压根没有 refresh token 可用，就是没登录过
         return;
     }
     const QJsonObject body{{QStringLiteral("refresh"), m_refreshToken}};
@@ -345,17 +417,22 @@ void SyncClient::refreshAccessToken(const std::function<void(bool ok)> &onDone)
                                             QJsonDocument(body).toJson(QJsonDocument::Compact));
     connect(reply, &QNetworkReply::finished, this, [this, reply, onDone]() {
         reply->deleteLater();
-        if (reply->error() != QNetworkReply::NoError) {
-            onDone(false);
+        // 有没有收到 HTTP 响应(不管状态码是多少)是"连没连上服务器"的判据——
+        // 跟 checkServerReachable() 用的同一个办法。连不上的话
+        // HttpStatusCodeAttribute 压根不会有值，这时候 reply->error() 会是
+        // ConnectionRefusedError/HostNotFoundError 之类，但这不代表 refresh
+        // token 本身有问题，不能当场清掉，见 RefreshOutcome 声明处的注释。
+        if (!reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).isValid()) {
+            onDone(RefreshOutcome::NetworkError);
             return;
         }
         const QString access = readJsonObject(reply).value(QStringLiteral("access")).toString();
         if (access.isEmpty()) {
-            onDone(false);
+            onDone(RefreshOutcome::AuthRejected); // 服务端确实应答了，但拒绝了这个 refresh token
             return;
         }
         m_accessToken = access;
-        onDone(true);
+        onDone(RefreshOutcome::Success);
     });
 }
 
@@ -367,20 +444,97 @@ void SyncClient::syncNow()
         return;
     m_syncInProgress = true;
     m_pendingConflicts.clear();
+    m_deviceRevokedHandled = false;
     emit syncStarted();
+    sendDeviceHeartbeat();
 
     if (m_accessToken.isEmpty()) {
-        refreshAccessToken([this](bool ok) {
-            if (!ok) {
-                m_syncInProgress = false;
-                handleAuthFailure();
+        refreshAccessToken([this](RefreshOutcome outcome) {
+            if (outcome == RefreshOutcome::Success) {
+                performPull(false);
                 return;
             }
-            performPull(false);
+            m_syncInProgress = false;
+            if (outcome == RefreshOutcome::AuthRejected)
+                handleAuthFailure();
+            else
+                finishSync(false, tr("连不上服务器")); // NetworkError——不清登录状态，见 RefreshOutcome 的注释
         });
         return;
     }
     performPull(false);
+}
+
+bool SyncClient::handleDeviceRevokedIfNeeded(QNetworkReply *reply)
+{
+    // 服务端在设备被撤销时对所有同步端点回 403 + {"detail":"device_revoked"}
+    // (见 server/accounts/permissions.py)。认这个 detail 而不是光看 403——
+    // 403 以后可能被别的权限规则用上，那时候不该都报成"设备被撤销"。
+    if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 403)
+        return false;
+    const QByteArray body = reply->readAll();
+    if (!body.contains("device_revoked"))
+        return false;
+
+    // 一轮同步里 pull/kb/teams 好几条请求会同时撞上 403，心跳那条也会独立
+    // 报一次——只处理第一次，否则用户会连着看到好几条一样的提示，后面几条
+    // 还可能是没翻译过的原始 errorString("... server replied: Forbidden")。
+    if (m_deviceRevokedHandled)
+        return true;
+    m_deviceRevokedHandled = true;
+
+    // 跟"登录状态失效"同一条路径：清 token、停自动同步、通知 UI 回到未登录。
+    // 提示语不同——用户需要知道这是自己在账号管理页撤销的，不是 token 过期
+    // 这种系统原因，否则重新登录之后又会被撤销，摸不着头脑。
+    stopAutoSyncTimer();
+    m_accessToken.clear();
+    m_refreshToken.clear();
+    m_credentials->remove(kRefreshTokenKey);
+    finishSync(false, tr("这台设备已在账号管理页被撤销，请重新登录"));
+    emit logoutFinished();
+    return true;
+}
+
+void SyncClient::sendDeviceHeartbeat()
+{
+    // 注册/刷新本机在服务端"已同步设备"列表里的条目。发出去就不管了——这只是
+    // 给账号页看的元数据，失败不该让整条同步链失败，所以不接进 performPull()
+    // 的回调链，就是一个 fire-and-forget。
+    //
+    // 唯一要处理的响应是 revoked=true：用户在网页账号页撤销了这台设备，本地
+    // 必须清掉登录态，否则界面上还显示着已登录、每次同步却被 403 拒掉。
+    if (m_accessToken.isEmpty())
+        return; // 还没拿到 access token，这一轮跳过，下一轮同步再报
+
+    QJsonObject payload;
+    // QSysInfo::machineHostName() 是用户能认出来的名字("我的笔记本")；
+    // prettyProductName() 给出 "Debian GNU/Linux 14" 这种可读串，不是
+    // "linux" 这种没信息量的内核名。
+    payload.insert(QStringLiteral("name"), QSysInfo::machineHostName());
+    payload.insert(QStringLiteral("platform"), QSysInfo::prettyProductName());
+    payload.insert(QStringLiteral("app_version"), QCoreApplication::applicationVersion());
+
+    QNetworkReply *reply = m_network->post(jsonRequest(QStringLiteral("/api/devices/heartbeat/"), m_accessToken),
+                                            QJsonDocument(payload).toJson(QJsonDocument::Compact));
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError)
+            return;
+        if (!readJsonObject(reply).value(QStringLiteral("revoked")).toBool())
+            return;
+        // 心跳这条不挂 DeviceNotRevoked(见服务端 DeviceHeartbeatView 的注释)，
+        // 所以它是 200 + revoked=true，不是 403；但后续处理跟撞上 403 完全
+        // 一样，走同一个入口，保证提示语和"只报一次"的行为一致。
+        if (m_deviceRevokedHandled)
+            return;
+        m_deviceRevokedHandled = true;
+        stopAutoSyncTimer();
+        m_accessToken.clear();
+        m_refreshToken.clear();
+        m_credentials->remove(kRefreshTokenKey);
+        finishSync(false, tr("这台设备已在账号管理页被撤销，请重新登录"));
+        emit logoutFinished();
+    });
 }
 
 void SyncClient::finishSync(bool ok, const QString &error)
@@ -419,7 +573,7 @@ void SyncClient::performPull(bool isRetryAfterRefresh)
         return;
     }
 
-    QUrl url(QString::fromLatin1(kServerBaseUrl) + QStringLiteral("/api/sync/pull/"));
+    QUrl url(serverBaseUrl() + QStringLiteral("/api/sync/pull/"));
     QUrlQuery query;
     if (lastSyncedAt() > 0)
         query.addQueryItem(QStringLiteral("since"), epochMsToIso(lastSyncedAt()));
@@ -433,16 +587,21 @@ void SyncClient::performPull(bool isRetryAfterRefresh)
         const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
         if (statusCode == 401 && !isRetryAfterRefresh) {
-            refreshAccessToken([this](bool ok) {
-                if (!ok) {
-                    m_syncInProgress = false;
-                    handleAuthFailure();
+            refreshAccessToken([this](RefreshOutcome outcome) {
+                if (outcome == RefreshOutcome::Success) {
+                    performPull(true);
                     return;
                 }
-                performPull(true);
+                m_syncInProgress = false;
+                if (outcome == RefreshOutcome::AuthRejected)
+                    handleAuthFailure();
+                else
+                    finishSync(false, tr("连不上服务器"));
             });
             return;
         }
+        if (handleDeviceRevokedIfNeeded(reply))
+            return;
         if (reply->error() != QNetworkReply::NoError) {
             finishSync(false, reply->errorString());
             return;
@@ -676,26 +835,37 @@ void SyncClient::performPush()
                 const QJsonObject root = QJsonDocument::fromJson(reply->readAll()).object();
                 const QJsonObject applied = root.value(QStringLiteral("applied")).toObject();
 
+                // 服务端给每条刚推上去的记录盖的 updated_at 是 push 这一刻的
+                // 服务端时间，必然晚于这一轮开头 performPull() 记的 server_time
+                // (pull 在 push 之前)——如果水位线只用 pull 那个时间点，这些
+                // 刚推送成功的记录 updated_at 依然"晚于水位线"，账号面板"N 条
+                // 待同步"会一直显示这几条没同步，明明已经成功推上去了。这里
+                // 记一下这一批 applied 里最晚的 updated_at，跟 pull 的
+                // server_time 取较晚的一个当水位线，见下面 setValue() 那行。
+                qint64 maxAppliedUpdatedAtMs = 0;
                 for (const QJsonValue &v : applied.value(QStringLiteral("groups")).toArray()) {
                     const QJsonObject o = v.toObject();
                     const qint64 localId = groupWireIdToLocalId.value(o.value(QStringLiteral("id")).toString(), 0);
+                    const qint64 updatedAt = isoToEpochMs(o.value(QStringLiteral("updated_at")).toString());
                     if (localId != 0)
-                        m_store->setGroupServerId(localId, o.value(QStringLiteral("id")).toString(),
-                                                   isoToEpochMs(o.value(QStringLiteral("updated_at")).toString()));
+                        m_store->setGroupServerId(localId, o.value(QStringLiteral("id")).toString(), updatedAt);
+                    maxAppliedUpdatedAtMs = qMax(maxAppliedUpdatedAtMs, updatedAt);
                 }
                 for (const QJsonValue &v : applied.value(QStringLiteral("tags")).toArray()) {
                     const QJsonObject o = v.toObject();
                     const qint64 localId = tagWireIdToLocalId.value(o.value(QStringLiteral("id")).toString(), 0);
+                    const qint64 updatedAt = isoToEpochMs(o.value(QStringLiteral("updated_at")).toString());
                     if (localId != 0)
-                        m_store->setTagServerId(localId, o.value(QStringLiteral("id")).toString(),
-                                                 isoToEpochMs(o.value(QStringLiteral("updated_at")).toString()));
+                        m_store->setTagServerId(localId, o.value(QStringLiteral("id")).toString(), updatedAt);
+                    maxAppliedUpdatedAtMs = qMax(maxAppliedUpdatedAtMs, updatedAt);
                 }
                 for (const QJsonValue &v : applied.value(QStringLiteral("profiles")).toArray()) {
                     const QJsonObject o = v.toObject();
                     const qint64 localId = profileWireIdToLocalId.value(o.value(QStringLiteral("id")).toString(), 0);
+                    const qint64 updatedAt = isoToEpochMs(o.value(QStringLiteral("updated_at")).toString());
                     if (localId != 0)
-                        m_store->setProfileServerId(localId, o.value(QStringLiteral("id")).toString(),
-                                                     isoToEpochMs(o.value(QStringLiteral("updated_at")).toString()));
+                        m_store->setProfileServerId(localId, o.value(QStringLiteral("id")).toString(), updatedAt);
+                    maxAppliedUpdatedAtMs = qMax(maxAppliedUpdatedAtMs, updatedAt);
                 }
 
                 const QJsonObject conflicts = root.value(QStringLiteral("conflicts")).toObject();
@@ -725,9 +895,12 @@ void SyncClient::performPush()
                 applyEntitiesPayload(conflicts); // 不变——冲突依旧立刻用服务端版本覆盖
 
                 m_store->clearTombstones(tombstoneServerIds);
-                // 水位线用 performPull() 里记的服务端 server_time，不用本地
-                // 墙钟——见那边的注释。
-                QSettings().setValue(QStringLiteral("sync/lastSyncedAt"), m_pendingWatermarkMs);
+                // 水位线基准用 performPull() 里记的服务端 server_time(不用
+                // 本地墙钟，见那边的注释)，但如果这一轮 push 真的成功推送过
+                // 东西，取较晚的一个——理由见上面 maxAppliedUpdatedAtMs 的
+                // 注释。
+                QSettings().setValue(QStringLiteral("sync/lastSyncedAt"),
+                                      qMax(m_pendingWatermarkMs, maxAppliedUpdatedAtMs));
 
                 // profiles 这一段做完，继续知识库 → 团队/消息，见类头注释——
                 // syncNow() 现在是一条更长的链，finishSync() 只在链的最后调。
@@ -746,7 +919,7 @@ void SyncClient::performKbPull(bool isRetryAfterRefresh)
         return;
     }
 
-    QUrl url(QString::fromLatin1(kServerBaseUrl) + QStringLiteral("/api/kb/pull/"));
+    QUrl url(serverBaseUrl() + QStringLiteral("/api/kb/pull/"));
     QUrlQuery query;
     if (kbLastSyncedAt() > 0)
         query.addQueryItem(QStringLiteral("since"), epochMsToIso(kbLastSyncedAt()));
@@ -760,16 +933,21 @@ void SyncClient::performKbPull(bool isRetryAfterRefresh)
         const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
         if (statusCode == 401 && !isRetryAfterRefresh) {
-            refreshAccessToken([this](bool ok) {
-                if (!ok) {
-                    m_syncInProgress = false;
-                    handleAuthFailure();
+            refreshAccessToken([this](RefreshOutcome outcome) {
+                if (outcome == RefreshOutcome::Success) {
+                    performKbPull(true);
                     return;
                 }
-                performKbPull(true);
+                m_syncInProgress = false;
+                if (outcome == RefreshOutcome::AuthRejected)
+                    handleAuthFailure();
+                else
+                    finishSync(false, tr("连不上服务器"));
             });
             return;
         }
+        if (handleDeviceRevokedIfNeeded(reply))
+            return;
         if (reply->error() != QNetworkReply::NoError) {
             finishSync(false, reply->errorString());
             return;
@@ -852,6 +1030,8 @@ void SyncClient::performKbPush()
                                             QJsonDocument(body).toJson(QJsonDocument::Compact));
     connect(reply, &QNetworkReply::finished, this, [this, reply, tombstoneIds]() {
         reply->deleteLater();
+        if (handleDeviceRevokedIfNeeded(reply))
+            return;
         if (reply->error() != QNetworkReply::NoError) {
             finishSync(false, reply->errorString());
             return;
@@ -997,7 +1177,7 @@ void SyncClient::performKbAttachmentSync()
         multiPart->append(filePart);
 
         QNetworkRequest request(
-            QUrl(QString::fromLatin1(kServerBaseUrl) + QStringLiteral("/api/kb/attachments/upload/")));
+            QUrl(serverBaseUrl() + QStringLiteral("/api/kb/attachments/upload/")));
         request.setRawHeader("Authorization", "Bearer " + m_accessToken.toUtf8());
         QNetworkReply *reply = m_network->post(request, multiPart);
         multiPart->setParent(reply);
@@ -1021,7 +1201,7 @@ void SyncClient::performKbAttachmentSync()
     }
 
     for (const DownloadTask &task : downloads) {
-        QNetworkRequest request(QUrl(QString::fromLatin1(kServerBaseUrl) +
+        QNetworkRequest request(QUrl(serverBaseUrl() +
                                       QStringLiteral("/api/kb/attachments/%1/download/").arg(task.attachmentId)));
         request.setRawHeader("Authorization", "Bearer " + m_accessToken.toUtf8());
         QNetworkReply *reply = m_network->get(request);
@@ -1059,7 +1239,7 @@ void SyncClient::performTeamsPull(bool isRetryAfterRefresh)
         return;
     }
 
-    QUrl url(QString::fromLatin1(kServerBaseUrl) + QStringLiteral("/api/teams/pull/"));
+    QUrl url(serverBaseUrl() + QStringLiteral("/api/teams/pull/"));
     QUrlQuery query;
     if (m_teamsWatermarkMs > 0)
         query.addQueryItem(QStringLiteral("since"), epochMsToIso(m_teamsWatermarkMs));
@@ -1073,16 +1253,21 @@ void SyncClient::performTeamsPull(bool isRetryAfterRefresh)
         const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
         if (statusCode == 401 && !isRetryAfterRefresh) {
-            refreshAccessToken([this](bool ok) {
-                if (!ok) {
-                    m_syncInProgress = false;
-                    handleAuthFailure();
+            refreshAccessToken([this](RefreshOutcome outcome) {
+                if (outcome == RefreshOutcome::Success) {
+                    performTeamsPull(true);
                     return;
                 }
-                performTeamsPull(true);
+                m_syncInProgress = false;
+                if (outcome == RefreshOutcome::AuthRejected)
+                    handleAuthFailure();
+                else
+                    finishSync(false, tr("连不上服务器"));
             });
             return;
         }
+        if (handleDeviceRevokedIfNeeded(reply))
+            return;
         if (reply->error() != QNetworkReply::NoError) {
             finishSync(false, reply->errorString());
             return;

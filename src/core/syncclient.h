@@ -81,8 +81,12 @@ public:
     qint64 lastSyncedAt() const;
 
     // 账号窗口"在浏览器中注册"要拼 <server>/accounts/register/，不重复写
-    // 一份服务器地址常量。
+    // 一份服务器地址常量。用户没配过时返回内置的开发默认值。
     QString serverBaseUrl() const;
+    // 设置页"服务器地址"那一行改完调这个。会归一化尾斜杠；地址真的变了就先
+    // 退登录(旧服务器签的 token 和本地缓存的 server_id 对新服务器都无效)，
+    // 见实现处的注释。传空字符串表示恢复默认。
+    void setServerBaseUrl(const QString &url);
 
     // 未登录页打开时探测一下服务器是否连通(账号窗口用它决定要不要禁用
     // 登录按钮)。结果通过 serverReachabilityChecked 信号回报，不阻塞调用。
@@ -120,13 +124,35 @@ signals:
     void syncFinished(bool ok, const QString &error);
     void profileUpdated(); // currentNickname()/currentUserId() 有新值了
     void serverReachabilityChecked(bool reachable);
+    // setServerBaseUrl() 真的改了地址之后发——设置页据此刷新"在浏览器中
+    // 注册"这类拼服务器地址的链接。
+    void serverBaseUrlChanged(const QString &url);
     // 冲突策略是"ask"时，一轮 syncNow() 跑完如果有冲突就发这个信号(不是
     // 中途暂停，见 finishSync() 的注释)——ConnectionManagerView 接住它弹
     // ConflictDialog。
     void conflictsPending(const QVector<ConflictItem> &items);
 
 private:
-    void refreshAccessToken(const std::function<void(bool ok)> &onDone);
+    // refreshAccessToken() 失败的原因要分清楚，不能一律当成"登录失效"处理
+    // (之前就是这么写的，见 handleAuthFailure() 调用处踩过的坑)：
+    // AuthRejected 是服务端明确回应"这个 refresh token 不认"(过期/被吊销/
+    // 服务端根本没跑起来但恰好在别的端口应答了别的东西之类边缘情况除外)，
+    // 这时候本地存的登录状态确实已经作废，退回未登录、清掉密钥链里的
+    // refresh token 才是对的；NetworkError 是压根没连上服务器(服务器还没
+    // 启动、断网、DNS 解析失败……)，refresh token 本身没有被拒绝过，一律
+    // 清掉的话就是"账号只要成功登录过，连上服务器后应该自动登录"这条反馈
+    // 描述的问题——本来只是暂时连不上，却被当场登出，下次真的连上服务器
+    // 也不会自动恢复，必须重新手动登录一遍。
+    enum class RefreshOutcome { Success, AuthRejected, NetworkError };
+    void refreshAccessToken(const std::function<void(RefreshOutcome outcome)> &onDone);
+    // 每次同步开头调一次，把本机注册进服务端的"已同步设备"列表(网页账号页
+    // 展示 + 撤销)。fire-and-forget，失败不影响同步本身；唯一处理的响应是
+    // "这台设备已被撤销"，见实现处的注释。
+    void sendDeviceHeartbeat();
+    // 这条响应是不是"本设备已被撤销"。是的话就地清登录态、报一条明确的提示
+    // 并返回 true，调用方直接 return——一轮同步里好几条请求会同时撞上，靠
+    // m_deviceRevokedHandled 保证只报一次，见实现处的注释。
+    bool handleDeviceRevokedIfNeeded(QNetworkReply *reply);
     void performPull(bool isRetryAfterRefresh);
     void performPush();
     // pull 响应本身、以及 push 响应里的 conflicts 字段，形状都是
@@ -175,6 +201,8 @@ private:
     QString m_accessToken;
     QString m_refreshToken;
     bool m_syncInProgress = false;
+    // 本轮同步是否已经处理过"设备被撤销"，见 handleDeviceRevokedIfNeeded()。
+    bool m_deviceRevokedHandled = false;
     // performPull() 从响应里记的服务端 server_time(毫秒)，push 成功后拿
     // 它写 sync/lastSyncedAt，不用本地墙钟——见 syncclient.cpp 里的注释。
     qint64 m_pendingWatermarkMs = 0;

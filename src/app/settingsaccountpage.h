@@ -7,6 +7,7 @@ class ProfileStore;
 class KbDocumentStore;
 class TeamStore;
 class QWidget;
+class QLineEdit;
 
 // 设置 · 账号与同步——设计稿 8a/08。头像/登录表单/同步统计/立即同步/退出
 // 继续复用现成的 AccountSyncPanel(跟独立的"账号"弹窗共用同一份，见
@@ -16,8 +17,12 @@ class QWidget;
 // 冲突处理 3 选 1(每次询问/以云端为准/以本机为准，见
 // SyncClient::conflictPolicy())。这两块只在已登录时展示——未登录时同步
 // 本来就不会发生，这两个控件没有意义，见 refreshVisibility() 的实现。
-// "已登录设备表"这一轮不做，没有设备追踪的服务端能力，见
-// docs/ARCHITECTURE.md 这一轮的取舍说明。
+// "已同步设备"做在网页账号管理页上(server/templates/accounts/profile.html)，
+// 这里只放一个打开浏览器的入口，见 .cpp 里那段注释的理由。
+//
+// 服务器地址那一行是 Phase 6e 补的过渡手段,不是最终形态:计划是注册正式域名
+// 之后把域名写死回 syncclient.cpp 的 kDefaultServerBaseUrl,这一行到时候可以
+// 直接去掉。现在做成可配置只是因为线上服务器还是 IP:端口、随时可能换。
 class SettingsAccountPage : public QWidget
 {
     Q_OBJECT
@@ -29,6 +34,7 @@ public:
 private:
     void refreshCategoryLabels();
     void refreshVisibility();
+    void applyServerUrl();
 
     SyncClient *m_syncClient = nullptr;
     ProfileStore *m_store = nullptr;
@@ -39,4 +45,5 @@ private:
     QWidget *m_connectionsCard = nullptr;
     QWidget *m_kbCard = nullptr;
     QWidget *m_teamsCard = nullptr;
+    QLineEdit *m_serverEdit = nullptr;
 };

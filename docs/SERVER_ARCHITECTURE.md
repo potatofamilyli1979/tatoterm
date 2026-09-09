@@ -123,8 +123,37 @@ server/
   回来的旧版本覆盖掉"。
 - `IconRail`(见 `connectionmanager/connectionmanagerview.cpp`)新增一个入口图标，
   点开 `AccountSyncDialog` 登录/查看同步状态/手动同步。
-- 已知限制：`kServerBaseUrl` 硬编码在 `syncclient.cpp` 里，还没有可配置的地址输入
-  UI(Phase 6c 或以后再补)。
+- 服务器地址：`syncclient.cpp` 的 `kDefaultServerBaseUrl` 是默认值，QSettings 的
+  `sync/serverUrl` 覆盖它，设置页"账号与同步 · 服务器地址"那一行可改(改完会先
+  退登录——旧服务器签的 token 和本地缓存的 `server_id` 对新服务器都无效)。
+  **这是过渡手段**：计划是注册正式域名之后把域名写回那个常量，这一行到时候
+  可以去掉。别在这基础上叠"多服务器切换""地址历史"之类的东西。
+
+## 4.1 设备(`accounts.Device`，Phase 6e)
+
+客户端每次同步开头 `POST /api/devices/heartbeat/` 上报一次自己，服务端据此维护
+网页账号管理页(`/accounts/profile/`)上的"已同步设备"列表。
+
+- **`device_id` 由客户端生成**并持久化在本机(QSettings `sync/deviceId`，一个
+  UUID)，不是服务端分配的：客户端要在*登录之前*就有稳定标识(每个 API 请求都带
+  `X-TatoTerm-Device` 头)，而且换账号登录时应该还是同一台设备，服务端分配这两点
+  都做不到。它只是标识，不承担鉴权职责——鉴权始终是 JWT。
+- `(user, device_id)` 联合唯一，不是 `device_id` 全局唯一：同一台机器换账号登录是
+  正常操作，两个账号各自看到"这台设备"，互不影响。
+- **撤销**打 `revoked_at` 标记、不删行。删行的话被撤销的客户端下次同步会当成新
+  设备重新注册，撤销等于没做；所以已撤销的条目会一直留在表里(网页上压暗显示)。
+- 撤销之后所有同步端点(`sync`/`knowledgebase`/`teams`)对这台设备回 403 +
+  `{"detail":"device_revoked"}`，由 `accounts/permissions.py` 的 `DeviceNotRevoked`
+  统一拦；客户端认这个 detail 清掉本地登录态并提示重新登录
+  (`SyncClient::handleDeviceRevokedIfNeeded()`)。**没带设备头的请求一律放行**——
+  老版本客户端不带这个头，不能因为升级服务端就把它们全挡在门外。
+- 心跳端点本身**不挂** `DeviceNotRevoked`：被撤销的设备也要能调到它，好从
+  `{"revoked": true}` 里知道自己被撤销了；挂上的话它只会收到 403 还得猜原因。
+- 撤销不是即时的安全吊销：JWT 无状态，已签发的 access token 服务端收不回来，
+  只是它的下一次同步请求会被拒。access token 有效期很短，影响窗口就是这一小段。
+- 心跳里的 `name`/`platform`/`app_version` **给了才覆盖**，空值不写入——心跳的语义
+  是"我还在，顺便报一下我是谁"，一个没带这些字段的请求不该把列表里已有的信息
+  抹成空白。
 
 ## 5. 论坛(`forum`)
 
@@ -183,8 +212,22 @@ python manage.py runserver
 
 ### 用 Docker Compose 跑生产配置
 
+把这个仓库(或者至少 `server/` 这一个目录)拷到目标云主机上，跑一键部署脚本：
+
 ```bash
 cd server
-cp .env.example .env   # 按需改 SECRET_KEY/POSTGRES_*/ALLOWED_HOSTS
-docker compose up --build
+./deploy.sh
 ```
+
+第一次跑会交互式问几个问题(对外域名/IP、nginx 端口、SMTP 账号——每一项都有
+默认值，直接回车就用默认值)，生成 `.env`(`SECRET_KEY`/`POSTGRES_PASSWORD`
+是脚本自动随机生成的，不用自己填)，然后 `docker compose up -d --build` 拉
+三个容器起来(`db`/`web`/`nginx`)。`.env` 已经存在时直接跳过生成这一步，
+重新跑这个脚本等价于拉最新代码后升级重启。
+
+不想交互、想手动控制每个变量的话，照 `.env.example` 的说明手动
+`cp .env.example .env` 改完再自己 `docker compose up -d --build` 也一样，
+`deploy.sh` 只是把这几步包了一层交互式向导，不是必须路径。
+
+nginx 对外端口由 `.env` 的 `NGINX_PORT` 决定(默认 `8086`)，只影响宿主机
+端口映射，不用改 `nginx/tatoterm.conf`。

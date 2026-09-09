@@ -144,7 +144,7 @@ scroll 累加取整），抽成 `RemoteDisplayView` 基类后 RDP/VNC 直接受�
 | **Phase 2** ✅代码完成，待真实 VM 验证 | SPICE：迁移通用部分(inputs/usbredir/webdav/clipboard) + 新增 display/cursor channel 渲染；抽出 `RemoteDisplayView` 基类；`FloatingToolbar` | ~1.5–2 周 |
 | **Phase 3** | VNC：`libvncclient` 封装，复用 `RemoteDisplayView` | ~1 周 |
 | **Phase 4** ✅真实主机验证通过 | RDP：FreeRDP3 封装(GDI 软件渲染 + WinPR 等待句柄消息循环)、framebuffer 渲染(desktop 尺寸按本机主屏physical像素请求，避免拉伸变形)、键鼠转发(PC/AT Set-1 扫描码，跟 SPICE 共用同一套 nativeScanCode() 推导)、指针形状渲染(rdpPointer New/Set/Free + freerdp_image_copy_from_pointer_data 解码 XOR/AND 掩码)、基本登录/证书信任(VerifyCertificateEx 一律本次会话接受，不做详情确认 UI)。**未做**：自动重连、RDPGFX 动态图形管线(已关闭，走传统 bitmap/surface-bits 路径)、剪贴板、连接失败的可见 UI 反馈(目前只 qWarning，黑屏无提示，跟 SPICE/VNC 的同名 TODO 一样留给 Phase 5)——留作后续打磨项 | ~2.5–3 周 |
-| **Phase 5** | 连接生命周期与焦点规则打磨：状态机接上 tab 标记+状态栏；主机指纹变化阻断确认；关窗口逐条确认清单；`ShortcutRouter` 补全远程桌面透传规则 | ~1 周 |
+| **Phase 5** ✅代码完成 | 连接生命周期与焦点规则打磨：状态机接上 tab 标记+状态栏；主机指纹变化阻断确认；关窗口逐条确认清单；`ShortcutRouter` 补全远程桌面透传规则 | ~1 周 |
 | **Phase 6a** ✅后端骨架完成 | 账号同步 + 论坛后端立项：`server/` 下的 Django + DRF 项目骨架（`accounts`/`sync`/`forum` 三个 app，models+migrations+admin+最基础的 API/视图已跑通，详见 `docs/SERVER_ARCHITECTURE.md`）；Docker Compose 部署配置 | ~2–3 周 |
 | **Phase 6b** ✅代码完成，headless 联调通过 | 客户端接入同步：`ProfileStore` 加 `server_id`/`sync_tombstones` 墓碑表(墓碑而非软删，见 profilestore.cpp 注释)；新增 `core/syncclient.h/cpp` 走 `server/` 的 `pull`/`push` 端点，pull/push 双向都做了 last-write-wins 保护(不只 push 侧)；`IconRail` 新入口开 `AccountSyncDialog` 做登录+同步。**已知限制**：服务器地址硬编码(`kServerBaseUrl`)，没有配置 UI，正式接入前要换成真实域名并加设置项 | ~1–1.5 周 |
 | **Phase 6c** ✅代码完成，headless 联调通过(注册→验证邮件→验证→网页/客户端登录全走通) | 账号注册 + 邮箱验证：`accounts.User` 改成邮箱登录(`AbstractBaseUser`，不再有 `username`)；注册收集邮箱+手机号+密码(手机号这轮只存，不做短信验证)；`EmailVerificationToken` + `/accounts/verify-email/<uuid:token>/`，验证通过前 `is_active=False` 登录不了；`core/syncclient.cpp`/`AccountSyncDialog` 跟着改成邮箱登录。**已知限制**：邮件发送走可配置 SMTP(`.env.example` 占位)，还没接真实邮件服务商 | ~3–4 天 |
@@ -156,15 +156,227 @@ scroll 累加取整），抽成 `RemoteDisplayView` 基类后 RDP/VNC 直接受�
 | **快捷键统一化** ✅代码完成 | 把窗口级(`ShortcutRouter`)/终端复制粘贴(拦截 `QTermWidget` 按键事件)/远程桌面抓取与发送 Ctrl+Alt+Del(交互规格钦定不开放改键)/知识库标准键(`QKeySequence::Save`/`Bold`/`Italic`/`Underline`，后三个从"菜单开着才算数"的临时 action 提升成常驻 action)这 4 套互相独立的机制统一到一个全局 `ShortcutRegistry`(`src/app/shortcutregistry.h/.cpp`)：QSettings 持久化、当场冲突检测(不允许两个动作绑同一个组合键)、运行时改键立即生效(不用重启)。`SettingsShortcutsPage` 从只读表格改成可交互：点按键单元格弹出 `ShortcutCaptureDialog`(录入用 `ShortcutCaptureEdit`，`QKeySequenceEdit` 子类，Backspace 清除绑定/Esc 取消)、冲突时顶部 `ConflictBar` 提示条点名冲突动作、逐条/全部恢复默认、导出当前绑定为 JSON。**已知限制**：Ctrl+1..8(切到第 N 个会话)是结构化数字键模式，故意没有做成 8 个独立可改动作，继续固定展示；远程桌面两条键位维持"不开放改键"的既有约束 | 已完成 |
 | **账号与同步页重设计 + 同步冲突处理** ✅代码完成 | 把 `SyncClient` 从"push 遇到冲突直接用服务端版本静默覆盖"升级成真正有冲突感知能力：三个同步分类开关(连接与分组/知识库/团队与消息，`categoryEnabled()`/`setCategoryEnabled()`，接进 `performPull()`/`performKbPull()`/`performTeamsPull()` 各自开头的跳过判断)+ 冲突策略 3 选 1(`ask`/`cloud`/`local`，`conflictPolicy()`)。冲突处理走"事后补确认"而不是设计稿字面的"同步过程中真的暂停"——`performPush()`/`performKbPush()`/`performTeamsPush()` 在冲突条目被服务端版本覆盖之前，先把本机原值(仅"连接"/"知识库文档"/"团队"三级，分组/标签/团队成员没有做，见下面已知限制)存成一份 `SyncClient::ConflictItem`(内含一个捕获了类型化本机快照的 `keepLocal` 闭包，调用时复用该 store 自己现成的 update 方法写回去)；`finishSync()` 里按策略分流：`local` 自动对每条都调 `keepLocal()`，`ask` 发 `conflictsPending` 信号弹新增的 `ConflictDialog`(逐条选"保留云端"/"改回本机" + 全部用云端/全部用本机/应用所选)，`cloud` 什么都不做(等价于原来的静默覆盖行为)。`SettingsAccountPage` 不再是纯复用 `AccountSyncPanel` 的空壳，新增同步分类开关(真实数量)+ 冲突策略选择器，仅登录时可见；管理后台入口打开 Django `/admin/`。**已知限制**：分组/标签/团队成员这三级冲突没有做快照(`ProfileStore` 没有按 id 查单条分组/标签的方法，`TeamStore` 没有通用的改任意成员字段的方法)，继续静默覆盖；"合并"选项不做(服务端 LWW 只在整条记录粒度判断，没有字段级三方合并基线)；"已登录设备表"不做(服务端没有 `Device`/`Session` 模型，登录不收设备名，无法产出"谁在哪台设备改的"这类归因信息)；设计稿的"按修改时间"策略选项跟"以云端为准"在这套服务端实现下永远是同一个结果(服务端 LWW 本来就按时间戳判定)，合并成了同一个选项，没有单独保留 | 已完成 |
 | **设置页占位收尾** ✅代码完成 | 逐项核实设置页里剩下的占位控件，只接真正有底层能力的：外观页"界面字体"(`theme::setUiHeadingFontFamily()`，只影响 `headingFont()` 那一路，用 `QFontComboBox` 列真实安装的字体而不是手写候选列表)；安全页"打开审计日志"(`TrustStore` 新增 `listAuditLogEntries()` 查询方法 + 新增 `AuditLogDialog` 只读展示，顺手把旁边"记录指纹变更与凭据读取"这句不准确的文案改成如实的"只记录主机指纹变更事件"——`CredentialStore` 从来没有凭据读取日志这回事)；远程桌面页 16 个控件逐一核实过底层协议客户端封装(`rdpworker.cpp`/`spiceclient.cpp`/`spicesession.cpp`/`spiceview.cpp`/`vncclient.cpp`)，只有 3 个真的有能挂靠的开关：RDP 色深(`FreeRDP_ColorDepth` 本来就在设置、之前硬编码成 32)、SPICE 剪贴板整体开关、SPICE 动态分辨率(agent)开关(后两个原本都是无条件启用，这轮加了能关掉的开关)，全局默认、现读 `QSettings`，不逐个改协议层的 `ConnectParams` 传参链。**已知限制/明确不做**：远程桌面页其余 13 项(网络质量、RDP 音频/驱动器重定向/字体平滑/桌面合成、SPICE 视频编码/USB 自动重定向策略/音频通道、VNC 压缩/仅查看模式、默认缩放、RDP/VNC 剪贴板、切走 tab 暂停渲染、键鼠抓取模式)在当前协议客户端里都没有对应能力，继续 UI 占位，属于单独的 RDP/远程桌面协议层工作，其中 RDPGFX/RFX 动态图形管线(`FreeRDP_SupportGraphicsPipeline` 现在硬编码 `FALSE`)需要实现一整套平行的 GFX 通道回调，也划进这一类；界面语言(无 i18n 基础设施，全项目字符串都是硬编码中文)、空闲重新解锁(qtkeychain/libsecret 没有"是否已解锁"这个可查询/可强制触发的概念)判定为不可行，没有勉强做 | 已完成 |
-| **Phase 6e**（原 Phase 6c，含论坛，故意排最后） | 论坛正式启用(模板样式) + 账号管理页正式模板样式；生产环境域名+TLS；账号管理页"已同步设备"列表 | ~1 周 |
+| **Phase 6e** 🔶部分完成 | 已完成(论坛以外的部分)：**网页模板正式样式**——`server/static/css/design-system.css` 是从 `design/TatoTerm_7/_ds/` 原样拷来的设计系统(不要在那份里改，设计稿更新要能直接覆盖回去)，网页端自己的补充(Barlow 字体 @font-face、页面骨架、Django 表单/消息条样式)全在 `server/static/css/site.css`；账号相关 6 个模板重做(登录/注册/待验证/重发验证/改密码统一成窄卡片，账号管理页分资料卡 + 设备表)。**账号管理页"已同步设备"列表**——新增 `accounts.Device` + `/api/devices/heartbeat/`(客户端每次同步开头上报) + `DeviceNotRevoked` 权限类(撤销后 sync/kb/teams 三处端点一律 403 `device_revoked`，客户端认这个 detail 清登录态)，详见 `docs/SERVER_ARCHITECTURE.md` 4.1 节。顺带补掉 Phase 6b 记的已知限制：**服务器地址可配置**(QSettings `sync/serverUrl` 覆盖 `kDefaultServerBaseUrl`，设置页可改，改完先退登录)——这是**过渡手段**，注册正式域名后会把域名写回常量、这一行可以去掉。**仍未做**：①论坛正式启用(模板样式)——按你的决定这一轮跳过，`base.html` 里论坛入口已注释掉(路由一直是通的，要启用把那行取消注释即可)；②**生产环境域名 + TLS**——卡在还没有域名，没有域名就签不了证书，`server/nginx/tatoterm.conf` 现在只处理明文 HTTP；③账号管理页只有网页版，客户端设置页给的是一个跳浏览器的入口(理由见 `settingsaccountpage.cpp` 的注释) | ~1 周 |
+| **SFTP 文件面板**（待设计，未排期） | 会话内嵌的远程文件管理器，跟终端在同一个 tab 里分栏。需求来源是用户看到的同类工具截图(2026-09-09)，形态记在下面第 9 节，**UI 设计稿由用户自己出，出稿前不动手** | 未估 |
 | **Phase 7**（按需） | 批量执行、终端分屏(Ctrl+⇧+E/O)、导入向导(~/.ssh/config / Remmina / PuTTY/MobaXterm) | 各自独立，视优先级排 |
 | **未纳入路线图** | （无） | — |
 
 ## 7. 已知风险 / 待验证项
 
 - **Windows 下的终端 PTY**：`libqtermwidget` 主要面向 Unix（`forkpty`），Windows ConPTY
-  支持不成熟，需要单独预研，不放入本路线图（Linux 先行）。
+  支持不成熟，需要单独预研，不放入本路线图（Linux 先行）。详细的 Windows/macOS 移植
+  风险清单见第 8 节。
 - **RemoteDisplayView 抽象的粒度**：要等 SPICE(Phase 2) 实际写完 display channel 渲染后
   才能确定哪些逻辑真正协议无关，先在 Phase 2 里做，不提前在 Phase 0 空转设计。
 - **SSH 跳板机**：假设系统自带 `ssh` 支持 `-J`（OpenSSH 7.3+），多数现代发行版/Windows 10+
-  自带 OpenSSH 客户端都满足，不做兼容旧版本的方案。
+  自带 OpenSSH 客户端都满足，不做兼容旧版本的方案；但"自带"在 Windows 上不总是成立，
+  见第 8 节 SSH 客户端可用性那条。
+
+## 8. Windows/macOS 移植评估（尚未立项，先记风险，供以后排期参考）
+
+这一轮(2026-09)在讨论要不要移植时对代码库做过一次实际核实(不是凭印象判断)，按风险
+从高到低记录，供真正立项时参考，现在不动代码：
+
+- **QTermWidget 本身的 Windows PTY 支持(决定性风险，已核实现状，还没有能直接用的稳定版本)**：
+  TatoTerm 自己的代码里完全没有 `forkpty`/PTY 相关逻辑(`src/terminal/*.cpp` 只是实例化
+  `QTermWidget`)，风险全部在这个 vendored 库(`lxqt/qtermwidget`，Konsole 的 fork)身上。
+  直接读过上游源码确认：`lib/kpty.cpp` 现在无条件调用 POSIX 的 `::openpty()`，没有任何
+  `#ifdef Q_OS_WIN`/ConPTY 分支——不管 TatoTerm 用哪种模式(`startShellProgram()` 起真
+  子进程，还是下面提到的 `startTerminalTeletype()` 不起子进程)，两条路最终都要经过这个
+  `Pty`/`kpty.cpp`，在 Windows 上现在都编译不过。**好消息**：上游有一个现成的、还没合并
+  的 PR——[lxqt/qtermwidget#578](https://github.com/lxqt/qtermwidget/pull/578)，从
+  KDE Konsole 自己已经落地的 Windows 实现反向移植过来(MIT 协议，15 个 commit，改了
+  PTY 抽象层加 ConPTY 后端、history 系统禁用 BlockArray 换成普通文件 IO、Session 收尾
+  逻辑分 Windows/Unix 两条路)。**没有合并**——维护者 tsujan 明确回复"LXQt 没有精力维护
+  Windows"，不是代码质量问题(另一个贡献者 KangLin 已经 review 通过)。这意味着 TatoTerm
+  如果真要上 Windows，大概率要基于这个分支自己 vendor/fork 一份，而不是等上游合并，需要
+  先评估这个分支的实际成熟度(有没有 CI、有没有真实用户跑过)。
+- **架构层面的另一个选择(现在优先级已经降低，见下面 sshpass 那条的更新)：SSH 换成直连
+  libssh，绕开子进程但绕不开 PTY**：翻过一个类似
+  项目([qsshterm](https://github.com/softengineer/qsshterm)，同样基于 qtermwidget，
+  Qt5)才确认到 `QTermWidget` 还有一个没被 TatoTerm 用到的模式——
+  `startTerminalTeletype()`：不 fork 任何子进程，仅让终端模拟器"空转"，通过
+  `sendData(const char*,int)` 信号把用户敲的字节转发给外部(比如一个 libssh 打开的
+  channel)，外部收到远端数据后写回 `getPtySlaveFd()` 拿到的 pty 从端 fd。qsshterm 正是
+  用这个模式 + libssh 直接实现 SSH(`src/qlibssh.h`/`qsshterm.cpp`)，完全不 spawn 系统
+  `ssh` 命令。**这条路能同时解决两个 Windows 专属问题**：① 不需要用户机器上有
+  `ssh`/`ssh.exe`(libssh 自己就是完整的 SSH 客户端实现)；② 密码认证走 libssh 原生 API
+  (`ssh_userauth_password()`)，不需要 sshpass 或任何等价物，见下一条。**但代价也是真的**：
+  ①`runEmptyPTY()`(`startTerminalTeletype()`内部调的方法)本质还是要先有一个能用的
+  `Pty`/`kpty.cpp` 对象——上面那条 Windows PTY 风险完全没绕开，只是绕开了"给这个 pty
+  fork 一个子进程"这一步；②这正是 `sshsession.h` 里当初明确权衡过、放弃 libssh 的那条
+  路(ProxyJump/`~/.ssh/config` 兼容、agent 转发这些现在全靠"直接 spawn 系统 ssh"白捡，
+  换 libssh 要么自己重新实现一遍，要么放弃)。比较现实的取舍：Linux/macOS 保持现在"spawn
+  系统 ssh"的简单方案不动，Windows 专门换一条"libssh + `startTerminalTeletype()`"的路——
+  但这意味着要同时维护两套 SSH 后端，是一笔实打实的复杂度，不是免费的午餐，真正决定要不要
+  上 Windows 时才需要认真掂量这笔账，现在只是把可行路径记下来。
+- **第三个选项：换一整个终端组件([KodoTerm](https://github.com/diegoiast/KodoTerm))**——
+  这个不是"给 QTermWidget 打 Windows 补丁"，是另起炉灶的 Qt6 原生终端组件，底层用
+  `libvterm`(VT100/xterm 解析)+ 自己实现的 `PtyProcess`。直接读过源码确认这是真的
+  Windows 一等公民，不是"声称支持"：`src/PtyProcess_win.cpp`(229 行，跟 Unix 那份
+  183 行体量相当)是真正调 `CreatePseudoConsole`/`ResizePseudoConsole`/
+  `ClosePseudoConsole` 的 ConPTY 实现；`libvterm` 通过 CMake `FetchContent` 直接从
+  neovim 维护的 fork 拉源码编译(不依赖 pkg-config/系统包，Linux/Windows/macOS 一份
+  CMake 逻辑通吃)，顺带也不用趟 FreeRDP/spice-client-glib 那种"目标平台有没有对应包"
+  的坑。进程接口(`setProgram()`/`setArguments()`/`setWorkingDirectory()`/
+  `setProcessEnvironment(QProcessEnvironment)`/`start()`)跟 TatoTerm 现在用
+  `QTermWidget` 的 `LaunchParams`/`configureAndStart()` 那套形状非常接近，`ssh` 子进程
+  怎么拼参数这部分逻辑基本不用改，只是换一个宿主 widget。**但换终端组件是比"给 SSH/PTY
+  打补丁"大得多的动作**——项目本身较年轻(README 自己写"is rather slow, specially on
+  Windows"、"libvterm 好像没人维护了，以后可能要换")，功能成熟度明显不如 Konsole 血统的
+  QTermWidget(比如 URL 识别/搜索/Sixel 图形/横向 resize 时的文本重排还没做，`todo.txt`
+  里一堆 `[wip]`)；采用它意味着终端相关的每一层——字体/配色方案接入、右键菜单、复制粘贴
+  拦截、快捷键在终端焦点下的转发——全部要跟着重新对接一遍，不是局部替换。适合在"死磕
+  QTermWidget 的 Windows 支持代价过高"时候作为备选方案考虑，现在同样只是记录，不是决定。
+- **专门补一条：[ptyqt](https://github.com/kafeg/ptyqt)，目前查到的几个里"纯 PTY 抽象层"
+  scope 最对口的一个**——跟上面几个"整个终端组件/解析引擎"不同，ptyqt 只做一件事：
+  跨平台 PTY 抽象(`IPtyProcess`接口，`startProcess()`/`resize()`/`kill()`/`notifier()`
+  返回一个 `QIODevice*`/`readAll()`/`write()`)，Windows 上 ConPty 和 WinPty 都做了(各
+  ~250-370 行，跟 KodoTerm 的 `PtyProcess_win.cpp` 体量相当，但这是它唯一要做的事，
+  更专注)，Unix 走标准 POSIX pty。Qt 原生 API 形状(`QProcessEnvironment`、
+  `QIODevice`)，MIT 协议，**已经进了 vcpkg**(`vcpkg install ptyqt`)，直接解决了
+  RDP/SPICE/VNC 那条提到的"目标平台怎么找到这个库"的问题。**跟 QTermWidget 具体怎么
+  配合还没验证清楚**：QTermWidget 自己的 `startTerminalTeletype()`(见上面 qsshterm
+  那条)内部走的还是同一个 `Pty`/`kpty.cpp` 对象，大概率绕不开 `openpty()`，ptyqt 没法
+  单纯"外挂"进去顶替掉 QTermWidget 自己的 pty 实现——要真正利用 ptyqt，更现实的用法是
+  给 KodoTerm 那条路"换零件"：拿 ptyqt 替换掉 KodoTerm 自己写的、更年轻的
+  `PtyProcess`/`PtyProcess_win.cpp`，终端渲染(`libvterm`)那部分不变。**唯一的减分项**：
+  仓库看起来已经停更(`--depth 1` clone 到的最新提交是 2022-04)，虽然 PTY 相关 API 本身
+  变化不大、代码停更不代表能力过时，但作为一个要长期依赖的基础组件，这一点在真正选型
+  时需要评估清楚(有没有分支/fork 还在维护、issue 区有没有人在用)。
+  **更新(2026-09，已验证)**：没有停在"读源码判断"这一步，实际动手拼了一版能跑的原型
+  验证"ptyqt(Unix 后端) + libvterm + 自己写的 Qt6 `QWidget` 渲染"这条路——独立目录
+  `qtvt-poc/`(不接入主 `CMakeLists.txt`)，细节和已知限制见
+  [`qtvt-poc/README.md`](../qtvt-poc/README.md)。结论：**核心管线真的跑通了**，不是
+  臆测——起了真实的 `/bin/bash`、键盘输入正确送达、bash 输出被正确解析成屏幕状态(颜色/
+  光标/宽字符全部验证过)，用 `QTest` 合成按键 + 程序化断言屏幕内容 + 截图人工核对两种
+  证据一起过了。过程中拷贝 ptyqt 源码时还真的踩到两个 Qt5→Qt6 移植坑(缺
+  `#include <QThread>`；`QProcess::setupChildProcess()` 虚函数在 Qt 6.6 被废弃，改用
+  `setChildProcessModifier()`)，已经修好，记在 `third_party/ptyqt/VENDORED.md` 里。
+  也顺手挖到一个真实渲染 bug 并修复：libvterm 用 `(uint32_t)-1` 当宽字符(CJK)占位格的
+  哨兵值，第一版没识别导致中文字符旁边出现乱码方块，见 `termwidget.cpp` 里
+  `isContinuationCell()` 的注释。**还没做的**：Windows/macOS 后端(这一版只编了
+  `unixptyprocess`)、滚动回看、鼠标选区、输入法、给 `ptyqt::startProcess()` 加
+  `args` 参数(现在只能起无参数命令，`ssh <args>` 这种还没验证)——按 README 里的顺序，
+  下一步是先补 `args` 支持，再挪 Windows 后端重复这一遍验证流程。
+- **第四个选项：`libghostty-vt`(Ghostty 项目拆出来的解析库)**——核实过跟"提供一个能直接
+  集成的库"这个说法有一处重要落差：Ghostty 官方 README 明确写"我们正在把 libghostty
+  拆成几个独立的库，第一个拆出来的是 `libghostty-vt`"，这一个库的范围明确限定在"解析
+  终端转义序列 + 维护终端状态"——跟 KodoTerm 用的 `libvterm` 是同一个角色定位(状态解析
+  引擎)，**不包含 PTY/进程管理，也不包含任何 GUI 渲染**，两者都要自己另外做。它的优势是
+  真实可信的跨平台声明(README 原话："compatible for macOS, Linux, Windows, and
+  WebAssembly"，且"extremely stable(已经在 Ghostty 正式版里用了很久)")，标准兼容度
+  也验证得更彻底(有专门的 xterm 对照测试)，作为解析引擎大概率比"已经没人维护"的
+  `libvterm` 更耐用。**代价是要接受一个新工具链依赖**：官方自己的 CMake 示例
+  (`example/c-vt-cmake/`)也是用 `FetchContent` 拉整个仓库、再靠 CMake 包一层去调
+  `zig build`——不是"链接一个 .so 那么简单"，构建机器(以及以后要做的 Windows/macOS
+  交叉编译环境)都要装 Zig 编译器，这是当前项目里独一份的新语言工具链，跟现在纯
+  C++/CMake/pkg-config 的构建体系是质的差异。综合看：如果真的走"照着 KodoTerm 的架子
+  自己拼一个 Qt 终端组件"这条路，`libghostty-vt` 值得替掉 `libvterm` 作为解析引擎，
+  但解决不了"要不要多引入一个 Zig 工具链"这个独立的决策，也不会减少 PTY/渲染层要自己
+  写的工作量——它只是四个选项里"解析引擎更耐用，但工具链更重"的一种权衡，不是能单独
+  拿来降低整体工作量的捷径。
+- **排查过但不适用：[cpp-terminal](https://github.com/jupyter-xeus/cpp-terminal)**——
+  跨平台 CI 徽章齐全，容易误以为能直接解决 Windows 终端问题，读过源码后确认这是另一类
+  库：它是给"写一个跑在终端里的程序"用的(颜色输出/键盘输入/TUI 窗口系统，ncurses 的
+  现代替代品，帮你的程序控制它自己所在的那个终端)，不是"做一个终端模拟器控件"的库——
+  文件列表(`color`/`cursor`/`key`/`window`/`screen`)全是"我的程序要画什么"，完全没有
+  PTY、没有对外部子进程输出的 ANSI 转义序列解析。TatoTerm 需要的是反过来的角色：当
+  shell/ssh 这些外部程序的终端宿主，解析它们吐出来的转义序列再渲染成画面。跟上面
+  QTermWidget/KodoTerm/libghostty-vt 都不是同一类东西，帮不上忙，不用再回头看这个项目。
+- **第五个选项，但工具链不兼容：[Bobcat](https://github.com/ismail-yilmaz/Bobcat) /
+  它背后的 [TerminalCtrl](https://github.com/ismail-yilmaz/Terminal) 控件**——论终端
+  功能的成熟度，这是目前查过的几个里最强的一个：Sixel/PNG/JPG 内联图像、Windows 上
+  ConPty 和 WinPty 双后端可运行时切换、分屏、免 msys2/cygwin 独立运行，功能列表明显
+  比 KodoTerm 完整，也比 qtermwidget#578 那个未合并的 PR 更"生产级"。**但没法直接拿来
+  用**，两个硬性障碍：①它是 U++(Ultimate++)框架的控件，不是 Qt——U++ 有自己整套的窗口
+  系统/事件循环/构建工具链(编译甚至要求装它自己的 IDE "TheIDE")，跟 Qt6 是两个互不相通
+  的 GUI 框架，没有现成的桥接方式，把 TerminalCtrl 这个控件嵌进 TatoTerm 的 Qt 窗口里
+  不是"换一个类"的工作量，是要跨框架做原生窗口嵌入这种少见且脆弱的集成，代价远大于
+  前面几个选项；②Bobcat 本体是 GPL-3 协议(TerminalCtrl 需要单独确认，但同一作者的姊妹
+  项目大概率同协议)，GPL-3 的传染性意味着一旦链接进来，TatoTerm 整个可执行文件要么
+  也变成 GPL-3，要么就不能用——这个项目目前没有 LICENSE 文件、协议还没定，这笔账将来
+  真要选型时必须算进去。综合看：功能上是这几个选项里最亮眼的参考对象(尤其看它怎么做
+  Windows 双 PTY 后端、怎么做 Sixel)，但工具链和协议这两条决定了它不是一个能直接集成
+  的候选，顶多是"抄它的 Windows PTY 实现思路"这个层面的参考价值。
+- **RDP/SPICE/VNC 依赖发现方式要整套换**：`CMakeLists.txt` 现在全靠
+  `pkg_check_modules`(pkg-config)找 FreeRDP3/spice-client-glib/libvncclient 三个库，
+  Windows/macOS 上没有同名的 pkg-config 生态，要么上 vcpkg，要么手写 CMake find 脚本——
+  不是协议逻辑要改，是"这些库在目标平台怎么装、CMake 怎么找到"要重新搭一遍，机械但
+  工作量不小。
+- ~~SSH 客户端 / sshpass 在 Windows 上不一定存在~~ **(已解决，不用换 libssh 这条路了)**：
+  随包直接带上两个便携版 `.exe` 就够——[win32-OpenSSH](https://github.com/PowerShell/Win32-OpenSSH)
+  的 `ssh.exe`(微软自己维护，命令行语法跟 Linux/macOS 的 OpenSSH 完全一致，`-J`/`-i`/
+  `~/.ssh/config` 兼容全部照旧)，加上
+  [sshpass-win32](https://github.com/xhcoding/sshpass-win32) 的 `sshpass.exe`——核实过
+  这是真实存在的 sshpass 移植(README 原话"Windows version of sshpass"，不是同名的另一个
+  东西)，MIT 协议，命令行参数(`-p`/`-f`/`-d`/`-e`)跟 Linux 原版一致，`sshsession.cpp`
+  现在的调用方式正好用的就是 `-e`(环境变量传密码)这个模式，一行代码都不用改，只是把
+  "找 ssh/sshpass 用的路径"从"PATH 里现查"换成"PATH 找不到就退到随包自带的这一份"。
+  两个都找到 PATH 上没有的时候还是老办法。**这意味着上面那条"SSH 换 libssh 直连"的选项
+  失去了存在的理由**——它当初唯一的价值就是顺带解决"没有 ssh.exe"和"没有 sshpass"这两个
+  问题，现在两个都已经有随包自带的现成方案，不需要为了这个去承担"同时维护两套 SSH 后端"
+  的代价了；libssh 那条路降级成纯粹"要不要重新实现 PTY 之外的东西"的选项，不再是必须。
+  真正剩下的唯一硬骨头，回到了最开始那一条：QTermWidget/替代终端组件的 Windows PTY 支持。
+- **开机自启动是纯 Linux 实现**：`settingsgeneralpage.cpp` 的
+  `autostartFilePath()`/`writeAutostartFile()` 硬编码写 XDG `.desktop` 文件，零平台
+  分支。Windows 需要注册表 `Run` key 或启动文件夹快捷方式，macOS 需要 `LaunchAgents`
+  plist——三个都不难，但都要单独写一份。
+- **打包体系要重开**：`cmake/Install.cmake` 完全是 `.deb`/CPack 那一套(硬编码的 `.so`
+  依赖包名列表)，Windows 需要 NSIS/WiX/MSI，macOS 需要 `.app` bundle + dmg +
+  代码签名/公证。仓库里连"以前写过又在某次 git 历史重置里丢了"的 Windows 打包文件
+  痕迹都没有了(见 Phase 6d 那一行的记录)。
+- **意外地不用太担心的部分**：①深浅色主题监听(`colorschemewatcher.cpp`)已经有一条
+  非 D-Bus 的 fallback(`QStyleHints::colorScheme()`)，D-Bus 连不上时自动走这条，
+  Windows/macOS 上大概率不用额外开发；②密钥链存储(`qt6keychain`)本来就是跨平台封装
+  (libsecret/Windows Credential Manager/macOS Keychain)，基本不用动；③快捷键默认值
+  用的是 Qt 的 `QKeySequence`，"Ctrl" 会被 Qt 自动映射成 macOS 的 Cmd 键，理论上不用
+  特别改；④无边框窗口拖拽/缩放机制(`startSystemMove`/`startSystemResize`)本身是 Qt
+  跨平台 API，不是从零写——但这个项目在 Linux/Wayland 上已经踩过一次平台专属坑并修复
+  过，换平台大概率会遇到"这次是另一种坑"，只是不用重新设计机制本身。
+
+
+## 9. SFTP 文件面板（待设计，2026-09-09 记录）
+
+用户看到同类 SSH 工具有这个功能，要求先记下来，UI 设计稿由他自己出，出稿前不实现。
+这一节只记录**观察到的形态**和**动手前必须先想清楚的技术前提**，不是设计方案。
+
+### 观察到的形态（来自用户提供的三张截图）
+
+- 会话 tab 内左右分栏：左边「文件工作区」，右边「终端」，各自有独立的标签头，可关可开。
+- 文件工作区是**远端**主机的文件树（截图里是 `/ > home > david > cms`，跟右边终端所在的
+  主机是同一台）。带面包屑路径、一个 `1x` 的缩放控件、树/列表/关系/网格四种视图切换，
+  以及收藏、上传、保存、传输队列几个工具按钮。文件按类型显示图标（zip/sh/conf/py/png…）。
+- 目录右键菜单：刷新 / 上传 › / 新建 › / 下载 / 复制路径 / 终端 › / 其他 › / 删除（红色）。
+  「终端 ›」这一项意味着"在这个目录下开一个终端"，是文件面板和终端之间的联动。
+- 传输队列面板：条目显示文件名 + 「上传」「SFTP」两个标签 + 大小 + 时间 + 进度条，
+  顶部有 `2/2` 的完成计数和上传/下载/进行中/已完成四个分类计数，右上角是打包、删除、
+  上传、打开目录几个动作。
+
+### 动手前要先解决的问题
+
+**核心矛盾：现在的 SSH 会话没有可编程的 SSH 通道。**
+`SshSession` 是 spawn 系统 `ssh` 命令接到 PTY 上的（见 `terminal/sshsession.h` 里那段
+设计决定的说明），我们手上只有一个终端字节流，没有任何能发 SFTP 子系统请求的东西。
+所以文件面板必须另外拿到一条通道，有两条路：
+
+- **A. 复用现有连接（ControlMaster）**——第一条 ssh 带
+  `-o ControlMaster=auto -o ControlPath=<socket> -o ControlPersist=…`，文件面板起
+  `sftp -o ControlPath=<同一个 socket>` 复用它。好处是**不用二次认证**（密码/密钥/
+  跳板机/`~/.ssh/config` 全都白捡，跟当初选"spawn ssh"的理由一致），本机 `ssh -G` 验证
+  过这几个选项确实生效。**但 ControlMaster 走的是 Unix domain socket，Windows 的
+  OpenSSH 是否支持要先确认**——如果不支持，这条路跟正在推进的跨平台方向直接冲突，
+  Windows 上得退回 B。
+- **B. 独立的 SFTP 连接（libssh/libssh2）**——自己开一条，能拿到结构化的目录列表/
+  进度/错误，不用解析 `sftp` 的文本输出。代价是要再认证一次（密码认证的场景现在是
+  用 sshpass 喂给 ssh 的，那条路对新连接同样要走一遍），跳板机和 `~/.ssh/config` 的
+  兼容都得自己实现——正是当初决定不引入 libssh 时列出的那些成本。
+
+选哪条**取决于 Windows 那边 ControlMaster 到底行不行**，这是排期前第一件要查证的事，
+不是等写到一半再发现。
+
+其余要一并想清楚的：
+- 大文件传输必须不阻塞 UI，且要能取消；传输队列在会话断开/重连后怎么处理。
+- 删除是不可逆操作，右键菜单里那一项需要二次确认（截图里那个工具是标红处理的）。
+- 权限不足（截图里的例子就是 `sudo chown`）在 SFTP 通道上做不了，UI 要如实告诉用户
+  这一点，而不是静默失败。

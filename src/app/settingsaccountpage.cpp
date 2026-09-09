@@ -1,6 +1,8 @@
 #include "app/settingsaccountpage.h"
 
 #include <QDesktopServices>
+#include <QLineEdit>
+#include <QMessageBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -30,6 +32,36 @@ SettingsAccountPage::SettingsAccountPage(SyncClient *syncClient, ProfileStore *s
     auto *panel = new AccountSyncPanel(syncClient, store, this);
     root->addWidget(panel);
 
+    // ── 服务器地址 ──
+    // 自托管场景没有官方地址，必须让用户自己填。Phase 6b 当时硬编码在
+    // syncclient.cpp 里、把这一项记成已知限制，这里补上。放在登录表单下面
+    // 而不是更靠上：绝大多数时候填一次就再也不用动，不该占据首屏。
+    auto *serverSection = new QVBoxLayout();
+    serverSection->setSpacing(theme::kSpace2());
+    serverSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("服务器")));
+    m_serverEdit = new QLineEdit(m_syncClient->serverBaseUrl(), this);
+    m_serverEdit->setPlaceholderText(QStringLiteral("http://主机:端口"));
+    m_serverEdit->setMinimumWidth(260);
+    // 编辑完(回车或失去焦点)才提交，不是每敲一个字符就改一次——改地址会连带
+    // 退登录，边打字边触发显然不行。
+    connect(m_serverEdit, &QLineEdit::editingFinished, this, &SettingsAccountPage::applyServerUrl);
+    auto *serverRow = settingswidgets::makeSettingsRow(
+        this, QStringLiteral("服务器地址"),
+        QStringLiteral("改动后会退出当前登录——访问令牌由原服务器签发，对新服务器无效"), m_serverEdit);
+    settingswidgets::markLastRow(serverRow);
+    serverSection->addWidget(serverRow);
+    root->addLayout(serverSection);
+
+    // "已同步设备"这张表做在网页账号管理页上，客户端只给一个入口，不在这里
+    // 再实现一遍表格 + 撤销确认。理由是这个功能的典型使用场景是"我的笔记本丢
+    // 了，用另一台机器/手机把它踢掉"——那台机器上不一定装着客户端，网页才是
+    // 真正够得着的地方；客户端里再做一份要维护两套 UI，收益不对等。
+    auto *devicesButton = new QPushButton(QStringLiteral("已同步设备"), this);
+    theme::styleButton(devicesButton, theme::ButtonVariant::Ghost);
+    connect(devicesButton, &QPushButton::clicked, this, [this]() {
+        QDesktopServices::openUrl(QUrl(m_syncClient->serverBaseUrl() + QStringLiteral("/accounts/profile/")));
+    });
+
     auto *adminButton = new QPushButton(QStringLiteral("管理后台"), this);
     theme::styleButton(adminButton, theme::ButtonVariant::Ghost);
     connect(adminButton, &QPushButton::clicked, this, [this]() {
@@ -37,6 +69,7 @@ SettingsAccountPage::SettingsAccountPage(SyncClient *syncClient, ProfileStore *s
     });
     auto *adminRow = new QHBoxLayout();
     adminRow->addStretch(1);
+    adminRow->addWidget(devicesButton);
     adminRow->addWidget(adminButton);
     root->addLayout(adminRow);
 
@@ -117,6 +150,40 @@ SettingsAccountPage::SettingsAccountPage(SyncClient *syncClient, ProfileStore *s
     connect(m_syncClient, &SyncClient::syncFinished, this,
             [this](bool, const QString &) { refreshCategoryLabels(); });
     connect(panel, &AccountSyncPanel::modeChanged, this, &SettingsAccountPage::refreshVisibility);
+}
+
+void SettingsAccountPage::applyServerUrl()
+{
+    const QString typed = m_serverEdit->text().trimmed();
+    const QString before = m_syncClient->serverBaseUrl();
+    if (typed == before)
+        return;
+
+    // 只做最基本的形态校验:必须带 http/https scheme。不做连通性检查——服务器
+    // 临时不可达不代表地址填错了(也不该因此拒绝用户保存)，连不连得上由登录
+    // 表单那边已有的 checkServerReachable() 去报。
+    if (!typed.isEmpty() && !typed.startsWith(QStringLiteral("http://"))
+        && !typed.startsWith(QStringLiteral("https://"))) {
+        QMessageBox::warning(this, QStringLiteral("地址格式不对"),
+                              QStringLiteral("服务器地址要以 http:// 或 https:// 开头。"));
+        m_serverEdit->setText(before);
+        return;
+    }
+
+    if (m_syncClient->isLoggedIn()) {
+        const auto answer = QMessageBox::question(
+            this, QStringLiteral("更换服务器"),
+            QStringLiteral("更换服务器地址会退出当前登录（%1）。\n本地数据不会删除，重新登录后按新服务器的内容同步。\n\n继续吗？")
+                .arg(m_syncClient->currentEmail()),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        if (answer != QMessageBox::Yes) {
+            m_serverEdit->setText(before);
+            return;
+        }
+    }
+
+    m_syncClient->setServerBaseUrl(typed);
+    m_serverEdit->setText(m_syncClient->serverBaseUrl()); // 回填归一化之后的值
 }
 
 void SettingsAccountPage::refreshCategoryLabels()

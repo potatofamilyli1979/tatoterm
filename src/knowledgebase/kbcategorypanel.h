@@ -13,11 +13,18 @@ class QVBoxLayout;
 // 形状，字符串分类路径代替整型 group id。
 struct KbFilter
 {
-    // SharedTeam/SharedPublic 是 Phase 9 共享功能加的——对应知识库文档的
-    // shareScope 字段(见 kbdocument.h)，不是"分享给我"(那个没有真实服务端，
-    // 这轮不做，见 sharedialog.cpp 的注释)，是"我自己设成团队共享/公开共享
-    // 的文档"这两个筛选维度。
-    enum class Kind { All, RecentEdited, Unsynced, SharedTeam, SharedPublic, Category, Tag };
+    // SharedTeam/SharedPublic 是"**我自己**设成团队共享/公开共享的文档"这两个
+    // 筛选维度，对应 KbDocument::shareScope(见 kbdocument.h)——数据来自本地
+    // KbDocumentStore。
+    //
+    // SharedWithMeTeam/SharedWithMePublic 是"**别人**共享给我的"，完全不同：
+    // 那些文档不在本地 store 里，是联网按需从服务端拉的(见 sharedkbview.h)。
+    // 选中这两个时 KbView 会把右边两列整个换成 SharedKbView，不走
+    // KbDocListPanel 那条模型路径。
+    enum class Kind {
+        All, RecentEdited, Unsynced, SharedTeam, SharedPublic, Category, Tag,
+        SharedWithMeTeam, SharedWithMePublic,
+    };
     Kind kind = Kind::All;
     QSet<QString> categoryPaths; // Kind::Category 时：自己 + 所有子孙分类路径
     QString tagName;             // Kind::Tag 时用

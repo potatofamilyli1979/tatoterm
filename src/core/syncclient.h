@@ -96,6 +96,28 @@ public:
     // 跑完又被点了一次/定时器撞上手动点击)会被直接忽略，不排队。
     void syncNow();
 
+    // ── 共享知识库（别人共享给我的文档）─────────────────────────────
+    //
+    // 这一组**不走 pull/push 那套同步链**：共享文档不落本地，是联网按需浏览
+    // 的(见 docs/SERVER_ARCHITECTURE.md 的共享一节)。所以它们不参与
+    // m_syncInProgress、不动 lastSyncedAt、不写任何本地 store，就是普通的
+    // 一问一答，结果直接回调给调用它的 UI。
+    //
+    // 不落本地带来的好处是"退出团队后团队文档消失"不需要任何额外机制——
+    // 可见性由服务端每次现算，退出之后下一次请求就查不到了。
+    //
+    // 回调统一是 (ok, payload, error)：ok 为假时 payload 无意义、error 是给
+    // 用户看的中文提示。没登录时立刻回调失败，不发请求。
+    using JsonCallback = std::function<void(bool ok, const QJsonObject &payload, const QString &error)>;
+    // scope 传 "team"/"public"，空字符串表示两者都要。
+    void fetchSharedDocuments(const QString &scope, const QString &query, int page, JsonCallback callback);
+    void fetchSharedDocument(const QString &id, JsonCallback callback);
+    // 把一篇共享文档复制成我自己的一篇新文档。复制发生在服务端(见
+    // knowledgebase/shared.py 的 copy_to_personal)，本地不自己造一份再 push——
+    // 那样网页端和客户端会各有一份复制逻辑，迟早不一致。复制完成后调用方
+    // 应该触发一次 syncNow()，副本才会出现在本地知识库里。
+    void copySharedDocument(const QString &id, JsonCallback callback);
+
     // Phase 8c——ConnectionManagerView 构造时各调一次，把知识库/团队/消息
     // 三个 store 接给 SyncClient，syncNow() 才会跑对应的那一段。哪个不
     // attach 就跳过哪个(见类注释)。
@@ -148,6 +170,9 @@ private:
     // 每次同步开头调一次，把本机注册进服务端的"已同步设备"列表(网页账号页
     // 展示 + 撤销)。fire-and-forget，失败不影响同步本身；唯一处理的响应是
     // "这台设备已被撤销"，见实现处的注释。
+    // 上面那三个共享知识库方法共用的一条请求路径——统一处理"没登录"、
+    // access token 过期后换一次再重试、设备被撤销、404 这几种情况。
+    void sharedRequest(const QString &path, bool isPost, JsonCallback callback, bool isRetryAfterRefresh = false);
     void sendDeviceHeartbeat();
     // 这条响应是不是"本设备已被撤销"。是的话就地清登录态、报一条明确的提示
     // 并返回 true，调用方直接 return——一轮同步里好几条请求会同时撞上，靠

@@ -68,7 +68,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     railLayout->setContentsMargins(0, theme::kSpace3(), 0, theme::kSpace3());
     railLayout->setSpacing(theme::kSpace1());
 
-    m_kbView = new KbView(m_kbStore, m_teamStore, this);
+    m_kbView = new KbView(m_kbStore, m_teamStore, m_syncClient, this);
     m_teamView = new TeamView(m_teamStore, m_messageStore, this);
     connect(m_teamView, &TeamView::openMessageCenterRequested, this, &ConnectionManagerView::openMessageCenter);
 

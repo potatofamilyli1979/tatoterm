@@ -163,6 +163,8 @@ add_executable(tatoterm
     src/knowledgebase/kbdoclistpanel.h
     src/knowledgebase/kbdoclistpanel.cpp
     src/knowledgebase/kbview.h
+    src/knowledgebase/sharedkbview.cpp
+    src/knowledgebase/sharedkbview.h
     src/knowledgebase/kbview.cpp
     src/knowledgebase/sharedialog.h
     src/knowledgebase/sharedialog.cpp

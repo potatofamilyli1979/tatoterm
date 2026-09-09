@@ -4,6 +4,10 @@
 
 class KbDocumentStore;
 class TeamStore;
+class SyncClient;
+class SharedKbView;
+class QStackedWidget;
+struct KbFilter;
 class KbCategoryPanel;
 class KbDocListPanel;
 class KbEditorView;
@@ -17,7 +21,10 @@ class KbView : public QWidget
 
 public:
     // teamStore 只是原样转发给 KbEditorView(共享弹窗要用)，KbView 自己不碰。
-    explicit KbView(KbDocumentStore *store, TeamStore *teamStore, QWidget *parent = nullptr);
+    // syncClient 给"共享给我"那一块用——那些文档不在本地，要联网按需拉，见
+    // sharedkbview.h；也用来在"保存到个人知识库"之后触发一次同步。
+    explicit KbView(KbDocumentStore *store, TeamStore *teamStore, SyncClient *syncClient,
+                     QWidget *parent = nullptr);
 
 public slots:
     void refresh();
@@ -30,10 +37,15 @@ public slots:
 
 private:
     void handleDocumentSelected(const QString &id);
+    // 在"本地文档"和"共享给我"两种形态之间切换右边两列，见实现处的注释。
+    void handleFilterChanged(const KbFilter &filter);
 
     KbDocumentStore *m_store = nullptr;
     KbCategoryPanel *m_categoryPanel = nullptr;
     KbDocListPanel *m_docListPanel = nullptr;
     KbEditorView *m_editorView = nullptr;
+    SyncClient *m_syncClient = nullptr;
+    QStackedWidget *m_stack = nullptr;
+    SharedKbView *m_sharedView = nullptr;
     bool m_focusTitleOnNextOpen = false;
 };

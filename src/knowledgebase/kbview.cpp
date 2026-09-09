@@ -2,13 +2,18 @@
 
 #include <QDateTime>
 #include <QHBoxLayout>
+#include <QStackedWidget>
+
+#include "core/syncclient.h"
 
 #include "knowledgebase/kbcategorypanel.h"
 #include "knowledgebase/kbdoclistpanel.h"
 #include "knowledgebase/kbdocumentstore.h"
 #include "knowledgebase/kbeditorview.h"
+#include "knowledgebase/sharedkbview.h"
 
-KbView::KbView(KbDocumentStore *store, TeamStore *teamStore, QWidget *parent) : QWidget(parent), m_store(store)
+KbView::KbView(KbDocumentStore *store, TeamStore *teamStore, SyncClient *syncClient, QWidget *parent)
+    : QWidget(parent), m_store(store), m_syncClient(syncClient)
 {
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -17,12 +22,43 @@ KbView::KbView(KbDocumentStore *store, TeamStore *teamStore, QWidget *parent) : 
     m_categoryPanel = new KbCategoryPanel(m_store, this);
     layout->addWidget(m_categoryPanel);
 
-    m_docListPanel = new KbDocListPanel(m_store, this);
-    layout->addWidget(m_docListPanel);
+    // 右边两列有两种形态，用 QStackedWidget 换：本地文档(列表 + 编辑器)，和
+    // 别人共享给我的文档(SharedKbView，数据来自服务端、不落本地)。做成两套
+    // 而不是给现有列表加一个筛选项，是因为数据源完全不同——KbDocListPanel
+    // 是 KbDocumentStore 的模型视图，塞一批不在 store 里的条目进去要么污染
+    // 模型、要么处处特判。
+    m_stack = new QStackedWidget(this);
+    layout->addWidget(m_stack, 1);
 
-    m_editorView = new KbEditorView(m_store, teamStore, this);
-    layout->addWidget(m_editorView, 1);
+    auto *localPage = new QWidget(m_stack);
+    auto *localLayout = new QHBoxLayout(localPage);
+    localLayout->setContentsMargins(0, 0, 0, 0);
+    localLayout->setSpacing(0);
 
+    m_docListPanel = new KbDocListPanel(m_store, localPage);
+    localLayout->addWidget(m_docListPanel);
+
+    m_editorView = new KbEditorView(m_store, teamStore, localPage);
+    localLayout->addWidget(m_editorView, 1);
+    m_stack->addWidget(localPage);
+
+    m_sharedView = new SharedKbView(m_syncClient, m_stack);
+    m_stack->addWidget(m_sharedView);
+
+    // 复制成功后立刻同步一次——复制发生在服务端，本地要 pull 回来才看得到
+    // 那份副本；同步完成后刷新面板和列表，用户能立刻在"我的文档"里找到它。
+    connect(m_sharedView, &SharedKbView::documentCopied, this, [this](const QString &) {
+        if (m_syncClient)
+            m_syncClient->syncNow();
+    });
+    if (m_syncClient) {
+        connect(m_syncClient, &SyncClient::syncFinished, this, [this](bool ok, const QString &) {
+            if (ok)
+                refresh();
+        });
+    }
+
+    connect(m_categoryPanel, &KbCategoryPanel::filterChanged, this, &KbView::handleFilterChanged);
     connect(m_categoryPanel, &KbCategoryPanel::filterChanged, m_docListPanel, &KbDocListPanel::setKbFilter);
     connect(m_categoryPanel, &KbCategoryPanel::searchTextChanged, m_docListPanel, &KbDocListPanel::setSearchText);
     connect(m_docListPanel, &KbDocListPanel::documentSelected, this, &KbView::handleDocumentSelected);
@@ -35,6 +71,22 @@ KbView::KbView(KbDocumentStore *store, TeamStore *teamStore, QWidget *parent) : 
         m_docListPanel->selectDocument(id);
     });
     connect(m_editorView, &KbEditorView::documentSaved, this, [this](const QString &) { refresh(); });
+}
+
+void KbView::handleFilterChanged(const KbFilter &filter)
+{
+    const bool isSharedWithMe = filter.kind == KbFilter::Kind::SharedWithMeTeam
+        || filter.kind == KbFilter::Kind::SharedWithMePublic;
+    if (!isSharedWithMe) {
+        m_stack->setCurrentIndex(0);
+        return;
+    }
+    m_sharedView->setScope(filter.kind == KbFilter::Kind::SharedWithMeTeam ? QStringLiteral("team")
+                                                                           : QStringLiteral("public"));
+    m_stack->setCurrentIndex(1);
+    // 每次切进来都重新拉一次，不缓存：共享范围随时可能变(别人取消共享、自己
+    // 退了团队)，拿旧结果给用户看会出现"点进去 404"这种更差的体验。
+    m_sharedView->reload();
 }
 
 void KbView::refresh()

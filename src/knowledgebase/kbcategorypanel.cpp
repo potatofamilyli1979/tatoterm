@@ -166,12 +166,19 @@ void KbCategoryPanel::rebuildRows()
     connect(unsyncedRow, &FilterRow::clicked, this, [this, unsyncedFilter]() { selectFilter(unsyncedFilter); });
     m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, unsyncedRow);
     m_rows.append({unsyncedRow, unsyncedFilter, QStringLiteral("待同步")});
-    // 团队共享/公开共享——Phase 9 共享功能加的两个筛选维度，见 kbdocument.h
-    // 的 shareScope 字段；"分享给我"(别人共享给自己的文档)这轮没有真实服务端
-    // 数据，不做，见 sharedialog.cpp 顶部注释。
+    // 团队共享/公开共享——**我自己**共享出去的文档，按 shareScope 筛本地
+    // 文档，见 kbdocument.h。
     addRow(QStringLiteral("团队共享"), sharedTeamCount, KbFilter{KbFilter::Kind::SharedTeam, {}, {}}, 0, {}, false);
     addRow(QStringLiteral("公开共享"), sharedPublicCount, KbFilter{KbFilter::Kind::SharedPublic, {}, {}}, 0, {},
            false);
+
+    // 共享给我——**别人**共享出来的。计数传 -1(FilterRow 的约定：负数=不显示
+    // 计数，见 connectionmanager/filterrow.h)：这些文档不在本地，要发一次网络
+    // 请求才知道有多少，为了一个角标在面板每次 reload 时都打两次请求不划算；
+    // 点进去自然会看到"共 N 篇"。传 0 会实打实画出一个"0"，比不显示更糟。
+    m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(QStringLiteral("共享给我"), this));
+    addRow(QStringLiteral("团队的"), -1, KbFilter{KbFilter::Kind::SharedWithMeTeam, {}, {}}, 0, {}, false);
+    addRow(QStringLiteral("公开的"), -1, KbFilter{KbFilter::Kind::SharedWithMePublic, {}, {}}, 0, {}, false);
 
     if (!allPaths.isEmpty()) {
         m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(QStringLiteral("分类"), this));

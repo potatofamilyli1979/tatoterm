@@ -495,6 +495,92 @@ bool SyncClient::handleDeviceRevokedIfNeeded(QNetworkReply *reply)
     return true;
 }
 
+void SyncClient::fetchSharedDocuments(const QString &scope, const QString &query, int page, JsonCallback callback)
+{
+    QUrlQuery params;
+    if (!scope.isEmpty())
+        params.addQueryItem(QStringLiteral("scope"), scope);
+    if (!query.isEmpty())
+        params.addQueryItem(QStringLiteral("q"), query);
+    params.addQueryItem(QStringLiteral("page"), QString::number(qMax(1, page)));
+    QString path = QStringLiteral("/api/kb/shared/");
+    if (!params.isEmpty())
+        path += QStringLiteral("?") + params.toString(QUrl::FullyEncoded);
+    sharedRequest(path, false, std::move(callback));
+}
+
+void SyncClient::fetchSharedDocument(const QString &id, JsonCallback callback)
+{
+    sharedRequest(QStringLiteral("/api/kb/shared/%1/").arg(id), false, std::move(callback));
+}
+
+void SyncClient::copySharedDocument(const QString &id, JsonCallback callback)
+{
+    sharedRequest(QStringLiteral("/api/kb/shared/%1/copy/").arg(id), true, std::move(callback));
+}
+
+void SyncClient::sharedRequest(const QString &path, bool isPost, JsonCallback callback, bool isRetryAfterRefresh)
+{
+    if (!isLoggedIn()) {
+        callback(false, {}, tr("请先登录账号"));
+        return;
+    }
+    if (m_accessToken.isEmpty()) {
+        // 会话刚恢复、还没换到 access token 的时候会走到这里。先换一次再重试，
+        // 不要直接报错——用户看到的会是"明明登录着却说没登录"。
+        refreshAccessToken([this, path, isPost, callback](RefreshOutcome outcome) mutable {
+            if (outcome == RefreshOutcome::Success) {
+                sharedRequest(path, isPost, std::move(callback), true);
+                return;
+            }
+            if (outcome == RefreshOutcome::AuthRejected)
+                handleAuthFailure();
+            callback(false, {}, outcome == RefreshOutcome::AuthRejected ? tr("登录状态已失效，请重新登录")
+                                                                        : tr("连不上服务器"));
+        });
+        return;
+    }
+
+    QNetworkRequest request = jsonRequest(path, m_accessToken);
+    QNetworkReply *reply = isPost ? m_network->post(request, QByteArray("{}")) : m_network->get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, path, isPost, callback, isRetryAfterRefresh]() {
+        reply->deleteLater();
+        const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+
+        // access token 过期——换一次再重试一遍，跟 performPull() 那边同样的
+        // 处理，只重试一次避免死循环。
+        if (statusCode == 401 && !isRetryAfterRefresh) {
+            refreshAccessToken([this, path, isPost, callback](RefreshOutcome outcome) mutable {
+                if (outcome == RefreshOutcome::Success) {
+                    sharedRequest(path, isPost, std::move(callback), true);
+                    return;
+                }
+                if (outcome == RefreshOutcome::AuthRejected)
+                    handleAuthFailure();
+                callback(false, {}, outcome == RefreshOutcome::AuthRejected ? tr("登录状态已失效，请重新登录")
+                                                                            : tr("连不上服务器"));
+            });
+            return;
+        }
+        if (handleDeviceRevokedIfNeeded(reply)) {
+            callback(false, {}, tr("这台设备已在账号管理页被撤销，请重新登录"));
+            return;
+        }
+        if (statusCode == 404) {
+            // 服务端对"不存在"和"没权限"是同一个 404(故意的，见
+            // knowledgebase/shared.py)，这里照样不区分。最常见的实际原因是
+            // 用户已经退出了那个团队。
+            callback(false, {}, tr("这篇文档已经不可见了（可能已被删除，或你已退出对应团队）"));
+            return;
+        }
+        if (reply->error() != QNetworkReply::NoError) {
+            callback(false, {}, reply->errorString());
+            return;
+        }
+        callback(true, readJsonObject(reply), QString());
+    });
+}
+
 void SyncClient::sendDeviceHeartbeat()
 {
     // 注册/刷新本机在服务端"已同步设备"列表里的条目。发出去就不管了——这只是

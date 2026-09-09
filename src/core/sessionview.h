@@ -89,6 +89,15 @@ signals:
     // 会话自己决定要关闭(比如本地 shell 进程退出)，SessionWindow 收到后
     // 负责移除对应的 tab 并销毁这个 view。
     void closeRequested();
+    // 会话已经结束、用户点了会话内那条提示上的"重连"。只有
+    // TerminalSessionBase(本地终端/SSH)会 emit——远程桌面协议的重连语义
+    // 不一样(RDP 走 FreeRDP 自己的自动重连、SPICE 按通道重建，见交互规格
+    // "连接生命周期"一节)，不走这条路。
+    //
+    // 会话自己没法重连:重跑 ssh 命令需要原始的连接参数(密码要重新从密钥链
+    // 取、跳板机要重新查 profile)，那些只有 SessionWindow 那边有，所以这里
+    // 只发信号，由 SessionWindow 重新建一个会话换进同一个 tab。
+    void reconnectRequested();
     // 只有远程桌面协议(RDP/SPICE/VNC)会真的发这个信号(本地终端/SSH 没有
     // "全屏"概念，永远不会 emit)——SessionWindow 统一处理"进/出全屏时隐藏
     // tab 条、锁住 tab 切换快捷键"这套逻辑，具体协议会话不需要、也没有

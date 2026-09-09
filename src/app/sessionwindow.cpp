@@ -7,6 +7,7 @@
 #include <QMouseEvent>
 #include <QSet>
 #include <QSettings>
+#include <QShortcut>
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
@@ -20,12 +21,14 @@
 #include "connectionmanager/quickconnectdialog.h"
 #include "core/connectionprofile.h"
 #include "core/connectionstate.h"
+#include "core/credentialstore.h"
 #include "core/profilestore.h"
 #include "core/sessionview.h"
 #include "rdp/rdpsession.h"
 #include "spice/spicesession.h"
 #include "vnc/vncsession.h"
 #include "style/theme.h"
+#include "terminal/experimental/experimentallocalsession.h"
 #include "terminal/localterminalsession.h"
 #include "terminal/sshsession.h"
 
@@ -173,6 +176,11 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
     connect(m_shortcuts, &ShortcutRouter::fullscreenToggleRequested, this,
             &SessionWindow::handleFullscreenToggleRequested);
 
+    // 临时实验性快捷键——见 openExperimentalLocalTerminal() 声明处的注释，
+    // 故意不接 ShortcutRegistry(不是正式功能，不给用户改键)。
+    auto *experimentalShortcut = new QShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+Shift+T")), this);
+    connect(experimentalShortcut, &QShortcut::activated, this, &SessionWindow::openExperimentalLocalTerminal);
+
     // 边缘缩放靠全局事件过滤器拦截(见 eventFilter())，跟 cmcc-spice-poc
     // 的 MainWindow 同一个理由：0 margins 之后子 widget 铺满整个窗口，
     // SessionWindow 自己不会再直接收到边缘区域的鼠标事件。
@@ -182,6 +190,11 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
 void SessionWindow::openLocalTerminal()
 {
     addSession(new LocalTerminalSession(this));
+}
+
+void SessionWindow::openExperimentalLocalTerminal()
+{
+    addSession(new ExperimentalLocalSession(this));
 }
 
 QVector<qint64> SessionWindow::restorableSessionProfileIds() const
@@ -273,11 +286,11 @@ void SessionWindow::broadcastConnectedProfiles()
     m_connectionManager->setConnectedProfileIds(ids);
 }
 
-void SessionWindow::addSession(SessionView *view, qint64 profileId)
+void SessionWindow::addSession(SessionView *view, qint64 profileId, qint64 sourceProfileId)
 {
     const int tabId = m_topBar->tabBar()->addSessionTab();
     m_stack->addWidget(view);
-    m_sessions.append({tabId, view, profileId});
+    m_sessions.append({tabId, view, profileId, sourceProfileId});
 
     m_topBar->tabBar()->setTabProtocolCode(tabId, SessionView::protocolCode(view->protocol()));
     m_topBar->tabBar()->setTabTitle(tabId, view->tabTitle());
@@ -290,6 +303,17 @@ void SessionWindow::addSession(SessionView *view, qint64 profileId)
     if (view->state() != ConnectionState::Connected)
         m_topBar->tabBar()->setTabStatusText(tabId, connectionStateLabel(view->state()));
 
+    wireSession(view, tabId, profileId);
+
+    m_topBar->tabBar()->setActiveTab(tabId);
+    broadcastConnectedProfiles();
+}
+
+// addSession() 和 reconnectSessionTab() 共用的一段——重连是"换掉 view、保留
+// 同一个 tabId"，新 view 的所有信号得重新接一遍，跟新建 tab 时接的完全是
+// 同一套。抽出来而不是在重连那边复制一份，避免以后加信号只改了一处。
+void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId)
+{
     connect(view, &SessionView::titleChanged, this,
             [this, tabId](const QString &title) { m_topBar->tabBar()->setTabTitle(tabId, title); });
     auto handleStateChange = [this, tabId, profileId, view](ConnectionState state) {
@@ -339,6 +363,7 @@ void SessionWindow::addSession(SessionView *view, qint64 profileId)
     if (view->state() == ConnectionState::Connected)
         handleStateChange(view->state());
     connect(view, &SessionView::closeRequested, this, [this, tabId]() { closeSessionTab(tabId); });
+    connect(view, &SessionView::reconnectRequested, this, [this, tabId]() { reconnectSessionTab(tabId); });
     // 只有远程桌面协议会真的发这个信号(见 core/sessionview.h 里的注释)，
     // 对本地终端/SSH 这种连接来说这条连接永远不会触发，无害。
     connect(view, &SessionView::fullscreenToggleRequested, this,
@@ -356,8 +381,6 @@ void SessionWindow::addSession(SessionView *view, qint64 profileId)
     connect(view, &SessionView::kbSaveNewRequested, m_connectionManager,
             &ConnectionManagerView::openKnowledgeBaseWithNewDocument);
 
-    m_topBar->tabBar()->setActiveTab(tabId);
-    broadcastConnectedProfiles();
 }
 
 void SessionWindow::closeSessionTab(int tabId)
@@ -403,6 +426,49 @@ void SessionWindow::closeSessionTab(int tabId)
     broadcastConnectedProfiles();
 }
 
+void SessionWindow::reconnectSessionTab(int tabId)
+{
+    SessionEntry *entry = nullptr;
+    for (SessionEntry &e : m_sessions) {
+        if (e.tabId == tabId) {
+            entry = &e;
+            break;
+        }
+    }
+    if (!entry || entry->sourceProfileId == 0)
+        return; // 临时本地终端没有可重建的来源
+
+    const auto profile = m_store->findProfile(entry->sourceProfileId);
+    if (!profile.has_value())
+        return; // profile 在这期间被删了
+
+    SessionView *replacement = createSessionForProfile(*profile);
+    if (!replacement)
+        return;
+
+    // 换掉 view，但保留同一个 tabId——tab 的位置、顺序、快捷键编号都不变，
+    // 用户点完"重连"之后不用重新去找自己那个 tab。不能走"关掉再新开"那条
+    // 路：那样 tab 会跑到最后一个位置去。
+    SessionView *old = entry->view;
+    const bool wasActive = (tabId == m_activeTabId);
+
+    old->disconnectSession(); // 见 sessionview.h 里这个方法的注释，销毁前必须先主动断
+    m_stack->removeWidget(old);
+    old->deleteLater();
+
+    entry->view = replacement;
+    m_stack->addWidget(replacement);
+    wireSession(replacement, tabId, entry->profileId);
+    m_topBar->tabBar()->setTabTitle(tabId, replacement->tabTitle());
+    m_topBar->tabBar()->setTabStatusText(tabId, QString());
+    m_topBar->tabBar()->setTabConnected(tabId, replacement->state() == ConnectionState::Connected);
+    if (wasActive) {
+        m_stack->setCurrentWidget(replacement);
+        replacement->setFocus();
+    }
+    broadcastConnectedProfiles();
+}
+
 SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &profile)
 {
     switch (profile.protocol) {
@@ -413,8 +479,14 @@ SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &pro
         params.host = profile.host;
         params.port = profile.port != 0 ? profile.port : 22;
         params.username = profile.username;
-        if (profile.authMethod == SshAuthMethod::PrivateKey)
+        if (profile.authMethod == SshAuthMethod::PrivateKey) {
             params.privateKeyPath = profile.privateKeyPath;
+        } else if (profile.authMethod == SshAuthMethod::Password && !profile.credentialRef.isEmpty()) {
+            // 密码认证 + 这条 profile 勾过"保存密码"——取出来传给
+            // SshSession，能不能真正自动登录(还要看系统有没有装 sshpass)
+            // 由 SshSession 自己判断，见 sshsession.cpp 的注释。
+            params.password = m_credentials->loadSync(profile.credentialRef);
+        }
         params.loginCommand = profile.loginCommand;
         params.displayName = profile.name;
         if (profile.jumpHostId != 0) {
@@ -466,7 +538,7 @@ void SessionWindow::connectToProfile(qint64 profileId)
     if (!profile.has_value())
         return;
     if (SessionView *view = createSessionForProfile(*profile))
-        addSession(view, profileId);
+        addSession(view, profileId, profileId);
 }
 
 void SessionWindow::switchToProfileTab(qint64 profileId)
@@ -485,7 +557,7 @@ void SessionWindow::connectAgain(qint64 profileId)
     // 不登记 profileId(0)，避免它被后续别的"连接"请求误当成"已经开着"的
     // 那一个而复用到它头上。
     if (SessionView *view = createSessionForProfile(*profile))
-        addSession(view, 0);
+        addSession(view, 0, profileId); // profileId 记成 0 是故意的(见上面注释)，但重连要用得着原始 profile
 }
 
 void SessionWindow::showQuickConnect()

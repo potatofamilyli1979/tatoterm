@@ -1,6 +1,11 @@
 #include "terminal/sshsession.h"
 
+#include <QProcess>
 #include <QSettings>
+#include <QStandardPaths>
+
+#include "terminal/terminalsessionbase.h"
+#include <qtermwidget.h>
 
 namespace
 {
@@ -16,6 +21,33 @@ QString formatDestination(const QString &username, const QString &host, quint16 
     if (embedPort && port != 0 && port != 22)
         dest += QStringLiteral(":") + QString::number(port);
     return dest;
+}
+
+// 这条连接的有效 ServerAliveInterval——0 表示"没人设过"，也就是 OpenSSH 的
+// 默认值(不发 keepalive)。
+//
+// 用 `ssh -G` 问 ssh 自己，而不是我们去解析 ~/.ssh/config：这个开关可以来自
+// 系统级 ssh_config、用户级 config、Match 块、Host 通配……自己解析一遍等于
+// 重新实现 ssh 的配置合并规则，肯定会跟真实行为对不上。`-G` 就是 ssh 提供的
+// "把最终生效的配置打印出来"，不会发起任何网络连接，本地几毫秒返回。
+//
+// 问这一下的目的是**不要覆盖用户自己的设置**：命令行 -o 的优先级最高，无脑
+// 加上去会把用户在 ~/.ssh/config 里特意调过的值悄悄顶掉。
+int effectiveServerAliveInterval(const QStringList &sshArgs)
+{
+    QProcess probe;
+    probe.start(QStringLiteral("ssh"), QStringList{QStringLiteral("-G")} + sshArgs);
+    // 超时/起不来就当"没设过"，走下面加默认值那条路——这只是个优化探测，
+    // 失败了不该影响连接本身。
+    if (!probe.waitForFinished(2000))
+        return 0;
+    const QString out = QString::fromUtf8(probe.readAllStandardOutput());
+    for (const QString &line : out.split(QLatin1Char('\n'))) {
+        // -G 的输出是全小写的 "serveraliveinterval 30" 这种形式。
+        if (line.startsWith(QStringLiteral("serveraliveinterval "), Qt::CaseInsensitive))
+            return line.section(QLatin1Char(' '), 1, 1).trimmed().toInt();
+    }
+    return 0;
 }
 } // namespace
 
@@ -43,7 +75,29 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
     }
     if (!params.loginCommand.isEmpty())
         args << QStringLiteral("-t"); // 见下面的注释：跑完命令还要接一个交互 shell，必须强制分配 pty
-    args << formatDestination(params.username, params.host, params.port, false);
+    const QString destination = formatDestination(params.username, params.host, params.port, false);
+
+    // 连接保活。不加这个的话，空闲一段时间之后连接会被中间设备(云厂商的公网
+    // NAT、安全组、家用路由器的连接跟踪表)当成僵尸悄悄丢掉，而**两端都不会
+    // 收到任何通知**：服务端以为还连着，ssh 客户端也以为还连着，界面上一直
+    // 显示"已连接"。直到你敲下一个键，ssh 才开始往一条其实已经死了的 TCP 上
+    // 写，然后等重传耗尽——默认要十几分钟——才终于报出
+    //   Read from remote host x.x.x.x: Connection timed out
+    //   client_loop: send disconnect: Broken pipe
+    // 这正是实测遇到的现象。
+    //
+    // ServerAliveInterval 让 ssh 每隔这么多秒发一个加密的存活探测，连接就不会
+    // 被判定为空闲而清掉(治本)；真断了的时候也能在 interval × CountMax 秒内
+    // 发现并退出，而不是十几分钟(治标，让"已退出"这个状态及时出现在 tab 上)。
+    // 30×3 = 最长 90 秒发现，比常见的 NAT 空闲超时(350 秒起)短得多。
+    //
+    // 只在用户自己没设过的时候才加——见 effectiveServerAliveInterval() 的注释。
+    if (effectiveServerAliveInterval(QStringList{destination}) == 0) {
+        args << QStringLiteral("-o") << QStringLiteral("ServerAliveInterval=30");
+        args << QStringLiteral("-o") << QStringLiteral("ServerAliveCountMax=3");
+    }
+
+    args << destination;
     if (!params.loginCommand.isEmpty()) {
         // 之前直接把 loginCommand 当 ssh 的远程命令参数传——这是错的：ssh
         // 一旦带了远程命令，就只跑这一条命令，跑完(或者像 `ls` 这样瞬间
@@ -62,5 +116,23 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
     launch.initialTitle = params.displayName.isEmpty()
                                ? formatDestination(params.username, params.host, params.port, false)
                                : params.displayName;
+
+    // 密码认证且这条 profile 保存过密码——sessionwindow.cpp 已经用
+    // CredentialStore::loadSync() 把明文密码取出来传进 params.password 了。
+    // 借 sshpass 把它喂给 ssh：密码走 SSHPASS 环境变量(不是 -p 参数，避免
+    // 出现在 `ps aux` 的命令行里让同机其它用户看到)，`-e` 告诉 sshpass 从
+    // 环境变量读而不是命令行参数读。系统没装 sshpass 就什么都不做，退回
+    // 原来"ssh 自己在终端里交互式问密码"的行为，用户体验上只是没有自动
+    // 登录，不会报错/连不上。
+    if (!params.password.isEmpty()) {
+        const QString sshpassPath = QStandardPaths::findExecutable(QStringLiteral("sshpass"));
+        if (!sshpassPath.isEmpty()) {
+            launch.args.prepend(launch.program);
+            launch.args.prepend(QStringLiteral("-e"));
+            launch.program = sshpassPath;
+            termWidget()->setEnvironment(QStringList{QStringLiteral("SSHPASS=%1").arg(params.password)});
+        }
+    }
+
     configureAndStart(launch);
 }

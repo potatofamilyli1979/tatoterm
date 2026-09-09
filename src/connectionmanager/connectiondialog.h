@@ -12,6 +12,7 @@ class QComboBox;
 class QCheckBox;
 class QPushButton;
 class QButtonGroup;
+class QLabel;
 
 // 新建/编辑连接的表单对话框，对应设计稿 2a 的"04 新建/编辑连接"。
 // Phase 1 范围内只有 本地/SSH 两种协议能真正"连接"；RDP/SPICE/VNC 现在
@@ -59,6 +60,7 @@ private:
     QLineEdit *m_privateKeyEdit = nullptr;
     QLineEdit *m_passwordEdit = nullptr;
     QCheckBox *m_savePasswordCheck = nullptr;
+    QLabel *m_sshPasswordHint = nullptr; // 只在"SSH+密码认证"且系统没装 sshpass 时显示，见 applyProtocolVisibility()
     QComboBox *m_jumpHostCombo = nullptr;
     QComboBox *m_groupCombo = nullptr;
     QLineEdit *m_tagsEdit = nullptr;

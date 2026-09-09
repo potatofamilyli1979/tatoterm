@@ -2,9 +2,10 @@
 
 #include <qtermwidget.h>
 
-#include <QFontDatabase>
-#include <QFontInfo>
+#include <QHBoxLayout>
 #include <QKeyEvent>
+#include <QLabel>
+#include <QPushButton>
 #include <QMenu>
 #include <QSettings>
 #include <QTimer>
@@ -12,61 +13,18 @@
 
 #include "app/shortcutregistry.h"
 #include "style/theme.h"
+#include "terminal/terminalfontsettings.h"
 
 namespace {
 
-// 系统"等宽"字体别名在某些发行版上会解析到类似 Noto Sans Mono CJK 这种
-// 中日韩合并字体——这类字体虽然名字里带 Mono，但 QFontInfo::fixedPitch()
-// 实测为 false，且 averageCharWidth()(约等于全角 CJK 字符宽度)跟西文字符
-// 实际 advance(半角宽度)对不上，QTermWidget 按前者算终端格子宽度、按字体
-// 实际 metrics 画字符，两者不一致就会出现西文字符错位重叠。实测过：
-// DejaVu Sans Mono/Liberation Mono/Noto Mono 这类纯等宽字体
-// fixedPitch()==true 且 avgW==每个字符的 advance，渲染正常。所以这里在拿到
-// 系统默认等宽字体后先验一遍 fixedPitch()，不是真正等宽就换一个已知没问题
-// 的等宽字体顶上，而不是无条件信任"系统默认"这个别名。
-QFont resolveTerminalMonoFont(int pointSize)
-{
-    QFont systemFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    systemFont.setPointSize(pointSize);
-    if (QFontInfo(systemFont).fixedPitch())
-        return systemFont;
-
-    static const QStringList kFallbacks = {
-        QStringLiteral("DejaVu Sans Mono"),
-        QStringLiteral("Liberation Mono"),
-        QStringLiteral("Noto Mono"),
-        QStringLiteral("Consolas"),
-        QStringLiteral("Menlo"),
-    };
-    for (const QString &family : kFallbacks) {
-        QFont candidate(family, pointSize);
-        if (QFontInfo(candidate).fixedPitch())
-            return candidate;
-    }
-    return systemFont;
-}
-
-// 下面这几个 settings* 辅助函数把设置页(SettingsTerminalPage)写进 QSettings
-// 的 terminal/ 域读出来，键名约定跟 src/core/syncclient.cpp 建立的
-// "<domain>/<camelCaseKey>" 一致。只有新开的 tab 才读一次(构造函数里)，
-// 已经开着的 tab 不会动态跟着设置变——这是这一轮明确认可的验证惯例，见
+// resolveTerminalMonoFont()/settingsTerminalFont() 抽到了
+// terminal/terminalfontsettings.h/.cpp——TermWidget(实验性引擎，见
+// terminal/experimental/termwidget.h)要用同一份字体解析逻辑，不重复实现，见
+// 那边的说明。下面这几个 settings* 辅助函数把设置页(SettingsTerminalPage)
+// 写进 QSettings 的 terminal/ 域读出来，键名约定跟 src/core/syncclient.cpp
+// 建立的 "<domain>/<camelCaseKey>" 一致。只有新开的 tab 才读一次(构造函数
+// 里)，已经开着的 tab 不会动态跟着设置变——这是这一轮明确认可的验证惯例，见
 // Phase 6d 计划"终端页"验证方式那条。
-
-// 字体：terminal/fontFamily 为空(默认，从没在设置页显式选过) 时完全维持
-// resolveTerminalMonoFont() 那套"系统等宽字体 + fixedPitch 校验回退"逻辑，
-// 不因为加了这个设置项就退化；只有用户在设置页显式选了一个字体族，才用
-// 那个字体族直接构造 QFont(不走 fixedPitch 校验——用户自己选的，信任这个
-// 选择)。terminal/fontSize 独立于是否显式选字体族都生效，默认 11 跟以前
-// 硬编码的字号一致。
-QFont settingsTerminalFont()
-{
-    QSettings settings;
-    const int pointSize = settings.value(QStringLiteral("terminal/fontSize"), 11).toInt();
-    const QString family = settings.value(QStringLiteral("terminal/fontFamily")).toString();
-    if (family.isEmpty())
-        return resolveTerminalMonoFont(pointSize);
-    return QFont(family, pointSize);
-}
 
 // 配色方案：terminal/colorScheme 为空或者显式等于内置默认名字时，走原来
 // 硬编码的资源路径(TatoTerm.colorscheme 不是通过 QTermWidget 的
@@ -177,6 +135,36 @@ TerminalSessionBase::TerminalSessionBase(QWidget *parent) : SessionView(parent)
     m_term->installEventFilter(this);
 
     layout->addWidget(m_term);
+
+    // 会话结束提示条。交互规格"连接生命周期"一节明确要求状态只在 tab 标记、
+    // 状态栏、会话内提示三处表达，**不弹全局对话框**——所以这是一条贴在终端
+    // 上方的窄条，不是 QMessageBox。默认隐藏，子进程退出时才出现，见
+    // handleFinished()。
+    //
+    // 只给"重连"和"关闭"两个动作。规格里 FAILED 态还有第三个"编辑连接"，
+    // 但那个要区分"正常退出"和"异常退出"才有意义，而 QTermWidget 没有把退出
+    // 码暴露出来(Session::done() 拿到了 exitCode，但 finished() signal 不带
+    // 参数，中间也没有别的 API)——拿不到退出码就没法区分，与其猜一个，不如
+    // 先不做这个入口，需要改配置从连接管理器进是通的。
+    m_endedBar = new QWidget(this);
+    m_endedBar->setObjectName(QStringLiteral("SessionEndedBar"));
+    auto *barLayout = new QHBoxLayout(m_endedBar);
+    barLayout->setContentsMargins(theme::kSpace4(), theme::kSpace2(), theme::kSpace4(), theme::kSpace2());
+    barLayout->setSpacing(theme::kSpace3());
+    m_endedLabel = new QLabel(QStringLiteral("会话已结束"), m_endedBar);
+    barLayout->addWidget(m_endedLabel);
+    barLayout->addStretch(1);
+    auto *reconnectButton = new QPushButton(QStringLiteral("重连"), m_endedBar);
+    theme::styleButton(reconnectButton, theme::ButtonVariant::Primary);
+    connect(reconnectButton, &QPushButton::clicked, this, &SessionView::reconnectRequested);
+    barLayout->addWidget(reconnectButton);
+    auto *closeButton = new QPushButton(QStringLiteral("关闭"), m_endedBar);
+    theme::styleButton(closeButton, theme::ButtonVariant::Ghost);
+    connect(closeButton, &QPushButton::clicked, this, &SessionView::closeRequested);
+    barLayout->addWidget(closeButton);
+    m_endedBar->hide();
+    layout->addWidget(m_endedBar);
+
     setFocusProxy(m_term);
 }
 
@@ -195,6 +183,32 @@ void TerminalSessionBase::configureAndStart(const LaunchParams &params)
     // 实现协议握手的 RDP/SPICE/VNC(Phase 2-4)才有；这里直接标记 Connected，
     // 更细的状态机是 Phase 5 的工作(见 docs/ARCHITECTURE.md)。
     setState(ConnectionState::Connected);
+
+    // 见头文件里 m_exitPoll 的注释：QTermWidget::finished() 在我们这个配置下
+    // 永远不发，退出得自己轮询。1 秒一次——这个信息只用来更新 tab 标记和显示
+    // "重连"入口，不需要更及时；开销是一次 getShellPID()(读一个成员变量)。
+    if (!m_exitPoll) {
+        m_exitPoll = new QTimer(this);
+        m_exitPoll->setInterval(1000);
+        connect(m_exitPoll, &QTimer::timeout, this, &TerminalSessionBase::pollShellExit);
+    }
+    m_sawLivePid = false;
+    m_exitPoll->start();
+    if (m_endedBar)
+        m_endedBar->hide();
+}
+
+void TerminalSessionBase::pollShellExit()
+{
+    const int pid = m_term ? m_term->getShellPID() : 0;
+    if (pid > 0) {
+        m_sawLivePid = true;
+        return;
+    }
+    if (!m_sawLivePid)
+        return; // 还没起来，不是"退出了"
+    m_exitPoll->stop();
+    handleFinished();
 }
 
 void TerminalSessionBase::setState(ConnectionState state)
@@ -214,8 +228,15 @@ void TerminalSessionBase::handleFinished()
     // 三个动作，是交互规格"05 结束"一节定义的完整状态机，属于 Phase 5 的
     // 工作(见 docs/ARCHITECTURE.md)，这里先用这个简单开关解决更紧迫的
     // "看不到发生了什么就没了"的问题。
-    if (m_autoCloseTabOnFinish)
+    if (m_autoCloseTabOnFinish) {
         emit closeRequested();
+        return;
+    }
+    // 不自动关 tab 的(SSH)：画面停在最后一屏，上面浮一条提示 + 重连入口。
+    // 之前这里什么都不做，用户只能看着一个再也不响应的终端，既没有"这已经
+    // 断了"的明确信号，也没有恢复手段。
+    if (m_endedBar)
+        m_endedBar->show();
 }
 
 void TerminalSessionBase::handleTitleChanged()

@@ -6,13 +6,17 @@
 #include <QDebug>
 #include <QDir>
 #include <QFileDialog>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QIntValidator>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScreen>
+#include <QScrollArea>
 #include <QSettings>
+#include <QStandardPaths>
 #include <QVBoxLayout>
 
 #include "core/credentialstore.h"
@@ -70,12 +74,24 @@ ConnectionDialog::ConnectionDialog(ProfileStore *store, CredentialStore *credent
     : FramelessDialog(parent), m_store(store), m_credentials(credentials)
 {
     setWindowTitle(QStringLiteral("新建连接"));
-    setFixedWidth(540); // 高度交给布局按内容自动算，不写死
+    setFixedWidth(540); // 宽度写死，高度交给布局按内容自动算
 
     buildUi();
     loadJumpHostChoices();
     loadGroupChoices();
     applyProtocolVisibility();
+
+    // 高度不写死，但也不能没有上限——字段最多的协议(SSH，跳板机/密钥路径/
+    // 登录后执行都在)在小分辨率屏幕上实测会比屏幕可用高度还高，底部"保存"/
+    // "保存并连接"两个按钮被顶到屏幕外点不到。这里按当前屏幕可用高度的
+    // 85% 封顶，配合 buildUi() 里把表单区域包进 QScrollArea(而不是限制
+    // 表单本身)，超出的部分在对话框内部滚动，底部按钮所在的 footer 不在
+    // 滚动区域内、始终可见。
+    QScreen *scr = screen();
+    if (!scr)
+        scr = QGuiApplication::primaryScreen();
+    if (scr)
+        setMaximumHeight(qMax(360, static_cast<int>(scr->availableGeometry().height() * 0.85)));
 }
 
 void ConnectionDialog::buildUi()
@@ -192,6 +208,14 @@ void ConnectionDialog::buildUi()
         m_savePasswordCheck->setEnabled(false);
     }
     passwordLayout->addWidget(m_savePasswordCheck);
+    // 只有 SSH 密码认证走 sshpass 自动登录这条路(见 sshsession.cpp)，
+    // RDP/SPICE/VNC 是直接把密码传给各自协议库，不需要 sshpass，这条提示
+    // 只在 SSH 时可能显示(applyProtocolVisibility() 按协议+是否装了
+    // sshpass 决定要不要显示)。
+    m_sshPasswordHint = makeCaption(
+        QStringLiteral("系统未安装 sshpass，保存的密码不会自动填入，仍需手动在终端里输入"), m_passwordRow);
+    m_sshPasswordHint->setWordWrap(true);
+    passwordLayout->addWidget(m_sshPasswordHint);
     layout->addWidget(m_passwordRow);
 
     // ---- 跳板机(仅 SSH) ----
@@ -228,7 +252,16 @@ void ConnectionDialog::buildUi()
     layout->addWidget(m_favoriteCheck);
 
     layout->addStretch(1);
-    outer->addWidget(body, 1);
+
+    // 表单区域包一层可滚动容器——见构造函数里 setMaximumHeight() 那段的
+    // 注释，字段多的协议(尤其 SSH)内容高度可能超出屏幕，靠这个滚动而不是
+    // 让整个对话框(以及底部按钮)被顶到屏幕外。footer 留在滚动区域之外，
+    // 始终可见。
+    auto *scrollArea = new QScrollArea(this);
+    scrollArea->setWidgetResizable(true);
+    scrollArea->setFrameShape(QFrame::NoFrame);
+    scrollArea->setWidget(body);
+    outer->addWidget(scrollArea, 1);
 
     // ---- 底部按钮 ----
     auto *footer = new QWidget(this);
@@ -295,6 +328,13 @@ void ConnectionDialog::applyProtocolVisibility()
         isSsh && m_authMethodCombo->currentData().toInt() == static_cast<int>(SshAuthMethod::PrivateKey);
     m_privateKeyRow->setVisible(sshWantsPrivateKey);
     m_passwordRow->setVisible(isPasswordOnlyProtocol || (isSsh && !sshWantsPrivateKey));
+    // 只在 SSH 密码认证 + 系统没装 sshpass 时提示——RDP/SPICE/VNC 不需要
+    // sshpass(直接传密码给协议库)，装了 sshpass 就不用提醒，见
+    // sshsession.cpp/credentialstore.h 的注释。QStandardPaths::findExecutable()
+    // 每次都现查，不缓存——这是设置页之外唯一会用到这个判断的地方，装/卸
+    // sshpass 不频繁，没必要为这一次性判断加缓存。
+    m_sshPasswordHint->setVisible(isSsh && !sshWantsPrivateKey &&
+                                   QStandardPaths::findExecutable(QStringLiteral("sshpass")).isEmpty());
     m_jumpHostRow->setVisible(isSsh);
     m_loginCommandRow->setVisible(isSsh || isLocal);
 }

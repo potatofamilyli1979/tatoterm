@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QPoint>
+class QLabel;
+#include <QTimer>
 #include <QStringList>
 
 #include "core/sessionview.h"
@@ -60,6 +62,28 @@ private:
     // 事件到达 QTermWidget 内部处理之前先拦下来，见 shortcutregistry.h 和
     // .cpp 里的说明。
     bool eventFilter(QObject *watched, QEvent *event) override;
+
+    // 子进程退出检测。**不能**只靠 QTermWidget::finished()——我们设了
+    // setAutoClose(false)(为了让 ssh 的报错留在最后一屏上，见
+    // configureAndStart() 附近的注释)，而 QTermWidget 内部
+    // Session::done() 在 _autoClose 为 false 时是直接 return 的，
+    // 根本走不到 emit finished()。实测过(两种配置各跑一遍)：
+    //     setAutoClose(true)  -> finished(): 是，但退出后画面被清空
+    //     setAutoClose(false) -> finished(): 否，画面保留
+    // 也就是说这两件事在 QTermWidget 里是绑死的，只能二选一。所以画面照旧
+    // 保留，退出这件事改成自己轮询 getShellPID()——实测子进程退出后它会变成
+    // 0，而画面内容不受影响。
+    //
+    // 这个漏洞的实际后果：SSH 断线后 tab 一直显示"已连接"，本地终端敲 exit
+    // 之后 tab 也不会关(handleFinished() 从来没被调用过)。
+    QTimer *m_exitPoll = nullptr;
+    // 见过一次有效 pid 之后才开始判"退出"——刚 start 完的那一瞬间 pid 可能
+    // 还没就绪，不设这个门闩会在启动瞬间被误判成"已经退出了"。
+    bool m_sawLivePid = false;
+    void pollShellExit();
+
+    QWidget *m_endedBar = nullptr;
+    QLabel *m_endedLabel = nullptr;
 
     QTermWidget *m_term = nullptr;
     ConnectionState m_state = ConnectionState::Connecting;

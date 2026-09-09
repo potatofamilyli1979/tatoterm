@@ -77,6 +77,14 @@ set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/tatoterm/tatoterm")
 # freerdp3 三件套)；libc6/libstdc++6/libgcc-s1 等基础运行时库以及
 # gstreamer/ffmpeg 编解码器那一层长长的传递依赖交给 apt 通过这些包自己的
 # Depends 字段解析，不在这里手写。
+#
+# sshpass 是唯一的例外——它不是 tatoterm 二进制链接的库(不会出现在 ldd
+# 输出里)，是 SshSession 运行时用 QStandardPaths::findExecutable() 现查的
+# 一个外部命令行工具，用来把已保存的密码通过 `sshpass -e ssh ...` 自动喂给
+# SSH 密码认证(见 terminal/sshsession.cpp)。没有它这个功能不是不能用——
+# SshSession 会静默退回"ssh 自己在终端里交互式问密码"这个一直存在的行为，
+# 不会崩/不会报错——列进 Depends 纯粹是不想让用户自己再手动装一遍，随包
+# 一起装上就行。版本号取 `apt-cache policy sshpass` 的候选版本。
 set(CPACK_DEBIAN_PACKAGE_DEPENDS
     "libqt6widgets6 (>= 6.10.2), \
 libqt6gui6 (>= 6.10.2), \
@@ -90,7 +98,8 @@ libspice-client-glib-2.0-8 (>= 0.42), \
 libvncclient1 (>= 0.9.15), \
 libfreerdp3-3 (>= 3.31.0), \
 libfreerdp-client3-3 (>= 3.31.0), \
-libwinpr3-3 (>= 3.31.0)")
+libwinpr3-3 (>= 3.31.0), \
+sshpass (>= 1.10)")
 
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS OFF)

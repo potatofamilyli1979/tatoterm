@@ -1,5 +1,6 @@
 #include "core/credentialstore.h"
 
+#include <QEventLoop>
 #include <QUuid>
 // Qt6Keychain 的 CMake 包只把 /usr/include 加进 include 路径(不是
 // /usr/include/qt6keychain)，头文件必须带上子目录前缀，`#include
@@ -41,6 +42,19 @@ void CredentialStore::load(const QString &key, std::function<void(bool ok, QStri
             callback(ok, ok ? readJob->textData() : QString());
     });
     job->start();
+}
+
+QString CredentialStore::loadSync(const QString &key)
+{
+    QString result;
+    QEventLoop loop;
+    load(key, [&result, &loop](bool ok, QString secret) {
+        if (ok)
+            result = secret;
+        loop.quit();
+    });
+    loop.exec();
+    return result;
 }
 
 void CredentialStore::remove(const QString &key)

@@ -145,3 +145,9 @@ QSplitter::handle:hover { background: #5980a6; }
 #AboutTagline { color: #94bce3; }
 #AboutRow { border-bottom: 1px solid rgba(233, 233, 234, 0.17); }
 #AboutRow[last="true"] { border-bottom: none; }
+
+/* 见 tatoterm-light.qss 里同名规则的说明。 */
+#SessionEndedBar {
+  background: #1f2123;
+  border-top: 1px solid rgba(233, 233, 234, 0.17);
+}

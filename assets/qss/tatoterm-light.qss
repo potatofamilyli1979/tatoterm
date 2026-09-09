@@ -451,3 +451,12 @@ QSplitter::handle:hover { background: #5980a6; }
 }
 #AboutRow { border-bottom: 1px solid rgba(29, 31, 32, 0.16); min-height: 36px; }
 #AboutRow[last="true"] { border-bottom: none; }
+
+/* 会话结束提示条——终端子进程退出后浮在终端下方，见
+   terminal/terminalsessionbase.cpp 里 m_endedBar 的注释。交互规格要求这类
+   状态只在 tab 标记/状态栏/会话内提示三处表达，不弹全局对话框，所以它是
+   一条内嵌的窄条，视觉上跟状态栏同一族(同底色 + 一条分隔发线)。 */
+#SessionEndedBar {
+  background: #e9e9ea;
+  border-top: 1px solid rgba(29, 31, 32, 0.16);
+}

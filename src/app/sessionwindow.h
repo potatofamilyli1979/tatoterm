@@ -45,13 +45,22 @@ public:
     // 这几处都是用户明确要本地终端的意思，不受"默认新建"设置影响。
     void openLocalTerminal();
 
+    // 临时/实验性入口——开一个用 ExperimentalLocalSession(ptyqt + libvterm，
+    // 不是 QTermWidget)承载的本地终端 tab，用来在真实窗口里对比新终端组件
+    // 的效果，见 docs/ARCHITECTURE.md 第 8 节、qtvt-poc/README.md。快捷键
+    // Ctrl+Alt+Shift+T(main.cpp 里接的原始 QShortcut，故意不走
+    // ShortcutRegistry——这是验证阶段的临时入口，不是要长期保留、允许用户
+    // 改键的正式功能，等决定要不要真正替换 QTermWidget 再决定要不要把这个
+    // 入口转正)。
+    void openExperimentalLocalTerminal();
+
     // 把一个已经存在、正在运行的 SessionView 接到这个窗口里，开一个新
     // tab 承载它——公开出来是给"后台保持"的会话重新找一个窗口用的
     // (main.cpp 里从后台会话列表选一个、创建/复用一个 SessionWindow，
     // 调这个方法把它接回来)，跟内部"新建连接"那条路径(connectToProfile()
     // 内部创建全新 SessionView 再调用它)共用同一个方法，不重复一遍
     // "开 tab、接信号、setActiveTab"这一整套逻辑。
-    void addSession(SessionView *view, qint64 profileId = 0);
+    void addSession(SessionView *view, qint64 profileId = 0, qint64 sourceProfileId = 0);
 
     // 设置页"通用 · 启动时恢复上次会话"——main.cpp 在 aboutToQuit 时调
     // restorableSessionProfileIds() 存一份快照到 QSettings，下次启动如果
@@ -91,10 +100,21 @@ private:
         int tabId;
         SessionView *view;
         qint64 profileId = 0; // 0 = 不关联任何已保存的 profile(临时本地终端)
+        // 这个 tab 是从哪条 profile 开出来的。跟上面的 profileId 不是一回事：
+        // profileId 承担"这条连接已经有 tab 开着了吗"的复用判断，"再开一个"
+        // (connectAgain)会故意把它记成 0，好让新 tab 不被后续的连接请求复用
+        // 到头上。但重连需要知道原始 profile，那两种 tab 都该能重连，所以
+        // 单独记一份。0 = 临时本地终端，没有可重建的来源，不显示重连入口。
+        qint64 sourceProfileId = 0;
     };
 
     Qt::Edges edgeAt(const QPoint &pos) const;
     void closeSessionTab(int tabId);
+    // 会话内那条"会话已结束"提示上的"重连"——用原始 profile 重新建一个会话，
+    // 换进同一个 tab(tab 位置/顺序不变，用户不用重新找)。
+    void reconnectSessionTab(int tabId);
+    // 见 .cpp：新建 tab 和重连共用的一段信号接线。
+    void wireSession(SessionView *view, int tabId, qint64 profileId);
     SessionEntry *findSession(int tabId);
     SessionEntry *findSessionByProfile(qint64 profileId);
     void broadcastConnectedProfiles();

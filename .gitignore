@@ -24,3 +24,11 @@ CMakeLists.txt.user
 
 # 系统杂项
 .DS_Store
+
+# 部署用的临时打包产物——server/ 打成 tar 上传到云主机再解压，见
+# server/deploy.sh。二十多 MB 的中间产物，不进版本库。
+server.tar.gz
+
+# 图标构建脚本(design/.../icons/build.sh)的输出产物，源 SVG 已在版本库里，
+# 构建结果也已经进了 assets/icons/，不重复存一份。
+design/*/design/icons/out/

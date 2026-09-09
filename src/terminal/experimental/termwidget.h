@@ -1,0 +1,221 @@
+#pragma once
+
+#include <QColor>
+#include <QElapsedTimer>
+#include <QFont>
+#include <QFontMetrics>
+#include <QVector>
+#include <QWidget>
+
+#include <QRect>
+
+#include <deque>
+
+extern "C" {
+#include <vterm.h>
+}
+
+class IPtyProcess;
+class QScrollBar;
+class QTimer;
+
+// ptyqt(跨平台 PTY) + libvterm(VT100 解析) + 自己的 QWidget 渲染，探路"能不能
+// 拼出一个不依赖 QTermWidget 的终端控件"，见 docs/ARCHITECTURE.md 第 8 节、
+// qtvt-poc/README.md。基本管线(渲染/键盘/resize)验证过之后，这一版补齐了
+// 标准终端该有的输入(IME/鼠标选区/剪贴板/右键菜单)、视觉(字体/配色/光标)、
+// 回滚缓冲区——目标是在 ExperimentalLocalSession 里追平 TerminalSessionBase
+// (QTermWidget)那条路径的日常使用体验，见 ~/.claude/plans 里这一轮的计划。
+// 仍然没做的：Windows/macOS 后端、Sixel、鼠标上报模式(vim/htop 等全屏应用的
+// 终端鼠标追踪)、OSC 52、响铃视觉提示——这些明确在这一轮范围之外。
+class TermWidget : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit TermWidget(QWidget *parent = nullptr);
+    ~TermWidget() override;
+
+    // shellPath 必须是绝对路径(ptyqt 的 UnixPtyProcess::startProcess() 目前
+    // 就是这么写的，见 third_party/ptyqt/VENDORED.md)。
+    bool start(const QString &shellPath);
+
+    // 调试/自动化测试用——把当前屏幕内容按行导出成纯文本(每行末尾空白裁掉)，
+    // 不带颜色/属性信息。用来在没有真人盯着屏幕看的情况下，程序化断言
+    // "某段输出真的被正确解析并出现在了正确的位置"。
+    QString debugScreenText() const;
+
+signals:
+    // shell 进程退出时发——ptyqt 的 notifier() 返回的其实就是内部那个
+    // QProcess(见 third_party/ptyqt/unixptyprocess.h 的 ShellProcess)，这里
+    // 转发它的 finished 信号，调用方(比如 SessionView 的具体实现)不需要
+    // 知道 IPtyProcess 内部细节。
+    void finished();
+    // shell 通过 OSC 转义序列(比如 `printf '\033]0;标题\007'`)改标题时发——
+    // 见 cbSettermprop() 里 VTERM_PROP_TITLE 分支的注释。
+    void titleChanged(const QString &title);
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
+    void focusInEvent(QFocusEvent *event) override;
+    void focusOutEvent(QFocusEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
+    void wheelEvent(QWheelEvent *event) override;
+    void inputMethodEvent(QInputMethodEvent *event) override;
+    QVariant inputMethodQuery(Qt::InputMethodQuery query) const override;
+    QSize sizeHint() const override;
+    // 不让 Qt 用 Tab/⇧Tab 做焦点遍历——QWidget::event() 默认在 keyPressEvent()
+    // 之前就用 Tab/Backtab 触发 focusNextPrevChild()，一旦它返回 true 这个按键
+    // 直接被吞掉，根本轮不到 keyPressEvent()(终端里 Tab 是命令补全，不该被
+    // 当成 UI 焦点切换)，见 .cpp 里的实现注释。
+    bool focusNextPrevChild(bool next) override;
+
+public:
+    // 右键菜单/快捷键复制粘贴用，ExperimentalLocalSession 那边也要判断"有没有
+    // 选区"来决定"复制"菜单项是否可点——见 TerminalSessionBase::showContextMenu()
+    // 同样的用法。
+    bool hasSelection() const { return m_hasSelection; }
+    QString selectedText() const;
+    void copySelection();
+    void pasteFromClipboard();
+
+private slots:
+    void onPtyReadyRead();
+    void handleScrollBarValueChanged(int value);
+    void toggleCursorBlink();
+
+private:
+    void recalcGrid();
+    void flushVtermOutput(); // 把 vterm_output_read() 攒出来的字节写回 pty
+    void applyColorScheme();
+    void computeFontVariants();
+    VTermPos posFromPixel(const QPoint &p) const;
+    // 取一行"当前视图"里的纯文本(不带颜色/属性)，用于双击选词时判断词边界；
+    // 只取实时屏幕那一行(回滚缓冲区里的历史行不支持双击选词，用户拖动选取
+    // 依然能选中，只是双击这个便利手势缩小到当前视口内)。
+    QString rowPlainText(int row) const;
+    // 统一的"取某个视图行(考虑了回滚偏移量)第 col 格"入口，paintEvent()/
+    // debugScreenText() 都改用这个而不是直接调 vterm_screen_get_cell()——
+    // m_scrollOffset==0 时两者等价，>0 时从 m_scrollback 里取。见 Phase 3
+    // 的实现注释。
+    bool getCellAt(int viewRow, int col, VTermScreenCell &out) const;
+    // 只把光标所在那一格标脏，而不是无脑 update() 整个 widget——见实现处的
+    // 注释，这是性能关键：光标每移动一次就全量重绘的话，大段输出时精确脏
+    // 矩形的优化会被彻底抵消。
+    QRect cursorCellRect(const VTermPos &pos) const;
+    void updateCursorCell(const VTermPos &pos);
+    // 把一块脏矩形攒起来、延迟刷新，而不是立刻 update()——见实现处的注释，
+    // 这是"读 pty"和"刷屏"解耦的关键，直接决定 shell 端 write() 会不会被
+    // 渲染拖住。
+    void scheduleDamage(const QRect &rect);
+    void flushDamage();
+    void scrollToBottom();
+    // 回滚缓冲区滚动(Shift+PageUp/PageDown/Up/Down)，正数往上翻。
+    void scrollByLines(int lines);
+    void updateScrollBarRange();
+
+    // libvterm 回调(C 函数指针，`user` 传 this)
+    static int cbDamage(VTermRect rect, void *user);
+    static int cbMoveCursor(VTermPos pos, VTermPos oldpos, int visible, void *user);
+    static int cbSettermprop(VTermProp prop, VTermValue *val, void *user);
+    static int cbBell(void *user);
+    static int cbSbPushline(int cols, const VTermScreenCell *cells, void *user);
+    static int cbSbPopline(int cols, VTermScreenCell *cells, void *user);
+
+    IPtyProcess *m_pty = nullptr;
+    VTerm *m_vterm = nullptr;
+    VTermScreen *m_vtermScreen = nullptr;
+
+    QFont m_font;
+    // 粗体/斜体的字体变体——预先算好、缓存住，不是每次画一个 run 才临时
+    // construct，见 computeFontVariants() 的实现注释(核心是校准
+    // letterSpacing，不只是为了省一次 QFont 构造的开销)。
+    QFont m_fontBold;
+    QFont m_fontItalic;
+    QFont m_fontBoldItalic;
+    int m_cellWidth = 1;
+    int m_cellHeight = 1;
+    int m_cellAscent = 1;
+    int m_cols = 80;
+    int m_rows = 24;
+
+    // applyColorScheme() 里设成配色方案的默认背景/前景色——paintEvent() 用
+    // 来填充网格没有正好整除窗口尺寸时留下的边角空隙，以及判断要不要跳过
+    // 一段"背景色等于默认色"的 fillRect()，见两处用到的地方的注释。这里给
+    // 的初值就是配色方案的默认值(不是 Qt::black)，万一 paintEvent() 在
+    // applyColorScheme() 真正跑之前被调用(理论上不会，start() 里顺序已经
+    // 保证)，也不会露出一块跟主题不搭的纯黑。
+    QColor m_defaultBg{29, 45, 61};
+    QColor m_defaultFg{242, 242, 243};
+    // "粗体 + 没有显式换色的默认前景"要换成这个——配色方案的
+    // [ForegroundIntense] 变体，见 termwidget.cpp toQColor() 的注释。
+    QColor m_defaultFgIntense{255, 255, 255};
+
+    VTermPos m_cursorPos{0, 0};
+    bool m_cursorVisible = true;
+    // 是否处于备用屏幕(vim/less/htop 这类全屏应用会切过去)——Shift+PageUp
+    // 这类回滚快捷键只在非备用屏幕下由我们自己拦截处理，备用屏幕下要原样
+    // 转发给应用，跟真实终端的 keytab 里 `-AppScreen` 那个条件一致(见
+    // design/sources/qtermwidget-2.1.0/lib/ExtendedDefaultTranslator.h)。
+    bool m_altScreen = false;
+
+    // OSC 标题转义序列可能分片到达，见 cbSettermprop() VTERM_PROP_TITLE
+    // 分支的注释——跨分片拼接用，final 分片到达才真正 emit titleChanged()。
+    QString m_pendingTitle;
+
+    // 光标闪烁——terminal/cursorBlink 设置项，见构造函数里的读取和
+    // toggleCursorBlink() 的注释。
+    QTimer *m_cursorBlinkTimer = nullptr;
+    // 输出刷新节流——攒着的脏区域 + 两个定时器，键位照抄真实终端的
+    // Emulation::bufferedUpdate()(见 design/sources/qtermwidget-2.1.0/
+    // lib/Emulation.cpp)：timer1 每来新数据就重置(输出停下来才刷)，timer2
+    // 只在没跑时启动、不重置(保证输出再密集也有个刷新上限)。
+    // 用外接矩形而不是 QRegion 累加——QRegion 的 += 每次都要做矩形合并/
+    // 规范化，脏矩形成千上万地攒进来时这本身就成了热点(实测占 67ms)；终端
+    // 的脏区域基本都是连续的若干行，外接矩形跟真实脏区域差不了多少，而
+    // united() 是 O(1)。多画的那点区域远比 QRegion 的合并开销便宜。
+    QRect m_pendingDamage;
+    QTimer *m_flushTimer1 = nullptr;
+    QTimer *m_flushTimer2 = nullptr;
+
+    bool m_cursorBlinkOn = true;
+
+    // 光标形状——terminal/cursorShape 设置项("block"/"bar"/"underline")，跟
+    // TerminalSessionBase::settingsTerminalCursorShape() 是同一个设置项，但
+    // 这里不复用它返回的 QTermWidget 专属枚举，自己存一个中性的字符串标记，
+    // 三选一直接在 paintEvent() 里判断，逻辑很薄不值得为此抽共享类型。
+    QString m_cursorShape = QStringLiteral("block");
+
+    // 输入法组字预览——inputMethodEvent() 写，paintEvent() 读，光标位置画一段
+    // 带下划线的预览文字，见头文件 inputMethodEvent() 声明处的注释。
+    QString m_preeditText;
+
+    // 鼠标选区：格子坐标，m_selStart/m_selEnd 不保证 start 在 end 前面(要看
+    // 用户从哪个方向拖)，用的地方统一用 vterm_pos_cmp() 排一下序。
+    bool m_selecting = false;
+    bool m_hasSelection = false;
+    VTermPos m_selStart{0, 0};
+    VTermPos m_selEnd{0, 0};
+    bool m_copyOnSelect = false;
+
+    // 三击选行——Qt 没有原生的"三击"事件，自己用间隔计时器在 mousePressEvent()
+    // 里判连续点击次数(超过一定间隔或者换了格子就重新计数)，1=按字符选区，
+    // 2=选词，3=选行，见 .cpp 里 mousePressEvent() 的注释。
+    QElapsedTimer m_clickTimer;
+    int m_clickCount = 0;
+    VTermPos m_lastClickPos{-1, -1};
+
+    // 回滚缓冲区——sb_pushline()/sb_popline() 回调把滚出屏幕的整行搬进/搬出
+    // 这个环形缓冲区，见头文件 getCellAt() 声明处和 .cpp 里对应实现的注释。
+    // 用 std::deque 而不是 QList——裁掉超出上限的最老行是 pop_front()，容量
+    // 上万行时 QList::removeFirst() 每次都要整体搬移(Qt6 里 QList 是数组
+    // 实现)，deque 的头部弹出是真正 O(1)，大量输出滚屏时不会退化成 O(n²)。
+    std::deque<QVector<VTermScreenCell>> m_scrollback;
+    int m_scrollbackMaxLines = 10000;
+    int m_scrollOffset = 0; // 0=停在最新输出，>0=往上翻了多少行
+    QScrollBar *m_scrollBar = nullptr;
+    bool m_updatingScrollBar = false; // 防止 setRange()/setValue() 触发的信号又反过来改 m_scrollOffset
+};

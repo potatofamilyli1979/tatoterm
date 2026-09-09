@@ -2,7 +2,10 @@ cmake_minimum_required(VERSION 3.16)
 # 0.1.0：这是这个项目第一次给自己定版本号(Phase 6d 之前 project() 没写
 # VERSION，about 页也没有真实版本号可显示)，仓库里也没有任何 tag/changelog
 # 能推出"应该是几"，先给一个合理的起点，后面每次发布再按语义化版本递增。
-project(tatoterm VERSION 0.1.0 LANGUAGES CXX)
+# C：给 vterm 静态库用(libvterm 是纯 C 源码)——不声明这个语言，CMake 不会
+# 报错，只会静默把 .c 源文件从目标里丢掉，链接 tatoterm 时才会冒出一堆
+# vterm_* 符号未定义的错误，排查过一次，见 git log 里这一行的提交说明。
+project(tatoterm VERSION 0.1.0 LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -20,6 +23,40 @@ pkg_check_modules(VNCCLIENT REQUIRED IMPORTED_TARGET libvncclient)
 pkg_check_modules(FREERDP REQUIRED IMPORTED_TARGET freerdp3)
 pkg_check_modules(FREERDP_CLIENT REQUIRED IMPORTED_TARGET freerdp-client3)
 pkg_check_modules(WINPR REQUIRED IMPORTED_TARGET winpr3)
+
+# 实验性终端组件(ptyqt + libvterm，替代 QTermWidget 的可能性验证)——先在
+# qtvt-poc/ 独立原型里验证过管线能跑通(见那边的 README.md)，这里是"接进
+# 主程序看看实际效果"这一步，见 docs/ARCHITECTURE.md 第 8 节。只给
+# ExperimentalLocalSession(src/terminal/experimental/)用，不影响任何现有
+# 协议会话——本地终端/SSH 默认走的还是 TerminalSessionBase + QTermWidget
+# 那条已经在用的路，没有被这一步替换掉。
+include(FetchContent)
+FetchContent_Declare(
+  libvterm
+  GIT_REPOSITORY https://github.com/neovim/libvterm.git
+  GIT_TAG nvim
+)
+FetchContent_MakeAvailable(libvterm)
+file(GLOB VTERM_SOURCES "${libvterm_SOURCE_DIR}/src/*.c")
+add_library(vterm STATIC ${VTERM_SOURCES})
+target_include_directories(vterm PUBLIC
+    "${libvterm_SOURCE_DIR}/include"
+    "${libvterm_SOURCE_DIR}/src"
+)
+
+# ptyqt——只挑了跟 PTY 本身相关的几个源文件直接拷进
+# src/terminal/experimental/ptyqt/，不用它自己那份写死 Qt5 + 一堆不相关
+# 依赖(OpenSSL/BZip2/PCRE2)的 CMakeLists.txt，见该目录下 VENDORED.md 的
+# 说明。这一版只编了 Unix 后端。
+add_library(ptyqt STATIC
+    src/terminal/experimental/ptyqt/ptyqt.cpp
+    src/terminal/experimental/ptyqt/ptyqt.h
+    src/terminal/experimental/ptyqt/iptyprocess.h
+    src/terminal/experimental/ptyqt/unixptyprocess.cpp
+    src/terminal/experimental/ptyqt/unixptyprocess.h
+)
+target_include_directories(ptyqt PUBLIC src/terminal/experimental/ptyqt)
+target_link_libraries(ptyqt PUBLIC Qt6::Core)
 
 add_executable(tatoterm
     assets/icons.qrc
@@ -45,10 +82,16 @@ add_executable(tatoterm
     src/core/truststore.cpp
     src/terminal/terminalsessionbase.h
     src/terminal/terminalsessionbase.cpp
+    src/terminal/terminalfontsettings.h
+    src/terminal/terminalfontsettings.cpp
     src/terminal/localterminalsession.h
     src/terminal/localterminalsession.cpp
     src/terminal/sshsession.h
     src/terminal/sshsession.cpp
+    src/terminal/experimental/termwidget.h
+    src/terminal/experimental/termwidget.cpp
+    src/terminal/experimental/experimentallocalsession.h
+    src/terminal/experimental/experimentallocalsession.cpp
     src/remotedisplay/remotedisplayview.h
     src/remotedisplay/remotedisplayview.cpp
     src/remotedisplay/floatingtoolbar.h
@@ -235,6 +278,8 @@ target_link_libraries(tatoterm
         PkgConfig::FREERDP
         PkgConfig::FREERDP_CLIENT
         PkgConfig::WINPR
+        vterm
+        ptyqt
 )
 
 # Linux 打包(install()/CPack)单独放一个文件里，不跟主 CMakeLists.txt 的目标

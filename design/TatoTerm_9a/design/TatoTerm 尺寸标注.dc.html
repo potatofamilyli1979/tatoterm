@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="../_ds/industry-9c9fca12-a3b1-4ea6-95fa-56bfb86e20b3/styles.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; background:var(--color-bg); }
+  a { color: var(--color-accent-700); text-decoration:none; }
+  a:hover { color: var(--color-accent); }
+</style>
+</helmet>
+
+<section style="padding:80px 96px 140px;display:flex;flex-direction:column;gap:56px;font-family:var(--font-body);">
+  <div id="4a" style="display:flex;flex-direction:column;gap:52px;">
+
+    <div style="display:flex;align-items:flex-end;gap:20px;border-bottom:1px solid var(--color-divider);padding-bottom:20px;">
+      <span class="tag tag-outline" style="font-family:'IBM Plex Mono',monospace;">4a</span>
+      <h1 style="margin:0;font-size:40px;flex:none;white-space:nowrap;">尺寸标注</h1>
+      <div style="display:flex;flex-direction:column;gap:2px;padding-bottom:6px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.1em;color:var(--color-accent-700);">SESSIONWINDOW · 逻辑像素 @1× · 单窗口方案</span>
+        <span style="font-size:13px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">对应设计稿 3a。所有数值为逻辑像素；间距取自 Industry 的 --space-* 刻度，方角、1px 发线分隔。</span>
+      </div>
+    </div>
+
+    <!-- ═══ 01 主窗口骨架 ═══ -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">01</span>
+        <h4 style="margin:0;flex:none;white-space:nowrap;">主窗口骨架</h4>
+        <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">默认 1280 × 768，最小 960 × 600。列宽固定、中间列弹性。</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:34px 1280px;grid-template-rows:30px auto 30px;gap:8px;align-items:stretch;">
+
+        <!-- 上方水平标注 -->
+        <div></div>
+        <div style="display:grid;grid-template-columns:54px 236px 1fr 266px;">
+          <div style="position:relative;height:30px;">
+            <div style="position:absolute;left:0;right:0;top:15px;height:1px;background:var(--color-accent);"></div>
+            <div style="position:absolute;left:0;top:10px;width:1px;height:11px;background:var(--color-accent);"></div>
+            <div style="position:absolute;right:0;top:10px;width:1px;height:11px;background:var(--color-accent);"></div>
+            <div style="position:absolute;inset:0;display:grid;place-items:center;"><span style="background:var(--color-bg);padding:0 5px;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">54</span></div>
+          </div>
+          <div style="position:relative;height:30px;">
+            <div style="position:absolute;left:0;right:0;top:15px;height:1px;background:var(--color-accent);"></div>
+            <div style="position:absolute;right:0;top:10px;width:1px;height:11px;background:var(--color-accent);"></div>
+            <div style="position:absolute;inset:0;display:grid;place-items:center;"><span style="background:var(--color-bg);padding:0 5px;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">236</span></div>
+          </div>
+          <div style="position:relative;height:30px;">
+            <div style="position:absolute;left:0;right:0;top:15px;height:1px;background:var(--color-accent);"></div>
+            <div style="position:absolute;right:0;top:10px;width:1px;height:11px;background:var(--color-accent);"></div>
+            <div style="position:absolute;inset:0;display:grid;place-items:center;"><span style="background:var(--color-bg);padding:0 5px;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">弹性 · 最小 520</span></div>
+          </div>
+          <div style="position:relative;height:30px;">
+            <div style="position:absolute;left:0;right:0;top:15px;height:1px;background:var(--color-accent);"></div>
+            <div style="position:absolute;right:0;top:10px;width:1px;height:11px;background:var(--color-accent);"></div>
+            <div style="position:absolute;inset:0;display:grid;place-items:center;"><span style="background:var(--color-bg);padding:0 5px;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">266</span></div>
+          </div>
+        </div>
+
+        <!-- 左侧垂直标注 -->
+        <div style="display:grid;grid-template-rows:40px 1fr 28px;">
+          <div style="position:relative;">
+            <div style="position:absolute;top:0;bottom:0;left:17px;width:1px;background:var(--color-accent);"></div>
+            <div style="position:absolute;top:0;left:12px;width:11px;height:1px;background:var(--color-accent);"></div>
+            <div style="position:absolute;bottom:0;left:12px;width:11px;height:1px;background:var(--color-accent);"></div>
+            <div style="position:absolute;inset:0;display:grid;place-items:center;"><span style="background:var(--color-bg);padding:4px 0;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);writing-mode:vertical-rl;">40</span></div>
+          </div>
+          <div style="position:relative;">
+            <div style="position:absolute;top:0;bottom:0;left:17px;width:1px;background:var(--color-accent);"></div>
+            <div style="position:absolute;bottom:0;left:12px;width:11px;height:1px;background:var(--color-accent);"></div>
+            <div style="position:absolute;inset:0;display:grid;place-items:center;"><span style="background:var(--color-bg);padding:4px 0;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);writing-mode:vertical-rl;">700 · 弹性</span></div>
+          </div>
+          <div style="position:relative;">
+            <div style="position:absolute;top:0;bottom:0;left:17px;width:1px;background:var(--color-accent);"></div>
+            <div style="position:absolute;bottom:0;left:12px;width:11px;height:1px;background:var(--color-accent);"></div>
+            <div style="position:absolute;inset:0;display:grid;place-items:center;"><span style="background:var(--color-bg);padding:4px 0;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);writing-mode:vertical-rl;">28</span></div>
+          </div>
+        </div>
+
+        <!-- 骨架图 -->
+        <div class="blueprint" style="width:1280px;height:768px;background:var(--color-bg);display:flex;flex-direction:column;">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+
+          <div style="height:40px;flex:none;background:var(--color-surface);border-bottom:1px solid var(--color-divider);display:flex;align-items:stretch;">
+            <div style="width:36px;display:grid;place-items:center;border-right:1px dashed var(--color-divider);"><span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">13</span></div>
+            <div style="width:180px;display:grid;place-items:center;border-right:1px dashed var(--color-divider);"><span style="font:11px 'IBM Plex Mono',monospace;">连接 tab · 90</span></div>
+            <div style="width:240px;display:grid;place-items:center;border-right:1px dashed var(--color-divider);"><span style="font:11px 'IBM Plex Mono',monospace;">会话 tab · 140–260</span></div>
+            <div style="width:30px;display:grid;place-items:center;border-right:1px dashed var(--color-divider);"><span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">30</span></div>
+            <div style="flex:1;display:grid;place-items:center;"><span style="font:11px 'IBM Plex Mono',monospace;color:color-mix(in srgb, var(--color-text) 45%, transparent);">可拖拽空白（窗口移动区）</span></div>
+            <div style="width:84px;display:grid;place-items:center;border-left:1px dashed var(--color-divider);"><span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">3 × 28</span></div>
+          </div>
+
+          <div style="flex:1;display:flex;min-height:0;">
+            <div style="width:54px;flex:none;border-right:1px solid var(--color-divider);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:4px;">
+              <div style="width:38px;height:38px;background:var(--color-accent);display:grid;place-items:center;"><span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-bg);">38</span></div>
+              <div style="width:38px;height:38px;border:1px dashed var(--color-divider);"></div>
+              <div style="width:38px;height:38px;border:1px dashed var(--color-divider);"></div>
+              <div style="flex:1;"></div>
+              <span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);writing-mode:vertical-rl;">图标 17</span>
+            </div>
+
+            <div style="width:236px;flex:none;border-right:1px solid var(--color-divider);display:flex;flex-direction:column;">
+              <div style="padding:10px;border-bottom:1px solid var(--color-divider);">
+                <div class="input" style="display:grid;place-items:center;"><span style="font:11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">输入框 h 36 · padding 6/10</span></div>
+              </div>
+              <div style="padding:7px 0;display:flex;flex-direction:column;">
+                <div style="height:20px;display:flex;align-items:center;padding:0 10px;"><span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">分区标题 h6 13 / 0.08em</span></div>
+                <div style="height:29px;display:flex;align-items:center;padding:0 10px;background:var(--color-accent);color:var(--color-bg);"><span style="font:11px 'IBM Plex Mono',monospace;">一级行 h 29</span></div>
+                <div style="height:29px;display:flex;align-items:center;padding:0 10px;border-bottom:1px dashed var(--color-divider);"><span style="font:11px 'IBM Plex Mono',monospace;">一级行 h 29</span></div>
+                <div style="height:26px;display:flex;align-items:center;padding:0 10px 0 32px;border-bottom:1px dashed var(--color-divider);"><span style="font:11px 'IBM Plex Mono',monospace;">二级行 h 26 · 缩进 32</span></div>
+                <div style="height:26px;display:flex;align-items:center;padding:0 10px 0 32px;"><span style="font:11px 'IBM Plex Mono',monospace;">二级行 h 26</span></div>
+                <div style="margin-top:14px;padding:0 10px;"><span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">左右内边距 10.2 = --space-3</span></div>
+              </div>
+            </div>
+
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;">
+              <div style="padding:10px;border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:7px;">
+                <div style="display:flex;gap:7px;">
+                  <div class="input" style="flex:1;display:grid;place-items:center;"><span style="font:11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">搜索 h 36 · 弹性</span></div>
+                  <div class="btn btn-primary" style="flex:none;"><span style="font:11px 'IBM Plex Mono',monospace;">按钮 h 32</span></div>
+                  <div class="btn btn-secondary" style="flex:none;"><span style="font:11px 'IBM Plex Mono',monospace;">gap 6.8</span></div>
+                </div>
+                <div style="height:26px;border:1px dashed var(--color-divider);display:flex;align-items:center;padding:0 8px;"><span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">工具条第二行 h 26 · 计数 11 mono + 分段控件</span></div>
+              </div>
+              <div style="flex:1;padding:0 10px;display:flex;flex-direction:column;">
+                <div style="height:26px;border-bottom:1px solid var(--color-divider);display:flex;align-items:center;"><span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">表头 h 26 · 11 / 0.08em 大写</span></div>
+                <div style="height:30px;border-bottom:1px solid color-mix(in srgb, var(--color-text) 8%, transparent);display:flex;align-items:center;background:color-mix(in srgb, var(--color-accent) 14%, transparent);">
+                  <span style="width:3px;height:15px;background:var(--color-accent);"></span>
+                  <span style="font:11px 'IBM Plex Mono',monospace;padding-left:8px;">选中行 h 30 · 左标记 3×15</span>
+                </div>
+                <div style="height:30px;border-bottom:1px solid color-mix(in srgb, var(--color-text) 8%, transparent);display:flex;align-items:center;padding-left:11px;"><span style="font:11px 'IBM Plex Mono',monospace;">数据行 h 30 · 单元格 padding 6.8</span></div>
+                <div style="height:30px;border-bottom:1px solid color-mix(in srgb, var(--color-text) 8%, transparent);display:flex;align-items:center;padding-left:11px;"><span style="font:11px 'IBM Plex Mono',monospace;">列宽 38% / 64 / 24% / 19% / 80</span></div>
+                <div style="flex:1;display:grid;place-items:center;"><span style="font:11px 'IBM Plex Mono',monospace;color:color-mix(in srgb, var(--color-text) 45%, transparent);">虚拟滚动区 · 行高固定 30</span></div>
+              </div>
+              <div style="height:28px;border-top:1px solid var(--color-divider);display:flex;align-items:center;padding:0 10px;"><span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">状态栏 h 28 · 11.5 mono · 项间距 10.2</span></div>
+            </div>
+
+            <div style="width:266px;flex:none;border-left:1px solid var(--color-divider);background:var(--color-surface);display:flex;flex-direction:column;">
+              <div style="padding:14px 10px;border-bottom:1px solid var(--color-divider);display:flex;flex-direction:column;gap:7px;">
+                <span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">kicker 10 / 0.1em</span>
+                <span style="font-family:var(--font-heading);font-weight:600;font-size:20px;">标题 h4 20</span>
+                <span style="font:11px 'IBM Plex Mono',monospace;opacity:.65;">地址行 12 mono</span>
+                <div style="display:flex;gap:7px;margin-top:7px;">
+                  <div class="btn btn-primary" style="flex:1;"><span style="font:11px 'IBM Plex Mono',monospace;">h 32</span></div>
+                  <div class="btn btn-secondary"><span style="font:11px 'IBM Plex Mono',monospace;">h 32</span></div>
+                </div>
+              </div>
+              <div style="padding:10px;display:flex;flex-direction:column;gap:10px;">
+                <span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">键值行 h 20 · 13 / 12 mono</span>
+                <div style="height:20px;border-bottom:1px dashed var(--color-divider);"></div>
+                <div style="height:20px;border-bottom:1px dashed var(--color-divider);"></div>
+                <div style="height:20px;border-bottom:1px dashed var(--color-divider);"></div>
+                <span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">分区之间 1px 发线 + 10.2 间距</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 下方总宽 -->
+        <div></div>
+        <div style="position:relative;height:30px;">
+          <div style="position:absolute;left:0;right:0;top:15px;height:1px;background:var(--color-accent);"></div>
+          <div style="position:absolute;left:0;top:10px;width:1px;height:11px;background:var(--color-accent);"></div>
+          <div style="position:absolute;right:0;top:10px;width:1px;height:11px;background:var(--color-accent);"></div>
+          <div style="position:absolute;inset:0;display:grid;place-items:center;"><span style="background:var(--color-bg);padding:0 6px;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">1280 · 默认宽度</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 02 tab 与终端 ═══ -->
+    <div style="display:flex;flex-wrap:wrap;gap:64px;align-items:flex-start;">
+
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">02</span>
+          <h4 style="margin:0;flex:none;white-space:nowrap;">tab 细节</h4>
+          <span style="font-size:12.5px;color:color-mix(in srgb, var(--color-text) 55%, transparent);">放大 2×</span>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:20px;">
+          <div style="display:flex;gap:8px;align-items:flex-start;">
+          <div style="position:relative;width:34px;height:80px;flex:none;">
+            <div style="position:absolute;top:0;bottom:0;left:17px;width:1px;background:var(--color-accent);"></div>
+            <div style="position:absolute;top:0;left:12px;width:11px;height:1px;background:var(--color-accent);"></div>
+            <div style="position:absolute;bottom:0;left:12px;width:11px;height:1px;background:var(--color-accent);"></div>
+            <div style="position:absolute;inset:0;display:grid;place-items:center;"><span style="background:var(--color-bg);padding:4px 0;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);writing-mode:vertical-rl;">40 @2×</span></div>
+          </div>
+
+            <div class="blueprint" style="background:var(--color-surface);height:80px;display:flex;align-items:stretch;">
+              <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+              <div style="width:480px;background:var(--color-bg);border-right:1px solid var(--color-divider);border-top:4px solid var(--color-accent);display:flex;align-items:center;gap:16px;padding:0 20px;position:relative;">
+                <span style="font:500 20px 'IBM Plex Mono',monospace;letter-spacing:.08em;color:var(--color-accent-700);">SSH</span>
+                <span style="font-size:26px;font-weight:500;">deploy@web-04</span>
+                <span style="width:10px;height:10px;border-radius:50%;background:var(--color-accent);"></span>
+                <div style="flex:1;"></div>
+                <span style="font:22px 'IBM Plex Mono',monospace;opacity:.5;">✕</span>
+              </div>
+              <div style="width:240px;display:flex;align-items:center;gap:16px;padding:0 20px;opacity:.62;">
+                <span style="font:500 20px 'IBM Plex Mono',monospace;letter-spacing:.08em;">LOCAL</span>
+                <span style="font-size:26px;">zsh</span>
+              </div>
+            </div>
+          </div>
+
+            <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px;">
+              <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">高度</span><span>40（与标题栏同高，tab 即标题栏）</span>
+              <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">宽度</span><span>会话 tab 140 最小 / 260 最大，超出后等比压缩并省略中段文字；连接 tab 90，有会话时收成 36</span>
+              <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">内边距</span><span>左右 10.2（--space-3），元素间 gap 8</span>
+              <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">激活标识</span><span>顶部 2px accent 实线 + 底色切到 --color-bg；非激活 opacity 0.62</span>
+              <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">协议标记</span><span>10px mono / 0.08em 大写，不用颜色区分协议</span>
+              <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">状态点</span><span>5×5 圆点：已连接 accent，重连中改为 10px mono 文字「重连中」</span>
+              <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">关闭</span><span>11px，仅激活或悬停时显示；分隔用 1px 发线，不加圆角</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">03</span>
+          <h4 style="margin:0;flex:none;white-space:nowrap;">终端视图</h4>
+        </div>
+        <div class="blueprint" style="width:440px;background:var(--color-accent-900);padding:20px;">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div style="white-space:pre;font:13.5px/1.6 'IBM Plex Mono',monospace;color:color-mix(in srgb, #f2f2f3 80%, transparent);">deploy@web-04:~$ 字号 13.5 / 行高 1.6</div>
+          <div style="white-space:pre;font:13.5px/1.6 'IBM Plex Mono',monospace;color:color-mix(in srgb, #f2f2f3 80%, transparent);">内边距 13.6 / 20.4（--space-4 / 6）</div>
+          <div style="white-space:pre;font:13.5px/1.6 'IBM Plex Mono',monospace;color:#94bce3;">提示符 accent-400 · 高亮 accent-300</div>
+        </div>
+        <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px;width:440px;">
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">墨底</span><span>--color-accent-900 #1d2d3d，深色模式下整壳同族</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">正文</span><span>纸白 80% 透明度；次要信息 60%</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">最小字号</span><span>12（低于此不允许，用户可调 12–20）</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">光标</span><span>块状 1 字宽 × 行高，填 accent-200</span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">远程桌面</span><span>画面占满该区，工具条 h 40 悬浮，距顶 16，居中</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 04 刻度表 ═══ -->
+    <div style="display:flex;flex-wrap:wrap;gap:64px;align-items:flex-start;">
+
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">04</span>
+          <h4 style="margin:0;flex:none;white-space:nowrap;">间距刻度</h4>
+        </div>
+        <div style="width:380px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:88px;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">--space-1</span><span style="height:8px;width:3.4px;background:var(--color-accent);"></span><span style="font:11px 'IBM Plex Mono',monospace;opacity:.7;">3.4</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:88px;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">--space-2</span><span style="height:8px;width:6.8px;background:var(--color-accent);"></span><span style="font:11px 'IBM Plex Mono',monospace;opacity:.7;">6.8 · 元素间 gap</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:88px;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">--space-3</span><span style="height:8px;width:10.2px;background:var(--color-accent);"></span><span style="font:11px 'IBM Plex Mono',monospace;opacity:.7;">10.2 · 面板内边距</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:88px;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">--space-4</span><span style="height:8px;width:13.6px;background:var(--color-accent);"></span><span style="font:11px 'IBM Plex Mono',monospace;opacity:.7;">13.6 · 卡片内边距</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:88px;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">--space-6</span><span style="height:8px;width:20.4px;background:var(--color-accent);"></span><span style="font:11px 'IBM Plex Mono',monospace;opacity:.7;">20.4 · 分区间距</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:88px;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">--space-8</span><span style="height:8px;width:27.2px;background:var(--color-accent);"></span><span style="font:11px 'IBM Plex Mono',monospace;opacity:.7;">27.2</span></div>
+          <div style="height:1px;background:var(--color-divider);margin:6px 0;"></div>
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:88px;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">圆角</span><span style="font:11px 'IBM Plex Mono',monospace;opacity:.7;">0 — 全部方角（含按钮、输入框、tab）</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:88px;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">分隔线</span><span style="font:11px 'IBM Plex Mono',monospace;opacity:.7;">1px --color-divider（文本色 16%）</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:88px;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">表格行线</span><span style="font:11px 'IBM Plex Mono',monospace;opacity:.7;">1px 文本色 8%</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:88px;font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">最小点击区</span><span style="font:11px 'IBM Plex Mono',monospace;opacity:.7;">桌面 26 高；图标按钮 38×38</span></div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;align-items:baseline;gap:12px;">
+          <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">05</span>
+          <h4 style="margin:0;flex:none;white-space:nowrap;">字号与色值</h4>
+        </div>
+        <table class="table" style="width:460px;">
+          <thead><tr><th>用途</th><th style="width:120px;">字号 / 行高</th><th style="width:130px;">字族</th></tr></thead>
+          <tbody>
+            <tr><td>窗口 / 对话框标题</td><td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">15 / 1.2</td><td style="font-size:12.5px;">Barlow Condensed 600</td></tr>
+            <tr><td>分区标题 h4 / h5</td><td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">20 / 16</td><td style="font-size:12.5px;">Barlow Condensed 600</td></tr>
+            <tr><td>分组标题 h6</td><td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">13 / 0.08em</td><td style="font-size:12.5px;">Barlow Condensed 600</td></tr>
+            <tr><td>列表 / 表格正文</td><td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">13.5–14</td><td style="font-size:12.5px;">Barlow 400/500</td></tr>
+            <tr><td>标签 tag</td><td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">11 / 3×10 内边距</td><td style="font-size:12.5px;">Barlow / mono</td></tr>
+            <tr><td>地址 · 端口 · 计时</td><td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">11–12.5</td><td style="font-size:12.5px;">IBM Plex Mono</td></tr>
+            <tr><td>终端</td><td style="font-family:'IBM Plex Mono',monospace;font-size:12.5px;">13.5 / 1.6</td><td style="font-size:12.5px;">IBM Plex Mono</td></tr>
+          </tbody>
+        </table>
+
+        <div style="display:flex;flex-direction:column;gap:6px;width:460px;">
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:22px;height:22px;background:var(--color-bg);border:1px solid var(--color-divider);"></span><span style="font:11px 'IBM Plex Mono',monospace;width:150px;">--color-bg #f2f2f3</span><span style="font-size:12.5px;opacity:.7;">窗口底、激活 tab</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:22px;height:22px;background:var(--color-surface);border:1px solid var(--color-divider);"></span><span style="font:11px 'IBM Plex Mono',monospace;width:150px;">--color-surface #e9e9ea</span><span style="font-size:12.5px;opacity:.7;">标题栏、状态栏、详情面板</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:22px;height:22px;background:var(--color-text);"></span><span style="font:11px 'IBM Plex Mono',monospace;width:150px;">--color-text #1d1f20</span><span style="font-size:12.5px;opacity:.7;">正文</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:22px;height:22px;background:var(--color-accent);"></span><span style="font:11px 'IBM Plex Mono',monospace;width:150px;">--color-accent #5980a6</span><span style="font-size:12.5px;opacity:.7;">选中、主按钮、激活标识</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:22px;height:22px;background:var(--color-accent-700);"></span><span style="font:11px 'IBM Plex Mono',monospace;width:150px;">--color-accent-700 #416180</span><span style="font-size:12.5px;opacity:.7;">小字与图标上的强调色</span></div>
+          <div style="display:flex;align-items:center;gap:12px;"><span style="width:22px;height:22px;background:var(--color-accent-900);"></span><span style="font:11px 'IBM Plex Mono',monospace;width:150px;">--color-accent-900 #1d2d3d</span><span style="font-size:12.5px;opacity:.7;">终端墨底</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ 06 折叠断点 ═══ -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <span style="font:500 12px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">06</span>
+        <h4 style="margin:0;flex:none;white-space:nowrap;">窗口收窄时的折叠顺序</h4>
+      </div>
+      <div style="display:flex;gap:20px;align-items:flex-start;">
+        <div class="blueprint" style="width:300px;height:180px;background:var(--color-bg);display:flex;flex-direction:column;">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div style="height:14px;background:var(--color-surface);border-bottom:1px solid var(--color-divider);"></div>
+          <div style="flex:1;display:flex;">
+            <div style="width:16px;border-right:1px solid var(--color-divider);"></div>
+            <div style="width:66px;border-right:1px solid var(--color-divider);"></div>
+            <div style="flex:1;"></div>
+            <div style="width:74px;border-left:1px solid var(--color-divider);background:var(--color-surface);"></div>
+          </div>
+          <div style="padding:6px 8px;border-top:1px solid var(--color-divider);"><span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">≥ 1280 · 四列全展开</span></div>
+        </div>
+        <div class="blueprint" style="width:250px;height:180px;background:var(--color-bg);display:flex;flex-direction:column;">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div style="height:14px;background:var(--color-surface);border-bottom:1px solid var(--color-divider);"></div>
+          <div style="flex:1;display:flex;">
+            <div style="width:16px;border-right:1px solid var(--color-divider);"></div>
+            <div style="width:66px;border-right:1px solid var(--color-divider);"></div>
+            <div style="flex:1;"></div>
+          </div>
+          <div style="padding:6px 8px;border-top:1px solid var(--color-divider);"><span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">&lt; 1120 · 详情面板收起，改为行内展开</span></div>
+        </div>
+        <div class="blueprint" style="width:200px;height:180px;background:var(--color-bg);display:flex;flex-direction:column;">
+          <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+          <div style="height:14px;background:var(--color-surface);border-bottom:1px solid var(--color-divider);"></div>
+          <div style="flex:1;display:flex;">
+            <div style="width:16px;border-right:1px solid var(--color-divider);"></div>
+            <div style="flex:1;"></div>
+          </div>
+          <div style="padding:6px 8px;border-top:1px solid var(--color-divider);"><span style="font:10px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">&lt; 900 · 分组面板收成图标栏抽屉</span></div>
+        </div>
+        <div style="width:300px;display:flex;flex-direction:column;gap:8px;font-size:13px;">
+          <span style="font:500 11px 'IBM Plex Mono',monospace;color:var(--color-accent-700);">规则</span>
+          <span>会话 tab 内容区永不折叠——收窄时先让管理器的辅助列退让。</span>
+          <span>最小窗口 960 × 600；再小则分组面板变浮层，列表列保底 520。</span>
+          <span>远程桌面 tab 下所有辅助列自动隐藏，只留 tab 条与状态栏。</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+</x-dc>
+</body>
+</html>

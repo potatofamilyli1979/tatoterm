@@ -1,0 +1,555 @@
+/* TatoTerm —— 浅色主题
+ * 与 tokens.h::light 一一对应。QSS 不支持变量，改色时两边同改。
+ * 约定：objectName 见 readme.md 的映射表。全部方角，border-radius 一律 0。
+ */
+
+/* ── 基底 ───────────────────────────────────────── */
+QWidget {
+  background: #f2f2f3;
+  color: #1d1f20;
+  font-family: "Barlow", "Noto Sans CJK SC", sans-serif;
+  font-size: 14px;
+}
+QWidget:disabled { color: rgba(29, 31, 32, 0.45); }
+QToolTip {
+  background: #e9e9ea; color: #1d1f20;
+  border: 1px solid rgba(29, 31, 32, 0.16);
+  padding: 3px 7px; font-size: 12px;
+}
+
+/* ── 自绘标题栏 + tab 条（高 40）──────────────────── */
+#TitleBar {
+  background: #e9e9ea;
+  border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  min-height: 40px; max-height: 40px;
+}
+#TitleBarLabel {
+  font-family: "Barlow Condensed", "Barlow", sans-serif;
+  font-weight: 600; font-size: 15px;
+}
+#WindowButton {
+  background: transparent; border: none;
+  min-width: 28px; max-width: 28px; min-height: 22px; max-height: 22px;
+  color: rgba(29, 31, 32, 0.60);
+}
+#WindowButton:hover { background: rgba(29, 31, 32, 0.07); }
+#WindowButton:pressed { background: rgba(29, 31, 32, 0.14); }
+#WindowButtonClose:hover { background: #5980a6; color: #f2f2f3; }
+
+QTabWidget::pane { border: none; }
+QTabBar { qproperty-drawBase: 0; background: transparent; }
+QTabBar::tab {
+  background: transparent;
+  border: none;
+  border-right: 1px solid rgba(29, 31, 32, 0.16);
+  border-top: 2px solid transparent;      /* 激活标识占位，避免选中时跳动 */
+  padding: 0 10px;
+  min-width: 140px; max-width: 260px; height: 38px;
+  font-size: 13px;
+  color: rgba(29, 31, 32, 0.62);
+}
+QTabBar::tab:selected {
+  background: #f2f2f3;
+  border-top: 2px solid #5980a6;
+  border-left: 1px solid rgba(29, 31, 32, 0.16);
+  color: #1d1f20;
+  font-weight: 500;
+}
+QTabBar::tab:hover:!selected { color: #1d1f20; }
+/* 「连接」tab —— 有会话时由代码切到 36px */
+QTabBar::tab#ConnectionsTab { min-width: 36px; max-width: 90px; }
+QTabBar::close-button { image: url(:/icons/close.svg); width: 11px; height: 11px; }
+
+/* ── 图标栏（宽 54）──────────────────────────────── */
+#IconRail {
+  background: #f2f2f3;
+  border-right: 1px solid rgba(29, 31, 32, 0.16);
+  min-width: 54px; max-width: 54px;
+}
+#IconRail QToolButton {
+  background: transparent; border: none;
+  min-width: 38px; max-width: 38px; min-height: 38px; max-height: 38px;
+  qproperty-iconSize: 17px 17px;
+  color: rgba(29, 31, 32, 0.60);
+}
+#IconRail QToolButton:hover { background: rgba(89, 128, 166, 0.12); }
+#IconRail QToolButton:pressed { background: rgba(89, 128, 166, 0.20); }
+#IconRail QToolButton:checked { background: #5980a6; color: #f2f2f3; }
+/* 角标（待同步条数）由代码绘制，见 readme.md */
+
+/* ── 分组 / 分类面板（宽 236）─────────────────────── */
+#GroupPanel {
+  border-right: 1px solid rgba(29, 31, 32, 0.16);
+  min-width: 236px; max-width: 236px;
+}
+#GroupPanel QTreeView, #DocList QListView, #HostTable {
+  background: transparent; border: none;
+  outline: none;                 /* 焦点框由 item 自身表达 */
+  font-size: 13px;
+}
+#GroupPanel QTreeView::item {
+  height: 29px; padding-left: 10px;
+  border: none;
+}
+#GroupPanel QTreeView::item:!has-children { height: 26px; padding-left: 32px; }
+#GroupPanel QTreeView::item:hover { background: rgba(29, 31, 32, 0.05); }
+#GroupPanel QTreeView::item:selected { background: #5980a6; color: #f2f2f3; }
+#GroupPanel QTreeView::branch { background: transparent; }
+#SectionHeading {
+  font-family: "Barlow Condensed", "Barlow", sans-serif;
+  font-weight: 600; font-size: 13px;
+  text-transform: uppercase; letter-spacing: 1px;
+  color: rgba(29, 31, 32, 0.60);
+  padding: 14px 10px 3px;
+}
+
+/* ── 主机表 ─────────────────────────────────────── */
+#HostTable {
+  gridline-color: transparent;
+  selection-background-color: #eef6ff;
+  selection-color: #1d1f20;
+}
+#HostTable::item { padding: 7px; border-bottom: 1px solid rgba(29, 31, 32, 0.08); }
+#HostTable::item:selected { background: #eef6ff; color: #1d1f20; }
+QHeaderView::section {
+  background: transparent;
+  border: none; border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  padding: 7px; height: 26px;
+  font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+  color: rgba(29, 31, 32, 0.60);
+}
+QHeaderView::section:hover { color: #1d1f20; }
+
+/* ── 详情面板（宽 266）──────────────────────────── */
+#DetailPanel {
+  background: #e9e9ea;
+  border-left: 1px solid rgba(29, 31, 32, 0.16);
+  min-width: 266px; max-width: 266px;
+}
+#Kicker {
+  font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+  color: #416180;
+}
+#DetailTitle {
+  font-family: "Barlow Condensed", "Barlow", sans-serif;
+  font-weight: 600; font-size: 20px;
+}
+
+/* ── 状态栏（高 28）─────────────────────────────── */
+#StatusBar {
+  background: #e9e9ea;
+  border-top: 1px solid rgba(29, 31, 32, 0.16);
+  min-height: 28px; max-height: 28px;
+  font-family: "IBM Plex Mono", monospace; font-size: 11px;
+  color: rgba(29, 31, 32, 0.62);
+}
+#StatusBar::item { border: none; }         /* 去掉 QStatusBar 默认分隔框 */
+#StatusPrimary { color: #416180; font-weight: 500; }
+
+/* ── 按钮 ───────────────────────────────────────── */
+QPushButton {
+  background: transparent;
+  border: 1px solid rgba(29, 31, 32, 0.16);
+  border-radius: 0;
+  padding: 0 12px; height: 32px;
+  font-size: 13px; color: #1d1f20;
+}
+QPushButton:hover { background: rgba(29, 31, 32, 0.07); }
+QPushButton:pressed { background: rgba(29, 31, 32, 0.14); }
+QPushButton:focus { border-color: #5980a6; }
+QPushButton:disabled { color: rgba(29, 31, 32, 0.45); border-color: rgba(29, 31, 32, 0.10); }
+
+QPushButton[variant="primary"] {
+  background: #5980a6; border-color: #5980a6; color: #f2f2f3; font-weight: 500;
+}
+QPushButton[variant="primary"]:hover { background: #597ea3; border-color: #597ea3; }
+QPushButton[variant="primary"]:pressed { background: #416180; border-color: #416180; }
+QPushButton[variant="primary"]:disabled { background: rgba(89, 128, 166, 0.45); border-color: transparent; }
+
+QPushButton[variant="ghost"] {
+  border-color: transparent; color: #416180; padding: 0 4px;
+}
+QPushButton[variant="ghost"]:hover { background: rgba(89, 128, 166, 0.10); }
+
+QPushButton[variant="danger"] { color: #2c455d; }
+
+/* ── 输入 ───────────────────────────────────────── */
+QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QComboBox {
+  background: #e9e9ea;
+  border: 1px solid rgba(29, 31, 32, 0.16);
+  border-radius: 0;
+  padding: 0 10px; min-height: 36px;
+  font-size: 14px;
+  selection-background-color: #5980a6; selection-color: #f2f2f3;
+}
+QPlainTextEdit, QTextEdit { padding: 7px 10px; }
+QLineEdit:hover, QComboBox:hover { border-color: rgba(29, 31, 32, 0.45); }
+QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QComboBox:focus {
+  border-color: #5980a6;
+}
+QLineEdit[readOnly="true"] { color: rgba(29, 31, 32, 0.62); }
+QComboBox::drop-down { border: none; width: 22px; }
+QComboBox::down-arrow { image: url(:/icons/chevron-down.svg); width: 10px; height: 10px; }
+QComboBox QAbstractItemView {
+  background: #f2f2f3;
+  border: 1px solid rgba(29, 31, 32, 0.16);
+  selection-background-color: #5980a6; selection-color: #f2f2f3;
+  outline: none;
+}
+#FieldLabel {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px; letter-spacing: 1px;
+  color: rgba(29, 31, 32, 0.62);
+}
+
+QCheckBox, QRadioButton { spacing: 8px; font-size: 13px; }
+QCheckBox::indicator, QRadioButton::indicator {
+  width: 14px; height: 14px;
+  border: 1px solid rgba(29, 31, 32, 0.45);
+  background: #f2f2f3;
+}
+QRadioButton::indicator { border-radius: 7px; }
+QCheckBox::indicator:hover, QRadioButton::indicator:hover { border-color: #5980a6; }
+QCheckBox::indicator:checked {
+  background: #5980a6; border-color: #5980a6;
+  image: url(:/icons/check.svg);
+}
+QRadioButton::indicator:checked {
+  background: #5980a6; border: 4px solid #f2f2f3;
+  outline: 1px solid #5980a6;
+}
+
+/* 分段控件：一排 checkable QToolButton，容器 objectName=Segmented */
+#Segmented {
+  border: 1px solid rgba(29, 31, 32, 0.16);
+}
+#Segmented QToolButton {
+  background: transparent; border: none;
+  padding: 0 10px; height: 30px; font-size: 12px;
+  color: rgba(29, 31, 32, 0.75);
+}
+#Segmented QToolButton:hover { background: rgba(29, 31, 32, 0.06); }
+#Segmented QToolButton:checked { background: #5980a6; color: #f2f2f3; font-weight: 500; }
+
+/* ── 菜单（托盘菜单、终端右键菜单）──────────────── */
+QMenu {
+  background: #f2f2f3;
+  border: 1px solid rgba(29, 31, 32, 0.35);
+  padding: 7px 0;
+}
+QMenu::item {
+  height: 29px; padding: 0 10px 0 30px;
+  font-size: 13px;
+}
+QMenu::item:selected { background: #5980a6; color: #f2f2f3; }
+QMenu::item:disabled { color: rgba(29, 31, 32, 0.35); }
+QMenu::separator {
+  height: 1px; margin: 7px 10px;
+  background: rgba(29, 31, 32, 0.16);
+}
+QMenu::icon { left: 10px; width: 14px; height: 14px; }
+QMenu::right-arrow { image: url(:/icons/chevron-right.svg); width: 10px; height: 10px; }
+
+/* ── 标签 / 徽标（QLabel + property）─────────────── */
+QLabel[tag="neutral"] {
+  background: #e7e7ea; color: #424244;
+  padding: 3px 8px; font-size: 11px;
+}
+QLabel[tag="accent"] {
+  background: #eef6ff; color: #2c455d;
+  padding: 3px 8px; font-size: 11px;
+}
+QLabel[tag="outline"] {
+  border: 1px solid rgba(29, 31, 32, 0.35); color: #1d1f20;
+  padding: 2px 7px; font-size: 11px;
+}
+QLabel[mono="true"] { font-family: "IBM Plex Mono", monospace; font-size: 12px; }
+QLabel[muted="true"] { color: rgba(29, 31, 32, 0.62); }
+QLabel[accentText="true"] { color: #416180; }
+
+/* ── 进度（账号窗口同步进度）────────────────────── */
+QProgressBar {
+  background: #e7e7ea; border: none; border-radius: 0;
+  min-height: 6px; max-height: 6px; text-align: center;
+}
+QProgressBar::chunk { background: #5980a6; }
+
+/* ── 滚动条 ─────────────────────────────────────── */
+QScrollBar:vertical { background: transparent; width: 10px; margin: 0; }
+QScrollBar::handle:vertical {
+  background: rgba(29, 31, 32, 0.25); min-height: 28px; border-radius: 0;
+}
+QScrollBar::handle:vertical:hover { background: rgba(29, 31, 32, 0.40); }
+QScrollBar:horizontal { background: transparent; height: 10px; margin: 0; }
+QScrollBar::handle:horizontal {
+  background: rgba(29, 31, 32, 0.25); min-width: 28px;
+}
+QScrollBar::add-line, QScrollBar::sub-line { height: 0; width: 0; }
+QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
+
+/* ── 分割条 ─────────────────────────────────────── */
+QSplitter::handle { background: rgba(29, 31, 32, 0.16); }
+QSplitter::handle:horizontal { width: 1px; }
+QSplitter::handle:vertical { height: 1px; }
+QSplitter::handle:hover { background: #5980a6; }
+
+/* ── 终端（QTermWidget 的容器；配色由 .colorscheme 决定）── */
+#TerminalHost { background: #1d2d3d; border: none; }
+
+/* ── 远程桌面 ───────────────────────────────────── */
+#RemoteHost { background: #1d2d3d; }
+#RemoteToolbar {
+  background: rgba(242, 242, 243, 0.96);
+  border: 1px solid rgba(29, 31, 32, 0.35);
+  min-height: 40px; max-height: 40px;
+}
+#RemoteToolbar QToolButton {
+  background: transparent; border: none; padding: 0 10px; height: 30px; font-size: 13px;
+}
+#RemoteToolbar QToolButton:hover { background: rgba(89, 128, 166, 0.14); }
+#RemoteToolbarTitle { background: #5980a6; color: #f2f2f3; padding: 0 10px; }
+
+/* ── 知识库编辑器 ───────────────────────────────── */
+#DocList { border-right: 1px solid rgba(29, 31, 32, 0.16); min-width: 268px; max-width: 268px; }
+#DocList QListView::item {
+  padding: 10px; border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+}
+#DocList QListView::item:selected {
+  background: #eef6ff; color: #1d1f20;
+  border-left: 2px solid #5980a6;
+}
+#EditorTitle {
+  font-family: "Barlow Condensed", "Barlow", sans-serif;
+  font-weight: 600; font-size: 22px;
+  background: transparent; border: none; padding: 0;
+}
+#EditorHint {                              /* 「已在剪贴板，按 Ctrl+V」提示条 */
+  background: rgba(89, 128, 166, 0.10);
+  border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  padding: 7px 10px; font-size: 12px;
+}
+#EditorSource {                            /* 源码模式 */
+  background: #e9e9ea; border: none;
+  font-family: "IBM Plex Mono", monospace; font-size: 12px;
+}
+#EditorPreview { background: #f2f2f3; border: none; }
+
+/* ── 团队视图 ───────────────────────────────────── */
+#TeamList { border-right: 1px solid rgba(29, 31, 32, 0.16); min-width: 300px; max-width: 300px; }
+#TeamList QListView::item { padding: 10px; border-bottom: 1px solid rgba(29, 31, 32, 0.16); }
+#TeamList QListView::item:selected {
+  background: #eef6ff; color: #1d1f20; border-left: 2px solid #5980a6;
+}
+#TeamTitle { font-family: "Barlow Condensed", "Barlow", sans-serif; font-weight: 600; font-size: 26px; }
+#TeamAvatar { background: #1d2d3d; color: #f2f2f3; }
+#TeamNotice {                              /* 「待处理申请 N」条 */
+  background: rgba(89, 128, 166, 0.10);
+  border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  padding: 10px 14px;
+}
+#MemberTable::item { padding: 7px; border-bottom: 1px solid rgba(29, 31, 32, 0.08); }
+
+/* ── 消息中心 ───────────────────────────────────── */
+#MessageCard {
+  background: transparent;
+  border: none; border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  padding: 14px;
+}
+#MessageCard[unread="true"] { background: rgba(89, 128, 166, 0.08); }
+#MessageCard[handled="true"] { color: rgba(29, 31, 32, 0.72); }
+#MessageTitle { font-size: 13px; font-weight: 500; }
+#MessageMeta { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: rgba(29, 31, 32, 0.55); }
+#RejectReason { min-height: 30px; font-size: 12px; }
+
+/* ── 共享对话框 ─────────────────────────────────── */
+#ScopeOption {
+  border: 1px solid rgba(29, 31, 32, 0.16); background: transparent; padding: 10px;
+}
+#ScopeOption[selected="true"] {
+  border-color: #5980a6; background: rgba(89, 128, 166, 0.10);
+}
+#Notice {                                  /* 灰底提示块（共享风险、邀请说明）*/
+  background: #e9e9ea; border: 1px solid rgba(29, 31, 32, 0.16); padding: 10px;
+  font-size: 12px;
+}
+
+/* ── 升级窗口 ───────────────────────────────────── */
+#UpdateVersion { font-family: "Barlow Condensed", "Barlow", sans-serif; font-weight: 600; font-size: 30px; }
+#ReleaseNotes {                            /* 只读渲染的 markdown */
+  background: #f2f2f3; border: none;
+}
+#UpdateBanner {                            /* 安装完成的强调条 */
+  background: rgba(89, 128, 166, 0.10); border: 1px solid #5980a6; padding: 10px 14px;
+}
+
+/* ── 设置窗口 ───────────────────────────────────── */
+#SettingsNav {
+  border-right: 1px solid rgba(29, 31, 32, 0.16);
+  min-width: 194px; max-width: 194px;
+}
+#SettingsNav QListView { background: transparent; border: none; outline: none; font-size: 13px; }
+#SettingsNav QListView::item { height: 30px; padding-left: 10px; border: none; }
+#SettingsNav QListView::item:hover { background: rgba(29, 31, 32, 0.05); }
+#SettingsNav QListView::item:selected { background: #5980a6; color: #f2f2f3; }
+#SettingsPane { background: #f2f2f3; }     /* 内容区，padding 20 由布局给 */
+#SettingsFooter {
+  background: #e9e9ea;
+  border-top: 1px solid rgba(29, 31, 32, 0.16);
+  min-height: 44px; max-height: 44px;
+}
+
+/* 条目行：SettingsRow 内左侧名称/说明、右侧控件；最后一行加 last=true 去掉发线 */
+#SettingsRow {
+  border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  min-height: 44px;
+}
+#SettingsRow[dense="true"] { min-height: 40px; }
+#SettingsRow[last="true"] { border-bottom: none; }
+#SettingsRow[highlight="true"] { background: rgba(89, 128, 166, 0.14); }  /* 搜索命中 */
+#RowName { font-size: 13px; }
+#RowHint { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: rgba(29, 31, 32, 0.60); }
+
+/* 开关：无原生控件，用 checkable QAbstractButton 自绘（见 readme），QSS 只给尺寸 */
+#Switch {
+  background: transparent; border: none;
+  min-width: 32px; max-width: 32px; min-height: 18px; max-height: 18px;
+}
+
+/* 滑块（终端行距等）*/
+QSlider::groove:horizontal { height: 2px; background: #c9c9cc; }
+QSlider::sub-page:horizontal { background: #5980a6; }
+QSlider::handle:horizontal {
+  background: #5980a6; border: none; border-radius: 0;
+  width: 12px; height: 12px; margin: -5px 0;
+}
+QSlider::handle:horizontal:hover { background: #416180; }
+
+/* 主题预览卡片 / 终端配色色块 —— 选中态靠 selected 属性 */
+#ChoiceCard { border: 1px solid rgba(29, 31, 32, 0.16); background: transparent; padding: 7px; }
+#ChoiceCard[selected="true"] { border-color: #5980a6; background: rgba(89, 128, 166, 0.10); }
+#Swatch { border: 1px solid rgba(29, 31, 32, 0.16); min-height: 40px; }
+#Swatch[selected="true"] { border: 2px solid #5980a6; }
+
+/* 快捷键录入 */
+#ShortcutTable::item { padding: 7px; border-bottom: 1px solid rgba(29, 31, 32, 0.08); }
+#ShortcutTable::item:selected { background: #eef6ff; color: #1d1f20; }
+#ShortcutCapture {                          /* 录入中的行内输入框 */
+  border: 1px solid #5980a6; background: #e9e9ea;
+  min-height: 28px; padding: 0 8px;
+  font-family: "IBM Plex Mono", monospace; font-size: 12px;
+}
+#ConflictBar {
+  background: rgba(89, 128, 166, 0.10);
+  border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  padding: 7px 20px; font-size: 12px;
+}
+
+/* 安全与密钥链 */
+#KeychainStatus {
+  background: #e9e9ea; border: 1px solid rgba(29, 31, 32, 0.16);
+  padding: 10px 14px;
+}
+#FingerprintTable::item { padding: 7px; border-bottom: 1px solid rgba(29, 31, 32, 0.08); }
+#FingerprintTable::item:selected { background: #eef6ff; color: #1d1f20; }
+
+/* 关于 */
+#AboutName {
+  font-family: "Barlow Condensed", "Barlow", sans-serif;
+  font-weight: 600; font-size: 34px; letter-spacing: 0.34px;
+}
+#AboutTagline {
+  font-family: "IBM Plex Mono", monospace; font-size: 11px;
+  letter-spacing: 1.32px; color: #416180;
+}
+#AboutRow { border-bottom: 1px solid rgba(29, 31, 32, 0.16); min-height: 36px; }
+#AboutRow[last="true"] { border-bottom: none; }
+
+/* ── SFTP 远程文件面板（仅 SSH 会话）───────────── */
+#SftpPanel {
+  background: #f2f2f3;
+  border-right: 1px solid rgba(29, 31, 32, 0.16);
+  min-width: 260px; max-width: 560px;
+}
+#SftpPanel[side="right"] {                 /* 面板换到右侧时 */
+  border-right: none; border-left: 1px solid rgba(29, 31, 32, 0.16);
+}
+#SftpToolbar {
+  border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  min-height: 34px; max-height: 34px;
+}
+#SftpToolbar QToolButton {
+  background: transparent; border: none;
+  min-width: 26px; max-width: 26px; min-height: 26px; max-height: 26px;
+  qproperty-iconSize: 14px 14px;
+  color: rgba(29, 31, 32, 0.65);
+}
+#SftpToolbar QToolButton:hover { background: rgba(89, 128, 166, 0.12); }
+#SftpToolbar QToolButton:checked { background: #5980a6; color: #f2f2f3; }
+
+/* 面包屑 + 跟随 cd */
+#SftpCrumbs {
+  border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  min-height: 32px; max-height: 32px;
+  font-family: "IBM Plex Mono", monospace; font-size: 12px;
+}
+#SftpCrumbs QToolButton {                  /* 单段路径 */
+  background: transparent; border: none; padding: 0 2px;
+  font-family: "IBM Plex Mono", monospace; font-size: 12px;
+  color: rgba(29, 31, 32, 0.70);
+}
+#SftpCrumbs QToolButton:hover { color: #416180; text-decoration: underline; }
+#SftpCrumbs QToolButton[current="true"] { color: #1d1f20; font-weight: 500; }
+/* 跟随 cd：三态 —— 开 / 已偏离(挂起) / 关 */
+#FollowCwd {
+  border: 1px solid rgba(29, 31, 32, 0.16); background: transparent;
+  min-height: 22px; max-height: 22px; padding: 0 6px;
+  font-family: "IBM Plex Mono", monospace; font-size: 10px;
+  color: rgba(29, 31, 32, 0.65);
+}
+#FollowCwd:checked { background: #5980a6; border-color: #5980a6; color: #f2f2f3; }
+#FollowCwd[state="detached"] {             /* 已偏离：描边 accent，字仍是深色 */
+  border-color: #5980a6; background: rgba(89, 128, 166, 0.14); color: #1d1f20;
+}
+#FollowCwd:hover { border-color: #5980a6; }
+
+/* 文件树 */
+#SftpTree {
+  background: transparent; border: none; outline: none; font-size: 13px;
+  show-decoration-selected: 1;
+}
+#SftpTree::item { height: 26px; border: none; }
+#SftpTree::item:hover { background: rgba(29, 31, 32, 0.05); }
+#SftpTree::item:selected { background: #5980a6; color: #f2f2f3; }
+#SftpTree::item[cwd="true"] { background: #eef6ff; }   /* 终端所在目录，未选中时 */
+#SftpTree::branch { background: transparent; }
+#SftpTree::branch:has-children:closed { image: url(:/icons/chevron-right.svg); }
+#SftpTree::branch:has-children:open { image: url(:/icons/chevron-down.svg); }
+#SftpSize {                                 /* 行尾的大小列 */
+  font-family: "IBM Plex Mono", monospace; font-size: 10px;
+  color: rgba(29, 31, 32, 0.45);
+}
+#SftpFooter {
+  border-top: 1px solid rgba(29, 31, 32, 0.16);
+  min-height: 26px; max-height: 26px;
+  font-family: "IBM Plex Mono", monospace; font-size: 11px;
+  color: rgba(29, 31, 32, 0.55);
+}
+#SftpDropOverlay {                          /* 拖入上传时的整面板高亮 */
+  background: rgba(89, 128, 166, 0.14);
+  border: 2px solid #5980a6;
+}
+
+/* 状态栏里的「文件」开关与传输进度 */
+#SftpToggle {
+  border: 1px solid rgba(29, 31, 32, 0.16); background: transparent;
+  min-height: 20px; max-height: 20px; padding: 0 6px;
+  qproperty-iconSize: 12px 12px;
+  font-size: 11px; color: rgba(29, 31, 32, 0.62);
+}
+#SftpToggle:hover { border-color: #5980a6; color: #1d1f20; }
+#SftpToggle:checked { background: #5980a6; border-color: #5980a6; color: #f2f2f3; }
+#TransferProgress {
+  background: #c9c9cc; border: none;
+  min-width: 80px; max-width: 80px; min-height: 4px; max-height: 4px;
+}
+#TransferProgress::chunk { background: #5980a6; }

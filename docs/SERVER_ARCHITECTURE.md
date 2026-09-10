@@ -111,9 +111,20 @@ server/
 版本放进响应的 `conflicts` 里，客户端据此覆盖本地缓存，不出二次弹窗要求用户
 手动合并。
 
-**已知简化 / 后续要收紧的点**（记在 `sync/models.py` 的代码注释里，方便实现时对照）：
-`jump_host`/`group`/`tags` 目前的序列化 queryset 没有按 `owner` 过滤，理论上存在
-"用别人的记录 id 探测/挂载"的问题，正式上线前需要收紧成"只能引用自己名下的记录"。
+**跨账号引用的收紧（2026-09-10 已修）**：`jump_host`/`group`/`tags` 的序列化
+queryset 原来没有按 `owner` 过滤——不是"理论上存在"，实测验证过确实可利用：push
+一条 `group` 指向别人分组的连接，返回 200 且真的挂上去了。现在两道：
+
+1. `sync/serializers.py` 的 `OwnerScopedRelatedMixin` 把这几个关系字段的候选集
+   限制成调用者自己名下的记录（要求 view 把 `request` 传进 serializer context，
+   不传的话这一层直接不生效）。
+2. `sync/api.py` 的 `_drop_foreign_references()` 在校验之前先把不属于自己的引用
+   抹掉。光有第 1 条的话，一条陈旧引用会让整个请求 400、**一条都不写入**，整条
+   连接同步永久停摆——知识库那边刚因为同样的原因坏过（`shared_team` 指向不存在
+   的团队）。抹掉之后记录本身照常同步，只丢掉那个本来就不成立的引用。
+
+知识库那边的同类问题见 `knowledgebase/api.py` 的 `_sanitize_share_target()`：
+`shared_team` 原来也只校验外键存在、不校验团队是不是调用者自己的。
 
 **客户端侧(Phase 6b，已完成)**：
 - `ProfileStore` 的 SQLite 表加了 `server_id` 列 + 独立的 `sync_tombstones` 墓碑表

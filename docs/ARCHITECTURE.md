@@ -157,7 +157,7 @@ scroll 累加取整），抽成 `RemoteDisplayView` 基类后 RDP/VNC 直接受�
 | **账号与同步页重设计 + 同步冲突处理** ✅代码完成 | 把 `SyncClient` 从"push 遇到冲突直接用服务端版本静默覆盖"升级成真正有冲突感知能力：三个同步分类开关(连接与分组/知识库/团队与消息，`categoryEnabled()`/`setCategoryEnabled()`，接进 `performPull()`/`performKbPull()`/`performTeamsPull()` 各自开头的跳过判断)+ 冲突策略 3 选 1(`ask`/`cloud`/`local`，`conflictPolicy()`)。冲突处理走"事后补确认"而不是设计稿字面的"同步过程中真的暂停"——`performPush()`/`performKbPush()`/`performTeamsPush()` 在冲突条目被服务端版本覆盖之前，先把本机原值(仅"连接"/"知识库文档"/"团队"三级，分组/标签/团队成员没有做，见下面已知限制)存成一份 `SyncClient::ConflictItem`(内含一个捕获了类型化本机快照的 `keepLocal` 闭包，调用时复用该 store 自己现成的 update 方法写回去)；`finishSync()` 里按策略分流：`local` 自动对每条都调 `keepLocal()`，`ask` 发 `conflictsPending` 信号弹新增的 `ConflictDialog`(逐条选"保留云端"/"改回本机" + 全部用云端/全部用本机/应用所选)，`cloud` 什么都不做(等价于原来的静默覆盖行为)。`SettingsAccountPage` 不再是纯复用 `AccountSyncPanel` 的空壳，新增同步分类开关(真实数量)+ 冲突策略选择器，仅登录时可见；管理后台入口打开 Django `/admin/`。**已知限制**：分组/标签/团队成员这三级冲突没有做快照(`ProfileStore` 没有按 id 查单条分组/标签的方法，`TeamStore` 没有通用的改任意成员字段的方法)，继续静默覆盖；"合并"选项不做(服务端 LWW 只在整条记录粒度判断，没有字段级三方合并基线)；"已登录设备表"不做(服务端没有 `Device`/`Session` 模型，登录不收设备名，无法产出"谁在哪台设备改的"这类归因信息)；设计稿的"按修改时间"策略选项跟"以云端为准"在这套服务端实现下永远是同一个结果(服务端 LWW 本来就按时间戳判定)，合并成了同一个选项，没有单独保留 | 已完成 |
 | **设置页占位收尾** ✅代码完成 | 逐项核实设置页里剩下的占位控件，只接真正有底层能力的：外观页"界面字体"(`theme::setUiHeadingFontFamily()`，只影响 `headingFont()` 那一路，用 `QFontComboBox` 列真实安装的字体而不是手写候选列表)；安全页"打开审计日志"(`TrustStore` 新增 `listAuditLogEntries()` 查询方法 + 新增 `AuditLogDialog` 只读展示，顺手把旁边"记录指纹变更与凭据读取"这句不准确的文案改成如实的"只记录主机指纹变更事件"——`CredentialStore` 从来没有凭据读取日志这回事)；远程桌面页 16 个控件逐一核实过底层协议客户端封装(`rdpworker.cpp`/`spiceclient.cpp`/`spicesession.cpp`/`spiceview.cpp`/`vncclient.cpp`)，只有 3 个真的有能挂靠的开关：RDP 色深(`FreeRDP_ColorDepth` 本来就在设置、之前硬编码成 32)、SPICE 剪贴板整体开关、SPICE 动态分辨率(agent)开关(后两个原本都是无条件启用，这轮加了能关掉的开关)，全局默认、现读 `QSettings`，不逐个改协议层的 `ConnectParams` 传参链。**已知限制/明确不做**：远程桌面页其余 13 项(网络质量、RDP 音频/驱动器重定向/字体平滑/桌面合成、SPICE 视频编码/USB 自动重定向策略/音频通道、VNC 压缩/仅查看模式、默认缩放、RDP/VNC 剪贴板、切走 tab 暂停渲染、键鼠抓取模式)在当前协议客户端里都没有对应能力，继续 UI 占位，属于单独的 RDP/远程桌面协议层工作，其中 RDPGFX/RFX 动态图形管线(`FreeRDP_SupportGraphicsPipeline` 现在硬编码 `FALSE`)需要实现一整套平行的 GFX 通道回调，也划进这一类；界面语言(无 i18n 基础设施，全项目字符串都是硬编码中文)、空闲重新解锁(qtkeychain/libsecret 没有"是否已解锁"这个可查询/可强制触发的概念)判定为不可行，没有勉强做 | 已完成 |
 | **Phase 6e** 🔶部分完成 | 已完成(论坛以外的部分)：**网页模板正式样式**——`server/static/css/design-system.css` 是从 `design/TatoTerm_7/_ds/` 原样拷来的设计系统(不要在那份里改，设计稿更新要能直接覆盖回去)，网页端自己的补充(Barlow 字体 @font-face、页面骨架、Django 表单/消息条样式)全在 `server/static/css/site.css`；账号相关 6 个模板重做(登录/注册/待验证/重发验证/改密码统一成窄卡片，账号管理页分资料卡 + 设备表)。**账号管理页"已同步设备"列表**——新增 `accounts.Device` + `/api/devices/heartbeat/`(客户端每次同步开头上报) + `DeviceNotRevoked` 权限类(撤销后 sync/kb/teams 三处端点一律 403 `device_revoked`，客户端认这个 detail 清登录态)，详见 `docs/SERVER_ARCHITECTURE.md` 4.1 节。顺带补掉 Phase 6b 记的已知限制：**服务器地址可配置**(QSettings `sync/serverUrl` 覆盖 `kDefaultServerBaseUrl`，设置页可改，改完先退登录)——这是**过渡手段**，注册正式域名后会把域名写回常量、这一行可以去掉。**仍未做**：①论坛正式启用(模板样式)——按你的决定这一轮跳过，`base.html` 里论坛入口已注释掉(路由一直是通的，要启用把那行取消注释即可)；②**生产环境域名 + TLS**——卡在还没有域名，没有域名就签不了证书，`server/nginx/tatoterm.conf` 现在只处理明文 HTTP；③账号管理页只有网页版，客户端设置页给的是一个跳浏览器的入口(理由见 `settingsaccountpage.cpp` 的注释) | ~1 周 |
-| **SSH 远程文件管理（SFTP 面板）**（设计稿已到位，未实现） | 会话内嵌的远程文件管理器，跟终端在同一个 tab 里分栏。设计稿 `design/TatoTerm_9a/`，QSS 落地包在 `design/TatoTerm_9a/design/qt/`。形态和实现前要先解决的问题见下面第 9 节。**前置决定：SSH 要不要整体换成 libssh**，排期前先查证 Windows 的 OpenSSH 支不支持 ControlMaster | 未估 |
+| **SSH 远程文件管理（SFTP 面板）**（浏览已实现，文件操作未做） | 会话内嵌的远程文件管理器，跟终端在同一个 tab 里分栏。设计稿 `design/TatoTerm_9a/`，QSS 落地包在 `design/TatoTerm_9a/design/qt/`。形态和实现前要先解决的问题见下面第 9 节。**前置决定：SSH 要不要整体换成 libssh**，排期前先查证 Windows 的 OpenSSH 支不支持 ControlMaster | 未估 |
 | **Phase 7**（按需） | 批量执行、终端分屏(Ctrl+⇧+E/O)、导入向导(~/.ssh/config / Remmina / PuTTY/MobaXterm) | 各自独立，视优先级排 |
 | **未纳入路线图** | （无） | — |
 
@@ -336,10 +336,27 @@ scroll 累加取整），抽成 `RemoteDisplayView` 基类后 RDP/VNC 直接受�
   过，换平台大概率会遇到"这次是另一种坑"，只是不用重新设计机制本身。
 
 
-## 9. SSH 远程文件管理（SFTP 面板）——设计稿已到位，尚未实现
+## 9. SSH 远程文件管理（SFTP 面板）——浏览部分已实现，文件操作未做
 
 设计稿：`design/TatoTerm_9a/`（"9a · SSH · 远程文件管理" 一节），QSS 落地包在
-`design/TatoTerm_9a/design/qt/`。**这一节只是记录，实现排在后面。**
+`design/TatoTerm_9a/design/qt/`。
+
+**已实现（2026-09-10）**：面板本体 + 浏览。`src/ssh/sftppanel.{h,cpp}`，数据来自
+`SshWorker` 的 SFTP 通道（跟终端同一条 SSH 连接、同一个工作线程，只认证一次）。
+三个入口都通了：状态栏最左端的 `#SftpToggle`、`Ctrl+⇧+B`（`ssh.toggleFilePanel`）、
+终端右键「远程文件管理」——`SessionView` 上新增的
+`hasSidePanel()`/`sidePanelVisible()`/`setSidePanelVisible()` 三个虚函数是共同的
+开关，`SessionWindow` 不为 SSH 做类型判断。分栏、宽度记忆、左右换边在
+`TerminalSessionBase::setSidePanel()` 一带。状态栏那一段（「SFTP 已连接 · v3」）
+走 `SessionView::extraStatus()`。
+
+**未实现**：上传/下载/新建/重命名/删除和传输队列（右键菜单里刻意不放死占位项）、
+跟随 cd（机制要换，见下）、拖拽上传。
+
+**端到端验证过**（真 `SshSession` + 独立测试 sshd，`QT_QPA_PLATFORM=offscreen`）：
+目录树填上真实远端内容（110 项）、面包屑解析成绝对路径、展开子目录按需拉取、
+「在终端中进入」对带空格和单引号的路径转义正确（`cd '/tmp/q t/it'\''s'`）、
+面板显隐信号与状态栏同步、左右两侧宽度都是 340。
 
 ### 设计稿定下来的形态
 
@@ -370,6 +387,23 @@ scroll 累加取整），抽成 `RemoteDisplayView` 基类后 RDP/VNC 直接受�
 越权操作按 SFTP 自己的身份失败并**如实报错**。这条是设计上的明确取舍，不是缺陷，
 实现时不要试图"想办法让文件面板也有 sudo 权限"。
 
+### 「跟随 cd」的机制必须换（设计稿那条已经不成立）
+
+设计稿写的是"读 `/proc/<pid>/cwd`"，那是按"spawn `ssh` + 本地 pty"写的——换成
+libssh 之后**本地根本没有那个进程**，`/proc` 里没有任何东西可读。机制必须换成
+**远端 shell 主动上报工作目录**：`OSC 7`（`file://host/path`，多数 shell 的
+标准做法），或者 systemd 的 `OSC 3008`（`/etc/profile.d/80-systemd-osc-context.sh`
+发的，带 `cwd=` 字段，本机的 Debian 上确认在发）。两者都要求远端配合，拿不到
+上报时按钮要如实显示"不可用"而不是假装在跟随。
+
+面板里那个「跟随 cd」按钮（`#FollowCwd`）现在是**禁用**状态并带说明 tooltip，
+位置先占住——隐藏的话用户不知道有这功能，假装能用则是撒谎。
+
+### 已经定了：SSH 整体换成 libssh（选项 C，2026-09-09）
+
+下面这段是当时的权衡记录，保留备查。结论是 C：`SshSession` 已经改成走
+`src/ssh/sshworker.{h,cpp}`，终端和 SFTP 共用一条连接。
+
 ### 实现前必须先定的事：SSH 要不要整体换成 libssh
 
 现在 `SshSession` 是 spawn 系统 `ssh` 接到 PTY 上（理由见 `terminal/sshsession.h`），
@@ -395,6 +429,4 @@ scroll 累加取整），抽成 `RemoteDisplayView` 基类后 RDP/VNC 直接受�
 
 - 大文件传输必须不阻塞 UI，且要能取消；传输队列在会话断开/重连后怎么处理。
 - 删除不可逆，右键菜单那一项要二次确认。
-- `/proc/<pid>/cwd` 是 Linux 特有的（QTermWidget 自己也是这么取当前目录的，见
-  `qtermwidget.cpp` 的 `currentDir()`）。Windows/macOS 上"跟随 cd"要另找机制，
-  移植时这是一个独立的小课题。
+- `/proc/<pid>/cwd` 这条已经作废，见上面「跟随 cd 的机制必须换」。

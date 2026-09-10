@@ -1,10 +1,12 @@
 #include "ssh/sshworker.h"
 
+#include <QDateTime>
 #include <QDebug>
 #include <QThread>
 
 #include <libssh/callbacks.h>
 #include <libssh/libssh.h>
+#include <libssh/sftp.h>
 
 namespace {
 // poll 等待数据的超时。不能太大——工作线程要靠这个循环回来
@@ -19,7 +21,13 @@ QString sshError(ssh_session session)
 }
 } // namespace
 
-SshWorker::SshWorker(ConnectParams params, QObject *parent) : QThread(parent), m_params(std::move(params)) {}
+SshWorker::SshWorker(ConnectParams params, QObject *parent) : QThread(parent), m_params(std::move(params))
+{
+    // 队列连接跨线程传这两个类型，必须先注册——不注册的话信号在运行时被
+    // 静默丢弃（Qt 只在控制台打一行 warning），界面上表现为"点了没反应"。
+    qRegisterMetaType<SftpEntry>("SftpEntry");
+    qRegisterMetaType<QVector<SftpEntry>>("QVector<SftpEntry>");
+}
 
 SshWorker::~SshWorker()
 {
@@ -30,6 +38,12 @@ SshWorker::~SshWorker()
         terminate();
         wait(500);
     }
+}
+
+void SshWorker::requestSftpList(const QString &path)
+{
+    QMutexLocker lock(&m_sftpMutex);
+    m_pendingListPaths.append(path);
 }
 
 void SshWorker::requestStop()
@@ -314,6 +328,8 @@ void SshWorker::pumpLoop()
         if (m_resizePending.exchange(false))
             ssh_channel_change_pty_size(m_channel, m_pendingCols.load(), m_pendingRows.load());
 
+        drainSftpRequests();
+
         // 先用 poll 等一小会儿，有数据了再用**非阻塞**读取走。
         //
         // 不用 ssh_channel_read_timeout(..., 0)：libssh 的文档只说了 -1 是
@@ -346,8 +362,97 @@ void SshWorker::pumpLoop()
     }
 }
 
+bool SshWorker::ensureSftp()
+{
+    if (m_sftp != nullptr)
+        return true;
+    // sftp_new() 在**同一条 session** 上开第二个 channel——不重新连接、不重新
+    // 认证。这是整个"终端 + 文件面板共用一条连接"方案的关键，可行性早就在
+    // 真实 sshd 上验证过（见 ssh/sshworker.h 顶部）。
+    m_sftp = sftp_new(m_session);
+    if (m_sftp == nullptr) {
+        emit sftpFailed(QStringLiteral("open"), QStringLiteral("无法创建 SFTP 通道：%1").arg(sshError(m_session)));
+        return false;
+    }
+    if (sftp_init(m_sftp) != SSH_OK) {
+        emit sftpFailed(QStringLiteral("open"),
+                         QStringLiteral("SFTP 初始化失败：%1").arg(sshError(m_session)));
+        sftp_free(m_sftp);
+        m_sftp = nullptr;
+        return false;
+    }
+    emit sftpReady(sftp_server_version(m_sftp));
+    return true;
+}
+
+void SshWorker::drainSftpRequests()
+{
+    QStringList paths;
+    {
+        QMutexLocker lock(&m_sftpMutex);
+        paths.swap(m_pendingListPaths);
+    }
+    if (paths.isEmpty())
+        return;
+    if (!ensureSftp())
+        return;
+
+    for (const QString &path : paths) {
+        const QByteArray p = path.toUtf8();
+        // 先问服务端这个路径的绝对形式。"." / 相对路径 / 带 .. 的路径 / 家目录
+        // 是符号链接，这些都只有服务端说了算，客户端猜不出来。失败就退回原样，
+        // 不因为规范化不成功就整个列目录失败。
+        QString resolved = path;
+        if (char *canonical = sftp_canonicalize_path(m_sftp, p.constData())) {
+            resolved = QString::fromUtf8(canonical);
+            ssh_string_free_char(canonical);
+        }
+        sftp_dir dir = sftp_opendir(m_sftp, p.constData());
+        if (dir == nullptr) {
+            emit sftpFailed(QStringLiteral("list"),
+                             QStringLiteral("打不开目录 %1：%2").arg(path, sshError(m_session)));
+            continue;
+        }
+        QVector<SftpEntry> entries;
+        while (sftp_attributes attrs = sftp_readdir(m_sftp, dir)) {
+            // "." 和 ".." 不进列表——面包屑和树自己表达层级，列表里再放这两项
+            // 只会让用户误点。
+            const QString name = QString::fromUtf8(attrs->name);
+            if (name == QStringLiteral(".") || name == QStringLiteral("..")) {
+                sftp_attributes_free(attrs);
+                continue;
+            }
+            SftpEntry e;
+            e.name = name;
+            e.isDir = attrs->type == SSH_FILEXFER_TYPE_DIRECTORY;
+            e.isLink = attrs->type == SSH_FILEXFER_TYPE_SYMLINK;
+            e.size = attrs->size;
+            if (attrs->mtime != 0)
+                e.modified = QDateTime::fromSecsSinceEpoch(attrs->mtime);
+            if (attrs->permissions != 0) {
+                // sftp_attributes 里有现成的 longname（ls -l 那种整行），但它
+                // 的格式由服务端决定、不保证稳定；权限位自己按 POSIX 位拼，
+                // 跨服务端一致。
+                static const char *kBits = "rwxrwxrwx";
+                QString perm;
+                for (int i = 0; i < 9; ++i)
+                    perm += (attrs->permissions & (1 << (8 - i))) ? QLatin1Char(kBits[i]) : QLatin1Char('-');
+                e.permissions = perm;
+            }
+            entries.append(e);
+            sftp_attributes_free(attrs);
+        }
+        sftp_closedir(dir);
+        emit sftpListed(path, resolved, entries);
+    }
+}
+
 void SshWorker::closeSession()
 {
+    if (m_sftp != nullptr) {
+        sftp_free(m_sftp);
+        m_sftp = nullptr;
+    }
     if (m_channel != nullptr) {
         if (ssh_channel_is_open(m_channel))
             ssh_channel_close(m_channel);

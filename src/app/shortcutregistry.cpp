@@ -33,6 +33,8 @@ const QVector<ShortcutRegistry::ActionDef> &staticActionDefs()
          QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_C), true},
         {QStringLiteral("terminal.paste"), QStringLiteral("粘贴"), QStringLiteral("终端"),
          QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_V), true},
+        {QStringLiteral("ssh.toggleFilePanel"), QStringLiteral("远程文件管理面板"), QStringLiteral("终端"),
+         QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_B), true},
         {QStringLiteral("remoteDesktop.toggleCapture"), QStringLiteral("释放 / 抓取键鼠"), QStringLiteral("远程桌面"),
          QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Return), false},
         {QStringLiteral("remoteDesktop.sendCtrlAltDel"), QStringLiteral("发送 Ctrl+Alt+Del"), QStringLiteral("远程桌面"),

@@ -5,6 +5,8 @@
 #include "ssh/sshworker.h"
 #include "terminal/terminalsessionbase.h"
 
+class SftpPanel;
+
 // SshSession 需要的连接参数——由调用方(connectionmanager/connectiondialog
 // 保存的 ConnectionProfile)拼好后传进来，跳板机字段是"已解析出的另一条
 // profile 的原始字段"，不是格式化好的字符串，ssh 参数的具体拼法(-J 要不要
@@ -57,10 +59,16 @@ public:
     Protocol protocol() const override { return Protocol::Ssh; }
     // SessionWindow 销毁 tab 之前会调这个，见 core/sessionview.h 的注释。
     void disconnectSession() override;
+    QString extraStatus() const override { return m_sftpStatus; }
+
+protected:
+    void appendContextMenuActions(QMenu *menu) override;
 
 private slots:
     void confirmHostKey(SshWorker::HostKeyStatus status, const QString &fingerprint);
 
 private:
     SshWorker *m_worker = nullptr;
+    SftpPanel *m_sftpPanel = nullptr;
+    QString m_sftpStatus;
 };

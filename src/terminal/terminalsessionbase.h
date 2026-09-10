@@ -38,6 +38,10 @@ public:
     QString tabTitle() const override { return m_title; }
     ConnectionState state() const override { return m_state; }
 
+    bool hasSidePanel() const override { return m_sidePanel != nullptr; }
+    bool sidePanelVisible() const override;
+    void setSidePanelVisible(bool visible) override;
+
 protected:
     struct LaunchParams
     {
@@ -60,6 +64,21 @@ protected:
     void setState(ConnectionState state);
     TermWidget *termWidget() const { return m_term; }
 
+    // 在终端旁边挂一个侧面板（SSH 的远程文件面板用）。默认宽度、可拖范围、
+    // 左右位置都按设计稿 9a "02 分栏" 那一节：默认 340、最小 260、最大 560。
+    // 传 nullptr 撤掉面板。
+    void setSidePanel(QWidget *panel);
+    // 面板放在终端的左边还是右边。设计稿 9a "02 分栏" 要求可换——习惯不同，
+    // 有人要文件树在左（跟文件管理器一致），有人要在右（终端左对齐不动）。
+    // 存 QSettings 的 ssh/filePanelSide，下次开会话记得住。
+    void setSidePanelOnLeft(bool onLeft);
+    bool sidePanelOnLeft() const { return m_sidePanelOnLeft; }
+
+    // 子类往终端右键菜单尾部追加自己的条目(SSH 加「远程文件管理」)。默认什么
+    // 都不加。菜单本身由基类构建——复制/粘贴/保存到知识库这几项所有终端会话
+    // 都要有，不该让子类重写整个菜单再抄一遍。
+    virtual void appendContextMenuActions(class QMenu *menu) { Q_UNUSED(menu); }
+
     // 会话结束时要不要自动把 tab 摘掉。默认 true（本地终端：敲 exit 关 tab
     // 符合直觉）。SSH 关掉它——认证失败之类的报错只会在画面上出现一下，tab
     // 立刻被摘掉的话用户根本看不清发生了什么（实测遇到过"输入密码后窗口消失"
@@ -78,6 +97,16 @@ private:
     void handleFinished();
     void setTitleInternal(const QString &title);
     void buildUi();
+    void applySplitterSizes();
+
+    class QSplitter *m_splitter = nullptr;
+    QWidget *m_sidePanel = nullptr;
+    bool m_sidePanelOnLeft = false;
+    // 面板宽度。设计稿默认 340、可拖 260–560。存成员而不是每次去问
+    // m_sidePanel->width()：setSidePanel() 是在构造函数里调的，那时候窗口还
+    // 没布局过，问到的宽度是没意义的值——照那个值去 setSizes()，面板放右边
+    // 恰好是 340、放左边却变成 260，全看 splitter 那一刻怎么分配。
+    int m_sidePanelWidth = 340;
 
     QWidget *m_endedBar = nullptr;
     QLabel *m_endedLabel = nullptr;

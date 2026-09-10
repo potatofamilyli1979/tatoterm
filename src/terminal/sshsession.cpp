@@ -1,7 +1,10 @@
 #include "terminal/sshsession.h"
 
+#include <QAction>
+#include <QMenu>
 #include <QMessageBox>
 
+#include "ssh/sftppanel.h"
 #include "ssh/sshworker.h"
 #include "terminal/experimental/termwidget.h"
 
@@ -87,7 +90,53 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
     connect(m_worker, &SshWorker::disconnected, this, [this]() { notifySessionFinished(); });
     connect(m_worker, &SshWorker::hostKeyConfirmationNeeded, this, &SshSession::confirmHostKey);
 
+    // ── 远程文件面板 ──
+    // 跟终端共用同一条 SSH 连接、同一个工作线程(libssh session 不是线程安全
+    // 的，另开连接等于再认证一次)。默认收起：SFTP 通道是**第一次打开面板时**
+    // 才建的，不打开就完全不碰远端，见 SshWorker::ensureSftp()。
+    m_sftpPanel = new SftpPanel(m_worker, this);
+    setSidePanel(m_sftpPanel);
+    connect(m_sftpPanel, &SftpPanel::terminalCdRequested, this, [this](const QString &path) {
+        // 显式的"在终端中进入"才往终端敲字——树里双击目录只是打开它。
+        // 单引号包住并转义单引号本身，路径里有空格/引号也不会跑偏。
+        QString quoted = path;
+        quoted.replace(QStringLiteral("'"), QStringLiteral("'\\''"));
+        m_worker->sendData(QStringLiteral("cd '%1'\n").arg(quoted).toUtf8());
+    });
+    connect(m_worker, &SshWorker::sftpReady, this, [this](int version) {
+        m_sftpStatus = QStringLiteral("SFTP 已连接 · v%1").arg(version);
+        emit extraStatusChanged(m_sftpStatus);
+    });
+    connect(m_worker, &SshWorker::sftpFailed, this, [this](const QString &operation, const QString &message) {
+        // 只有"通道建不起来"才改状态栏；单次列目录失败是面板自己的事(它会在
+        // 树里就地提示)，不该把状态栏那一段也变成红字。
+        if (operation != QStringLiteral("init"))
+            return;
+        m_sftpStatus = QStringLiteral("SFTP 不可用：%1").arg(message);
+        emit extraStatusChanged(m_sftpStatus);
+    });
+    connect(m_worker, &SshWorker::disconnected, this, [this]() {
+        m_sftpStatus.clear();
+        emit extraStatusChanged(m_sftpStatus);
+    });
+
     m_worker->start();
+}
+
+void SshSession::appendContextMenuActions(QMenu *menu)
+{
+    // 设计稿 9a "01 入口"：状态栏按钮、Ctrl+⇧+B、终端右键这三个入口指向同一个
+    // 开关，所以这里是 checkable 而不是"打开面板"这种单向动作。
+    menu->addSeparator();
+    QAction *action = menu->addAction(QStringLiteral("远程文件管理\tCtrl+⇧+B"));
+    action->setCheckable(true);
+    action->setChecked(sidePanelVisible());
+    connect(action, &QAction::triggered, this, [this](bool checked) { setSidePanelVisible(checked); });
+
+    QAction *sideAction = menu->addAction(sidePanelOnLeft() ? QStringLiteral("文件面板放到右侧")
+                                                            : QStringLiteral("文件面板放到左侧"));
+    sideAction->setEnabled(sidePanelVisible());
+    connect(sideAction, &QAction::triggered, this, [this]() { setSidePanelOnLeft(!sidePanelOnLeft()); });
 }
 
 SshSession::~SshSession()

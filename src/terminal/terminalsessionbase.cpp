@@ -2,6 +2,9 @@
 
 #include <QAction>
 #include <QHBoxLayout>
+#include <QSettings>
+#include <QStyle>
+#include <QSplitter>
 #include <QLabel>
 #include <QMenu>
 #include <QPushButton>
@@ -22,8 +25,21 @@ void TerminalSessionBase::buildUi()
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
 
-    m_term = new TermWidget(this);
-    layout->addWidget(m_term);
+    // 终端和侧面板放在一个 splitter 里——设计稿要求文件面板可拖宽。没有面板
+    // 时 splitter 里只有终端，行为跟直接放终端一样。
+    m_splitter = new QSplitter(Qt::Horizontal, this);
+    m_splitter->setChildrenCollapsible(false); // 拖到 0 宽会让面板"消失但还占着"，用开关控制显隐更清楚
+    // 用户拖过之后记住宽度（切走再切回来、下次开会话都保持）。只在面板真的
+    // 显示着的时候记——隐藏时 splitter 里那一半是 0 宽，记下来就把设置毁了。
+    connect(m_splitter, &QSplitter::splitterMoved, this, [this]() {
+        if (m_sidePanel == nullptr || !m_sidePanel->isVisible())
+            return;
+        m_sidePanelWidth = qBound(260, m_sidePanel->width(), 560);
+        QSettings().setValue(QStringLiteral("ssh/filePanelWidth"), m_sidePanelWidth);
+    });
+    m_term = new TermWidget(m_splitter);
+    m_splitter->addWidget(m_term);
+    layout->addWidget(m_splitter, 1);
 
     // 字体/配色/光标/回滚/选中即复制/粘贴确认/IME/选区/复制粘贴快捷键都由
     // TermWidget 自己读同一套 QSettings 处理，这里不再逐项转发——原来那一大段
@@ -58,6 +74,76 @@ void TerminalSessionBase::buildUi()
     layout->addWidget(m_endedBar);
 
     setFocusProxy(m_term);
+}
+
+void TerminalSessionBase::setSidePanel(QWidget *panel)
+{
+    if (m_sidePanel != nullptr) {
+        m_sidePanel->setParent(nullptr);
+        m_sidePanel->deleteLater();
+        m_sidePanel = nullptr;
+    }
+    m_sidePanel = panel;
+    if (panel == nullptr)
+        return;
+    // 设计稿 9a "02 分栏"：默认 340 宽，可拖 260–560。终端那半吃掉剩下的空间
+    // ——远程运维时终端行数比什么都值钱，面板不该在窗口变大时跟着变宽。
+    panel->setMinimumWidth(260);
+    panel->setMaximumWidth(560);
+    panel->hide();
+    QSettings settings;
+    m_sidePanelWidth = qBound(260, settings.value(QStringLiteral("ssh/filePanelWidth"), 340).toInt(), 560);
+    setSidePanelOnLeft(settings.value(QStringLiteral("ssh/filePanelSide")).toString()
+                       == QStringLiteral("left"));
+}
+
+void TerminalSessionBase::setSidePanelOnLeft(bool onLeft)
+{
+    m_sidePanelOnLeft = onLeft;
+    QSettings().setValue(QStringLiteral("ssh/filePanelSide"),
+                         onLeft ? QStringLiteral("left") : QStringLiteral("right"));
+    if (m_sidePanel == nullptr)
+        return;
+    // QSplitter 没有"把某个 widget 挪到另一头"的 API，insertWidget() 到目标
+    // 位置就是移动（同一个 widget 再 insert 一次会被摘下来重插，不会出现两份）。
+    m_splitter->insertWidget(onLeft ? 0 : 1, m_sidePanel);
+    // 终端那一半吃掉多余空间——远程运维时终端行列数比什么都值钱，窗口变大
+    // 不该让文件面板跟着变宽。
+    const int termIndex = onLeft ? 1 : 0;
+    m_splitter->setStretchFactor(termIndex, 1);
+    m_splitter->setStretchFactor(onLeft ? 0 : 1, 0);
+    // qss 里 #SftpPanel[side="right"] 靠这个动态属性把分隔线换到另一边；
+    // 改属性之后必须重算样式，Qt 不会自己重新匹配选择器。
+    m_sidePanel->setProperty("side", onLeft ? "left" : "right");
+    m_sidePanel->style()->unpolish(m_sidePanel);
+    m_sidePanel->style()->polish(m_sidePanel);
+    applySplitterSizes();
+}
+
+void TerminalSessionBase::setSidePanelVisible(bool visible)
+{
+    if (m_sidePanel == nullptr)
+        return;
+    if (m_sidePanel->isVisible() == visible)
+        return;
+    m_sidePanel->setVisible(visible);
+    applySplitterSizes();
+    emit sidePanelVisibilityChanged(visible);
+}
+
+void TerminalSessionBase::applySplitterSizes()
+{
+    if (m_sidePanel == nullptr || !m_sidePanel->isVisible())
+        return;
+    const int total = m_splitter->width();
+    const int panel = qBound(260, m_sidePanelWidth, 560);
+    m_splitter->setSizes(m_sidePanelOnLeft ? QList<int>{panel, total - panel}
+                                           : QList<int>{total - panel, panel});
+}
+
+bool TerminalSessionBase::sidePanelVisible() const
+{
+    return m_sidePanel != nullptr && m_sidePanel->isVisible();
 }
 
 void TerminalSessionBase::configureAndStart(const LaunchParams &params)
@@ -158,6 +244,8 @@ void TerminalSessionBase::showContextMenu(const QPoint &pos)
             emit kbSaveNewRequested(m_title, selectedText);
         });
     }
+
+    appendContextMenuActions(&menu);
 
     menu.exec(m_term->mapToGlobal(pos));
 }

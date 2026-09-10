@@ -124,6 +124,10 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
     layout->addWidget(m_stack, 1);
 
     m_statusBar = new SessionStatusBar(m_card);
+    connect(m_statusBar, &SessionStatusBar::sidePanelToggled, this, [this](bool visible) {
+        if (SessionEntry *entry = findSession(m_activeTabId))
+            entry->view->setSidePanelVisible(visible);
+    });
     layout->addWidget(m_statusBar);
     m_activeTabId = TabBar::kConnectionTabId;
 
@@ -172,6 +176,14 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
     connect(m_shortcuts, &ShortcutRouter::closeCurrentTabRequested, this,
             &SessionWindow::handleCloseCurrentTab);
     connect(m_shortcuts, &ShortcutRouter::quickConnectRequested, this, &SessionWindow::showQuickConnect);
+    connect(m_shortcuts, &ShortcutRouter::toggleFilePanelRequested, this, [this]() {
+        // 只对当前 tab 生效；没有侧面板的会话(本地终端/远程桌面)按了没反应，
+        // 不弹提示——这是个 tab 相关的快捷键，在别的 tab 上本来就不该有行为。
+        if (SessionEntry *entry = findSession(m_activeTabId)) {
+            if (entry->view->hasSidePanel())
+                entry->view->setSidePanelVisible(!entry->view->sidePanelVisible());
+        }
+    });
     connect(m_shortcuts, &ShortcutRouter::fullscreenToggleRequested, this,
             &SessionWindow::handleFullscreenToggleRequested);
 
@@ -373,6 +385,16 @@ void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId)
     // ConnectionManagerView。
     connect(view, &SessionView::kbSaveNewRequested, m_connectionManager,
             &ConnectionManagerView::openKnowledgeBaseWithNewDocument);
+    // 侧面板/SFTP 状态——只有 SSH 会话会真的发(见 core/sessionview.h)，
+    // 且只在这个 tab 正激活时才动状态栏，后台 tab 的变化不该改眼前的显示。
+    connect(view, &SessionView::sidePanelVisibilityChanged, this, [this, tabId, view](bool visible) {
+        if (tabId == m_activeTabId)
+            m_statusBar->setSidePanelToggle(view->hasSidePanel(), visible);
+    });
+    connect(view, &SessionView::extraStatusChanged, this, [this, tabId](const QString &text) {
+        if (tabId == m_activeTabId)
+            m_statusBar->setExtraStatus(text);
+    });
 
 }
 
@@ -588,6 +610,8 @@ void SessionWindow::handleActiveTabChanged(int tabId)
         m_stack->setCurrentWidget(entry->view);
         m_statusBar->setSessionInfo(SessionView::protocolCode(entry->view->protocol()), entry->view->tabTitle(),
                                      entry->view->state());
+        m_statusBar->setSidePanelToggle(entry->view->hasSidePanel(), entry->view->sidePanelVisible());
+        m_statusBar->setExtraStatus(entry->view->extraStatus());
         // 先清掉上一个 tab 遗留的抓取提示，再 setFocus()——顺序不能反：
         // 如果先 setFocus() 再清，会把 setFocus() 同步触发的
         // RemoteDisplayView::focusInEvent() -> captureChanged(true) 那次

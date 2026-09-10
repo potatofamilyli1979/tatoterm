@@ -460,3 +460,57 @@ QSplitter::handle:hover { background: #5980a6; }
   background: #e9e9ea;
   border-top: 1px solid rgba(29, 31, 32, 0.16);
 }
+
+/* ── SFTP 远程文件面板（仅 SSH 会话）──────────────
+   照抄 design/TatoTerm_9a/design/qt/tatoterm-light.qss。设计稿里
+   #SftpToolbar（图标工具条）、#SftpDropOverlay（拖入上传高亮）、
+   ::item[cwd="true"]（终端所在目录高亮）、#TransferProgress（传输进度）
+   这几条对应的功能还没做，先不抄进来——留着没有对应控件的死规则只会让人
+   以为功能已经有了。 */
+#SftpPanel {
+  background: #f2f2f3;
+  border-left: 1px solid rgba(29, 31, 32, 0.16);
+}
+#SftpPanel[side="left"] {                  /* 面板换到左侧时，分隔线也跟着换边 */
+  border-left: none; border-right: 1px solid rgba(29, 31, 32, 0.16);
+}
+#SftpCrumbs {
+  border-bottom: 1px solid rgba(29, 31, 32, 0.16);
+  font-family: "IBM Plex Mono", monospace; font-size: 12px;
+}
+#SftpCrumbs QToolButton {
+  background: transparent; border: none; padding: 0 2px;
+  font-family: "IBM Plex Mono", monospace; font-size: 12px;
+  color: rgba(29, 31, 32, 0.70);
+}
+#SftpCrumbs QToolButton:hover { color: #416180; text-decoration: underline; }
+#SftpCrumbs QToolButton[current="true"] { color: #1d1f20; font-weight: 500; }
+#FollowCwd {
+  border: 1px solid rgba(29, 31, 32, 0.16); background: transparent;
+  min-height: 22px; max-height: 22px; padding: 0 6px;
+  font-family: "IBM Plex Mono", monospace; font-size: 10px;
+  color: rgba(29, 31, 32, 0.65);
+}
+#FollowCwd:checked { background: #5980a6; border-color: #5980a6; color: #f2f2f3; }
+#FollowCwd:hover { border-color: #5980a6; }
+#SftpTree {
+  background: transparent; border: none; outline: none; font-size: 13px;
+  show-decoration-selected: 1;
+}
+#SftpTree::item { height: 26px; border: none; }
+#SftpTree::item:hover { background: rgba(29, 31, 32, 0.05); }
+#SftpTree::item:selected { background: #5980a6; color: #f2f2f3; }
+#SftpFooter {
+  border-top: 1px solid rgba(29, 31, 32, 0.16);
+  min-height: 26px; max-height: 26px;
+  font-family: "IBM Plex Mono", monospace; font-size: 11px;
+  color: rgba(29, 31, 32, 0.55);
+}
+/* 状态栏最左端那个开关 */
+#SftpToggle {
+  border: 1px solid rgba(29, 31, 32, 0.16); background: transparent;
+  min-height: 20px; max-height: 20px; padding: 0 6px;
+  font-size: 11px; color: rgba(29, 31, 32, 0.62);
+}
+#SftpToggle:hover { border-color: #5980a6; color: #1d1f20; }
+#SftpToggle:checked { background: #5980a6; border-color: #5980a6; color: #f2f2f3; }

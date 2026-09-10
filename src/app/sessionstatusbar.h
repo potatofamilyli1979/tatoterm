@@ -5,6 +5,7 @@
 #include "core/connectionstate.h"
 
 class QLabel;
+class QToolButton;
 
 // 会话 tab 激活时贴在窗口最下面的一条状态栏——对应交互规格"连接生命周期"
 // 一节"状态只在 tab 标记、状态栏、会话内提示三处表达"里的"状态栏"，以及
@@ -35,7 +36,20 @@ public:
     // 见 SessionView::supportsCtrlAltDelete() 的注释)。
     void setCaptureHintVisible(bool visible, bool supportsCtrlAltDelete = false);
 
+    // 侧面板开关。设计稿 9a "01 入口" 要求这个按钮放在状态栏**最左端**、
+    // 紧邻协议与目标，且**只有 SSH tab 显示**——其他会话没有侧面板，位置
+    // 不该被一个永远点不动的按钮占着，所以是 hide() 而不是 setEnabled(false)。
+    void setSidePanelToggle(bool available, bool checked);
+    // 协议/目标之外的一段附加信息(SSH 的"SFTP 已连接")。空字符串 = 隐藏。
+    void setExtraStatus(const QString &text);
+
+signals:
+    // 用户点了那个开关。SessionWindow 转发给当前 tab 的会话。
+    void sidePanelToggled(bool visible);
+
 private:
+    QToolButton *m_sidePanelButton = nullptr;
+    QLabel *m_extraLabel = nullptr;
     QLabel *m_captureHint = nullptr;
     QLabel *m_infoLabel = nullptr;
 };

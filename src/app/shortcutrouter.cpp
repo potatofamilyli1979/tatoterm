@@ -34,6 +34,7 @@ ShortcutRouter::ShortcutRouter(QWidget *window) : QObject(window)
     bindAction(QStringLiteral("window.newLocalTerminal"), [this]() { emit newLocalTerminalRequested(); });
     bindAction(QStringLiteral("window.closeCurrentTab"), [this]() { emit closeCurrentTabRequested(); });
     bindAction(QStringLiteral("window.quickConnect"), [this]() { emit quickConnectRequested(); });
+    bindAction(QStringLiteral("ssh.toggleFilePanel"), [this]() { emit toggleFilePanelRequested(); });
     bindAction(QStringLiteral("window.fullscreenToggle"), [this]() { emit fullscreenToggleRequested(); });
 
     connect(&registry, &ShortcutRegistry::shortcutChanged, this,

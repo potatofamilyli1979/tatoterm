@@ -3,14 +3,18 @@
 #include <QByteArray>
 #include <QMutex>
 #include <QString>
+#include <QStringList>
 #include <QThread>
 
 #include <atomic>
 
 #include <libssh/callbacks.h>
 
+#include "ssh/sftpentry.h"
+
 struct ssh_session_struct;
 struct ssh_channel_struct;
+struct sftp_session_struct;
 
 // SSH 连接的工作线程。libssh 的 API 是阻塞式的（连接、认证、channel 读写都
 // 会阻塞），所以整条连接跑在自己的线程里，跟 GUI 线程只通过信号槽和一个小
@@ -76,6 +80,20 @@ public:
     // accepted=false 表示用户拒绝，连接中止。
     void answerHostKey(bool accepted, bool remember);
 
+    // ── SFTP ────────────────────────────────────────────────────────────
+    //
+    // **跟终端共用同一条 SSH 连接、同一个工作线程。** libssh 的 session 不是
+    // 线程安全的，SFTP 不能另开线程去碰同一个 session；而另开一条连接又要再
+    // 认证一次（这正是当初放弃"spawn ssh + 单开 libssh"那个方案的原因）。
+    // 所以请求排进队列，由 pumpLoop() 在自己的循环里顺带处理。
+    //
+    // SFTP 通道是**按需**建立的：面板默认关着，第一次真正用到时才
+    // sftp_new()+sftp_init()。设计稿里那个开关默认就是关的。
+    //
+    // 这条通道的身份跟终端里 sudo 出来的权限是两回事——越权操作会按 SFTP
+    // 自己的身份失败，如实报错，见 docs/ARCHITECTURE.md 第 9 节。
+    void requestSftpList(const QString &path);
+
 signals:
     // **接这些信号时必须传上下文对象**：
     //   connect(worker, &SshWorker::dataReceived, this, [this](QByteArray d){ ... });
@@ -92,6 +110,17 @@ signals:
     // answerHostKey()——不能自作主张接受，指纹变化可能是中间人。
     void hostKeyConfirmationNeeded(SshWorker::HostKeyStatus status, QString fingerprint);
 
+    // SFTP 通道就绪（第一次用到时才建）。带上服务端协议版本，设计稿的面板
+    // 底栏要显示 "SFTP v3" 这一格。
+    void sftpReady(int protocolVersion);
+    // requestedPath 是调用方当初传进来的原样字符串（面板拿它对上自己那笔挂起
+    // 的请求），resolvedPath 是服务端规范化之后的绝对路径。两个都给：面板用
+    // "." 表示家目录发请求，但面包屑、"复制路径"、子项路径拼接都必须是绝对
+    // 路径，否则用户复制出去的是 "./foo" 这种拿到别处没法用的东西。
+    void sftpListed(QString requestedPath, QString resolvedPath, QVector<SftpEntry> entries);
+    // operation 是出错的操作名（"list"/"download"…），给界面拼提示用。
+    void sftpFailed(QString operation, QString message);
+
 protected:
     void run() override;
 
@@ -101,6 +130,9 @@ private:
     bool authenticate(QString *error);
     bool openShell(QString *error);
     void pumpLoop();
+    // 处理排队的 SFTP 请求。只在工作线程里调。
+    void drainSftpRequests();
+    bool ensureSftp();
     // libssh 的跳板机回调（C 函数指针，userdata 传 this）。见 doConnect()
     // 里注册处的注释。
     static int jumpAuthenticate(ssh_session_struct *session, void *userdata);
@@ -113,6 +145,12 @@ private:
     // 跳板机回调结构体。libssh 只存指针不拷贝，所以必须活到连接结束，
     // 不能是 doConnect() 里的局部变量。
     ssh_jump_callbacks_struct m_jumpCallbacks{};
+    sftp_session_struct *m_sftp = nullptr;
+
+    // 排队的 SFTP 请求。目前只有"列目录"一种，所以直接用路径队列；等加了
+    // 上传/下载/重命名再换成带操作类型的结构体。
+    QMutex m_sftpMutex;
+    QStringList m_pendingListPaths;
     std::atomic<bool> m_stopRequested{false};
 
     // 待发给对端的字节。用队列而不是直接写 channel：channel 只能在工作线程

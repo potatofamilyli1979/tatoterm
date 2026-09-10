@@ -36,6 +36,7 @@ signals:
     void newLocalTerminalRequested();      // Ctrl+⇧+T
     void closeCurrentTabRequested();       // Ctrl+⇧+W
     void quickConnectRequested();          // Ctrl+K
+    void toggleFilePanelRequested();       // Ctrl+⇧+B(仅 SSH tab 有意义，其余会话没有侧面板)
     void fullscreenToggleRequested();      // F11(仅远程桌面 tab 有意义，见 core/sessionview.h)
 
 private:

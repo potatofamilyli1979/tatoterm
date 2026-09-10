@@ -151,3 +151,20 @@ QSplitter::handle:hover { background: #5980a6; }
   background: #1f2123;
   border-top: 1px solid rgba(233, 233, 234, 0.17);
 }
+
+/* ── SFTP 远程文件面板 ── */
+#SftpPanel { background: #17191a; border-left: 1px solid rgba(233, 233, 234, 0.17); }
+#SftpPanel[side="left"] { border-left: none; border-right: 1px solid rgba(233, 233, 234, 0.17); }
+#SftpCrumbs { border-bottom: 1px solid rgba(233, 233, 234, 0.17); }
+#SftpCrumbs QToolButton { color: rgba(233, 233, 234, 0.70); }
+#SftpCrumbs QToolButton:hover { color: #94bce3; }
+#SftpCrumbs QToolButton[current="true"] { color: #e9e9ea; }
+#FollowCwd { border-color: rgba(233, 233, 234, 0.17); color: rgba(233, 233, 234, 0.65); }
+#FollowCwd:checked { background: #5980a6; border-color: #5980a6; color: #f2f2f3; }
+#FollowCwd:hover { border-color: #94bce3; }
+#SftpTree::item:hover { background: rgba(233, 233, 234, 0.06); }
+#SftpTree::item:selected { background: #5980a6; color: #f2f2f3; }
+#SftpFooter { border-top: 1px solid rgba(233, 233, 234, 0.17); color: rgba(233, 233, 234, 0.55); }
+#SftpToggle { border-color: rgba(233, 233, 234, 0.17); color: rgba(233, 233, 234, 0.62); }
+#SftpToggle:hover { border-color: #94bce3; color: #e9e9ea; }
+#SftpToggle:checked { background: #5980a6; border-color: #5980a6; color: #f2f2f3; }

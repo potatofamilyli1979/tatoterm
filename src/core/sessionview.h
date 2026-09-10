@@ -83,6 +83,20 @@ public:
     // 覆盖成 false，CloseSessionsDialog 据此把它们的勾选框强制勾上、禁用。
     virtual bool supportsBackgroundKeepAlive() const { return true; }
 
+    // 这个会话带不带一个可开关的侧面板。目前只有 SSH 会话带(远程文件管理)，
+    // 其余协议用默认的 false —— SessionWindow 据此决定状态栏最左端那个开关
+    // 按钮显不显示，不需要为 SshSession 做类型判断。实现在
+    // TerminalSessionBase(它持有那个 splitter)，本地终端从不挂面板，所以
+    // hasSidePanel() 自然是 false。
+    virtual bool hasSidePanel() const { return false; }
+    virtual bool sidePanelVisible() const { return false; }
+    virtual void setSidePanelVisible(bool) {}
+
+    // 状态栏里协议/目标之外的一段附加信息(SSH 会话用来显示"SFTP 已连接")。
+    // 切 tab 时 SessionWindow 会重新取一次，所以这是个查询而不是只靠信号
+    // ——只发信号的话切走再切回来那段字就没了。
+    virtual QString extraStatus() const { return QString(); }
+
 signals:
     void titleChanged(const QString &title);
     void stateChanged(ConnectionState state);
@@ -123,4 +137,10 @@ signals:
     // 时的入口)也已经去掉——知识库本来就能从 IconRail 直接进，这里再放一个
     // 入口没有意义。
     void kbSaveNewRequested(const QString &sourceHost, const QString &content);
+
+    // 侧面板显隐变了(用户从终端右键菜单里开关的时候)——状态栏那个按钮要跟着
+    // 同步勾选状态，三个入口指向同一个开关。
+    void sidePanelVisibilityChanged(bool visible);
+    // extraStatus() 的内容变了，状态栏该刷新了。
+    void extraStatusChanged(const QString &text);
 };

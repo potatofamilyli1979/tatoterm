@@ -41,8 +41,6 @@ private:
     QRadioButton *m_publicRadio = nullptr;
     QButtonGroup *m_scopeGroup = nullptr;
     QComboBox *m_teamCombo = nullptr;
-    QRadioButton *m_readOnlyRadio = nullptr;
-    QRadioButton *m_editableRadio = nullptr;
     QLabel *m_currentScopeLabel = nullptr;
     QPushButton *m_confirmButton = nullptr;
 };

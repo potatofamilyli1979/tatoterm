@@ -90,20 +90,10 @@ ShareDialog::ShareDialog(TeamStore *teamStore, const QString &documentTitle, con
     for (const Team &team : m_teamStore->myTeams())
         m_teamCombo->addItem(QStringLiteral("%1 · %2 人").arg(team.name).arg(team.members.size()), team.id);
     teamRowLayout->addWidget(m_teamCombo);
-    auto *editableRow = new QWidget(teamRow);
-    auto *editableLayout = new QHBoxLayout(editableRow);
-    editableLayout->setContentsMargins(0, 0, 0, 0);
-    editableLayout->setSpacing(theme::kSpace4());
-    auto *editableGroup = new QButtonGroup(editableRow);
-    m_readOnlyRadio = new QRadioButton(QStringLiteral("只读"), editableRow);
-    m_readOnlyRadio->setChecked(true);
-    editableGroup->addButton(m_readOnlyRadio);
-    editableLayout->addWidget(m_readOnlyRadio);
-    m_editableRadio = new QRadioButton(QStringLiteral("可编辑"), editableRow);
-    editableGroup->addButton(m_editableRadio);
-    editableLayout->addWidget(m_editableRadio);
-    editableLayout->addStretch(1);
-    teamRowLayout->addWidget(editableRow);
+    // 这里原来有一组"只读 / 可编辑"单选。去掉了：**共享出去的文档一律只读**，
+    // 别人要改就右键"保存到个人知识库"复制一份到自己名下改。这条是产品决定，
+    // 不是没实现——留着那个开关等于给用户一个永远不会兑现的承诺（服务端从来
+    // 没有任何一处按 shared_editable 放开写权限，客户端的共享浏览也是只读的）。
     root->addWidget(teamRow);
 
     m_publicRadio = new QRadioButton(this);
@@ -160,7 +150,6 @@ ShareDialog::ShareDialog(TeamStore *teamStore, const QString &documentTitle, con
         m_teamRadio->setChecked(true);
         if (const int idx = m_teamCombo->findData(current.sharedTeamId); idx >= 0)
             m_teamCombo->setCurrentIndex(idx);
-        (current.sharedEditable ? m_editableRadio : m_readOnlyRadio)->setChecked(true);
         break;
     case KbShareScope::Public:
         m_publicRadio->setChecked(true);
@@ -179,8 +168,6 @@ void ShareDialog::refreshTeamFieldsEnabled()
 {
     const bool teamSelected = m_teamRadio->isChecked();
     m_teamCombo->setEnabled(teamSelected);
-    m_readOnlyRadio->setEnabled(teamSelected);
-    m_editableRadio->setEnabled(teamSelected);
 }
 
 void ShareDialog::refreshFooterButtonText()
@@ -209,5 +196,9 @@ QString ShareDialog::selectedTeamId() const
 
 bool ShareDialog::selectedEditable() const
 {
-    return m_teamRadio->isChecked() && m_editableRadio->isChecked();
+    // 恒为 false：共享出去的文档一律只读，见构造函数里去掉"只读/可编辑"那组
+    // 单选的注释。保留这个方法是因为调用方(kbeditorview.cpp)还在往
+    // KbDocument::sharedEditable 里写，那个字段本身留着不动——它已经同步到
+    // 服务端的历史数据里了，为了一个恒 false 的字段去做数据迁移不划算。
+    return false;
 }

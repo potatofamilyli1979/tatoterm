@@ -1,6 +1,8 @@
 #include "knowledgebase/sharedkbview.h"
 
+#include <QAction>
 #include <QHBoxLayout>
+#include <QMenu>
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
@@ -107,6 +109,29 @@ SharedKbView::SharedKbView(SyncClient *syncClient, QWidget *parent) : QWidget(pa
         fetchList();
     });
     connect(m_copyButton, &QPushButton::clicked, this, &SharedKbView::copyCurrent);
+
+    // 列表右键菜单。共享文档一律只读，"保存到个人知识库"是唯一的写入动作，
+    // 所以菜单里就这一项——右键点哪一条就对哪一条操作（先把它选中，让右边
+    // 的正文跟着切过去，用户点完能立刻确认自己操作的是哪一篇）。
+    m_list->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_list, &QListWidget::customContextMenuRequested, this, [this](const QPoint &pos) {
+        QListWidgetItem *item = m_list->itemAt(pos);
+        if (item == nullptr)
+            return;
+        m_list->setCurrentItem(item); // 顺带触发 showDetail()
+        QMenu menu(this);
+        connect(menu.addAction(QStringLiteral("保存到个人知识库")), &QAction::triggered, this,
+                &SharedKbView::copyCurrent);
+        menu.exec(m_list->viewport()->mapToGlobal(pos));
+    });
+
+    // 正文区也给一份——用户看完一篇文章想保存时，手就在右边，不用再回到左边
+    // 列表上去右键。QTextBrowser 自带的右键菜单有"复制/全选"，用 addAction()
+    // 挂上去而不是整个接管，那两项本身是有用的。
+    m_body->setContextMenuPolicy(Qt::ActionsContextMenu);
+    auto *copyAction = new QAction(QStringLiteral("保存到个人知识库"), m_body);
+    connect(copyAction, &QAction::triggered, this, &SharedKbView::copyCurrent);
+    m_body->addAction(copyAction);
 }
 
 void SharedKbView::setScope(const QString &scope)

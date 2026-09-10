@@ -1,4 +1,6 @@
 #include "vnc/vncclient.h"
+
+#include <QSettings>
 #include "vnc/vncworker.h"
 
 struct VncClient::Impl
@@ -21,6 +23,17 @@ void VncClient::connectToHost(const ConnectParams &params)
     workerParams.host = params.host;
     workerParams.port = params.port;
     workerParams.password = params.password;
+    // 全局默认，不是每条连接单独配——每条连接单独配需要 ConnectionProfile
+    // 的 protocolOptions 真的被读取，那是另一件事。
+    {
+        QSettings settings;
+        workerParams.encoding = settings.value(QStringLiteral("remoteDesktop/vncEncoding"),
+                                                QStringLiteral("tight")).toString()
+                                        == QStringLiteral("zrle")
+                                    ? VncWorker::ConnectParams::Encoding::Zrle
+                                    : VncWorker::ConnectParams::Encoding::Tight;
+        workerParams.viewOnly = settings.value(QStringLiteral("remoteDesktop/vncViewOnly"), false).toBool();
+    }
 
     // 不给 QThread 传 parent(Qt 的父子内存管理跟"线程该在什么时候真正
     // 停下来"是两回事，混在一起容易在 disconnectFromHost() 手动 delete

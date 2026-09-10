@@ -3,6 +3,7 @@
 #include <QElapsedTimer>
 #include <QImage>
 #include <QPoint>
+#include <QRect>
 #include <QWidget>
 
 class QTimer;
@@ -29,6 +30,18 @@ class RemoteDisplayView : public QWidget
 
 public:
     enum class PointerButton { Left, Middle, Right };
+
+    // 画面怎么铺满这个 widget。设置页"远程桌面 · 默认缩放"那一项。
+    //   Stretch     自适应窗口——拉伸铺满，不管宽高比（原来唯一的行为）
+    //   Actual      1:1——按远端原始像素画，居中，画不下就裁掉
+    //   KeepAspect  保持比例——等比缩放到能放下，两边留黑边
+    // **三种模式下 paintEvent 和坐标换算必须用同一个矩形**，否则画面和
+    // 点击位置会错开，见 frameRect()。
+    enum class ScaleMode { Stretch, Actual, KeepAspect };
+    // 什么时候进入"键鼠抓取"。设置页"远程桌面 · 键鼠抓取"那一项。
+    //   OnFocus         获得焦点即抓取（原来唯一的行为）
+    //   FullscreenOnly  仅全屏时——窗口化的时候本地快捷键照常可用
+    enum class CaptureMode { OnFocus, FullscreenOnly };
 
     explicit RemoteDisplayView(QWidget *parent = nullptr);
 
@@ -62,6 +75,23 @@ public:
     // 后 widget 可能还没有真的丢失 Qt 焦点"这类边界情况兜底用的，两处都
     // 保留，互不冲突，重复调用是安全的)。
     void releaseCapture();
+
+    // 下面三项都从 QSettings 读默认值，会话建好之后由 SessionView 子类调
+    // applyDisplaySettings() 应用；设置页改完对**新建的会话**生效。
+    void setScaleMode(ScaleMode mode);
+    ScaleMode scaleMode() const { return m_scaleMode; }
+    void setCaptureMode(CaptureMode mode) { m_captureMode = mode; }
+    CaptureMode captureMode() const { return m_captureMode; }
+    // 切走 tab 时暂停画面刷新——连接不断，协议照常收帧，只是不再重绘。
+    // 切回来时把期间攒下的最后一帧一次性画出来。
+    void setRenderingPaused(bool paused);
+    bool renderingPaused() const { return m_renderingPaused; }
+
+    // 按 QSettings 里的当前值把上面几项设一遍。
+    void applyDisplaySettings();
+    // 顶层窗口进/出全屏时由 SessionWindow 调——"仅全屏时"这个抓取模式要靠
+    // 它才完整（进全屏时焦点可能本来就在这个 widget 上，不会再来 focusIn）。
+    void handleWindowFullscreenChanged();
 
 public slots:
     void setFrame(const QImage &frame);
@@ -126,6 +156,9 @@ protected:
     // 比例缩放，越界会被夹到帧范围内)，反过来也一样。
     QPoint widgetToVmCoords(const QPoint &widgetPos) const;
     QPoint vmToWidgetCoords(const QPoint &vmPos) const;
+    // 当前缩放模式下，画面实际占据的 widget 矩形。paintEvent 和两个坐标
+    // 换算函数**都**要走它，三处用同一个矩形才不会画面和点击位置错开。
+    QRect frameRect() const;
 
     int currentButtonMask() const { return m_buttonMask; }
     QPoint localMousePos() const { return m_localMousePos; }
@@ -140,6 +173,11 @@ private:
     void setCaptured(bool captured);
 
     bool m_captured = false;
+    ScaleMode m_scaleMode = ScaleMode::Stretch;
+    CaptureMode m_captureMode = CaptureMode::OnFocus;
+    bool m_renderingPaused = false;
+    // 暂停期间有没有收到过新帧——切回来时决定要不要立刻重绘一次。
+    bool m_framePendingWhilePaused = false;
 
     QImage m_frame;
     QString m_errorMessage;

@@ -25,6 +25,9 @@ RdpSession::RdpSession(const RdpConnectParams &params, CredentialStore *credenti
 
     m_client = new RdpClient(this);
     m_view = new RdpView(m_client, this);
+    // 缩放模式、抓取模式这些从 QSettings 读——设置页改完对**新建的会话**生效
+    // （已经开着的 tab 不动，跟终端那边"改字体要新开 tab"是同一个约定）。
+    m_view->applyDisplaySettings();
     layout->addWidget(m_view);
     setFocusProxy(m_view);
 
@@ -135,6 +138,18 @@ void RdpSession::toggleFullscreen()
     // fullscreenToggleRequested() 的注释，跟 SpiceSession/VncSession 完全
     // 一样的道理。
     emit fullscreenToggleRequested();
+}
+
+void RdpSession::setRenderingPaused(bool paused)
+{
+    if (m_view != nullptr)
+        m_view->setRenderingPaused(paused);
+}
+
+void RdpSession::notifyFullscreenChanged()
+{
+    if (m_view != nullptr)
+        m_view->handleWindowFullscreenChanged();
 }
 
 void RdpSession::releaseCapture()

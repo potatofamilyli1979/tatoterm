@@ -130,6 +130,12 @@ public:
     };
 
     bool isUsbRedirectionAvailable() const;
+    // **仅供自动化测试**回读 spice-gtk 的 GObject 属性用（比如确认
+    // "USB 重定向=自动"这一档真的把设备管理器的 auto-connect 打开了）。
+    // 返回的是 SpiceSession*，声明成 void* 是为了不让 spice-gtk 的头文件
+    // 顺着这个公开头传染给所有使用者——这个类整体是 pimpl，别开这个口子。
+    // 产品代码不要用它。
+    void *debugSessionHandle() const;
     QVector<UsbDeviceInfo> listUsbDevices() const;
     void connectUsbDevice(quintptr handle);
     void disconnectUsbDevice(quintptr handle);

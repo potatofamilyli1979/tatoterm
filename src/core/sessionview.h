@@ -50,6 +50,14 @@ public:
     // 规格"切 tab 切走时释放抓取"一条。
     virtual void releaseCapture() {}
 
+    // 切走 tab 时暂停画面刷新 / 切回来恢复。只有远程桌面协议真的做事——
+    // 连接不断、协议照常收帧，只是不再重绘（设置页"切走 tab 时暂停渲染"）。
+    // 终端会话没有这个概念，用默认空实现。
+    virtual void setRenderingPaused(bool) {}
+    // 顶层窗口进/出全屏。"仅全屏时抓取"那个模式需要它——进全屏时焦点可能
+    // 本来就在画面上，不会再来一次 focusInEvent。
+    virtual void notifyFullscreenChanged() {}
+
     // 主动断开协议连接——本地终端/SSH 没有这个概念(默认空实现)；
     // RDP/SPICE/VNC 覆盖成调用各自 xxxClient::disconnectFromHost()。
     //

@@ -312,6 +312,17 @@ struct SpiceClient::Impl
             g_signal_connect(channel, "display-invalidate", G_CALLBACK(Impl::onDisplayInvalidate),
                              impl);
             g_signal_connect(channel, "display-mark", G_CALLBACK(Impl::onDisplayMark), impl);
+            // 首选视频编码（设置页"SPICE · 视频编码"）。这是**偏好**不是命令：
+            // 服务端只在自己也支持时才会照办，不支持就继续用它原来那种，所以
+            // 设了不代表一定生效，界面上不能拿它当"已启用 h264"来显示。
+            {
+                QSettings settings;
+                const QString codec = settings.value(QStringLiteral("remoteDesktop/spiceVideoCodec"),
+                                                      QStringLiteral("h264")).toString();
+                const gint type = codec == QStringLiteral("vp8") ? SPICE_VIDEO_CODEC_TYPE_VP8
+                                                                 : SPICE_VIDEO_CODEC_TYPE_H264;
+                spice_display_channel_change_preferred_video_codec_type(channel, type);
+            }
             spice_channel_connect(channel);
         } else if (SPICE_IS_CURSOR_CHANNEL(channel)) {
             g_signal_connect(channel, "cursor-set", G_CALLBACK(Impl::onCursorSet), impl);
@@ -647,9 +658,26 @@ void SpiceClient::connectToHost(const ConnectParams &params)
     g_signal_connect(d->session, "channel-new", G_CALLBACK(Impl::onChannelNew), d.get());
     g_signal_connect(d->session, "channel-destroy", G_CALLBACK(Impl::onChannelDestroy), d.get());
 
+    // USB 重定向策略（设置页"SPICE · USB 重定向"）：
+    //   关闭  会话层直接关掉 usbredir 通道，设备管理器拿不到，也不会有任何
+    //         设备被转发过去
+    //   询问  默认。通道开着，但要用户自己在 USB 对话框里点"重定向"
+    //   自动  设备一插上就自动转过去（spice-gtk 的 auto-connect）
+    const QString usbPolicy =
+        QSettings().value(QStringLiteral("remoteDesktop/spiceUsbPolicy"), QStringLiteral("ask")).toString();
+    const bool usbEnabled = usbPolicy != QStringLiteral("off");
+    g_object_set(d->session, "enable-usbredir", usbEnabled, NULL);
+
     GError *usbErr = nullptr;
-    d->usbManager = spice_usb_device_manager_get(d->session, &usbErr);
-    if (d->usbManager == nullptr) {
+    // 策略是"关闭"时**根本不去取设备管理器**。只把 session 的
+    // enable-usbredir 关掉是不够的：spice-gtk 照样会把管理器对象给你，于是
+    // isUsbRedirectionAvailable() 还是 true，USB 对话框照开、照列设备，用户
+    // 点了"重定向"却什么也不会发生（实测过）。管理器留空，上层那一串"可不
+    // 可用"的判断才会一致地说不可用。
+    d->usbManager = usbEnabled ? spice_usb_device_manager_get(d->session, &usbErr) : nullptr;
+    if (!usbEnabled) {
+        qDebug() << "[spiceclient] USB 重定向已按设置关闭";
+    } else if (d->usbManager == nullptr) {
         qDebug() << "[spiceclient] USB 重定向不可用:"
                   << (usbErr != nullptr ? usbErr->message : "未知原因");
     } else {
@@ -657,6 +685,7 @@ void SpiceClient::connectToHost(const ConnectParams &params)
         g_signal_connect(d->usbManager, "device-removed", G_CALLBACK(Impl::onUsbDeviceRemoved),
                           d.get());
         g_signal_connect(d->usbManager, "device-error", G_CALLBACK(Impl::onUsbDeviceError), d.get());
+        g_object_set(d->usbManager, "auto-connect", usbPolicy == QStringLiteral("auto"), NULL);
     }
     if (usbErr != nullptr) {
         g_error_free(usbErr);
@@ -885,6 +914,11 @@ bool SpiceClient::isRelativeMouseMode() const
     gint mode = SPICE_MOUSE_MODE_CLIENT;
     g_object_get(d->mainChannel, "mouse-mode", &mode, NULL);
     return mode == SPICE_MOUSE_MODE_SERVER;
+}
+
+void *SpiceClient::debugSessionHandle() const
+{
+    return d->session;
 }
 
 bool SpiceClient::isUsbRedirectionAvailable() const

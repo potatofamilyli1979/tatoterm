@@ -33,6 +33,13 @@ class VncWorker : public QThread
 public:
     struct ConnectParams
     {
+        // 设置页"VNC · 压缩"那一项。Tight 走 JPEG 有损、省带宽；ZRLE 无损、
+        // 省 CPU。默认 Tight，跟设计稿的默认值一致。
+        enum class Encoding { Tight, Zrle };
+        Encoding encoding = Encoding::Tight;
+        // 设置页"VNC · 仅查看模式"。只挡出向输入，画面照收。
+        bool viewOnly = false;
+
         QString host;
         quint16 port = 5900;
         QString password; // 空 = 不发送密码；服务端要求了但传空会认证失败

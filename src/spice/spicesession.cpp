@@ -23,6 +23,9 @@ SpiceSession::SpiceSession(const SpiceConnectParams &params, CredentialStore *cr
 
     m_client = new SpiceClient(this);
     m_view = new SpiceView(m_client, this);
+    // 缩放模式、抓取模式这些从 QSettings 读——设置页改完对**新建的会话**生效
+    // （已经开着的 tab 不动，跟终端那边"改字体要新开 tab"是同一个约定）。
+    m_view->applyDisplaySettings();
     layout->addWidget(m_view);
     setFocusProxy(m_view);
 
@@ -132,6 +135,18 @@ void SpiceSession::toggleFullscreen()
     // TopBar/ShortcutRouter 的对象，SpiceSession 只管转发这个请求，不直接
     // 调 window()->showFullScreen()。
     emit fullscreenToggleRequested();
+}
+
+void SpiceSession::setRenderingPaused(bool paused)
+{
+    if (m_view != nullptr)
+        m_view->setRenderingPaused(paused);
+}
+
+void SpiceSession::notifyFullscreenChanged()
+{
+    if (m_view != nullptr)
+        m_view->handleWindowFullscreenChanged();
 }
 
 void SpiceSession::releaseCapture()

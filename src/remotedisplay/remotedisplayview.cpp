@@ -6,6 +6,7 @@
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QSettings>
 #include <QPointer>
 #include <QTimer>
 #include <QWheelEvent>
@@ -37,7 +38,69 @@ RemoteDisplayView::RemoteDisplayView(QWidget *parent) : QWidget(parent)
 void RemoteDisplayView::setFrame(const QImage &frame)
 {
     m_frame = frame;
+    // 暂停期间照常收帧（连接不断、协议状态不能落后），只是不重绘。切回来
+    // 时画最后这一帧就够了，中间那些反正也没人看见。
+    if (m_renderingPaused) {
+        m_framePendingWhilePaused = true;
+        return;
+    }
     update();
+}
+
+void RemoteDisplayView::setScaleMode(ScaleMode mode)
+{
+    if (m_scaleMode == mode)
+        return;
+    m_scaleMode = mode;
+    update();
+}
+
+void RemoteDisplayView::setRenderingPaused(bool paused)
+{
+    if (m_renderingPaused == paused)
+        return;
+    m_renderingPaused = paused;
+    if (!paused && m_framePendingWhilePaused) {
+        m_framePendingWhilePaused = false;
+        update();
+    }
+}
+
+void RemoteDisplayView::applyDisplaySettings()
+{
+    QSettings settings;
+    const QString scale = settings.value(QStringLiteral("remoteDesktop/scaleMode"),
+                                          QStringLiteral("stretch")).toString();
+    setScaleMode(scale == QStringLiteral("actual")      ? ScaleMode::Actual
+                 : scale == QStringLiteral("keepAspect") ? ScaleMode::KeepAspect
+                                                         : ScaleMode::Stretch);
+    setCaptureMode(settings.value(QStringLiteral("remoteDesktop/captureMode"),
+                                   QStringLiteral("onFocus")).toString()
+                           == QStringLiteral("fullscreenOnly")
+                       ? CaptureMode::FullscreenOnly
+                       : CaptureMode::OnFocus);
+}
+
+QRect RemoteDisplayView::frameRect() const
+{
+    if (m_frame.isNull() || width() <= 0 || height() <= 0)
+        return rect();
+    switch (m_scaleMode) {
+    case ScaleMode::Actual: {
+        // 按远端原始像素画，居中。画面比窗口大时就是裁掉——这一版不做滚动，
+        // 加滚动条要连带处理坐标换算和抓取，属于单独一件事。
+        const QSize s = m_frame.size();
+        return QRect(QPoint((width() - s.width()) / 2, (height() - s.height()) / 2), s);
+    }
+    case ScaleMode::KeepAspect: {
+        QSize s = m_frame.size();
+        s.scale(size(), Qt::KeepAspectRatio);
+        return QRect(QPoint((width() - s.width()) / 2, (height() - s.height()) / 2), s);
+    }
+    case ScaleMode::Stretch:
+        break;
+    }
+    return rect();
 }
 
 void RemoteDisplayView::setCursorShape(const QImage &image, int hotspotX, int hotspotY)
@@ -125,7 +188,24 @@ bool RemoteDisplayView::event(QEvent *event)
 void RemoteDisplayView::focusInEvent(QFocusEvent *event)
 {
     QWidget::focusInEvent(event);
+    // "仅全屏时"模式下，窗口化的时候不抓——本地的 Ctrl+0/Ctrl+Tab 这些还
+    // 归本地用；进了全屏反正也没有别的东西要用快捷键，再全部透传给远端。
+    if (m_captureMode == CaptureMode::FullscreenOnly && (window() == nullptr || !window()->isFullScreen()))
+        return;
     setCaptured(true);
+}
+
+void RemoteDisplayView::handleWindowFullscreenChanged()
+{
+    // "仅全屏时"模式下，全屏状态本身就是抓取的开关；进全屏时如果焦点已经
+    // 在这个 widget 上，不会再来一次 focusInEvent，得在这里补上。
+    if (m_captureMode != CaptureMode::FullscreenOnly)
+        return;
+    const bool fullscreen = window() != nullptr && window()->isFullScreen();
+    if (!fullscreen)
+        releaseCapture();
+    else if (hasFocus())
+        setCaptured(true);
 }
 
 void RemoteDisplayView::focusOutEvent(QFocusEvent *event)
@@ -184,10 +264,12 @@ void RemoteDisplayView::paintEvent(QPaintEvent * /*event*/)
             painter.drawText(textRect, Qt::AlignCenter | Qt::TextWordWrap, m_errorMessage);
         }
     } else {
-        // 直接拉伸铺满整个 widget，不保持宽高比——widgetToVmCoords() 换算
-        // 鼠标坐标用的是同一套"widget 尺寸 vs 帧尺寸"比例关系，两边必须
-        // 保持一致，不然画面和点击位置会对不上。
-        painter.drawImage(rect(), m_frame);
+        // 画面占的矩形由 frameRect() 统一决定，widgetToVmCoords() 换算鼠标
+        // 坐标走的是同一个矩形——两边必须一致，不然画面和点击位置会对不上。
+        const QRect target = frameRect();
+        if (target != rect())
+            painter.fillRect(rect(), Qt::black); // 留黑边/裁切模式下露出来的部分
+        painter.drawImage(target, m_frame);
     }
 
     if (cursorOverlayVisible() && !m_cursorImage.isNull())
@@ -200,9 +282,13 @@ QPoint RemoteDisplayView::widgetToVmCoords(const QPoint &widgetPos) const
 {
     if (m_frame.isNull() || width() <= 0 || height() <= 0)
         return widgetPos;
-    const double sx = static_cast<double>(m_frame.width()) / width();
-    const double sy = static_cast<double>(m_frame.height()) / height();
-    QPoint scaled(static_cast<int>(widgetPos.x() * sx), static_cast<int>(widgetPos.y() * sy));
+    const QRect target = frameRect();
+    if (target.width() <= 0 || target.height() <= 0)
+        return widgetPos;
+    const double sx = static_cast<double>(m_frame.width()) / target.width();
+    const double sy = static_cast<double>(m_frame.height()) / target.height();
+    QPoint scaled(static_cast<int>((widgetPos.x() - target.x()) * sx),
+                  static_cast<int>((widgetPos.y() - target.y()) * sy));
     // 夹到合法范围——Qt 的隐式抓取下，鼠标按下后即使指针移出 widget 范围
     // (拖到标题栏/窗口外)，move/release 事件依然会送到这里，坐标可能是
     // 负数或远超 width()/height()，只夹住发出去的坐标值，事件本身照常
@@ -217,9 +303,11 @@ QPoint RemoteDisplayView::vmToWidgetCoords(const QPoint &vmPos) const
 {
     if (m_frame.isNull() || m_frame.width() <= 0 || m_frame.height() <= 0)
         return vmPos;
-    const double sx = static_cast<double>(width()) / m_frame.width();
-    const double sy = static_cast<double>(height()) / m_frame.height();
-    return QPoint(static_cast<int>(vmPos.x() * sx), static_cast<int>(vmPos.y() * sy));
+    const QRect target = frameRect();
+    const double sx = static_cast<double>(target.width()) / m_frame.width();
+    const double sy = static_cast<double>(target.height()) / m_frame.height();
+    return QPoint(target.x() + static_cast<int>(vmPos.x() * sx),
+                  target.y() + static_cast<int>(vmPos.y() * sy));
 }
 
 void RemoteDisplayView::mouseMoveEvent(QMouseEvent *event)

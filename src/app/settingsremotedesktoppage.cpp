@@ -52,10 +52,19 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     generalRows->setContentsMargins(0, 0, 0, 0);
     generalRows->setSpacing(0);
 
+    // 真实接生效——RemoteDisplayView::frameRect() 按这个值决定画面占的矩形，
+    // paintEvent 和两个坐标换算函数都走它，见那边的注释。
+    const QStringList scaleKeys{QStringLiteral("stretch"), QStringLiteral("actual"),
+                                 QStringLiteral("keepAspect")};
     auto *scaleSeg = settingswidgets::makeSegmented(
-        this, {QStringLiteral("自适应窗口"), QStringLiteral("1:1"), QStringLiteral("保持比例")}, 0, nullptr);
-    scaleSeg->setEnabled(false);
-    generalRows->addWidget(settingswidgets::makeSettingsRow(this, QStringLiteral("默认缩放"), QString(), scaleSeg));
+        this, {QStringLiteral("自适应窗口"), QStringLiteral("1:1"), QStringLiteral("保持比例")},
+        qMax(0, scaleKeys.indexOf(settings.value(QStringLiteral("remoteDesktop/scaleMode"),
+                                                  QStringLiteral("stretch")).toString())),
+        [scaleKeys](int index) {
+            QSettings().setValue(QStringLiteral("remoteDesktop/scaleMode"), scaleKeys.value(index));
+        });
+    generalRows->addWidget(settingswidgets::makeSettingsRow(
+        this, QStringLiteral("默认缩放"), QStringLiteral("对新建的会话生效"), scaleSeg));
 
     auto *clipboardSeg = settingswidgets::makeSegmented(
         this, {QStringLiteral("双向"), QStringLiteral("仅本机→远端"), QStringLiteral("关闭")}, 0, nullptr);
@@ -64,15 +73,26 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
         this, QStringLiteral("剪贴板"), QStringLiteral("目前只有 SPICE 真的支持剪贴板，见下面 SPICE 小节"),
         clipboardSeg));
 
+    // 真实接生效——SessionWindow 切 tab 时调 SessionView::setRenderingPaused()，
+    // 远程桌面会话转发给 RemoteDisplayView（连接不断，只是不再重绘）。
     auto *pauseSwitch = new SettingsSwitch(this);
-    pauseSwitch->setChecked(true);
-    pauseSwitch->setEnabled(false);
+    pauseSwitch->setChecked(settings.value(QStringLiteral("remoteDesktop/pauseWhenHidden"), true).toBool());
+    connect(pauseSwitch, &SettingsSwitch::toggled, this, [](bool checked) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/pauseWhenHidden"), checked);
+    });
     generalRows->addWidget(settingswidgets::makeSettingsRow(
         this, QStringLiteral("切走 tab 时暂停渲染"), QStringLiteral("保持连接，只停画面，省 CPU"), pauseSwitch));
 
+    // 真实接生效——RemoteDisplayView::focusInEvent() 按这个值决定要不要抓，
+    // 进出全屏时 SessionWindow 会再推一把（见 handleWindowFullscreenChanged()）。
+    const QStringList grabKeys{QStringLiteral("onFocus"), QStringLiteral("fullscreenOnly")};
     auto *grabSeg = settingswidgets::makeSegmented(
-        this, {QStringLiteral("获得焦点即抓取"), QStringLiteral("仅全屏时")}, 0, nullptr);
-    grabSeg->setEnabled(false);
+        this, {QStringLiteral("获得焦点即抓取"), QStringLiteral("仅全屏时")},
+        qMax(0, grabKeys.indexOf(settings.value(QStringLiteral("remoteDesktop/captureMode"),
+                                                 QStringLiteral("onFocus")).toString())),
+        [grabKeys](int index) {
+            QSettings().setValue(QStringLiteral("remoteDesktop/captureMode"), grabKeys.value(index));
+        });
     auto *grabRow = settingswidgets::makeSettingsRow(
         this, QStringLiteral("键鼠抓取"), QStringLiteral("释放键固定为 Ctrl+Alt+Enter，不可改"), grabSeg);
     settingswidgets::markLastRow(grabRow);
@@ -122,13 +142,31 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     spiceSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("SPICE · spice-client-glib")));
     auto *spiceGrid = makeOptionsGrid(this);
     spiceGrid->addWidget(new QLabel(QStringLiteral("视频编码"), this), 0, 0);
+    // 真实接生效——display channel 连上时调
+    // spice_display_channel_change_preferred_video_codec_type()。这是**偏好**：
+    // 服务端不支持就继续用它原来那种，见 spiceclient.cpp 那处的注释。
     auto *spiceCodecCombo = makeDropdownField(this, {QStringLiteral("h264"), QStringLiteral("vp8")});
-    spiceCodecCombo->setEnabled(false);
+    spiceCodecCombo->setCurrentIndex(
+        settings.value(QStringLiteral("remoteDesktop/spiceVideoCodec"), QStringLiteral("h264")).toString()
+                == QStringLiteral("vp8")
+            ? 1
+            : 0);
+    connect(spiceCodecCombo, &QComboBox::currentIndexChanged, this, [](int index) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/spiceVideoCodec"),
+                             index == 1 ? QStringLiteral("vp8") : QStringLiteral("h264"));
+    });
     spiceGrid->addWidget(spiceCodecCombo, 0, 1);
     spiceGrid->addWidget(new QLabel(QStringLiteral("USB 重定向"), this), 0, 2);
+    // 真实接生效——"关闭"关掉 session 的 enable-usbredir，"自动"打开设备管理器
+    // 的 auto-connect，"询问"是默认(通道开着，等用户在 USB 对话框里点)。
+    const QStringList usbKeys{QStringLiteral("ask"), QStringLiteral("auto"), QStringLiteral("off")};
     auto *spiceUsbCombo =
         makeDropdownField(this, {QStringLiteral("询问"), QStringLiteral("自动"), QStringLiteral("关闭")});
-    spiceUsbCombo->setEnabled(false);
+    spiceUsbCombo->setCurrentIndex(qMax(0, usbKeys.indexOf(settings.value(
+        QStringLiteral("remoteDesktop/spiceUsbPolicy"), QStringLiteral("ask")).toString())));
+    connect(spiceUsbCombo, &QComboBox::currentIndexChanged, this, [usbKeys](int index) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/spiceUsbPolicy"), usbKeys.value(index));
+    });
     spiceGrid->addWidget(spiceUsbCombo, 0, 3);
     // 真实接生效——spiceclient.cpp 的剪贴板 grab/request 回调组本来就在
     // 工作(一直是无条件双向)，这里只加一个整体开关，不是设计稿"双向/仅
@@ -161,11 +199,25 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     vncSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("VNC")));
     auto *vncGrid = makeOptionsGrid(this);
     vncGrid->addWidget(new QLabel(QStringLiteral("压缩"), this), 0, 0);
+    // 真实接生效——vncworker.cpp 里 appData.encodingsString/compressLevel/
+    // qualityLevel，握手时就要发出去，见那边的注释。
     auto *vncCompressionCombo = makeDropdownField(this, {QStringLiteral("Tight · 6"), QStringLiteral("ZRLE")});
-    vncCompressionCombo->setEnabled(false);
+    vncCompressionCombo->setCurrentIndex(
+        settings.value(QStringLiteral("remoteDesktop/vncEncoding"), QStringLiteral("tight")).toString()
+                == QStringLiteral("zrle")
+            ? 1
+            : 0);
+    connect(vncCompressionCombo, &QComboBox::currentIndexChanged, this, [](int index) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/vncEncoding"),
+                             index == 1 ? QStringLiteral("zrle") : QStringLiteral("tight"));
+    });
     vncGrid->addWidget(vncCompressionCombo, 0, 1);
+    // 真实接生效——vncworker.cpp 的 applyInputEvents() 直接不发出向输入。
     auto *vncViewOnlyCheck = new QCheckBox(QStringLiteral("仅查看模式"), this);
-    vncViewOnlyCheck->setEnabled(false);
+    vncViewOnlyCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/vncViewOnly"), false).toBool());
+    connect(vncViewOnlyCheck, &QCheckBox::toggled, this, [](bool checked) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/vncViewOnly"), checked);
+    });
     vncGrid->addWidget(vncViewOnlyCheck, 0, 2, 1, 2);
     vncSection->addLayout(vncGrid);
     root->addLayout(vncSection);

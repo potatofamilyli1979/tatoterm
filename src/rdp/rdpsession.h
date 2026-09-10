@@ -37,6 +37,8 @@ public:
     QString tabTitle() const override { return m_title; }
     ConnectionState state() const override { return m_state; }
     void releaseCapture() override;
+    void setRenderingPaused(bool paused) override;
+    void notifyFullscreenChanged() override;
     void disconnectSession() override;
     bool supportsCtrlAltDelete() const override { return true; }
     bool supportsBackgroundKeepAlive() const override { return false; }

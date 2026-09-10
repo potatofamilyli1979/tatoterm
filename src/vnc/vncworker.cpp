@@ -65,6 +65,12 @@ void VncWorker::drainPendingInput()
 
     // 调库函数(涉及 socket 写)的时候不持锁——持锁期间只做"把队列搬空"这一
     // 件事，尽量缩短临界区，不让 GUI 线程排队写入时等太久。
+    // 仅查看模式：事件照常入队、照常取走(不然队列会越积越多)，但一律不往
+    // 外发。挡在这一层而不是在 VncView 里不产生事件——本地的指针叠加、抓取
+    // 状态那些还得照常工作，只是不影响远端。
+    if (m_params.viewOnly)
+        return;
+
     if (pointerEvent.has_value())
         SendPointerEvent(m_client, pointerEvent->x, pointerEvent->y, pointerEvent->buttonMask);
     for (const PendingKeyEvent &ev : keyEvents)
@@ -148,6 +154,28 @@ void VncWorker::run()
     // 里——这样才能在 VncView 里跟其它协议一样做"形状来自远端、位置用本地
     // 鼠标坐标"的零延迟指针叠加(见 RemoteDisplayView 的设计)。
     m_client->appData.useRemoteCursor = TRUE;
+
+    // 编码/压缩档位。libvncclient 的 appData 直接就是 vncviewer 命令行那套
+    // 参数，encodingsString 是按优先级排的编码名列表，服务端从里面挑第一个
+    // 它支持的。**必须在 rfbInitClient() 之前设**——握手时就要把编码列表发
+    // 出去。字符串是常量字面量，库只存指针不拷贝，所以不能用局部缓冲。
+    //
+    // 两档对应设置页那两项：
+    //   tight  Tight + JPEG，压缩级 6、质量 6——广域网/带宽紧张时明显更省
+    //   zrle   ZRLE，纯无损 zlib，CPU 便宜、画质无损，局域网更合适
+    switch (m_params.encoding) {
+    case ConnectParams::Encoding::Zrle:
+        m_client->appData.encodingsString = "zrle copyrect hextile raw";
+        m_client->appData.enableJPEG = FALSE;
+        m_client->appData.compressLevel = 6;
+        break;
+    case ConnectParams::Encoding::Tight:
+        m_client->appData.encodingsString = "tight copyrect hextile zrle raw";
+        m_client->appData.enableJPEG = TRUE;
+        m_client->appData.compressLevel = 6;
+        m_client->appData.qualityLevel = 6;
+        break;
+    }
 
     // 显式指定像素格式，跟 QImage::Format_RGB32 的内存布局(小端 B,G,R,X)
     // 完全对齐——这样 frameBuffer/rcSource 拿到手就能直接包一份 QImage，

@@ -19,6 +19,9 @@ VncSession::VncSession(const VncConnectParams &params, CredentialStore *credenti
 
     m_client = new VncClient(this);
     m_view = new VncView(m_client, this);
+    // 缩放模式、抓取模式这些从 QSettings 读——设置页改完对**新建的会话**生效
+    // （已经开着的 tab 不动，跟终端那边"改字体要新开 tab"是同一个约定）。
+    m_view->applyDisplaySettings();
     layout->addWidget(m_view);
     setFocusProxy(m_view);
 
@@ -95,6 +98,18 @@ void VncSession::toggleFullscreen()
     // 真正的全屏切换是 SessionWindow 统一做的，见 core/sessionview.h 里
     // fullscreenToggleRequested() 的注释，跟 SpiceSession 完全一样的道理。
     emit fullscreenToggleRequested();
+}
+
+void VncSession::setRenderingPaused(bool paused)
+{
+    if (m_view != nullptr)
+        m_view->setRenderingPaused(paused);
+}
+
+void VncSession::notifyFullscreenChanged()
+{
+    if (m_view != nullptr)
+        m_view->handleWindowFullscreenChanged();
 }
 
 void VncSession::releaseCapture()

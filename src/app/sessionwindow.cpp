@@ -605,8 +605,12 @@ void SessionWindow::handleActiveTabChanged(int tabId)
     // RemoteDisplayView::focusOutEvent() 本身也会在真正丢失 Qt 焦点时释放，
     // 但这里是 QStackedWidget 换页(旧 view 可能因为被隐藏而根本收不到
     // focusOutEvent)，两处都做，互不冲突。
-    if (SessionEntry *previous = findSession(m_activeTabId))
+    if (SessionEntry *previous = findSession(m_activeTabId)) {
         previous->view->releaseCapture();
+        // 切走的 tab 停画面（设置项开着的话）。连接不断，只是不再重绘。
+        if (QSettings().value(QStringLiteral("remoteDesktop/pauseWhenHidden"), true).toBool())
+            previous->view->setRenderingPaused(true);
+    }
     m_activeTabId = tabId;
 
     if (tabId == TabBar::kConnectionTabId) {
@@ -615,6 +619,7 @@ void SessionWindow::handleActiveTabChanged(int tabId)
         return;
     }
     if (SessionEntry *entry = findSession(tabId)) {
+        entry->view->setRenderingPaused(false);
         m_stack->setCurrentWidget(entry->view);
         m_statusBar->setSessionInfo(SessionView::protocolCode(entry->view->protocol()), entry->view->tabTitle(),
                                      entry->view->state());
@@ -826,6 +831,10 @@ void SessionWindow::handleFullscreenToggleRequested()
         exitFullscreenSession();
     else
         enterFullscreenSession();
+    // "仅全屏时抓取"要靠这一下——进全屏时焦点多半已经在画面上，不会再来
+    // 一次 focusInEvent，抓取状态得显式推一把。
+    if (SessionEntry *entry = findSession(m_activeTabId))
+        entry->view->notifyFullscreenChanged();
 }
 
 void SessionWindow::enterFullscreenSession()

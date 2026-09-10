@@ -91,6 +91,7 @@ add_executable(tatoterm
     src/ssh/sftpentry.h
     src/ssh/sftppanel.cpp
     src/ssh/sftppanel.h
+    src/ssh/shellintegration.h
     src/ssh/sshworker.cpp
     src/ssh/sshworker.h
     src/terminal/sshsession.cpp

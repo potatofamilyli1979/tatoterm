@@ -2,10 +2,12 @@
 
 #include <QAction>
 #include <QLocale>
+#include <QSettings>
 #include <QMenu>
 #include <QMessageBox>
 
 #include "ssh/sftppanel.h"
+#include "ssh/shellintegration.h"
 #include "ssh/sshworker.h"
 #include "terminal/experimental/termwidget.h"
 
@@ -100,7 +102,13 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
     connect(term, &TermWidget::resizeRequested, this,
             [this](int cols, int rows) { m_worker->resizePty(cols, rows); });
 
-    connect(m_worker, &SshWorker::connected, this, [this]() { setState(ConnectionState::Connected); });
+    connect(m_worker, &SshWorker::connected, this, [this]() {
+        setState(ConnectionState::Connected);
+        // 用户显式开过 shell 集成才注入。默认关——往别人的 shell 里敲东西不是
+        // 可以顺手替他决定的事。见 ssh/shellintegration.h。
+        if (QSettings().value(QStringLiteral("ssh/shellIntegration"), false).toBool())
+            m_worker->sendData(shellintegration::promptCommandLine().toUtf8());
+    });
     connect(m_worker, &SshWorker::errorOccurred, this, [this, term](const QString &message) {
         // 错误直接画进终端画面，而不是弹对话框——交互规格要求状态只在 tab 标记、
         // 状态栏、会话内提示三处表达。红色 + 换行，跟远端输出区分开。
@@ -124,6 +132,9 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
     // 没配上报的话这个信号永远不发，面板上那个开关就一直禁用并说明原因。
     connect(term, &TermWidget::workingDirectoryChanged, this,
             [this](const QString &path) { m_sftpPanel->setTerminalWorkingDirectory(path); });
+    connect(m_sftpPanel, &SftpPanel::shellIntegrationRequested, this, [this]() {
+        m_worker->sendData(shellintegration::promptCommandLine().toUtf8());
+    });
     connect(m_sftpPanel, &SftpPanel::terminalCdRequested, this, [this](const QString &path) {
         // 显式的"在终端中进入"才往终端敲字——树里双击目录只是打开它。
         // 单引号包住并转义单引号本身，路径里有空格/引号也不会跑偏。

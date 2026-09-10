@@ -440,8 +440,26 @@ libvterm 自己只认识 OSC 0/1/2、10-12、52 那几个，这两个都得从
 OSC 3008 就是在 PS0/PS1 上发的，所以每条命令前后各报一次，且**不解析 cd 命令**
 ——pushd、脚本里的切换、符号链接全都准。
 
-远端没配上报时那个信号永远不发，`#FollowCwd` 按钮就一直**禁用**并在 tooltip
-里说明原因。禁用而不是隐藏：隐藏了用户不知道有这功能，假装能用则是撒谎。
+**远端不上报是常态，不是例外。** 实测一台普通的 Debian 服务器两个都不发：
+systemd 那个 profile 脚本是 256+ 才有的，bash 自己从来不发 OSC 7
+（`/etc/profile.d/vte.sh` 只在 `$VTE_VERSION` 存在时才发，SSH 进来时没有）。
+开发机上能用纯属因为它装了新 systemd——**只在开发机上验证这个功能会得出完全
+错误的结论**。
+
+所以有一条兜底：`ssh/shellIntegration`（默认 **关**）打开后，会话建立时往远端
+shell 敲一行设置，让它每次提示符都报一次（`src/ssh/shellintegration.h`，思路
+跟 VS Code 的 shell integration 一样）。入口是那个 `#FollowCwd` 按钮本身——
+不可用时按钮**不禁用**，点一下弹确认框，把要发的原文摊开给用户看再问。这是
+会改动用户远端环境的操作，默认关、要显式同意，**不要改成默认开**。
+
+那一行里有三个刻意的选择，改的时候别丢：开头一个空格（Debian/Ubuntu 默认
+`HISTCONTROL=ignoreboth`，不进 history）；**prepend 而不是 append**（用户已有的
+`PROMPT_COMMAND` 很可能以 `;` 结尾，实测遇到过 `history -a;`，往后接会拼出
+`;;` 这个 bash 语法错误）；末尾自己先调一次（不用等下一个提示符）。
+
+另外 OSC 7 的解析**不能只依赖 QUrl**：实际发这个序列的 shell 片段大多是
+`printf "%s" "$PWD"`，不做百分号转义，路径里有空格时就不是合法 URL 了。先按
+合法 URL 试，不成就自己从 `file://` 后面切路径。
 
 三个实现细节值得记：
 

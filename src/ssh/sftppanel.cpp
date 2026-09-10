@@ -23,6 +23,7 @@
 #include <QStyle>
 #include <QVBoxLayout>
 
+#include "ssh/shellintegration.h"
 #include "ssh/sshworker.h"
 #include "style/theme.h"
 
@@ -120,10 +121,15 @@ void SftpPanel::buildUi()
     // 唯一信息来源是 OSC 7 / OSC 3008，远端 shell 没配这个就永远收不到。
     // 收到之前禁用并说明原因——假装在跟随比没有这个功能更糟。
     m_followButton->setChecked(QSettings().value(QStringLiteral("ssh/followCwd"), true).toBool());
-    m_followButton->setEnabled(false);
-    m_followButton->setToolTip(
-        QStringLiteral("跟随终端当前目录（等待远端 shell 上报工作目录，需要 OSC 7 或 OSC 3008 支持）"));
+    // 按钮**不禁用**：远端不上报时它是这个功能唯一的入口——点一下会问要不要
+    // 启用 shell 集成。禁用的话用户只能看到一个灰按钮，不知道还有救。
     connect(m_followButton, &QToolButton::clicked, this, [this]() {
+        if (!m_followAvailable) {
+            // 还原勾选状态：这一下点击表达的是"想用这个功能"，不是"打开开关"。
+            m_followButton->setChecked(!m_followButton->isChecked());
+            promptShellIntegration();
+            return;
+        }
         QSettings().setValue(QStringLiteral("ssh/followCwd"), m_followButton->isChecked());
         // 已偏离时点一下 = 回到终端所在目录并恢复跟随（设计稿）。这种情况下
         // 按钮本身的勾选状态不该被这一下点击翻掉——用户表达的是"跟回去"，
@@ -296,8 +302,7 @@ void SftpPanel::setTerminalWorkingDirectory(const QString &path)
     m_terminalCwd = path;
     if (!m_followAvailable) {
         m_followAvailable = true;
-        m_followButton->setEnabled(true);
-        m_followButton->setToolTip(QStringLiteral("跟随终端当前目录"));
+        updateFollowButton();
     }
     if (!m_everShown || !followEnabled() || m_detached) {
         // 面板还没打开过：只记下来。这时候去列目录会把 SFTP 通道建起来，而那
@@ -347,6 +352,28 @@ void SftpPanel::highlightTerminalCwd()
     m_tree->scrollToItem(item);
 }
 
+void SftpPanel::promptShellIntegration()
+{
+    // **这是会改动用户远端 shell 环境的操作**，要显式同意，而且要把到底往那台
+    // 机器上敲什么摊开给用户看，不能只说一句"启用集成"。
+    QMessageBox box(this);
+    box.setIcon(QMessageBox::Question);
+    box.setWindowTitle(QStringLiteral("启用 shell 集成"));
+    box.setText(QStringLiteral("这台远端的 shell 不会主动上报当前目录，所以「跟随 cd」用不了。"));
+    box.setInformativeText(QStringLiteral(
+        "可以由 TatoTerm 往远端 shell 敲一行设置，让它每次提示符都报一次当前目录。\n\n"
+        "这会改动**这次会话**的 PROMPT_COMMAND（zsh 是 precmd_functions），不写任何文件，"
+        "断开就没了。命令以空格开头，多数系统不会进 history。\n\n"
+        "选「是」之后，以后新建的 SSH 会话也会自动这么做（可以在这个按钮上再点一次关掉）。"));
+    box.setDetailedText(shellintegration::promptCommandForDisplay());
+    box.setStandardButtons(QMessageBox::Yes | QMessageBox::Cancel);
+    box.setDefaultButton(QMessageBox::Cancel);
+    if (box.exec() != QMessageBox::Yes)
+        return;
+    QSettings().setValue(QStringLiteral("ssh/shellIntegration"), true);
+    emit shellIntegrationRequested();
+}
+
 QString SftpPanel::highlightedPath() const
 {
     return m_highlighted != nullptr ? m_highlighted->data(0, kPathRole).toString() : QString();
@@ -359,10 +386,14 @@ void SftpPanel::updateFollowButton()
     const bool detached = m_detached && followEnabled();
     m_followButton->setProperty("state", detached ? "detached" : "");
     m_followButton->setText(detached ? QStringLiteral("已偏离") : QStringLiteral("跟随 cd"));
-    m_followButton->setToolTip(detached ? QStringLiteral("已偏离终端所在目录，点一下回去（或按 Home）")
-                               : m_followAvailable ? QStringLiteral("跟随终端当前目录")
-                                                   : QStringLiteral("跟随终端当前目录（等待远端 shell 上报工作"
-                                                                    "目录，需要 OSC 7 或 OSC 3008 支持）"));
+    if (!m_followAvailable) {
+        m_followButton->setText(QStringLiteral("跟随 cd"));
+        m_followButton->setToolTip(QStringLiteral(
+            "这台远端的 shell 没有上报当前目录（需要 OSC 7 或 OSC 3008）。\n点一下可以启用 shell 集成。"));
+    } else {
+        m_followButton->setToolTip(detached ? QStringLiteral("已偏离终端所在目录，点一下回去（或按 Home）")
+                                            : QStringLiteral("跟随终端当前目录"));
+    }
     m_followButton->style()->unpolish(m_followButton);
     m_followButton->style()->polish(m_followButton);
 }

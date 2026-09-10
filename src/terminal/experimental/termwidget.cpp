@@ -1414,12 +1414,24 @@ int TermWidget::cbOsc(int command, VTermStringFragment frag, void *user)
 
     QString cwd;
     if (command == 7) {
-        // OSC 7 的载荷是一个 file:// URL（路径部分是百分号转义的）。主机名那
-        // 一段不校验：SSH 会话里远端报的主机名跟本地当然不一样，拿它做判断
-        // 只会把正确的上报也挡掉。
-        const QUrl url(self->m_pendingOsc);
-        if (url.scheme() == QStringLiteral("file"))
-            cwd = url.path();
+        // OSC 7 的载荷是一个 file:// URL。主机名那一段不校验：SSH 会话里远端
+        // 报的主机名跟本地当然不一样，拿它做判断只会把正确的上报也挡掉。
+        //
+        // 不完全依赖 QUrl：实际发这个序列的 shell 片段（包括我们自己注入的
+        // 那段，见 ssh/shellintegration.h）大多是 printf "%s" "$PWD"，**不做
+        // 百分号转义**，路径里有空格时就不是一个合法 URL 了。所以先按合法
+        // URL 试，不成就自己从 "file://" 后面切出路径来。
+        const QString payload = self->m_pendingOsc;
+        if (payload.startsWith(QStringLiteral("file://"))) {
+            const QUrl url(payload);
+            if (url.isValid() && !url.path().isEmpty()) {
+                cwd = url.path();
+            } else {
+                const int slash = payload.indexOf(QLatin1Char('/'), 7); // 跳过 "file://" 里的主机名
+                if (slash >= 0)
+                    cwd = QUrl::fromPercentEncoding(payload.mid(slash).toUtf8());
+            }
+        }
     } else {
         // OSC 3008 是 `key=value` 用分号连起来的一串，我们只要 cwd=。
         for (const QString &field : self->m_pendingOsc.split(QLatin1Char(';'), Qt::SkipEmptyParts)) {

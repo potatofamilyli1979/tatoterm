@@ -51,6 +51,9 @@ signals:
     // 用户在树里选了"在终端中进入"。设计稿约定：树里双击目录只是打开它，
     // **不会**往终端敲 cd；要敲得显式用这个菜单项。
     void terminalCdRequested(const QString &path);
+    // 用户同意往远端 shell 注入上报设置（见 ssh/shellintegration.h）。面板
+    // 自己不碰连接，由 SshSession 去发。
+    void shellIntegrationRequested();
 
 private slots:
     void handleSftpReady(int protocolVersion);
@@ -77,6 +80,7 @@ private:
     // 用户已经展开的其他节点——设计稿明确要求）。
     void highlightTerminalCwd();
     void updateFollowButton();
+    void promptShellIntegration();
     void rebuildBreadcrumb();
     void showContextMenu(const QPoint &pos);
     // 重新列某一层。path 是那一层的路径；它在树里没有对应节点（比如就是当前

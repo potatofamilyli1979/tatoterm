@@ -7,6 +7,8 @@
 
 #include <atomic>
 
+#include <libssh/callbacks.h>
+
 struct ssh_session_struct;
 struct ssh_channel_struct;
 
@@ -44,6 +46,13 @@ public:
         // 借一个外部程序去应答另一个进程的终端提示。
         QString password;
         QString jumpHost; // 空 = 不走跳板机；格式 [user@]host[:port]
+        // 跳板机自己的凭据。**必须单独给**——libssh 的 ProxyJump 会为跳板机
+        // 另开一个 session，那个 session 不继承主 session 的 identity/password，
+        // 不给凭据的话它只能靠 agent 和 ~/.ssh 里的默认 key；两者都没有时连接
+        // 直接被重置（实测过：报 "Socket error: 连接被对方重置"，看起来像网络
+        // 问题，其实是跳板机认证失败）。
+        QString jumpPrivateKeyPath;
+        QString jumpPassword;
         // 登录后先执行的命令，执行完 exec 一个登录 shell 接手（跟原来
         // `ssh -t "cmd; exec $SHELL -l"` 的语义一致，见 sshsession.cpp 里
         // 那段注释解释为什么必须再 exec 一个 shell）。
@@ -92,11 +101,18 @@ private:
     bool authenticate(QString *error);
     bool openShell(QString *error);
     void pumpLoop();
+    // libssh 的跳板机回调（C 函数指针，userdata 传 this）。见 doConnect()
+    // 里注册处的注释。
+    static int jumpAuthenticate(ssh_session_struct *session, void *userdata);
+    static int jumpVerifyKnownHost(ssh_session_struct *session, void *userdata);
     void closeSession();
 
     ConnectParams m_params;
     ssh_session_struct *m_session = nullptr;
     ssh_channel_struct *m_channel = nullptr;
+    // 跳板机回调结构体。libssh 只存指针不拷贝，所以必须活到连接结束，
+    // 不能是 doConnect() 里的局部变量。
+    ssh_jump_callbacks_struct m_jumpCallbacks{};
     std::atomic<bool> m_stopRequested{false};
 
     // 待发给对端的字节。用队列而不是直接写 channel：channel 只能在工作线程

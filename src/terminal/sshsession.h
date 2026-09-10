@@ -28,6 +28,10 @@ struct SshConnectParams
     QString jumpHost;
     quint16 jumpPort = 22;
     QString jumpUsername;
+    // 跳板机自己的私钥和密码。**必须单独带**——libssh 为跳板机另开一个
+    // session，不继承主连接的凭据，见 ssh/sshworker.h 里同名字段的注释。
+    QString jumpPrivateKeyPath;
+    QString jumpPassword;
 };
 
 // SSH 会话——**走 libssh**，不再 spawn 系统 `ssh` 命令。

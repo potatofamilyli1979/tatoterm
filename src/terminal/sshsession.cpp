@@ -49,8 +49,11 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
     wp.privateKeyPath = params.privateKeyPath;
     wp.password = params.password;
     wp.loginCommand = params.loginCommand;
-    if (params.hasJumpHost)
+    if (params.hasJumpHost) {
         wp.jumpHost = formatJumpTarget(params.jumpUsername, params.jumpHost, params.jumpPort);
+        wp.jumpPrivateKeyPath = params.jumpPrivateKeyPath;
+        wp.jumpPassword = params.jumpPassword;
+    }
 
     TermWidget *term = termWidget();
     // 终端已经按控件尺寸算好了网格，把这个尺寸带给远端 pty——不带的话远端按

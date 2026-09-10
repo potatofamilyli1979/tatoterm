@@ -488,6 +488,15 @@ SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &pro
                 params.jumpHost = jump->host;
                 params.jumpPort = jump->port != 0 ? jump->port : 22;
                 params.jumpUsername = jump->username;
+                // 跳板机的凭据也要带上——libssh 为它另开一个 session，不继承
+                // 主连接的 identity/password（见 ssh/sshworker.h）。不带的话
+                // 跳板机认证失败，报出来的却是 "Socket error: 连接被对方重置"
+                // 这种看着像网络问题的错。
+                if (jump->authMethod == SshAuthMethod::PrivateKey) {
+                    params.jumpPrivateKeyPath = jump->privateKeyPath;
+                } else if (jump->authMethod == SshAuthMethod::Password && !jump->credentialRef.isEmpty()) {
+                    params.jumpPassword = m_credentials->loadSync(jump->credentialRef);
+                }
             }
         }
         return new SshSession(params, this);

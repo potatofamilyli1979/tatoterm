@@ -7,6 +7,7 @@
 #include <QFileInfo>
 #include <QInputDialog>
 #include <QKeyEvent>
+#include <QShowEvent>
 #include <QPainter>
 #include <QStyledItemDelegate>
 #include <QMessageBox>
@@ -175,7 +176,7 @@ void SftpPanel::buildUi()
     footer->setObjectName(QStringLiteral("SftpFooter"));
     auto *footerLayout = new QHBoxLayout(footer);
     footerLayout->setContentsMargins(theme::kSpace3(), theme::kSpace1(), theme::kSpace3(), theme::kSpace1());
-    m_summaryLabel = new QLabel(QStringLiteral("正在连接…"), footer);
+    m_summaryLabel = new QLabel(footer);
     footerLayout->addWidget(m_summaryLabel, 1);
     m_protocolLabel = new QLabel(footer);
     footerLayout->addWidget(m_protocolLabel);
@@ -298,8 +299,10 @@ void SftpPanel::setTerminalWorkingDirectory(const QString &path)
         m_followButton->setEnabled(true);
         m_followButton->setToolTip(QStringLiteral("跟随终端当前目录"));
     }
-    if (!followEnabled() || m_detached) {
-        // 关着或已偏离：只记下来，不动树。设计稿要求已偏离期间不打断用户。
+    if (!m_everShown || !followEnabled() || m_detached) {
+        // 面板还没打开过：只记下来。这时候去列目录会把 SFTP 通道建起来，而那
+        // 条通道说好了是按需建的——面板没打开就不该碰远端。
+        // 关着或已偏离：同样只记下来，设计稿要求已偏离期间不打断用户。
         updateFollowButton();
         return;
     }
@@ -362,6 +365,24 @@ void SftpPanel::updateFollowButton()
                                                                     "目录，需要 OSC 7 或 OSC 3008 支持）"));
     m_followButton->style()->unpolish(m_followButton);
     m_followButton->style()->polish(m_followButton);
+}
+
+void SftpPanel::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    if (m_everShown)
+        return;
+    m_everShown = true;
+    // **首次打开必须自己发起一次列目录**。原来没有这一步，面板打开之后底栏就
+    // 一直停在"正在连接…"，因为根本没人请求过内容——自动化测试里是测试代码
+    // 手动调的 navigateTo()，正好把这个洞盖住了。
+    //
+    // 跟随开着且已经知道终端在哪，就直接开在那儿，省得用户开完面板还得自己
+    // 找回来。
+    if (followEnabled() && !m_terminalCwd.isEmpty())
+        navigateTo(m_terminalCwd, false);
+    else
+        navigateTo(QString(), false);
 }
 
 void SftpPanel::keyPressEvent(QKeyEvent *event)

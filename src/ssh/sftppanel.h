@@ -62,6 +62,9 @@ private slots:
 
 protected:
     void keyPressEvent(QKeyEvent *event) override;
+    // 第一次真正被显示出来的时候才去列目录 —— SFTP 通道是按需建立的，面板
+    // 没打开就不该碰远端。
+    void showEvent(QShowEvent *event) override;
 
 private:
     void buildUi();
@@ -111,4 +114,7 @@ private:
     // 眼下这次列目录是不是用户自己发起的——决定列完之后要不要转成已偏离。
     bool m_pendingUserNav = false;
     QTreeWidgetItem *m_highlighted = nullptr;
+    // 面板有没有被真正打开过。没打开过之前，连"跟随 cd"收到的上报也只记下来
+    // 不去列目录：列一次就把 SFTP 通道建起来了，而设计上那条通道要按需建。
+    bool m_everShown = false;
 };

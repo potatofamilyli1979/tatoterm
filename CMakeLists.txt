@@ -97,6 +97,7 @@ add_executable(tatoterm
     src/terminal/sshsession.cpp
     src/terminal/experimental/termwidget.h
     src/terminal/experimental/termwidget.cpp
+    src/remotedisplay/clipboardpolicy.h
     src/remotedisplay/remotedisplayview.h
     src/remotedisplay/remotedisplayview.cpp
     src/remotedisplay/floatingtoolbar.h

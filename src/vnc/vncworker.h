@@ -54,6 +54,9 @@ public:
     // 没有意义(用户已经移动到别处了)，不像按键那样必须保序、不能丢。
     void queuePointerEvent(int x, int y, int buttonMask);
     void queueKeyEvent(quint32 keysym, bool down);
+    // 本机剪贴板变了，把内容送去远端（RFB 的 ClientCutText）。跟输入事件
+    // 一样排队让工作线程去发——rfbClient 只能在那个线程上碰。
+    void queueClipboardText(const QString &text);
 
 signals:
     void connected(int width, int height);
@@ -64,6 +67,9 @@ signals:
     // "不做增量、发完整帧"的设计，见那边的注释，原因是一样的。
     void frameChanged(QImage frame);
     void cursorShapeChanged(QImage image, int hotspotX, int hotspotY);
+    // 远端剪贴板里有新内容（RFB 的 ServerCutText）。要不要真的写进本机剪贴板
+    // 由 VncClient 按剪贴板策略决定，worker 只负责把消息转上来。
+    void clipboardTextReceived(QString text);
 
 protected:
     void run() override;
@@ -74,6 +80,7 @@ private:
     static void handleGotCursorShape(rfbClient *client, int xhot, int yhot, int width, int height,
                                       int bytesPerPixel);
     static char *handleGetPassword(rfbClient *client);
+    static void handleGotXCutText(rfbClient *client, const char *text, int len);
 
     void emitCurrentFrame();
     void drainPendingInput();
@@ -97,4 +104,6 @@ private:
     QMutex m_inputMutex;
     std::optional<PendingPointerEvent> m_pendingPointer;
     QList<PendingKeyEvent> m_pendingKeys;
+    // 待发给远端的剪贴板内容。只留最新一份——中间那几次复制没人再要了。
+    std::optional<QString> m_pendingClipboard;
 };

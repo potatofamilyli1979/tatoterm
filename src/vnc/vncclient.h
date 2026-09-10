@@ -33,6 +33,12 @@ public:
     void sendPointerEvent(int x, int y, int buttonMask);
     void sendKeyEvent(quint32 keysym, bool down);
 
+private slots:
+    // 本机剪贴板变了 -> 送去远端（受剪贴板策略约束）。
+    void handleLocalClipboardChanged();
+
+public:
+
 signals:
     void connected(int width, int height);
     void disconnected();
@@ -43,4 +49,7 @@ signals:
 private:
     struct Impl;
     std::unique_ptr<Impl> d;
+    // 防回环：我们把远端来的内容写进本机剪贴板时会触发 dataChanged，不挡的话
+    // 会原样再送回远端。
+    bool m_applyingRemoteClipboard = false;
 };

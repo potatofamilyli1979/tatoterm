@@ -8,13 +8,13 @@
 #include <QVBoxLayout>
 
 #include "app/settingsswitch.h"
+#include "remotedisplay/clipboardpolicy.h"
 #include "app/settingswidgets.h"
 #include "style/theme.h"
 
 namespace
 {
-// RDP/SPICE/VNC 三个协议小节共用的"2 列网格，每格一个 label+control"布局——
-// 纯展示，不接后端，见头文件注释。用 QCheckBox 而不是 SettingsSwitch：这一
+// RDP/SPICE/VNC 三个协议小节共用的"2 列网格，每格一个 label+control"布局。用 QCheckBox 而不是 SettingsSwitch：这一
 // 组是紧凑网格里的行内勾选项，不是标准 SettingsRow 行(左名称右控件、
 // 44px 行高)那种场景，跟 AccountSyncDialog 的"保持登录"是同一种用法。
 QGridLayout *makeOptionsGrid(QWidget *parent)
@@ -43,8 +43,7 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     root->setContentsMargins(theme::kSpace6(), theme::kSpace6(), theme::kSpace6(), theme::kSpace6());
     root->setSpacing(theme::kSpace4());
 
-    // ── 通用(全部占位——这几项在 RDP/SPICE/VNC 三个协议客户端封装里都没有
-    // 对应能力，不是"没接默认值"，见头文件注释) ──
+    // ── 通用（四项都接了真实实现，见头文件注释）──
     auto *generalSection = new QVBoxLayout();
     generalSection->setSpacing(theme::kSpace2());
     generalSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("通用")));
@@ -66,11 +65,21 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     generalRows->addWidget(settingswidgets::makeSettingsRow(
         this, QStringLiteral("默认缩放"), QStringLiteral("对新建的会话生效"), scaleSeg));
 
+    // 真实接生效——SPICE 和 VNC 都按它判两个方向，见
+    // remotedisplay/clipboardpolicy.h。RDP 还没有剪贴板通道(cliprdr)，不受
+    // 这个设置影响，副标题里如实说明。
+    const QStringList clipboardKeys{QStringLiteral("bidirectional"), QStringLiteral("localToRemote"),
+                                     QStringLiteral("disabled")};
+    const int clipboardIndex = clipboardpolicy::current() == clipboardpolicy::Mode::LocalToRemote ? 1
+                               : clipboardpolicy::current() == clipboardpolicy::Mode::Disabled    ? 2
+                                                                                                  : 0;
     auto *clipboardSeg = settingswidgets::makeSegmented(
-        this, {QStringLiteral("双向"), QStringLiteral("仅本机→远端"), QStringLiteral("关闭")}, 0, nullptr);
-    clipboardSeg->setEnabled(false);
+        this, {QStringLiteral("双向"), QStringLiteral("仅本机→远端"), QStringLiteral("关闭")}, clipboardIndex,
+        [clipboardKeys](int index) {
+            QSettings().setValue(QStringLiteral("remoteDesktop/clipboardMode"), clipboardKeys.value(index));
+        });
     generalRows->addWidget(settingswidgets::makeSettingsRow(
-        this, QStringLiteral("剪贴板"), QStringLiteral("目前只有 SPICE 真的支持剪贴板，见下面 SPICE 小节"),
+        this, QStringLiteral("剪贴板"), QStringLiteral("SPICE 与 VNC 生效；RDP 还没有剪贴板通道"),
         clipboardSeg));
 
     // 真实接生效——SessionWindow 切 tab 时调 SessionView::setRenderingPaused()，
@@ -168,18 +177,10 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
         QSettings().setValue(QStringLiteral("remoteDesktop/spiceUsbPolicy"), usbKeys.value(index));
     });
     spiceGrid->addWidget(spiceUsbCombo, 0, 3);
-    // 真实接生效——spiceclient.cpp 的剪贴板 grab/request 回调组本来就在
-    // 工作(一直是无条件双向)，这里只加一个整体开关，不是设计稿"双向/仅
-    // 本机→远端/关闭"那种方向细分(agent 协议的 grab/request 语义不是能
-    // 简单拆成单向的一个 flag，见头文件注释)。
-    auto *spiceClipboardSwitch = new SettingsSwitch(this);
-    spiceClipboardSwitch->setChecked(
-        settings.value(QStringLiteral("remoteDesktop/spiceClipboardEnabled"), true).toBool());
-    connect(spiceClipboardSwitch, &SettingsSwitch::toggled, this, [](bool checked) {
-        QSettings().setValue(QStringLiteral("remoteDesktop/spiceClipboardEnabled"), checked);
-    });
-    spiceGrid->addWidget(new QLabel(QStringLiteral("剪贴板"), this), 1, 0);
-    spiceGrid->addWidget(spiceClipboardSwitch, 1, 1);
+    // SPICE 小节原来还有一个"剪贴板"整体开关。去掉了：现在通用那一节的三态
+    // 就管着 SPICE，同一件事留两个控件、改一个另一个不动，用户没法知道哪个
+    // 说了算。老的 remoteDesktop/spiceClipboardEnabled 键还在被读——作为没设
+    // 过新键时的兜底，见 clipboardpolicy.h。
     // 真实接生效——SpiceView::resizeEvent()/SpiceSession 里 agent 就绪补发
     // 那处的分辨率跟随，本来就在工作，之前没有开关(恒开)。
     auto *spiceResolutionSwitch = new SettingsSwitch(this);
@@ -188,8 +189,8 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     connect(spiceResolutionSwitch, &SettingsSwitch::toggled, this, [](bool checked) {
         QSettings().setValue(QStringLiteral("remoteDesktop/spiceDynamicResolution"), checked);
     });
-    spiceGrid->addWidget(new QLabel(QStringLiteral("动态分辨率（agent）"), this), 1, 2);
-    spiceGrid->addWidget(spiceResolutionSwitch, 1, 3);
+    spiceGrid->addWidget(new QLabel(QStringLiteral("动态分辨率（agent）"), this), 1, 0);
+    spiceGrid->addWidget(spiceResolutionSwitch, 1, 1);
     spiceSection->addLayout(spiceGrid);
     root->addLayout(spiceSection);
 

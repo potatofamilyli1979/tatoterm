@@ -45,6 +45,22 @@ void VncWorker::queuePointerEvent(int x, int y, int buttonMask)
     m_pendingPointer = PendingPointerEvent{x, y, buttonMask};
 }
 
+void VncWorker::queueClipboardText(const QString &text)
+{
+    QMutexLocker locker(&m_inputMutex);
+    m_pendingClipboard = text;
+}
+
+void VncWorker::handleGotXCutText(rfbClient *client, const char *text, int len)
+{
+    auto *self = static_cast<VncWorker *>(rfbClientGetClientData(client, &g_clientDataTag));
+    if (self == nullptr || text == nullptr || len <= 0)
+        return;
+    // 基础协议规定的是 Latin-1。不按 UTF-8 解——真是 Latin-1 的时候按 UTF-8
+    // 解会得到一堆替换字符，而按 Latin-1 解 UTF-8 内容至少还能看出是乱码。
+    emit self->clipboardTextReceived(QString::fromLatin1(text, len));
+}
+
 void VncWorker::queueKeyEvent(quint32 keysym, bool down)
 {
     QMutexLocker locker(&m_inputMutex);
@@ -61,7 +77,21 @@ void VncWorker::drainPendingInput()
     m_pendingPointer.swap(pointerEvent);
     QList<PendingKeyEvent> keyEvents;
     keyEvents.swap(m_pendingKeys);
+    std::optional<QString> clipboard;
+    m_pendingClipboard.swap(clipboard);
     locker.unlock();
+
+    // 剪贴板不受"仅查看模式"影响：仅查看说的是不要用键鼠去操作远端，跟
+    // "把本机复制的文字送过去"不是一回事，后者由剪贴板策略单独管。
+    if (clipboard.has_value()) {
+        const QByteArray utf8 = clipboard->toUtf8();
+        // 先试扩展的 UTF-8 版本，服务端不支持时库会返回失败，再退回基础
+        // 协议的 Latin-1 版本。
+        if (!SendClientCutTextUTF8(m_client, const_cast<char *>(utf8.constData()), utf8.size())) {
+            const QByteArray latin1 = clipboard->toLatin1();
+            SendClientCutText(m_client, const_cast<char *>(latin1.constData()), latin1.size());
+        }
+    }
 
     // 调库函数(涉及 socket 写)的时候不持锁——持锁期间只做"把队列搬空"这一
     // 件事，尽量缩短临界区，不让 GUI 线程排队写入时等太久。
@@ -150,6 +180,10 @@ void VncWorker::run()
     m_client->FinishedFrameBufferUpdate = &VncWorker::handleFinishedFrameBufferUpdate;
     m_client->GotCursorShape = &VncWorker::handleGotCursorShape;
     m_client->GetPassword = &VncWorker::handleGetPassword;
+    // 远端 -> 本机的剪贴板。RFB 的 ServerCutText 在基础协议里是 Latin-1 的；
+    // 服务端支持扩展时 libvncclient 会改走 GotXCutTextUTF8，这里两个都接上，
+    // 各自按对应编码解。
+    m_client->GotXCutText = &VncWorker::handleGotXCutText;
     // 让服务端把光标形状单独发给我们(GotCursorShape)，不要烘到画面像素
     // 里——这样才能在 VncView 里跟其它协议一样做"形状来自远端、位置用本地
     // 鼠标坐标"的零延迟指针叠加(见 RemoteDisplayView 的设计)。

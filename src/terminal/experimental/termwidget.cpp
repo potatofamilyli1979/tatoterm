@@ -581,14 +581,34 @@ void TermWidget::copySelection()
         QGuiApplication::clipboard()->setText(text);
 }
 
+void TermWidget::updatePrimarySelection()
+{
+    // X11/Wayland 的"主选区"(PRIMARY)：**只要选中就写**，跟剪贴板
+    // (CLIPBOARD)是两套独立的东西。中键粘贴粘的是 PRIMARY，不是剪贴板——
+    // 这是 Linux 终端的标准行为，也是设置页里"选中即复制"那个开关**管不着**
+    // 的部分：那个开关控制的是要不要额外往 CLIPBOARD 里也放一份（默认关），
+    // 而 PRIMARY 无条件跟着选区走。
+    //
+    // supportsSelection() 在没有 PRIMARY 概念的平台(Windows/macOS)返回 false，
+    // 那里这个调用就是空操作，不用 #ifdef。
+    QClipboard *clipboard = QGuiApplication::clipboard();
+    if (!clipboard->supportsSelection())
+        return;
+    const QString text = selectedText();
+    if (!text.isEmpty())
+        clipboard->setText(text, QClipboard::Selection);
+}
+
 void TermWidget::pasteFromClipboard()
 {
-    if (!m_vterm)
+    pasteText(QGuiApplication::clipboard()->text());
+}
+
+void TermWidget::pasteText(QString text)
+{
+    if (!m_vterm || text.isEmpty())
         return;
-    QString text = QGuiApplication::clipboard()->text();
-    if (text.isEmpty())
-        return;
-    // 对齐 TerminalSessionBase 现有的 setTrimPastedTrailingNewlines(true)：
+    // 对齐原来 QTermWidget 时代 setTrimPastedTrailingNewlines(true) 的行为：
     // 裁掉粘贴内容末尾的换行，避免多出一次空回车。
     while (text.endsWith(QLatin1Char('\n')) || text.endsWith(QLatin1Char('\r')))
         text.chop(1);
@@ -596,8 +616,8 @@ void TermWidget::pasteFromClipboard()
         return;
 
     const QStringList lines = text.split(QLatin1Char('\n'));
-    // 对齐 TerminalSessionBase 现有的 setConfirmMultilinePaste(true)：超过 3
-    // 行时先问一次，避免误粘贴脚本片段直接被 shell 执行。
+    // 对齐 setConfirmMultilinePaste(true)：超过 3 行时先问一次，避免误粘贴
+    // 脚本片段直接被 shell 执行。中键粘贴同样要问——它比 Ctrl+V 更容易误触。
     if (lines.size() > 3) {
         const auto reply =
             QMessageBox::question(this, QStringLiteral("粘贴确认"),
@@ -1026,6 +1046,16 @@ VTermPos TermWidget::posFromPixel(const QPoint &p) const
 
 void TermWidget::mousePressEvent(QMouseEvent *event)
 {
+    // 中键粘贴主选区——Linux 终端的标准操作。粘的是 PRIMARY 而不是剪贴板，
+    // 见 updatePrimarySelection() 的注释。没有 PRIMARY 概念的平台上
+    // supportsSelection() 为 false，中键就什么都不做（而不是错误地去粘剪贴板）。
+    if (event->button() == Qt::MiddleButton) {
+        QClipboard *clipboard = QGuiApplication::clipboard();
+        if (clipboard->supportsSelection())
+            pasteText(clipboard->text(QClipboard::Selection));
+        event->accept();
+        return;
+    }
     if (event->button() != Qt::LeftButton) {
         QWidget::mousePressEvent(event);
         return;
@@ -1055,10 +1085,19 @@ void TermWidget::mousePressEvent(QMouseEvent *event)
         m_selStart = VTermPos{pos.row, left};
         m_selEnd = VTermPos{pos.row, right};
         m_hasSelection = true;
+        // 双击/三击在**按下**这一刻就定下了选区，不经过"拖动再释放"那条路，
+        // 所以主选区要在这里写；只在 mouseReleaseEvent 里写的话，双击选词
+        // 之后中键粘出来的还是上一次的内容。
+        updatePrimarySelection();
+        if (m_copyOnSelect)
+            copySelection();
     } else if (m_clickCount == 3) {
         m_selStart = VTermPos{pos.row, 0};
         m_selEnd = VTermPos{pos.row, m_cols - 1};
         m_hasSelection = true;
+        updatePrimarySelection();
+        if (m_copyOnSelect)
+            copySelection();
     } else {
         m_selStart = pos;
         m_selEnd = pos;
@@ -1092,8 +1131,12 @@ void TermWidget::mouseReleaseEvent(QMouseEvent *event)
         return;
     }
     m_selecting = false;
-    if (m_hasSelection && m_copyOnSelect)
-        copySelection();
+    if (m_hasSelection) {
+        // PRIMARY 无条件跟着选区走；CLIPBOARD 只在"选中即复制"开着时才写。
+        updatePrimarySelection();
+        if (m_copyOnSelect)
+            copySelection();
+    }
     event->accept();
 }
 

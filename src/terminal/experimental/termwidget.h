@@ -128,6 +128,11 @@ private:
     void recalcGrid();
     void initVterm(); // vterm/screen 的创建和回调注册，两种模式共用
     void flushVtermOutput(); // 把 vterm_output_read() 攒出来的字节写回 pty
+    // 粘贴的实际实现（尾随换行裁剪、多行确认、bracketed paste）。剪贴板粘贴
+    // 和中键粘贴主选区共用这一份，两者只是取文本的来源不同。
+    void pasteText(QString text);
+    // 把当前选区写进 X11/Wayland 的主选区(PRIMARY)，供中键粘贴使用。
+    void updatePrimarySelection();
     void applyColorScheme();
     void computeFontVariants();
     VTermPos posFromPixel(const QPoint &p) const;

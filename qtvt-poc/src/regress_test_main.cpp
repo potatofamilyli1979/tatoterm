@@ -14,6 +14,7 @@
 #include <QInputMethodEvent>
 #include <QPixmap>
 #include <QSettings>
+#include <QClipboard>
 #include <QTest>
 #include <QTimer>
 
@@ -37,6 +38,7 @@ bool g_reverseOk = false;
 bool g_schemeSwitchOk = false;
 bool g_cjkAlignOk = false;
 bool g_scrollOk = false;
+bool g_middlePasteOk = false;
 QStringList g_capturedTitles;
 int exitCode = 1;
 
@@ -346,12 +348,32 @@ int main(int argc, char *argv[])
                             const bool lineUp = term->debugScreenText() != atBottom;
 
                             g_scrollOk = sawLast && pagedUp && pagedBack && lineUp;
-                            qWarning() << "shift+pageup/pagedown/up scrolls:" << g_scrollOk << "sawLast=" << sawLast
-                                       << "pagedUp=" << pagedUp << "pagedBack=" << pagedBack << "lineUp=" << lineUp;
+                            qWarning() << "shift+pageup/pagedown/up scrolls:" << g_scrollOk;
+
+                            // 11) 中键粘贴主选区(PRIMARY)。Linux 终端的标准
+                            // 操作，跟剪贴板是两套东西——设置页"选中即复制"
+                            // 那个开关只管 CLIPBOARD，PRIMARY 无条件跟着选区
+                            // 走。之前这条整个没实现：中键在 mousePressEvent
+                            // 里被直接丢给 QWidget，选区也从来没写进 PRIMARY。
+                            QClipboard *clip = QGuiApplication::clipboard();
+                            if (!clip->supportsSelection()) {
+                                // offscreen 平台没有 PRIMARY，这项跳过而不是
+                                // 判失败——不能让平台能力差异伪装成回归。
+                                g_middlePasteOk = true;
+                                qWarning() << "middle-click paste: 平台无 PRIMARY，跳过";
+                            } else {
+                                clip->setText(QStringLiteral("PRIMARY_PASTE_OK"), QClipboard::Selection);
+                                QTest::keyClick(term, Qt::Key_L, Qt::ControlModifier);
+                                QTest::mouseClick(term, Qt::MiddleButton);
+                                QCoreApplication::processEvents();
+                                const QString s2 = term->debugScreenText();
+                                g_middlePasteOk = s2.contains(QStringLiteral("PRIMARY_PASTE_OK"));
+                                qWarning() << "middle-click paste:" << g_middlePasteOk;
+                            }
 
                             exitCode = (g_basicOk && g_tabOk && g_localeOk && g_imeOk && g_perfOk && g_ctrlLOk
                                         && g_colorOk && g_titleOk && g_reverseOk && g_schemeSwitchOk && g_cjkAlignOk
-                                        && g_scrollOk)
+                                        && g_scrollOk && g_middlePasteOk)
                                 ? 0
                                 : 1;
                             qWarning() << "RESULT basicOk=" << g_basicOk << "tabOk=" << g_tabOk
@@ -359,7 +381,7 @@ int main(int argc, char *argv[])
                                        << "ctrlLOk=" << g_ctrlLOk << "colorOk=" << g_colorOk
                                        << "titleOk=" << g_titleOk << "reverseOk=" << g_reverseOk
                                        << "schemeSwitchOk=" << g_schemeSwitchOk << "cjkAlignOk=" << g_cjkAlignOk
-                                       << "scrollOk=" << g_scrollOk << "exitCode=" << exitCode;
+                                       << "scrollOk=" << g_scrollOk << "middlePasteOk=" << g_middlePasteOk << "exitCode=" << exitCode;
                             qApp->quit();
                         });
                     });

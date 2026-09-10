@@ -6,6 +6,9 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QInputDialog>
+#include <QKeyEvent>
+#include <QPainter>
+#include <QStyledItemDelegate>
 #include <QMessageBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -15,6 +18,8 @@
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QDir>
+#include <QSettings>
+#include <QStyle>
 #include <QVBoxLayout>
 
 #include "ssh/sshworker.h"
@@ -27,6 +32,9 @@ constexpr int kIsDirRole = Qt::UserRole + 2;
 // 目录节点先挂一个占位子项，这样它才显示展开箭头；真正展开时替换成实际内容。
 // 不这么做的话空目录和"还没列过的目录"在界面上没法区分。
 constexpr int kPlaceholderRole = Qt::UserRole + 3;
+// "这一项是终端所在目录"。设计稿里是 #SftpTree::item[cwd="true"] 这条 QSS
+// 规则，但树里的 item 不是 widget，QSS 的属性选择器选不到它们。
+constexpr int kCwdRole = Qt::UserRole + 4;
 
 // 远端路径的父目录。不用 QFileInfo——那是**本地**路径语义。
 QString parentOf(const QString &path)
@@ -36,6 +44,32 @@ QString parentOf(const QString &path)
         return QStringLiteral(".");
     return slash == 0 ? QStringLiteral("/") : path.left(slash);
 }
+
+// 只为了把"终端所在目录"那一行铺上底色。
+//
+// 直接给 item setBackground() 是**没用的**：qss 里只要给 #SftpTree::item 写过
+// 规则（我们写了 height/hover/selected），QStyleSheetStyle 就接管条目背景的
+// 绘制，model 里的 Qt::BackgroundRole 笔刷被整个忽略——实测把颜色改成纯红也
+// 一个像素都画不出来。所以只能在条目画之前自己铺一层。
+class CwdRowDelegate : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        if (index.siblingAtColumn(0).data(kCwdRole).toBool()
+            && !option.state.testFlag(QStyle::State_Selected)) {
+            // 浅色 accent100(#eef6ff)/深色 accent800(#2c455d)——跟设计稿
+            // #SftpTree::item[cwd="true"] 那条用的是同一个色值。theme 没导出
+            // "现在是不是深色"，但 bg() 就是跟着那个状态变的，拿它判断跟直接读
+            // 那个标志是同一个结果。
+            painter->fillRect(option.rect,
+                              theme::bg().lightness() < 128 ? theme::accent800() : theme::accent100());
+        }
+        QStyledItemDelegate::paint(painter, option, index);
+    }
+};
 
 QString formatSize(quint64 bytes, bool isDir)
 {
@@ -81,18 +115,34 @@ void SftpPanel::buildUi()
     m_followButton->setText(QStringLiteral("跟随 cd"));
     m_followButton->setCheckable(true);
     m_followButton->setCursor(Qt::PointingHandCursor);
-    // 先禁用：跟随 cd 依赖远端 shell 上报当前目录（OSC 7 或 systemd 的
-    // OSC 3008），这一轮还没接。设计稿里那个"读 /proc/<pid>/cwd"的做法是按
-    // "spawn ssh + 本地 pty"写的——换成 libssh 之后本地根本没有那个进程，
-    // 机制必须换成远端上报。禁用而不是隐藏：位置先占住，也让用户知道有这功能。
+    // 设计稿说默认开启，但**必须等远端真的报过一次工作目录才可用**：跟随的
+    // 唯一信息来源是 OSC 7 / OSC 3008，远端 shell 没配这个就永远收不到。
+    // 收到之前禁用并说明原因——假装在跟随比没有这个功能更糟。
+    m_followButton->setChecked(QSettings().value(QStringLiteral("ssh/followCwd"), true).toBool());
     m_followButton->setEnabled(false);
-    m_followButton->setToolTip(QStringLiteral("跟随终端当前目录（尚未接入，需要远端 shell 上报工作目录）"));
+    m_followButton->setToolTip(
+        QStringLiteral("跟随终端当前目录（等待远端 shell 上报工作目录，需要 OSC 7 或 OSC 3008 支持）"));
+    connect(m_followButton, &QToolButton::clicked, this, [this]() {
+        QSettings().setValue(QStringLiteral("ssh/followCwd"), m_followButton->isChecked());
+        // 已偏离时点一下 = 回到终端所在目录并恢复跟随（设计稿）。这种情况下
+        // 按钮本身的勾选状态不该被这一下点击翻掉——用户表达的是"跟回去"，
+        // 不是"关掉跟随"。
+        if (m_detached && !m_followButton->isChecked()) {
+            m_followButton->setChecked(true);
+            QSettings().setValue(QStringLiteral("ssh/followCwd"), true);
+        }
+        if (m_followButton->isChecked())
+            syncToTerminalCwd();
+        else
+            updateFollowButton();
+    });
     headerLayout->addWidget(m_followButton);
     root->addWidget(header);
 
     // ── 文件树 ──
     m_tree = new QTreeWidget(this);
     m_tree->setObjectName(QStringLiteral("SftpTree"));
+    m_tree->setItemDelegate(new CwdRowDelegate(m_tree));
     m_tree->setColumnCount(3);
     m_tree->setHeaderLabels({QStringLiteral("名称"), QStringLiteral("大小"), QStringLiteral("修改时间")});
     m_tree->header()->setStretchLastSection(false);
@@ -134,6 +184,18 @@ void SftpPanel::buildUi()
 
 void SftpPanel::navigateTo(const QString &path)
 {
+    navigateTo(path, true);
+}
+
+void SftpPanel::navigateTo(const QString &path, bool userInitiated)
+{
+    // "算不算偏离"**不能在这里判**：path 可能是 ""（家目录）这种还没解析的
+    // 形式，拿它跟绝对路径的 m_terminalCwd 比必然不相等，一进面板就被误判成
+    // 已偏离。真正的判断挪到 handleListed()——那时候才知道服务端把这个路径
+    // 解析成了哪个绝对路径，也才知道终端所在目录在不在新列出来的这一层里。
+    m_pendingUserNav = userInitiated;
+    m_highlighted = nullptr; // 树要重建了，旧指针不能留
+
     // 空路径 = 家目录。SFTP 的相对路径就是相对家目录的，直接用 "." 最省事，
     // 不需要先问服务端家目录在哪。
     m_currentPath = path.isEmpty() ? QStringLiteral(".") : path;
@@ -143,6 +205,7 @@ void SftpPanel::navigateTo(const QString &path)
     m_summaryLabel->setText(QStringLiteral("正在读取…"));
     m_worker->requestSftpList(m_currentPath);
     rebuildBreadcrumb();
+    updateFollowButton();
 }
 
 void SftpPanel::handleSftpReady(int protocolVersion)
@@ -198,6 +261,7 @@ void SftpPanel::handleListed(const QString &requestedPath, const QString &resolv
             m_currentPath = resolvedPath;
             rebuildBreadcrumb();
         }
+        m_highlighted = nullptr;
         m_summaryLabel->setText(
             QStringLiteral("%1 项 · %2")
                 .arg(sorted.size())
@@ -209,6 +273,108 @@ void SftpPanel::handleListed(const QString &requestedPath, const QString &resolv
         parent->addChildren(children);
         parent->setData(0, kPlaceholderRole, false);
     }
+    if (parent == nullptr && m_pendingUserNav) {
+        m_pendingUserNav = false;
+        // 用户自己点去了别的目录 = 暂时挂起跟随（设计稿："已偏离"）。但"点到
+        // 终端所在目录的上一层"不算偏离——那一层里就看得见终端所在目录，跟随
+        // 本来也只是把高亮挪过去而已，没什么可打断的。
+        if (followEnabled() && !m_terminalCwd.isEmpty() && resolvedPath != m_terminalCwd
+            && itemForPath(m_terminalCwd) == nullptr) {
+            m_detached = true;
+        }
+        updateFollowButton();
+    }
+    // 新列出来的这一层里可能就有终端所在目录（比如刚 cd 进一个子目录）。
+    highlightTerminalCwd();
+}
+
+void SftpPanel::setTerminalWorkingDirectory(const QString &path)
+{
+    if (path.isEmpty())
+        return;
+    m_terminalCwd = path;
+    if (!m_followAvailable) {
+        m_followAvailable = true;
+        m_followButton->setEnabled(true);
+        m_followButton->setToolTip(QStringLiteral("跟随终端当前目录"));
+    }
+    if (!followEnabled() || m_detached) {
+        // 关着或已偏离：只记下来，不动树。设计稿要求已偏离期间不打断用户。
+        updateFollowButton();
+        return;
+    }
+    syncToTerminalCwd();
+}
+
+bool SftpPanel::followEnabled() const
+{
+    return m_followAvailable && m_followButton->isChecked();
+}
+
+void SftpPanel::syncToTerminalCwd()
+{
+    if (m_terminalCwd.isEmpty())
+        return;
+    m_detached = false;
+    if (m_terminalCwd == m_currentPath || itemForPath(m_terminalCwd) != nullptr) {
+        // 已经在眼前这棵树里看得见：**只挪高亮和滚动位置，不重列**。设计稿
+        // 明确要求跟随不折叠用户已经展开的其他节点，重列一次全没了。
+        highlightTerminalCwd();
+        updateFollowButton();
+        return;
+    }
+    navigateTo(m_terminalCwd, false);
+}
+
+void SftpPanel::highlightTerminalCwd()
+{
+    // 底色由 CwdRowDelegate 画，见那个类上面的注释解释为什么不能用
+    // item->setBackground()。
+    if (m_highlighted != nullptr) {
+        for (int c = 0; c < m_tree->columnCount(); ++c)
+            m_highlighted->setBackground(c, QBrush());
+    }
+    if (m_terminalCwd.isEmpty())
+        return;
+    QTreeWidgetItem *item = itemForPath(m_terminalCwd);
+    if (item == nullptr)
+        return;
+    item->setData(0, kCwdRole, true);
+    m_highlighted = item;
+    m_tree->scrollToItem(item);
+}
+
+QString SftpPanel::highlightedPath() const
+{
+    return m_highlighted != nullptr ? m_highlighted->data(0, kPathRole).toString() : QString();
+}
+
+void SftpPanel::updateFollowButton()
+{
+    // 三态：关 / 开 / 已偏离。qss 里 #FollowCwd[state="detached"] 靠这个动态
+    // 属性上色，改完必须重算样式——Qt 不会自己重新匹配选择器。
+    const bool detached = m_detached && followEnabled();
+    m_followButton->setProperty("state", detached ? "detached" : "");
+    m_followButton->setText(detached ? QStringLiteral("已偏离") : QStringLiteral("跟随 cd"));
+    m_followButton->setToolTip(detached ? QStringLiteral("已偏离终端所在目录，点一下回去（或按 Home）")
+                               : m_followAvailable ? QStringLiteral("跟随终端当前目录")
+                                                   : QStringLiteral("跟随终端当前目录（等待远端 shell 上报工作"
+                                                                    "目录，需要 OSC 7 或 OSC 3008 支持）"));
+    m_followButton->style()->unpolish(m_followButton);
+    m_followButton->style()->polish(m_followButton);
+}
+
+void SftpPanel::keyPressEvent(QKeyEvent *event)
+{
+    // 设计稿：按 Home 回到终端所在目录并恢复跟随。
+    if (event->key() == Qt::Key_Home && m_followAvailable) {
+        if (!m_followButton->isChecked())
+            m_followButton->setChecked(true);
+        syncToTerminalCwd();
+        event->accept();
+        return;
+    }
+    QWidget::keyPressEvent(event);
 }
 
 void SftpPanel::handleFailed(const QString &operation, const QString &message)
@@ -336,14 +502,15 @@ void SftpPanel::showContextMenu(const QPoint &pos)
 
 void SftpPanel::refreshPath(const QString &path)
 {
+    // 刷新不是"用户点去了别处"，不该把跟随挂起。
     if (path == m_currentPath || path.isEmpty()) {
-        navigateTo(m_currentPath);
+        navigateTo(m_currentPath, false);
         return;
     }
     QTreeWidgetItem *item = itemForPath(path);
     if (item == nullptr) {
         // 这一层不在树里（比如刷的是当前根的父目录）——整棵重列。
-        navigateTo(m_currentPath);
+        navigateTo(m_currentPath, false);
         return;
     }
     item->takeChildren();

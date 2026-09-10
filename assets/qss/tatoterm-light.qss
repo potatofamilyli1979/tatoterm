@@ -492,6 +492,10 @@ QSplitter::handle:hover { background: #5980a6; }
   color: rgba(29, 31, 32, 0.65);
 }
 #FollowCwd:checked { background: #5980a6; border-color: #5980a6; color: #f2f2f3; }
+/* 已偏离：跟随开着，但用户手动点去了别的目录。描边 accent，字仍是正常色 */
+#FollowCwd[state="detached"],
+#FollowCwd[state="detached"]:checked,
+#FollowCwd[state="detached"]:checked:hover { border-color: #5980a6; background: rgba(89, 128, 166, 0.14); color: #1d1f20; }
 #FollowCwd:hover { border-color: #5980a6; }
 #SftpTree {
   background: transparent; border: none; outline: none; font-size: 13px;

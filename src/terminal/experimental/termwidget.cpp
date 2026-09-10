@@ -22,6 +22,7 @@
 #include <QScrollBar>
 #include <QSettings>
 #include <QTimer>
+#include <QUrl>
 #include <QWheelEvent>
 
 #include <algorithm>
@@ -209,6 +210,23 @@ void TermWidget::initVterm()
     vterm_screen_set_damage_merge(m_vtermScreen, VTERM_DAMAGE_ROW);
 
     vterm_screen_set_callbacks(m_vtermScreen, &callbacks, this);
+
+    // libvterm 自己认识的 OSC 只有 0/1/2(标题)、10-12(颜色查询)、52(剪贴板)
+    // 那几个；OSC 7 和 OSC 3008 属于"不认识"，只能从 unrecognised fallback
+    // 里接。这是"跟随 cd"唯一的信息来源——远端 shell 主动上报自己的工作目录。
+    // 设计稿里写的"读 /proc/<pid>/cwd"那个办法在 SSH 会话上根本不成立：本地
+    // 没有那个进程。
+    static const VTermStateFallbacks fallbacks = {
+        nullptr, // control
+        nullptr, // csi
+        &TermWidget::cbOsc,
+        nullptr, // dcs
+        nullptr, // apc
+        nullptr, // pm
+        nullptr, // sos
+    };
+    vterm_state_set_unrecognised_fallbacks(vterm_obtain_state(m_vterm), &fallbacks, this);
+
     vterm_screen_reset(m_vtermScreen, 1);
 
 }
@@ -1353,6 +1371,65 @@ int TermWidget::cbSettermprop(VTermProp prop, VTermValue *val, void *user)
         self->m_pendingTitle += QString::fromUtf8(val->string.str, static_cast<int>(val->string.len));
         if (val->string.final)
             emit self->titleChanged(self->m_pendingTitle);
+    }
+    return 1;
+}
+
+namespace
+{
+// OSC 3008 的转义规则（见 /etc/profile.d/80-systemd-osc-context.sh 里的
+// __systemd_osc_context_escape）：反斜杠 -> \x5c，分号 -> \x3b，控制字符 -> ⍰。
+// 只需要还原 \xNN 这一种形式。
+QString unescapeOsc3008(const QString &value)
+{
+    QString out;
+    out.reserve(value.size());
+    for (int i = 0; i < value.size(); ++i) {
+        if (value.at(i) == QLatin1Char('\\') && i + 3 < value.size() && value.at(i + 1) == QLatin1Char('x')) {
+            bool ok = false;
+            const int code = QStringView(value).mid(i + 2, 2).toInt(&ok, 16);
+            if (ok) {
+                out += QChar(code);
+                i += 3;
+                continue;
+            }
+        }
+        out += value.at(i);
+    }
+    return out;
+}
+} // namespace
+
+int TermWidget::cbOsc(int command, VTermStringFragment frag, void *user)
+{
+    auto *self = static_cast<TermWidget *>(user);
+    // 只认这两个，别的原样丢掉——OSC 里什么都有可能来，攒下来只会白占内存。
+    if (command != 7 && command != 3008)
+        return 0;
+    if (frag.initial)
+        self->m_pendingOsc.clear();
+    self->m_pendingOsc += QString::fromUtf8(frag.str, static_cast<int>(frag.len));
+    if (!frag.final)
+        return 1;
+
+    QString cwd;
+    if (command == 7) {
+        // OSC 7 的载荷是一个 file:// URL（路径部分是百分号转义的）。主机名那
+        // 一段不校验：SSH 会话里远端报的主机名跟本地当然不一样，拿它做判断
+        // 只会把正确的上报也挡掉。
+        const QUrl url(self->m_pendingOsc);
+        if (url.scheme() == QStringLiteral("file"))
+            cwd = url.path();
+    } else {
+        // OSC 3008 是 `key=value` 用分号连起来的一串，我们只要 cwd=。
+        for (const QString &field : self->m_pendingOsc.split(QLatin1Char(';'), Qt::SkipEmptyParts)) {
+            if (field.startsWith(QStringLiteral("cwd=")))
+                cwd = unescapeOsc3008(field.mid(4));
+        }
+    }
+    if (!cwd.isEmpty() && cwd != self->m_workingDirectory) {
+        self->m_workingDirectory = cwd;
+        emit self->workingDirectoryChanged(cwd);
     }
     return 1;
 }

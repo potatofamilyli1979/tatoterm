@@ -119,6 +119,11 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
     // 才建的，不打开就完全不碰远端，见 SshWorker::ensureSftp()。
     m_sftpPanel = new SftpPanel(m_worker, this);
     setSidePanel(m_sftpPanel);
+    // 「跟随 cd」的信息来源：远端 shell 用 OSC 7 / OSC 3008 主动报的工作目录。
+    // 不解析用户敲的 cd——pushd、脚本里的切换、符号链接那样全都对不上。远端
+    // 没配上报的话这个信号永远不发，面板上那个开关就一直禁用并说明原因。
+    connect(term, &TermWidget::workingDirectoryChanged, this,
+            [this](const QString &path) { m_sftpPanel->setTerminalWorkingDirectory(path); });
     connect(m_sftpPanel, &SftpPanel::terminalCdRequested, this, [this](const QString &path) {
         // 显式的"在终端中进入"才往终端敲字——树里双击目录只是打开它。
         // 单引号包住并转义单引号本身，路径里有空格/引号也不会跑偏。

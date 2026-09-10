@@ -32,6 +32,21 @@ public:
     void navigateTo(const QString &path);
     QString currentPath() const { return m_currentPath; }
 
+    // 终端上报的当前工作目录（来自 TermWidget::workingDirectoryChanged，即
+    // OSC 7 / OSC 3008）。**不解析用户敲的 cd**——设计稿明确要求这一点，
+    // 那样 pushd、脚本里的切换、符号链接全都对不上。
+    //
+    // 远端 shell 不上报时这个方法永远不会被调用，「跟随 cd」按钮就一直是禁用
+    // 状态并说明原因——假装在跟随比没有这个功能更糟。
+    void setTerminalWorkingDirectory(const QString &path);
+    QString terminalWorkingDirectory() const { return m_terminalCwd; }
+    bool followAvailable() const { return m_followAvailable; }
+    bool followEnabled() const;
+    bool followDetached() const { return m_detached; }
+    // 当前被高亮成"终端所在目录"的那个节点的路径，空表示没有高亮（终端所在
+    // 目录就是面板根、或者根本不在眼前这棵树里）。给自动化测试断言用。
+    QString highlightedPath() const;
+
 signals:
     // 用户在树里选了"在终端中进入"。设计稿约定：树里双击目录只是打开它，
     // **不会**往终端敲 cd；要敲得显式用这个菜单项。
@@ -45,8 +60,20 @@ private slots:
                       const QVector<SftpEntry> &entries);
     void handleFailed(const QString &operation, const QString &message);
 
+protected:
+    void keyPressEvent(QKeyEvent *event) override;
+
 private:
     void buildUi();
+    // userInitiated 决定"跟随"要不要转成已偏离状态：用户自己点去别处会挂起
+    // 跟随，程序自己发起的（刷新、跟随过去）不会。
+    void navigateTo(const QString &path, bool userInitiated);
+    // 回到终端所在目录并恢复跟随。
+    void syncToTerminalCwd();
+    // 把 m_terminalCwd 对应的节点高亮出来（只挪高亮和滚动位置，**不折叠**
+    // 用户已经展开的其他节点——设计稿明确要求）。
+    void highlightTerminalCwd();
+    void updateFollowButton();
     void rebuildBreadcrumb();
     void showContextMenu(const QPoint &pos);
     // 重新列某一层。path 是那一层的路径；它在树里没有对应节点（比如就是当前
@@ -73,4 +100,15 @@ private:
     QLabel *m_summaryLabel = nullptr;
     QLabel *m_protocolLabel = nullptr;
     QToolButton *m_followButton = nullptr;
+
+    QString m_terminalCwd;
+    // 收到过至少一次上报才算"这台机器支持跟随"。没收到过就别让用户去点一个
+    // 点了也没用的开关。
+    bool m_followAvailable = false;
+    // 已偏离：跟随开着，但用户手动点去了别的目录。设计稿要求这时候按钮转半开
+    // 并显示「已偏离」，点一下回到终端所在目录并恢复。
+    bool m_detached = false;
+    // 眼下这次列目录是不是用户自己发起的——决定列完之后要不要转成已偏离。
+    bool m_pendingUserNav = false;
+    QTreeWidgetItem *m_highlighted = nullptr;
 };

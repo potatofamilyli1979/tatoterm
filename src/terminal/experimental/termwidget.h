@@ -62,6 +62,12 @@ signals:
     // 终端网格尺寸变了，外部流模式下调用方要把新尺寸告诉对端(SSH 是
     // ssh_channel_change_pty_size)。pty 模式下同样不会发。
     void resizeRequested(int cols, int rows);
+    // 远端/本地 shell 上报的当前工作目录（OSC 7 或 systemd 的 OSC 3008）。
+    // **这是"跟随 cd"唯一的信息来源**：不解析用户敲的 cd 命令——那样
+    // pushd、脚本里的切换、符号链接全都对不上；shell 自己报的才是真的。
+    // 远端没配置上报时这个信号永远不发，界面上要如实显示"用不了"，不能假装
+    // 在跟随。
+    void workingDirectoryChanged(const QString &path);
 
 public:
 
@@ -165,6 +171,8 @@ private:
     static int cbMoveCursor(VTermPos pos, VTermPos oldpos, int visible, void *user);
     static int cbSettermprop(VTermProp prop, VTermValue *val, void *user);
     static int cbBell(void *user);
+    // OSC 7 / OSC 3008 —— libvterm 不认识这两个，从 unrecognised fallback 接。
+    static int cbOsc(int command, VTermStringFragment frag, void *user);
     static int cbSbPushline(int cols, const VTermScreenCell *cells, void *user);
     static int cbSbPopline(int cols, VTermScreenCell *cells, void *user);
 
@@ -210,6 +218,9 @@ private:
     // OSC 标题转义序列可能分片到达，见 cbSettermprop() VTERM_PROP_TITLE
     // 分支的注释——跨分片拼接用，final 分片到达才真正 emit titleChanged()。
     QString m_pendingTitle;
+    // OSC 载荷的跨分片缓冲（跟 m_pendingTitle 同理）。
+    QString m_pendingOsc;
+    QString m_workingDirectory;
 
     // 光标闪烁——terminal/cursorBlink 设置项，见构造函数里的读取和
     // toggleCursorBlink() 的注释。

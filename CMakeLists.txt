@@ -21,18 +21,15 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(LIBSSH REQUIRED IMPORTED_TARGET libssh>=0.11)
 
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(QTERMWIDGET REQUIRED IMPORTED_TARGET qtermwidget6)
 pkg_check_modules(SPICE_CLIENT_GLIB REQUIRED IMPORTED_TARGET spice-client-glib-2.0)
 pkg_check_modules(VNCCLIENT REQUIRED IMPORTED_TARGET libvncclient)
 pkg_check_modules(FREERDP REQUIRED IMPORTED_TARGET freerdp3)
 pkg_check_modules(FREERDP_CLIENT REQUIRED IMPORTED_TARGET freerdp-client3)
 pkg_check_modules(WINPR REQUIRED IMPORTED_TARGET winpr3)
 
-# 实验性终端组件(ptyqt + libvterm，替代 QTermWidget 的可能性验证)——先在
 # qtvt-poc/ 独立原型里验证过管线能跑通(见那边的 README.md)，这里是"接进
 # 主程序看看实际效果"这一步，见 docs/ARCHITECTURE.md 第 8 节。只给
 # ExperimentalLocalSession(src/terminal/experimental/)用，不影响任何现有
-# 协议会话——本地终端/SSH 默认走的还是 TerminalSessionBase + QTermWidget
 # 那条已经在用的路，没有被这一步替换掉。
 include(FetchContent)
 FetchContent_Declare(
@@ -96,8 +93,6 @@ add_executable(tatoterm
     src/terminal/sshsession.cpp
     src/terminal/experimental/termwidget.h
     src/terminal/experimental/termwidget.cpp
-    src/terminal/experimental/experimentallocalsession.h
-    src/terminal/experimental/experimentallocalsession.cpp
     src/remotedisplay/remotedisplayview.h
     src/remotedisplay/remotedisplayview.cpp
     src/remotedisplay/floatingtoolbar.h
@@ -266,11 +261,11 @@ target_include_directories(tatoterm PRIVATE src)
 # 是 Qt 自己在 <QtCore/qglobal.h> 里定义的现成宏，不需要在这里重复定义。
 target_compile_definitions(tatoterm PRIVATE
     TATOTERM_VERSION_STR="${PROJECT_VERSION}"
-    QTERMWIDGET_VERSION_STR="${QTERMWIDGET_VERSION}"
     FREERDP_VERSION_STR="${FREERDP_VERSION}"
     SPICE_CLIENT_GLIB_VERSION_STR="${SPICE_CLIENT_GLIB_VERSION}"
     VNCCLIENT_VERSION_STR="${VNCCLIENT_VERSION}"
     QTKEYCHAIN_VERSION_STR="${Qt6Keychain_VERSION}"
+    LIBSSH_VERSION_STR="${LIBSSH_VERSION}"
 )
 
 target_link_libraries(tatoterm
@@ -279,7 +274,6 @@ target_link_libraries(tatoterm
         Qt6::Sql
         Qt6::Network
         Qt6::DBus
-        PkgConfig::QTERMWIDGET
         Qt6Keychain::Qt6Keychain
         PkgConfig::LIBSSH
         PkgConfig::SPICE_CLIENT_GLIB

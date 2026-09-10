@@ -1,6 +1,6 @@
 #include "app/settingsterminalpage.h"
 
-#include <qtermwidget.h>
+#include "terminal/experimental/termwidget.h"
 
 #include <QComboBox>
 #include <QFontComboBox>
@@ -89,11 +89,14 @@ SettingsTerminalPage::SettingsTerminalPage(QWidget *parent) : QWidget(parent)
     auto *schemeCombo = new QComboBox(this);
     schemeCombo->setFixedWidth(220);
     // "TatoTerm" 是打包进 qrc 资源的内置配色(:/colorschemes/TatoTerm.colorscheme)，
-    // 不在 QTermWidget::availableColorSchemes() 枚举的"已安装配色方案"目录里，
-    // 手动加一条占最前面的位置；见 terminalsessionbase.cpp 的
-    // settingsTerminalColorScheme() 对这个名字的特判。
+    // 不在磁盘的方案目录里，手动加一条占最前面的位置；见 TermWidget::
+    // applyColorScheme() 对这个名字的特判。
+    //
+    // 其余的从 TermWidget::availableColorSchemes() 枚举——**必须跟渲染那边用
+    // 同一份搜索路径**，否则会出现"下拉框里列得出来、选了却不生效"。原来这里
+    // 调的是 QTermWidget::availableColorSchemes()。
     schemeCombo->addItem(QStringLiteral("TatoTerm"));
-    for (const QString &name : QTermWidget::availableColorSchemes()) {
+    for (const QString &name : TermWidget::availableColorSchemes()) {
         if (name != QStringLiteral("TatoTerm"))
             schemeCombo->addItem(name);
     }

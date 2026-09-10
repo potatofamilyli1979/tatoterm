@@ -157,7 +157,8 @@ SettingsAboutPage::SettingsAboutPage(QWidget *parent) : QWidget(parent)
     runtimeGrid->setVerticalSpacing(5);
     const QVector<QPair<QString, QString>> runtimeRows = {
         {QStringLiteral("Qt"), QString::fromLatin1(QT_VERSION_STR)},
-        {QStringLiteral("QTermWidget"), QString::fromLatin1(QTERMWIDGET_VERSION_STR)},
+        {QStringLiteral("libssh"), QString::fromLatin1(LIBSSH_VERSION_STR)},
+        {QStringLiteral("libvterm"), QStringLiteral("内置")},
         {QStringLiteral("FreeRDP"), QString::fromLatin1(FREERDP_VERSION_STR)},
         {QStringLiteral("spice-client-glib"), QString::fromLatin1(SPICE_CLIENT_GLIB_VERSION_STR)},
         {QStringLiteral("libvncclient"), QString::fromLatin1(VNCCLIENT_VERSION_STR)},
@@ -222,11 +223,11 @@ void SettingsAboutPage::handleCheckUpdate()
 
 void SettingsAboutPage::handleCopyVersionInfo()
 {
-    const QString info = QStringLiteral("TatoTerm %1\n%2 %3\nQt %4\nQTermWidget %5\nFreeRDP %6\n"
+    const QString info = QStringLiteral("TatoTerm %1\n%2 %3\nQt %4\nlibssh %5\nFreeRDP %6\n"
                                          "spice-client-glib %7\nlibvncclient %8\nqtkeychain %9")
                               .arg(QString::fromLatin1(TATOTERM_VERSION_STR), QSysInfo::kernelType(),
                                    QSysInfo::currentCpuArchitecture(), QString::fromLatin1(QT_VERSION_STR),
-                                   QString::fromLatin1(QTERMWIDGET_VERSION_STR),
+                                   QString::fromLatin1(LIBSSH_VERSION_STR),
                                    QString::fromLatin1(FREERDP_VERSION_STR),
                                    QString::fromLatin1(SPICE_CLIENT_GLIB_VERSION_STR),
                                    QString::fromLatin1(VNCCLIENT_VERSION_STR),

@@ -2,6 +2,7 @@
 
 #include <QString>
 
+#include "ssh/sshworker.h"
 #include "terminal/terminalsessionbase.h"
 
 // SshSession 需要的连接参数——由调用方(connectionmanager/connectiondialog
@@ -29,22 +30,33 @@ struct SshConnectParams
     QString jumpUsername;
 };
 
-// SSH 会话——直接 spawn 系统 `ssh` 命令接到 PTY 上，不引入 libssh。理由见
-// docs/ARCHITECTURE.md 里专门讨论过的这一条：这条路跟 QTermWidget 的
-// Session/Pty 模型天然匹配，ProxyJump(-J)/`~/.ssh/config` 兼容都是白捡的；
-// 换成 libssh 意味着要绕开 QTermWidget 现成的"起子进程接 PTY"这条路，自己
-// 把 SSH channel 的字节流接到终端渲染层，得不偿失。密码认证默认交给 ssh
-// 自己在终端里交互式询问；如果这条 profile 保存过密码(params.password 非
-// 空)且系统装了 sshpass，改用 `sshpass -e ssh ...`(密码走环境变量，不出现
-// 在 `ps` 参数里)自动喂给这次登录——sshpass 只应答 ssh 自己弹出的密码提示，
-// 不影响 agent/密钥认证优先尝试、也不影响首次连接的主机指纹确认提示。
-// 没装 sshpass 时静默退回原来的交互式询问，不报错。
+// SSH 会话——**走 libssh**，不再 spawn 系统 `ssh` 命令。
+//
+// 换掉的原因见 ssh/sshworker.h 顶部：SFTP 面板需要在同一条已认证连接上开第二
+// 个 channel，而复用 spawn 出来的 ssh 连接只能靠 OpenSSH 的 ControlMaster，
+// Win32-OpenSSH 不实现它。改用 libssh 之后终端和 SFTP 是一条连接上的两个
+// channel、只认证一次、全平台一致，也不再依赖系统装没装 ssh。
+//
+// 终端不需要本地 pty：TermWidget 跑在外部字节流模式下，libssh 收到的字节直接
+// feedIncoming()，用户敲的键从 outgoingData() 出来写回 channel。
+//
+// 密码认证由 libssh 直接把密码传给协议栈——原来那套借 sshpass 去应答另一个
+// 进程终端提示的迂回办法整个不需要了。
 class SshSession : public TerminalSessionBase
 {
     Q_OBJECT
 
 public:
     explicit SshSession(const SshConnectParams &params, QWidget *parent = nullptr);
+    ~SshSession() override;
 
     Protocol protocol() const override { return Protocol::Ssh; }
+    // SessionWindow 销毁 tab 之前会调这个，见 core/sessionview.h 的注释。
+    void disconnectSession() override;
+
+private slots:
+    void confirmHostKey(SshWorker::HostKeyStatus status, const QString &fingerprint);
+
+private:
+    SshWorker *m_worker = nullptr;
 };

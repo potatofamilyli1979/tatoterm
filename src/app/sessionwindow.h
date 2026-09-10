@@ -52,7 +52,6 @@ public:
     // ShortcutRegistry——这是验证阶段的临时入口，不是要长期保留、允许用户
     // 改键的正式功能，等决定要不要真正替换 QTermWidget 再决定要不要把这个
     // 入口转正)。
-    void openExperimentalLocalTerminal();
 
     // 把一个已经存在、正在运行的 SessionView 接到这个窗口里，开一个新
     // tab 承载它——公开出来是给"后台保持"的会话重新找一个窗口用的

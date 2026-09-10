@@ -9,6 +9,7 @@
 #include <QClipboard>
 #include <QDebug>
 #include <QDir>
+#include <QFileInfo>
 #include <QFile>
 #include <QGuiApplication>
 #include <QInputMethodEvent>
@@ -271,6 +272,35 @@ bool TermWidget::start(const QString &shellPath)
     return true;
 }
 
+QStringList TermWidget::colorSchemeSearchPaths()
+{
+    // 沿用 QTermWidget/Konsole 的既定约定：用户目录优先于系统目录。目录名
+    // 仍然是 qtermwidget6 —— 系统包(/usr/share/qtermwidget6/color-schemes/)
+    // 里那批现成方案就装在这儿，换个自己的目录名等于把它们全丢掉。
+    return {
+        QDir::homePath() + QStringLiteral("/.local/share/qtermwidget6/color-schemes"),
+        QStringLiteral("/usr/share/qtermwidget6/color-schemes"),
+    };
+}
+
+QStringList TermWidget::availableColorSchemes()
+{
+    QStringList names;
+    for (const QString &dirPath : colorSchemeSearchPaths()) {
+        QDir dir(dirPath);
+        if (!dir.exists())
+            continue;
+        for (const QFileInfo &info :
+             dir.entryInfoList(QStringList{QStringLiteral("*.colorscheme")}, QDir::Files, QDir::Name)) {
+            // 用户目录里的同名方案覆盖系统目录的，跟上面搜索顺序一致，所以
+            // 先出现的赢、后面重名的跳过。
+            if (!names.contains(info.completeBaseName()))
+                names << info.completeBaseName();
+        }
+    }
+    return names;
+}
+
 void TermWidget::applyColorScheme()
 {
     if (!m_vterm)
@@ -306,11 +336,9 @@ void TermWidget::applyColorScheme()
     const QString schemeName =
         settings.value(QStringLiteral("terminal/colorScheme"), QStringLiteral("TatoTerm")).toString();
     if (!schemeName.isEmpty() && schemeName != QStringLiteral("TatoTerm")) {
-        const QStringList candidates = {
-            QDir::homePath() + QStringLiteral("/.local/share/qtermwidget6/color-schemes/%1.colorscheme")
-                .arg(schemeName),
-            QStringLiteral("/usr/share/qtermwidget6/color-schemes/%1.colorscheme").arg(schemeName),
-        };
+        QStringList candidates;
+        for (const QString &dirPath : colorSchemeSearchPaths())
+            candidates << dirPath + QStringLiteral("/%1.colorscheme").arg(schemeName);
         for (const QString &path : candidates) {
             if (!QFile::exists(path))
                 continue;

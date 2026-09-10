@@ -70,6 +70,17 @@ public:
     // "某段输出真的被正确解析并出现在了正确的位置"。
     QString debugScreenText() const;
 
+    // 配色方案的搜索路径（用户目录优先于系统目录），以及枚举出来的可用方案名。
+    // 设置页那个下拉框和这里的渲染必须用**同一份**路径定义，否则会出现
+    // "下拉框里列得出来、选了却不生效"。原来那个下拉是调
+    // QTermWidget::availableColorSchemes() 的，摘掉 QTermWidget 依赖之后
+    // 由这里提供。
+    //
+    // 返回值里**不含**内置的 "TatoTerm"——它是打包进 qrc 的资源，不在磁盘的
+    // 方案目录里，调用方自己加。
+    static QStringList colorSchemeSearchPaths();
+    static QStringList availableColorSchemes();
+
 signals:
     // shell 进程退出时发——ptyqt 的 notifier() 返回的其实就是内部那个
     // QProcess(见 third_party/ptyqt/unixptyprocess.h 的 ShellProcess)，这里

@@ -28,7 +28,6 @@
 #include "spice/spicesession.h"
 #include "vnc/vncsession.h"
 #include "style/theme.h"
-#include "terminal/experimental/experimentallocalsession.h"
 #include "terminal/localterminalsession.h"
 #include "terminal/sshsession.h"
 
@@ -176,10 +175,9 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
     connect(m_shortcuts, &ShortcutRouter::fullscreenToggleRequested, this,
             &SessionWindow::handleFullscreenToggleRequested);
 
-    // 临时实验性快捷键——见 openExperimentalLocalTerminal() 声明处的注释，
-    // 故意不接 ShortcutRegistry(不是正式功能，不给用户改键)。
-    auto *experimentalShortcut = new QShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+Shift+T")), this);
-    connect(experimentalShortcut, &QShortcut::activated, this, &SessionWindow::openExperimentalLocalTerminal);
+    // 原来这里有个 Ctrl+Alt+Shift+T 打开"实验性终端"的临时快捷键。去掉了：
+    // 实验性引擎(TermWidget)现在就是**唯一**的终端实现，普通的"新建本地终端"
+    // 开出来的已经是它，不再需要一个并存的对照入口。
 
     // 边缘缩放靠全局事件过滤器拦截(见 eventFilter())，跟 cmcc-spice-poc
     // 的 MainWindow 同一个理由：0 margins 之后子 widget 铺满整个窗口，
@@ -190,11 +188,6 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
 void SessionWindow::openLocalTerminal()
 {
     addSession(new LocalTerminalSession(this));
-}
-
-void SessionWindow::openExperimentalLocalTerminal()
-{
-    addSession(new ExperimentalLocalSession(this));
 }
 
 QVector<qint64> SessionWindow::restorableSessionProfileIds() const

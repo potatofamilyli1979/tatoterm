@@ -174,7 +174,7 @@ TermWidget::~TermWidget()
         vterm_free(m_vterm);
 }
 
-bool TermWidget::start(const QString &shellPath)
+void TermWidget::initVterm()
 {
     recalcGrid();
 
@@ -209,6 +209,28 @@ bool TermWidget::start(const QString &shellPath)
 
     vterm_screen_set_callbacks(m_vtermScreen, &callbacks, this);
     vterm_screen_reset(m_vtermScreen, 1);
+
+}
+
+void TermWidget::startExternal()
+{
+    m_externalMode = true;
+    initVterm();
+    // 立刻把当前网格尺寸告诉调用方——对端(比如 SSH 的 pty)得按这个尺寸开，
+    // 不然第一屏的换行位置就是错的。
+    emit resizeRequested(m_cols, m_rows);
+}
+
+void TermWidget::feedIncoming(const QByteArray &data)
+{
+    if (m_vterm == nullptr || data.isEmpty())
+        return;
+    vterm_input_write(m_vterm, data.constData(), static_cast<size_t>(data.size()));
+}
+
+bool TermWidget::start(const QString &shellPath)
+{
+    initVterm();
 
     m_pty = PtyQt::createPtyProcess(IPtyProcess::UnixPty);
     QStringList env = QProcessEnvironment::systemEnvironment().toStringList();
@@ -420,8 +442,13 @@ void TermWidget::flushVtermOutput()
 {
     char buf[4096];
     size_t len;
-    while ((len = vterm_output_read(m_vterm, buf, sizeof(buf))) > 0)
-        m_pty->write(QByteArray(buf, static_cast<int>(len)));
+    while ((len = vterm_output_read(m_vterm, buf, sizeof(buf))) > 0) {
+        const QByteArray chunk(buf, static_cast<int>(len));
+        if (m_externalMode)
+            emit outgoingData(chunk);
+        else if (m_pty)
+            m_pty->write(chunk);
+    }
 }
 
 bool TermWidget::getCellAt(int viewRow, int col, VTermScreenCell &out) const
@@ -769,7 +796,9 @@ void TermWidget::resizeEvent(QResizeEvent *event)
         m_scrollBar->setGeometry(width() - kScrollBarWidth, 0, kScrollBarWidth, height());
     if (m_vterm) {
         vterm_set_size(m_vterm, m_rows, m_cols);
-        if (m_pty)
+        if (m_externalMode)
+            emit resizeRequested(m_cols, m_rows);
+        else if (m_pty)
             m_pty->resize(static_cast<qint16>(m_cols), static_cast<qint16>(m_rows));
     }
     updateScrollBarRange();

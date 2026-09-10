@@ -1,0 +1,116 @@
+#pragma once
+
+#include <QByteArray>
+#include <QMutex>
+#include <QString>
+#include <QThread>
+
+#include <atomic>
+
+struct ssh_session_struct;
+struct ssh_channel_struct;
+
+// SSH 连接的工作线程。libssh 的 API 是阻塞式的（连接、认证、channel 读写都
+// 会阻塞），所以整条连接跑在自己的线程里，跟 GUI 线程只通过信号槽和一个小
+// 互斥区交换数据——跟 VncWorker(vnc/vncworker.h) 是同一个范式，那边
+// libvncclient 也是阻塞 API，这里照搬它的结构，包括"输入事件先攒进队列、由
+// 工作线程在自己的循环里取走"这一点。
+//
+// **为什么换成 libssh。** 原来是 spawn 系统 `ssh` 命令接到本地 pty 上。那条
+// 路走不通两件事：
+//   1. SFTP 面板需要一条能发 SFTP 子系统请求的通道，而手上只有终端字节流。
+//      复用已认证连接的标准办法是 OpenSSH 的 ControlMaster，但 Win32-OpenSSH
+//      不实现它（PowerShell/Win32-OpenSSH#1328，2019 年至今挂在 backlog），
+//      跟这个项目的 Windows 目标直接冲突。
+//   2. Windows 上还得指望系统装了 ssh.exe。
+// 改用 libssh 之后，终端和 SFTP 是同一条连接上的两个 channel，只认证一次，
+// 全平台行为一致，也不再依赖外部命令。当初决定"不引入 libssh"时担心要自己
+// 实现的那些，libssh 都有现成 API：ssh_options_parse_config()(~/.ssh/config)、
+// SSH_OPTIONS_PROXYJUMP(跳板机)、ssh_session_is_known_server()(主机指纹)、
+// ssh_userauth_agent()、ssh_userauth_kbdint()(2FA)。
+class SshWorker : public QThread
+{
+    Q_OBJECT
+
+public:
+    struct ConnectParams
+    {
+        QString host;
+        quint16 port = 22;
+        QString username;
+        QString privateKeyPath; // 空 = 不显式指定，走 agent 和默认 key
+        // 这条 profile 保存过的密码。空 = 不做密码认证。
+        // 跟原来 sshpass 那条路不一样：libssh 直接把密码传给协议栈，不需要
+        // 借一个外部程序去应答另一个进程的终端提示。
+        QString password;
+        QString jumpHost; // 空 = 不走跳板机；格式 [user@]host[:port]
+        // 登录后先执行的命令，执行完 exec 一个登录 shell 接手（跟原来
+        // `ssh -t "cmd; exec $SHELL -l"` 的语义一致，见 sshsession.cpp 里
+        // 那段注释解释为什么必须再 exec 一个 shell）。
+        QString loginCommand;
+        int cols = 80;
+        int rows = 24;
+    };
+
+    // 主机指纹的判定结果。对应 libssh 的 ssh_known_hosts_e，翻译成我们自己的
+    // 枚举，免得上层跟着 include libssh 的头。
+    enum class HostKeyStatus { Ok, Unknown, Changed, Other, Error };
+
+    explicit SshWorker(ConnectParams params, QObject *parent = nullptr);
+    ~SshWorker() override;
+
+    // 下面几个都是线程安全的，GUI 线程直接调。
+    void requestStop();
+    void sendData(const QByteArray &data);
+    void resizePty(int cols, int rows);
+    // 主机指纹确认的回应——GUI 线程弹完对话框之后调这个把工作线程放行。
+    // accepted=false 表示用户拒绝，连接中止。
+    void answerHostKey(bool accepted, bool remember);
+
+signals:
+    // **接这些信号时必须传上下文对象**：
+    //   connect(worker, &SshWorker::dataReceived, this, [this](QByteArray d){ ... });
+    //                                             ^^^^ 不能省
+    // 省掉的话 Qt 用的是"在发射线程里直接调"的语义，lambda 会跑在这个工作
+    // 线程上——那里没有事件循环（QTimer 永远不触发），而且直接碰 GUI 对象
+    // 是未定义行为。写测试时踩过一次：省了上下文对象，回调里的
+    // QTimer::singleShot 一声不响地不执行，查了半天。
+    void connected();
+    void disconnected();
+    void errorOccurred(QString message);
+    void dataReceived(QByteArray data);
+    // 主机指纹需要用户确认（首次连接，或者指纹变了）。工作线程会阻塞等
+    // answerHostKey()——不能自作主张接受，指纹变化可能是中间人。
+    void hostKeyConfirmationNeeded(SshWorker::HostKeyStatus status, QString fingerprint);
+
+protected:
+    void run() override;
+
+private:
+    bool doConnect(QString *error);
+    bool verifyHostKey(QString *error);
+    bool authenticate(QString *error);
+    bool openShell(QString *error);
+    void pumpLoop();
+    void closeSession();
+
+    ConnectParams m_params;
+    ssh_session_struct *m_session = nullptr;
+    ssh_channel_struct *m_channel = nullptr;
+    std::atomic<bool> m_stopRequested{false};
+
+    // 待发给对端的字节。用队列而不是直接写 channel：channel 只能在工作线程
+    // 里碰，libssh 的 session 不是线程安全的。
+    QMutex m_outMutex;
+    QByteArray m_pendingOut;
+    // 待应用的窗口尺寸，只保留最新一次——用户拖窗口时会连着来一堆，中间那些
+    // 没有意义。跟 VncWorker 对鼠标位置事件的处理是同一个道理。
+    std::atomic<bool> m_resizePending{false};
+    std::atomic<int> m_pendingCols{0};
+    std::atomic<int> m_pendingRows{0};
+
+    // 主机指纹确认的握手：工作线程置 waiting 之后自旋等 GUI 线程写 answered。
+    std::atomic<bool> m_hostKeyAnswered{false};
+    std::atomic<bool> m_hostKeyAccepted{false};
+    std::atomic<bool> m_hostKeyRemember{false};
+};

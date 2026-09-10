@@ -37,7 +37,33 @@ public:
 
     // shellPath 必须是绝对路径(ptyqt 的 UnixPtyProcess::startProcess() 目前
     // 就是这么写的，见 third_party/ptyqt/VENDORED.md)。
+    // 本地终端：自己起一个 pty 跑 shellPath。
     bool start(const QString &shellPath);
+
+    // 外部字节流模式：**不建 pty**，数据从外面喂进来、用户敲的键从信号发出去。
+    //
+    // SSH 会话用这个：libssh 给的就是一条字节流，中间再垫一个本地 pty 纯属
+    // 多此一举(现在"spawn ssh 接到本地 pty"那套就是这么绕的)。调用方负责把
+    // 收到的字节丢进 feedIncoming()，并接住 outgoingData()/resizeRequested()
+    // 转发给对端。
+    //
+    // 顺带说明为什么不用 QTermWidget 干这件事：它的 startTerminalTeletype()
+    // 只实现了出向(用户敲的键送出来)，**入向没有任何公开入口**——没有对应的
+    // 槽，内部的 Session/Pty 也全藏在私有的 m_impl 后面。所以外部字节流驱动
+    // 的终端只能由这个控件来做。
+    void startExternal();
+    // 把从对端收到的字节喂给终端解析器。
+    void feedIncoming(const QByteArray &data);
+
+signals:
+    // 外部流模式下用户敲的键(已经按终端语义编码成字节)，调用方负责发给对端。
+    // pty 模式下不会发这个信号——那时候直接写进 pty 了。
+    void outgoingData(const QByteArray &data);
+    // 终端网格尺寸变了，外部流模式下调用方要把新尺寸告诉对端(SSH 是
+    // ssh_channel_change_pty_size)。pty 模式下同样不会发。
+    void resizeRequested(int cols, int rows);
+
+public:
 
     // 调试/自动化测试用——把当前屏幕内容按行导出成纯文本(每行末尾空白裁掉)，
     // 不带颜色/属性信息。用来在没有真人盯着屏幕看的情况下，程序化断言
@@ -89,6 +115,7 @@ private slots:
 
 private:
     void recalcGrid();
+    void initVterm(); // vterm/screen 的创建和回调注册，两种模式共用
     void flushVtermOutput(); // 把 vterm_output_read() 攒出来的字节写回 pty
     void applyColorScheme();
     void computeFontVariants();
@@ -126,6 +153,8 @@ private:
     static int cbSbPopline(int cols, VTermScreenCell *cells, void *user);
 
     IPtyProcess *m_pty = nullptr;
+    // true = 外部字节流模式(没有 m_pty)，见 startExternal() 的注释。
+    bool m_externalMode = false;
     VTerm *m_vterm = nullptr;
     VTermScreen *m_vtermScreen = nullptr;
 

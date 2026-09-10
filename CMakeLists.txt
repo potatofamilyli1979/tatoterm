@@ -15,6 +15,10 @@ set(CMAKE_AUTOUIC ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Network DBus)
 find_package(Qt6Keychain REQUIRED)
+# libssh——SSH 会话和 SFTP 面板共用一条连接，见 src/ssh/sshworker.h 顶部说明。
+# 需要 0.11+：SSH_OPTIONS_PROXYJUMP(原生跳板机)是那一版加的。
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(LIBSSH REQUIRED IMPORTED_TARGET libssh>=0.11)
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(QTERMWIDGET REQUIRED IMPORTED_TARGET qtermwidget6)
@@ -87,6 +91,8 @@ add_executable(tatoterm
     src/terminal/localterminalsession.h
     src/terminal/localterminalsession.cpp
     src/terminal/sshsession.h
+    src/ssh/sshworker.cpp
+    src/ssh/sshworker.h
     src/terminal/sshsession.cpp
     src/terminal/experimental/termwidget.h
     src/terminal/experimental/termwidget.cpp
@@ -275,6 +281,7 @@ target_link_libraries(tatoterm
         Qt6::DBus
         PkgConfig::QTERMWIDGET
         Qt6Keychain::Qt6Keychain
+        PkgConfig::LIBSSH
         PkgConfig::SPICE_CLIENT_GLIB
         PkgConfig::VNCCLIENT
         PkgConfig::FREERDP

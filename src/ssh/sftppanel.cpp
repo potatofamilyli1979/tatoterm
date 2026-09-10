@@ -282,13 +282,14 @@ void SftpPanel::handleListed(const QString &requestedPath, const QString &resolv
     }
     if (parent == nullptr && m_pendingUserNav) {
         m_pendingUserNav = false;
-        // 用户自己点去了别的目录 = 暂时挂起跟随（设计稿："已偏离"）。但"点到
-        // 终端所在目录的上一层"不算偏离——那一层里就看得见终端所在目录，跟随
-        // 本来也只是把高亮挪过去而已，没什么可打断的。
-        if (followEnabled() && !m_terminalCwd.isEmpty() && resolvedPath != m_terminalCwd
-            && itemForPath(m_terminalCwd) == nullptr) {
+        // 用户自己点去了别的目录 = 暂时挂起跟随（"已偏离"）。
+        //
+        // 判断就是"面板根还是不是终端所在目录"，没有例外。早先有一条"点到上一层
+        // 不算偏离"的例外，那是配合旧语义（跟随只挪高亮）的；改成"跟随=进到那个
+        // 目录里去"之后那条例外会留下一个矛盾状态：显示着在跟随，面板却停在别处，
+        // 而且要等到终端下次 cd 才会回去。
+        if (followEnabled() && !m_terminalCwd.isEmpty() && resolvedPath != m_terminalCwd)
             m_detached = true;
-        }
         updateFollowButton();
     }
     // 新列出来的这一层里可能就有终端所在目录（比如刚 cd 进一个子目录）。
@@ -307,7 +308,10 @@ void SftpPanel::setTerminalWorkingDirectory(const QString &path)
     if (!m_everShown || !followEnabled() || m_detached) {
         // 面板还没打开过：只记下来。这时候去列目录会把 SFTP 通道建起来，而那
         // 条通道说好了是按需建的——面板没打开就不该碰远端。
-        // 关着或已偏离：同样只记下来，设计稿要求已偏离期间不打断用户。
+        //
+        // 关着或已偏离：树不动（已偏离期间不打断用户），但**高亮还是挪一下**
+        // ——终端跑到哪儿去了，眼前这棵树里看得见的话就标出来。
+        highlightTerminalCwd();
         updateFollowButton();
         return;
     }
@@ -324,13 +328,16 @@ void SftpPanel::syncToTerminalCwd()
     if (m_terminalCwd.isEmpty())
         return;
     m_detached = false;
-    if (m_terminalCwd == m_currentPath || itemForPath(m_terminalCwd) != nullptr) {
-        // 已经在眼前这棵树里看得见：**只挪高亮和滚动位置，不重列**。设计稿
-        // 明确要求跟随不折叠用户已经展开的其他节点，重列一次全没了。
+    if (m_terminalCwd == m_currentPath) {
         highlightTerminalCwd();
         updateFollowButton();
         return;
     }
+    // **进到那个目录里去，列出它的内容**——不是在原地把它高亮一下。设计稿
+    // 原文写的是"只改高亮与滚动位置、不折叠用户已经展开的其他节点"，但用户
+    // 上手之后明确要求改成"进去"：`cd abc` 之后想直接看到 abc 里面有什么，
+    // 而不是在上一层看着 abc 那一行被标了个色。代价是重列会丢掉这棵树上别处
+    // 的展开状态，这是用户权衡过之后选的。
     navigateTo(m_terminalCwd, false);
 }
 
@@ -342,7 +349,11 @@ void SftpPanel::highlightTerminalCwd()
         for (int c = 0; c < m_tree->columnCount(); ++c)
             m_highlighted->setBackground(c, QBrush());
     }
-    if (m_terminalCwd.isEmpty())
+    // 跟着终端进去之后，终端所在目录就是面板的根，树里没有对应的行——这时候
+    // 高亮本来就无从谈起（面包屑最后一段已经在表达"你在这儿"）。高亮真正有用
+    // 的场合是**已偏离**：用户手动点去了别处，终端所在目录正好还在眼前这棵树
+    // 里，标出来让人看得见终端跑哪儿去了。
+    if (m_terminalCwd.isEmpty() || m_terminalCwd == m_currentPath)
         return;
     QTreeWidgetItem *item = itemForPath(m_terminalCwd);
     if (item == nullptr)

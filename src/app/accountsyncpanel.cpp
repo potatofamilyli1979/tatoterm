@@ -1,5 +1,8 @@
 #include "app/accountsyncpanel.h"
 
+#include <QPainter>
+#include <QPainterPath>
+#include <QPixmap>
 #include <QCheckBox>
 #include <QDateTime>
 #include <QDesktopServices>
@@ -309,7 +312,32 @@ void AccountSyncPanel::refreshAccountHeader()
 {
     const QString nickname = m_syncClient->currentNickname();
     const QString email = m_syncClient->currentEmail();
-    m_avatarLabel->setText(avatarInitial(nickname.isEmpty() ? email : nickname));
+    // 有头像就贴图，没有才退回首字母——头像来自网页账号管理页，由 SyncClient
+    // 下载并缓存(见 syncclient.cpp fetchAvatar())，拿不到的情况很多(没设过、
+    // 还没下载完、断网)，两条路都要走得通。
+    const QPixmap avatar = m_syncClient->currentAvatar();
+    if (!avatar.isNull()) {
+        const int side = m_avatarLabel->width();
+        // 圆形裁剪，跟图标栏那个账号按钮同一套处理；这里就地做，不为了两处
+        // 复用把它抽到公共头文件——两边尺寸和用法都不一样，抽出来反而要多传
+        // 一堆参数。
+        const QPixmap scaled =
+            avatar.scaled(side, side, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+        QPixmap rounded(side, side);
+        rounded.fill(Qt::transparent);
+        QPainter painter(&rounded);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        QPainterPath clip;
+        clip.addEllipse(0, 0, side, side);
+        painter.setClipPath(clip);
+        painter.drawPixmap((side - scaled.width()) / 2, (side - scaled.height()) / 2, scaled);
+        painter.end();
+        m_avatarLabel->setText(QString());
+        m_avatarLabel->setPixmap(rounded);
+    } else {
+        m_avatarLabel->setPixmap(QPixmap());
+        m_avatarLabel->setText(avatarInitial(nickname.isEmpty() ? email : nickname));
+    }
     m_nameLabel->setText(nickname.isEmpty() ? email : nickname);
     m_emailSubLabel->setText(email);
     m_emailSubLabel->setVisible(!nickname.isEmpty());

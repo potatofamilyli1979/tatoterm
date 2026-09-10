@@ -1,3 +1,4 @@
+#include "core/layoututils.h"
 #include "knowledgebase/kbcategorypanel.h"
 
 #include <QDateTime>
@@ -72,11 +73,7 @@ void KbCategoryPanel::reload()
 
 void KbCategoryPanel::rebuildRows()
 {
-    while (m_rowsLayout->count() > 1) {
-        QLayoutItem *item = m_rowsLayout->takeAt(0);
-        delete item->widget();
-        delete item;
-    }
+    layoututils::clearLayout(m_rowsLayout, 1);
     m_rows.clear();
 
     const QVector<KbDocument> docs = m_store->listDocuments();

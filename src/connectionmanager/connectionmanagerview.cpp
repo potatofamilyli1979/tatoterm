@@ -1,5 +1,7 @@
 #include "connectionmanager/connectionmanagerview.h"
 
+#include <QPainter>
+#include <QPainterPath>
 #include <QButtonGroup>
 #include <QHBoxLayout>
 #include <QStackedWidget>
@@ -290,14 +292,53 @@ void ConnectionManagerView::refreshAll()
     handleSelectionChanged();
 }
 
+namespace {
+// 把头像裁成圆形并缩放到指定边长。
+//
+// 直接把原图塞进 QIcon 会得到一个方角的、按原始尺寸缩放的图——头像在这类
+// 图标栏里的惯例是圆形，方角看起来像贴了张图片而不是一个头像位。
+// Qt 没有现成的"圆形裁剪"API，标准做法就是画到一张带 alpha 的 QPixmap 上、
+// 用 QPainterPath 做裁剪区，再开抗锯齿。
+QPixmap roundedAvatar(const QPixmap &source, int side)
+{
+    if (source.isNull() || side <= 0)
+        return {};
+    // 按短边等比缩放再居中裁切，避免非正方形头像被拉变形。
+    const QPixmap scaled =
+        source.scaled(side, side, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+    QPixmap out(side, side);
+    out.fill(Qt::transparent);
+    QPainter painter(&out);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    QPainterPath clip;
+    clip.addEllipse(0, 0, side, side);
+    painter.setClipPath(clip);
+    painter.drawPixmap((side - scaled.width()) / 2, (side - scaled.height()) / 2, scaled);
+    return out;
+}
+} // namespace
+
 void ConnectionManagerView::refreshAccountIcon()
 {
     const bool loggedIn = m_syncClient->isLoggedIn();
     const QString email = m_syncClient->currentEmail();
     const QString nickname = m_syncClient->currentNickname();
     const QString initialSource = nickname.isEmpty() ? email : nickname;
-    m_accountButton->setText(loggedIn && !initialSource.isEmpty() ? initialSource.left(1).toUpper()
-                                                                   : QStringLiteral("?"));
+
+    // 有头像就显示头像，没有才退回首字母。头像是用户在网页账号管理页上传的，
+    // 由 SyncClient 拉下来并缓存(见 syncclient.cpp fetchAvatar())——拿不到的
+    // 情况很多(没设过、还没下载完、断网)，所以这里必须两条路都走得通，不能
+    // 假设一定有图。
+    const QPixmap avatar = loggedIn ? m_syncClient->currentAvatar() : QPixmap();
+    if (!avatar.isNull()) {
+        const int side = qRound(m_accountButton->iconSize().width() * 1.0);
+        m_accountButton->setText(QString());
+        m_accountButton->setIcon(QIcon(roundedAvatar(avatar, side)));
+    } else {
+        m_accountButton->setIcon(QIcon());
+        m_accountButton->setText(loggedIn && !initialSource.isEmpty() ? initialSource.left(1).toUpper()
+                                                                       : QStringLiteral("?"));
+    }
     m_accountButton->setToolTip(loggedIn ? QStringLiteral("账号与同步 · %1").arg(nickname.isEmpty() ? email : nickname)
                                           : QStringLiteral("账号与同步(未登录)"));
 

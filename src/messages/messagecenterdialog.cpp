@@ -1,3 +1,4 @@
+#include "core/layoututils.h"
 #include "messages/messagecenterdialog.h"
 
 #include <QButtonGroup>
@@ -182,11 +183,7 @@ void MessageCenterDialog::updateHeader()
 
 void MessageCenterDialog::rebuildRows()
 {
-    while (m_rowsLayout->count() > 1) {
-        QLayoutItem *item = m_rowsLayout->takeAt(0);
-        delete item->widget();
-        delete item;
-    }
+    layoututils::clearLayout(m_rowsLayout, 1);
 
     QVector<Message> messages = m_showAll ? m_messageStore->all() : m_messageStore->byCategory(m_currentFilter);
     std::sort(messages.begin(), messages.end(),

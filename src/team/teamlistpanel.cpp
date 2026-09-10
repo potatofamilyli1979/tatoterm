@@ -1,3 +1,4 @@
+#include "core/layoututils.h"
 #include "team/teamlistpanel.h"
 
 #include <QFont>
@@ -185,11 +186,7 @@ void TeamListPanel::reload()
 
 void TeamListPanel::rebuildRows()
 {
-    while (m_rowsLayout->count() > 1) {
-        QLayoutItem *item = m_rowsLayout->takeAt(0);
-        delete item->widget();
-        delete item;
-    }
+    layoututils::clearLayout(m_rowsLayout, 1);
 
     const QVector<Team> myTeams = m_store->myTeams();
     m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(QStringLiteral("我的团队"), this));

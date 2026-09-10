@@ -1,3 +1,4 @@
+#include "core/layoututils.h"
 #include "connectionmanager/grouppanel.h"
 
 #include <QDateTime>
@@ -73,13 +74,9 @@ void GroupPanel::reload()
 void GroupPanel::rebuildRows()
 {
     // 清掉除了最后一个 stretch 之外的所有旧内容(FilterRow + 分区标题)。
-    // 这里直接 delete 拿到的 widget 就够了，不要再对 m_rows 里的指针额外
-    // deleteLater()——那样会对同一个对象删两次。
-    while (m_rowsLayout->count() > 1) {
-        QLayoutItem *item = m_rowsLayout->takeAt(0);
-        delete item->widget();
-        delete item;
-    }
+    // 只在这里销毁，不要再对 m_rows 里的指针额外销毁一次——那样会对同一个
+    // 对象删两次。clearLayout() 用的是 deleteLater()，理由见它的注释。
+    layoututils::clearLayout(m_rowsLayout, 1);
     m_rows.clear();
 
     const QVector<ConnectionProfile> profiles = m_store->listProfiles();

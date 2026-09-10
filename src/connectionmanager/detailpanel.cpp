@@ -1,3 +1,4 @@
+#include "core/layoututils.h"
 #include "connectionmanager/detailpanel.h"
 
 #include <QFileInfo>
@@ -217,11 +218,7 @@ void DetailPanel::rebuild()
     m_primaryButton->setText(m_connected ? QStringLiteral("切到该 tab") : QStringLiteral("连接"));
     m_secondaryButton->setText(m_connected ? QStringLiteral("再开一个") : QStringLiteral("编辑"));
 
-    QLayoutItem *item = nullptr;
-    while ((item = m_infoLayout->takeAt(0)) != nullptr) {
-        delete item->widget();
-        delete item;
-    }
+    layoututils::clearLayout(m_infoLayout);
 
     // 设计稿把详情面板分成"连接/本次会话/标签"三段，段与段之间一条 1px
     // 分隔线——之前是所有字段(含"登录后执行")混在同一个列表里没有分组，

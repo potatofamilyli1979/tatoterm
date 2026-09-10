@@ -2,6 +2,7 @@
 
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QPixmap>
 #include <QObject>
 #include <QString>
 #include <QVector>
@@ -78,6 +79,10 @@ public:
     // 建 membership 行时需要这个来正确填 TeamMembership.user(见
     // team/teamstore.cpp createTeam() 的注释)。
     qint64 currentUserId() const { return m_userId; }
+    // 用户在网页账号管理页上传的头像。没设过头像、还没下载完、或者下载失败时
+    // 是空 QPixmap——调用方必须有"没有头像就退回首字母"的兜底，不能假设非空。
+    // 下载完成会再发一次 profileUpdated()。
+    QPixmap currentAvatar() const { return m_avatar; }
     qint64 lastSyncedAt() const;
 
     // 账号窗口"在浏览器中注册"要拼 <server>/accounts/register/，不重复写
@@ -173,6 +178,15 @@ private:
     // 上面那三个共享知识库方法共用的一条请求路径——统一处理"没登录"、
     // access token 过期后换一次再重试、设备被撤销、404 这几种情况。
     void sharedRequest(const QString &path, bool isPost, JsonCallback callback, bool isRetryAfterRefresh = false);
+    // 清掉三条同步链的增量水位线，强制下一次全量同步。退登录和换服务器地址
+    // 都要调，见实现处的注释。
+    void resetSyncWatermarks();
+    // /api/me/ 返回的头像 URL 指向服务端的 /media/，公开可取、不需要鉴权。
+    // 下载完缓存到本地磁盘一份：下次启动 restoreSession() 时先用缓存把头像
+    // 显示出来，不用等一次网络往返，断网时也还有。
+    void fetchAvatar(const QString &url);
+    void loadCachedAvatar();
+    QString avatarCachePath() const;
     void sendDeviceHeartbeat();
     // 这条响应是不是"本设备已被撤销"。是的话就地清登录态、报一条明确的提示
     // 并返回 true，调用方直接 return——一轮同步里好几条请求会同时撞上，靠
@@ -223,6 +237,12 @@ private:
     QString m_email;
     QString m_nickname;
     qint64 m_userId = 0;
+    QPixmap m_avatar;
+    // 上一次成功下载的头像 URL。Django 的 ImageField 在换头像时会覆盖同名
+    // 文件(见 accounts/models.py 的 avatar_upload_path)，所以 URL 相同不代表
+    // 图没变——这个字段只用来避免"同一次会话里重复下载同一个 URL"，换头像
+    // 之后的更新靠每次登录/恢复会话都重新拉一遍。
+    QString m_avatarUrl;
     QString m_accessToken;
     QString m_refreshToken;
     bool m_syncInProgress = false;

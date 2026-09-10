@@ -5,6 +5,8 @@
 #include <QDebug>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QStandardPaths>
 #include <QHash>
 #include <QHttpMultiPart>
 #include <QHttpPart>
@@ -157,6 +159,10 @@ qint64 SyncClient::lastSyncedAt() const
 
 void SyncClient::restoreSession()
 {
+    // 先把上次缓存的头像显示出来，不等网络——/api/me/ 那一轮回来之后如果
+    // 头像换过，会再刷一次。
+    loadCachedAvatar();
+
     m_email = QSettings().value(QStringLiteral("sync/email")).toString();
     m_credentials->load(kRefreshTokenKey, [this](bool ok, QString secret) {
         if (!ok || secret.isEmpty())
@@ -213,11 +219,16 @@ void SyncClient::setServerBaseUrl(const QString &url)
         return;
 
     // 换服务器必须先退登录：access/refresh token 是旧服务器签发的，对新服务器
-    // 无效；本地缓存的 server_id 也全是旧服务器的主键，继续拿着它们去 push 会
-    // 往新服务器写一堆对不上的引用。退登录会清 token，server_id 的处理沿用
-    // 既有的"换账号登录"路径(下一次 pull 走全量)。
+    // 无效。
     if (isLoggedIn())
         logout();
+    // 而且必须清掉增量同步的水位线，强制下一次全量 push + pull——旧水位线是
+    // 对着旧服务器那个数据库的，留着会让所有"早于它"的本地记录永远同步不到
+    // 新服务器上去。**即使没登录也要清**：用户完全可以先改地址再登录。
+    //
+    // 这一步之前漏了，实测的后果是切换服务器之后只有切换后动过的记录同步了
+    // 过去，见 resetSyncWatermarks() 的注释。
+    resetSyncWatermarks();
 
     QSettings settings;
     if (normalized.isEmpty())
@@ -260,6 +271,9 @@ void SyncClient::fetchProfile(const std::function<void()> &onDone)
         // 返回它(UserSerializer 的 "id" 字段)，顺手存下来。
         m_userId = o.value(QStringLiteral("id")).toVariant().toLongLong();
         emit profileUpdated();
+        // 头像单独下一次——/api/me/ 只给 URL，图本身在 /media/ 下，公开可取。
+        // 放在 emit 之后：昵称/id 不该等头像下载完才生效。
+        fetchAvatar(o.value(QStringLiteral("avatar")).toString());
         if (onDone)
             onDone();
     });
@@ -309,6 +323,28 @@ void SyncClient::login(const QString &email, const QString &password, bool remem
     });
 }
 
+void SyncClient::resetSyncWatermarks()
+{
+    // 三条同步链各自的增量水位线全部清零，强制下一次同步走全量 pull + 全量
+    // push。退登录和换服务器地址都要调这个。
+    //
+    // 为什么必须清：push 只发"晚于水位线"的记录，pull 只问"水位线之后的变化"。
+    // 换账号或换服务器之后对面是另一个数据库，本地那条旧水位线对它毫无意义
+    // ——所有早于它的本地记录会被永远跳过，对新服务器来说就像从来不存在。
+    //
+    // 这个 bug 真的发生过：加了"服务器地址可配置"之后，用户从本地开发服务器
+    // 切到线上，结果只有切换之后才动过的记录同步了过去，之前的 7 条连接和
+    // 2 篇文档一条都没上去。当时以为退登录已经覆盖了这件事，实际上退登录只
+    // 清了团队那一条水位线，另外两条一直留着。
+    //
+    // 本地记录的 server_id **不清**：它们是全局唯一的 UUID，带着原样 push
+    // 到新服务器就是按同一个 id 建一份，语义正确，而且哪天切回去还能对上。
+    m_teamsWatermarkMs = 0;
+    QSettings settings;
+    settings.remove(QStringLiteral("sync/lastSyncedAt"));
+    settings.remove(QStringLiteral("sync/kbLastSyncedAt"));
+}
+
 void SyncClient::logout()
 {
     stopAutoSyncTimer();
@@ -317,7 +353,10 @@ void SyncClient::logout()
     m_email.clear();
     m_nickname.clear();
     m_userId = 0;
-    m_teamsWatermarkMs = 0; // 换账号登录时也要强制下一次全量 pull，理由同 m_teamsWatermarkMs 的类注释
+    m_avatar = QPixmap();
+    m_avatarUrl.clear();
+    QFile::remove(avatarCachePath());
+    resetSyncWatermarks();
     m_credentials->remove(kRefreshTokenKey);
     QSettings().remove(QStringLiteral("sync/email"));
     emit logoutFinished();
@@ -578,6 +617,55 @@ void SyncClient::sharedRequest(const QString &path, bool isPost, JsonCallback ca
             return;
         }
         callback(true, readJsonObject(reply), QString());
+    });
+}
+
+QString SyncClient::avatarCachePath() const
+{
+    // 跟数据库/知识库放一起(AppDataLocation)，而不是 CacheLocation——它确实
+    // 是可以重新下载的缓存，但放缓存目录里会被系统清理工具随时删掉，而这个
+    // 文件的作用正是"断网/刚启动时还能显示头像"，被清掉就失去意义了。
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        + QStringLiteral("/avatar-cache.png");
+}
+
+void SyncClient::loadCachedAvatar()
+{
+    QPixmap cached;
+    if (cached.load(avatarCachePath())) {
+        m_avatar = cached;
+        emit profileUpdated();
+    }
+}
+
+void SyncClient::fetchAvatar(const QString &url)
+{
+    if (url.isEmpty()) {
+        // 用户没设过头像，或者把头像删了——本地这份缓存也要清掉，否则界面上
+        // 会一直显示一张已经不存在的旧头像。
+        m_avatarUrl.clear();
+        if (!m_avatar.isNull()) {
+            m_avatar = QPixmap();
+            QFile::remove(avatarCachePath());
+            emit profileUpdated();
+        }
+        return;
+    }
+
+    QNetworkReply *reply = m_network->get(QNetworkRequest(QUrl(url)));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, url]() {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError)
+            return; // 静默失败：头像拿不到就继续用首字母兜底，不打断任何主流程
+        QPixmap pixmap;
+        if (!pixmap.loadFromData(reply->readAll()))
+            return;
+        m_avatar = pixmap;
+        m_avatarUrl = url;
+        // 缓存一份到磁盘，下次启动先用它把头像显示出来，不用等网络。
+        QDir().mkpath(QFileInfo(avatarCachePath()).absolutePath());
+        m_avatar.save(avatarCachePath(), "PNG");
+        emit profileUpdated();
     });
 }
 
@@ -1084,16 +1172,25 @@ void SyncClient::performKbPush()
         o[QStringLiteral("body")] = m_kbStore->loadBody(d.id);
         o[QStringLiteral("category_path")] = d.categoryPath;
         o[QStringLiteral("tags")] = QJsonArray::fromStringList(d.tags);
-        // sharedTeamId 早年(Phase 9 团队还是纯内存模拟数据时)可能存过
-        // "team-ops1" 这种假 id，不是真 UUID——服务端的 shared_team 是外键，
-        // 校验格式不通过就 400，会卡住这篇文档往后每一轮同步。真遇到这种
-        // 陈旧数据，就当没设过团队共享处理(不把这个字段传上去)，不让一篇
-        // 坏文档拖垮整个 push。
+        // shared_team **只在共享范围真的是"团队"时才传**。
+        //
+        // 之前这里只看 UUID 格式合不合法，不看 scope——于是一篇"仅自己"或
+        // "公开共享"的文档只要 sharedTeamId 字段里还留着个格式合法的旧值，
+        // 就会把它一起传上去。服务端的 shared_team 是外键，那个团队在这台
+        // 服务器上不存在(比如换过服务器、或者团队已解散)就直接 400，而 400
+        // 是整批拒绝——**一篇这样的文档会把整个知识库同步永久卡死**。
+        // 实测就是这么坏的：一篇 scope=private 但带着旧服务器团队 id 的文档，
+        // 让 /api/kb/push 一直 400，kbLastSyncedAt 从来没提交过。
+        //
+        // 顺带保留原来那层防御：sharedTeamId 早年(Phase 9 团队还是纯内存模拟
+        // 数据时)可能存过 "team-ops1" 这种假 id，不是合法 UUID；这种数据即使
+        // scope 是 Team 也传不上去，当作没设过团队共享处理。
         const bool hasValidTeamId = !d.sharedTeamId.isEmpty() && !QUuid::fromString(d.sharedTeamId).isNull();
+        const bool isTeamShare = d.shareScope == KbShareScope::Team && hasValidTeamId;
         o[QStringLiteral("share_scope")] =
             kbShareScopeCode(d.shareScope == KbShareScope::Team && !hasValidTeamId ? KbShareScope::Private
                                                                                      : d.shareScope);
-        if (hasValidTeamId)
+        if (isTeamShare)
             o[QStringLiteral("shared_team")] = d.sharedTeamId;
         o[QStringLiteral("shared_editable")] = d.sharedEditable;
         o[QStringLiteral("updated_at")] = epochMsToIso(d.updatedAt);

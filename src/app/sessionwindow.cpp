@@ -128,6 +128,10 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
         if (SessionEntry *entry = findSession(m_activeTabId))
             entry->view->setSidePanelVisible(visible);
     });
+    connect(m_statusBar, &SessionStatusBar::transferCancelRequested, this, [this]() {
+        if (SessionEntry *entry = findSession(m_activeTabId))
+            entry->view->cancelTransfer();
+    });
     layout->addWidget(m_statusBar);
     m_activeTabId = TabBar::kConnectionTabId;
 
@@ -395,6 +399,10 @@ void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId)
         if (tabId == m_activeTabId)
             m_statusBar->setExtraStatus(text);
     });
+    connect(view, &SessionView::transferStatusChanged, this, [this, tabId, view]() {
+        if (tabId == m_activeTabId)
+            m_statusBar->setTransfer(view->transferText(), view->transferPercent());
+    });
 
 }
 
@@ -612,6 +620,7 @@ void SessionWindow::handleActiveTabChanged(int tabId)
                                      entry->view->state());
         m_statusBar->setSidePanelToggle(entry->view->hasSidePanel(), entry->view->sidePanelVisible());
         m_statusBar->setExtraStatus(entry->view->extraStatus());
+        m_statusBar->setTransfer(entry->view->transferText(), entry->view->transferPercent());
         // 先清掉上一个 tab 遗留的抓取提示，再 setFocus()——顺序不能反：
         // 如果先 setFocus() 再清，会把 setFocus() 同步触发的
         // RemoteDisplayView::focusInEvent() -> captureChanged(true) 那次

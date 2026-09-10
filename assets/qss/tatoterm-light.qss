@@ -514,3 +514,10 @@ QSplitter::handle:hover { background: #5980a6; }
 }
 #SftpToggle:hover { border-color: #5980a6; color: #1d1f20; }
 #SftpToggle:checked { background: #5980a6; border-color: #5980a6; color: #f2f2f3; }
+
+/* 传输进度条——设计稿 9a：细条，就地在状态栏里，不弹独立传输窗口 */
+#TransferProgress {
+  background: #c9c9cc; border: none;
+  min-width: 80px; max-width: 80px; min-height: 4px; max-height: 4px;
+}
+#TransferProgress::chunk { background: #5980a6; }

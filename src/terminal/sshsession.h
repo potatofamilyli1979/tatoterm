@@ -60,6 +60,9 @@ public:
     // SessionWindow 销毁 tab 之前会调这个，见 core/sessionview.h 的注释。
     void disconnectSession() override;
     QString extraStatus() const override { return m_sftpStatus; }
+    QString transferText() const override { return m_transferText; }
+    int transferPercent() const override { return m_transferPercent; }
+    void cancelTransfer() override;
 
 protected:
     void appendContextMenuActions(QMenu *menu) override;
@@ -71,4 +74,6 @@ private:
     SshWorker *m_worker = nullptr;
     SftpPanel *m_sftpPanel = nullptr;
     QString m_sftpStatus;
+    QString m_transferText;
+    int m_transferPercent = -1;
 };

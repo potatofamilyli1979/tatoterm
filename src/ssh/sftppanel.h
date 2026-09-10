@@ -39,6 +39,8 @@ signals:
 
 private slots:
     void handleSftpReady(int protocolVersion);
+    // 一笔非传输操作做完了（新建/重命名/删除/上传收尾）——刷新受影响的那一层。
+    void handleOperationDone(const QString &operation, const QString &path);
     void handleListed(const QString &requestedPath, const QString &resolvedPath,
                       const QVector<SftpEntry> &entries);
     void handleFailed(const QString &operation, const QString &message);
@@ -47,6 +49,16 @@ private:
     void buildUi();
     void rebuildBreadcrumb();
     void showContextMenu(const QPoint &pos);
+    // 重新列某一层。path 是那一层的路径；它在树里没有对应节点（比如就是当前
+    // 根目录）时刷新整个根。
+    void refreshPath(const QString &path);
+    // 右键菜单那几组动作。分出来是因为菜单本身已经够长了，塞进 lambda 会让
+    // showContextMenu() 变成一屏看不完的东西。
+    void promptCreate(const QString &dirPath, bool folder);
+    void promptRename(const QString &path);
+    void promptDelete(const QString &path, bool isDir);
+    void promptUpload(const QString &dirPath, bool folder);
+    void promptDownload(const QString &path, bool isDir);
     QTreeWidgetItem *itemForPath(const QString &path) const;
     static QString joinPath(const QString &base, const QString &name);
 

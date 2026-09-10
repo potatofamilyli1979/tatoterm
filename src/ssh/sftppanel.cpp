@@ -3,6 +3,10 @@
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QInputDialog>
+#include <QMessageBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -10,6 +14,7 @@
 #include <QMenu>
 #include <QToolButton>
 #include <QTreeWidget>
+#include <QDir>
 #include <QVBoxLayout>
 
 #include "ssh/sshworker.h"
@@ -22,6 +27,15 @@ constexpr int kIsDirRole = Qt::UserRole + 2;
 // 目录节点先挂一个占位子项，这样它才显示展开箭头；真正展开时替换成实际内容。
 // 不这么做的话空目录和"还没列过的目录"在界面上没法区分。
 constexpr int kPlaceholderRole = Qt::UserRole + 3;
+
+// 远端路径的父目录。不用 QFileInfo——那是**本地**路径语义。
+QString parentOf(const QString &path)
+{
+    const int slash = path.lastIndexOf(QLatin1Char('/'));
+    if (slash < 0)
+        return QStringLiteral(".");
+    return slash == 0 ? QStringLiteral("/") : path.left(slash);
+}
 
 QString formatSize(quint64 bytes, bool isDir)
 {
@@ -40,6 +54,7 @@ SftpPanel::SftpPanel(SshWorker *worker, QWidget *parent) : QWidget(parent), m_wo
     connect(m_worker, &SshWorker::sftpReady, this, &SftpPanel::handleSftpReady);
     connect(m_worker, &SshWorker::sftpListed, this, &SftpPanel::handleListed);
     connect(m_worker, &SshWorker::sftpFailed, this, &SftpPanel::handleFailed);
+    connect(m_worker, &SshWorker::sftpOperationDone, this, &SftpPanel::handleOperationDone);
 }
 
 void SftpPanel::buildUi()
@@ -265,35 +280,167 @@ void SftpPanel::showContextMenu(const QPoint &pos)
     QTreeWidgetItem *item = m_tree->itemAt(pos);
     const QString path = item ? item->data(0, kPathRole).toString() : m_currentPath;
     const bool isDir = item ? item->data(0, kIsDirRole).toBool() : true;
+    // 新建/上传的落点：右键在目录上就是那个目录，在文件上就是它所在的目录，
+    // 空白处就是当前目录。
+    const QString targetDir = isDir ? path : parentOf(path);
 
-    // 菜单项按设计稿 9a "04 文件右键菜单" 那一节。设计稿里去掉了「终端」这一
-    // 项，但保留了"在终端中进入"这个动作（在"其他"下）——因为树里双击目录
-    // 明确约定**不**往终端敲 cd，需要一个显式入口。
+    // 菜单项按设计稿 9a "04 文件右键菜单" 那一节：
+    //   刷新 / 上传▸ / 新建▸ / 下载 / 复制路径 / 其他▸ / 删除
+    // 设计稿里去掉了「终端」这一项，但保留了"在终端中进入"这个动作（挪进
+    // "其他"）——树里双击目录明确约定**不**往终端敲 cd，需要一个显式入口。
     QMenu menu(this);
-    connect(menu.addAction(QStringLiteral("刷新")), &QAction::triggered, this, [this, item, path, isDir]() {
-        if (item == nullptr || !isDir) {
-            navigateTo(m_currentPath);
-            return;
-        }
-        item->takeChildren();
-        item->setData(0, kPlaceholderRole, true);
-        item->addChild(new QTreeWidgetItem(QStringList{QStringLiteral("…")}));
-        m_pendingList.insert(path, item);
-        m_worker->requestSftpList(path);
-    });
+    connect(menu.addAction(QStringLiteral("刷新")), &QAction::triggered, this,
+            [this, path, isDir]() { refreshPath(isDir ? path : parentOf(path)); });
 
-    if (isDir) {
-        connect(menu.addAction(QStringLiteral("在此打开")), &QAction::triggered, this,
-                [this, path]() { navigateTo(path); });
-        connect(menu.addAction(QStringLiteral("在终端中进入")), &QAction::triggered, this,
-                [this, path]() { emit terminalCdRequested(path); });
+    menu.addSeparator();
+    QMenu *uploadMenu = menu.addMenu(QStringLiteral("上传"));
+    connect(uploadMenu->addAction(QStringLiteral("上传文件…")), &QAction::triggered, this,
+            [this, targetDir]() { promptUpload(targetDir, false); });
+    connect(uploadMenu->addAction(QStringLiteral("上传文件夹…")), &QAction::triggered, this,
+            [this, targetDir]() { promptUpload(targetDir, true); });
+
+    QMenu *createMenu = menu.addMenu(QStringLiteral("新建"));
+    connect(createMenu->addAction(QStringLiteral("新建文件…")), &QAction::triggered, this,
+            [this, targetDir]() { promptCreate(targetDir, false); });
+    connect(createMenu->addAction(QStringLiteral("新建文件夹…")), &QAction::triggered, this,
+            [this, targetDir]() { promptCreate(targetDir, true); });
+
+    if (item != nullptr) {
+        connect(menu.addAction(QStringLiteral("下载…")), &QAction::triggered, this,
+                [this, path, isDir]() { promptDownload(path, isDir); });
     }
 
     menu.addSeparator();
     connect(menu.addAction(QStringLiteral("复制路径")), &QAction::triggered, this,
             [path]() { QApplication::clipboard()->setText(path); });
 
-    // 上传/下载/新建/重命名/删除还没做——这一轮先把浏览这条路走通。不放灰掉
-    // 的占位菜单项：点了没反应比没有更让人困惑。
+    QMenu *otherMenu = menu.addMenu(QStringLiteral("其他"));
+    if (isDir) {
+        connect(otherMenu->addAction(QStringLiteral("在此打开")), &QAction::triggered, this,
+                [this, path]() { navigateTo(path); });
+        connect(otherMenu->addAction(QStringLiteral("在终端中进入")), &QAction::triggered, this,
+                [this, path]() { emit terminalCdRequested(path); });
+    }
+    QAction *renameAction = otherMenu->addAction(QStringLiteral("重命名…"));
+    renameAction->setEnabled(item != nullptr);
+    connect(renameAction, &QAction::triggered, this, [this, path]() { promptRename(path); });
+
+    if (item != nullptr) {
+        menu.addSeparator();
+        connect(menu.addAction(QStringLiteral("删除")), &QAction::triggered, this,
+                [this, path, isDir]() { promptDelete(path, isDir); });
+    }
+
     menu.exec(m_tree->viewport()->mapToGlobal(pos));
+}
+
+void SftpPanel::refreshPath(const QString &path)
+{
+    if (path == m_currentPath || path.isEmpty()) {
+        navigateTo(m_currentPath);
+        return;
+    }
+    QTreeWidgetItem *item = itemForPath(path);
+    if (item == nullptr) {
+        // 这一层不在树里（比如刷的是当前根的父目录）——整棵重列。
+        navigateTo(m_currentPath);
+        return;
+    }
+    item->takeChildren();
+    item->setData(0, kPlaceholderRole, true);
+    item->addChild(new QTreeWidgetItem(QStringList{QStringLiteral("…")}));
+    m_pendingList.insert(path, item);
+    m_worker->requestSftpList(path);
+}
+
+void SftpPanel::handleOperationDone(const QString &operation, const QString &path)
+{
+    Q_UNUSED(operation)
+    if (!path.isEmpty())
+        refreshPath(path);
+}
+
+void SftpPanel::promptCreate(const QString &dirPath, bool folder)
+{
+    bool ok = false;
+    const QString name = QInputDialog::getText(this, folder ? QStringLiteral("新建文件夹") : QStringLiteral("新建文件"),
+                                                QStringLiteral("在 %1 下新建：").arg(dirPath), QLineEdit::Normal,
+                                                QString(), &ok);
+    if (!ok || name.trimmed().isEmpty())
+        return;
+    // 名字里带 "/" 就不是"新建一项"而是"顺手建一串目录"了，含义不清楚，
+    // 直接挡掉比猜用户想干什么好。
+    if (name.contains(QLatin1Char('/'))) {
+        QMessageBox::warning(this, QStringLiteral("名字不合法"), QStringLiteral("名字里不能带 /。"));
+        return;
+    }
+    const QString target = joinPath(dirPath, name.trimmed());
+    if (folder)
+        m_worker->requestSftpMkdir(target);
+    else
+        m_worker->requestSftpCreateFile(target);
+}
+
+void SftpPanel::promptRename(const QString &path)
+{
+    const QString oldName = path.section(QLatin1Char('/'), -1);
+    bool ok = false;
+    const QString name = QInputDialog::getText(this, QStringLiteral("重命名"), QStringLiteral("新名字："),
+                                                QLineEdit::Normal, oldName, &ok);
+    if (!ok || name.trimmed().isEmpty() || name == oldName)
+        return;
+    if (name.contains(QLatin1Char('/'))) {
+        QMessageBox::warning(this, QStringLiteral("名字不合法"), QStringLiteral("名字里不能带 /。"));
+        return;
+    }
+    m_worker->requestSftpRename(path, joinPath(parentOf(path), name.trimmed()));
+}
+
+void SftpPanel::promptDelete(const QString &path, bool isDir)
+{
+    // 删除不可逆，二次确认，**默认按钮是"取消"**——设计稿明确要求这一项要
+    // 二次确认。目录还要额外说清"连里面的东西一起删"，因为树里看到的可能只是
+    // 折叠着的一个节点。
+    const QString text = isDir
+                             ? QStringLiteral("要删除目录 %1 以及它里面的**全部内容**吗？\n\n这个操作不可撤销，"
+                                              "远端没有回收站。")
+                                   .arg(path)
+                             : QStringLiteral("要删除 %1 吗？\n\n这个操作不可撤销，远端没有回收站。").arg(path);
+    const auto reply = QMessageBox::warning(this, QStringLiteral("确认删除"), text,
+                                             QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
+    if (reply != QMessageBox::Yes)
+        return;
+    m_worker->requestSftpRemove(path, isDir);
+}
+
+void SftpPanel::promptUpload(const QString &dirPath, bool folder)
+{
+    if (folder) {
+        const QString dir = QFileDialog::getExistingDirectory(this, QStringLiteral("选择要上传的文件夹"));
+        if (dir.isEmpty())
+            return;
+        m_worker->requestSftpUpload(dir, dirPath, true);
+        return;
+    }
+    const QStringList files = QFileDialog::getOpenFileNames(this, QStringLiteral("选择要上传的文件"));
+    for (const QString &file : files)
+        m_worker->requestSftpUpload(file, dirPath, false);
+}
+
+void SftpPanel::promptDownload(const QString &path, bool isDir)
+{
+    const QString dir = QFileDialog::getExistingDirectory(this, QStringLiteral("下载到哪个目录"));
+    if (dir.isEmpty())
+        return;
+    // 目标已经存在就问一句。下载会截断覆盖，静默盖掉别人的文件不行。
+    const QString target = QDir(dir).filePath(path.section(QLatin1Char('/'), -1));
+    if (QFileInfo::exists(target)) {
+        const auto reply = QMessageBox::question(
+            this, QStringLiteral("已经存在"),
+            QStringLiteral("%1 已经存在，要覆盖吗？").arg(target), QMessageBox::Yes | QMessageBox::Cancel,
+            QMessageBox::Cancel);
+        if (reply != QMessageBox::Yes)
+            return;
+    }
+    m_worker->requestSftpDownload(path, dir, isDir);
 }

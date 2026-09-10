@@ -2,17 +2,50 @@
 
 #include <QDateTime>
 #include <QDebug>
+#include <QDir>
+#include <QDirIterator>
+#include <QFileInfo>
 #include <QThread>
 
 #include <libssh/callbacks.h>
 #include <libssh/libssh.h>
 #include <libssh/sftp.h>
 
+// sftp_open() 的 accesstype 用的就是 POSIX 的 O_* 标志。Windows 上这些在
+// <fcntl.h> 里同样有（MSVC 的 CRT 提供 _O_* 并 #define 了不带下划线的别名），
+// 所以这个 include 不是 Unix 专属的。
+#include <fcntl.h>
+
 namespace {
 // poll 等待数据的超时。不能太大——工作线程要靠这个循环回来
 // 检查停止请求、待发数据和待应用的尺寸。
 constexpr int kReadTimeoutMs = 100;
 constexpr int kReadBufferSize = 16 * 1024;
+// 一轮 pump 里最多花在传输上的时间。传输是分块的：搬这么久就回到主循环去
+// 伺候终端，剩下的下一轮接着搬。整块搬完再回来的话，传一个大文件期间终端
+// 完全是死的。
+constexpr int kTransferBudgetMs = 50;
+constexpr int kTransferChunk = 128 * 1024;
+// 进度信号的最小间隔。传一个大文件时每块都发一次的话，跨线程队列连接会往
+// GUI 线程灌几千个信号，状态栏那行字也跳得没法读。
+constexpr int kProgressIntervalMs = 120;
+
+// 远端路径的父目录。QFileInfo 不能用——那是**本地**路径语义，Windows 上会
+// 把 "/" 当成盘符相关的东西处理。
+QString parentDir(const QString &path)
+{
+    const int slash = path.lastIndexOf(QLatin1Char('/'));
+    if (slash < 0)
+        return QStringLiteral(".");
+    return slash == 0 ? QStringLiteral("/") : path.left(slash);
+}
+
+QString joinRemote(const QString &base, const QString &name)
+{
+    if (base.isEmpty())
+        return name;
+    return base.endsWith(QLatin1Char('/')) ? base + name : base + QLatin1Char('/') + name;
+}
 
 QString sshError(ssh_session session)
 {
@@ -43,7 +76,70 @@ SshWorker::~SshWorker()
 void SshWorker::requestSftpList(const QString &path)
 {
     QMutexLocker lock(&m_sftpMutex);
-    m_pendingListPaths.append(path);
+    m_sftpTasks.append({SftpTask::Type::List, path, QString()});
+}
+
+void SshWorker::requestSftpMkdir(const QString &path)
+{
+    QMutexLocker lock(&m_sftpMutex);
+    m_sftpTasks.append({SftpTask::Type::Mkdir, path, QString()});
+}
+
+void SshWorker::requestSftpCreateFile(const QString &path)
+{
+    QMutexLocker lock(&m_sftpMutex);
+    m_sftpTasks.append({SftpTask::Type::CreateFile, path, QString()});
+}
+
+void SshWorker::requestSftpRename(const QString &from, const QString &to)
+{
+    QMutexLocker lock(&m_sftpMutex);
+    m_sftpTasks.append({SftpTask::Type::Rename, from, to});
+}
+
+void SshWorker::requestSftpRemove(const QString &path, bool isDir)
+{
+    QMutexLocker lock(&m_sftpMutex);
+    m_sftpTasks.append({isDir ? SftpTask::Type::RemoveTree : SftpTask::Type::Unlink, path, QString()});
+}
+
+void SshWorker::requestSftpUpload(const QString &localPath, const QString &remoteDir, bool isDir)
+{
+    const QString target = remoteDir.endsWith(QLatin1Char('/'))
+                               ? remoteDir + QFileInfo(localPath).fileName()
+                               : remoteDir + QLatin1Char('/') + QFileInfo(localPath).fileName();
+    QMutexLocker lock(&m_sftpMutex);
+    m_sftpTasks.append({isDir ? SftpTask::Type::UploadTree : SftpTask::Type::Upload, localPath, target});
+    m_cancelTransfers = false;
+}
+
+void SshWorker::requestSftpDownload(const QString &remotePath, const QString &localDir, bool isDir)
+{
+    const QString name = remotePath.section(QLatin1Char('/'), -1);
+    QMutexLocker lock(&m_sftpMutex);
+    m_sftpTasks.append({isDir ? SftpTask::Type::DownloadTree : SftpTask::Type::Download, remotePath,
+                        QDir(localDir).filePath(name)});
+    m_cancelTransfers = false;
+}
+
+void SshWorker::cancelSftpTransfers()
+{
+    // 只置标志，实际清队列/关句柄都在工作线程里做——sftp_file 句柄和 libssh
+    // session 只能在那个线程上碰。
+    m_cancelTransfers = true;
+}
+
+void SshWorker::enqueueFront(const QVector<SftpTask> &tasks)
+{
+    QMutexLocker lock(&m_sftpMutex);
+    for (int i = tasks.size() - 1; i >= 0; --i)
+        m_sftpTasks.prepend(tasks.at(i));
+}
+
+int SshWorker::queueSize()
+{
+    QMutexLocker lock(&m_sftpMutex);
+    return static_cast<int>(m_sftpTasks.size());
 }
 
 void SshWorker::requestStop()
@@ -343,9 +439,12 @@ void SshWorker::pumpLoop()
         //
         // stderr 也要读：远端往 stderr 写的东西(报错、sudo 提示)同样要显示
         // 在终端里，真实的 ssh 客户端也是把两路画到同一个屏幕上。
+        // 有传输在跑的时候 stdout 也用 0 等待：那 100ms 是"没事干时别空转"的
+        // 节流，可传输正跑着的时候恰恰有事干——照 100ms 等下去，每 150ms 才
+        // 搬 50ms 的数据，吞吐直接掉到三分之一。
+        const int pollMs = m_transferActive ? 0 : kReadTimeoutMs;
         for (int isStderr = 0; isStderr <= 1; ++isStderr) {
-            const int available =
-                ssh_channel_poll_timeout(m_channel, isStderr == 0 ? kReadTimeoutMs : 0, isStderr);
+            const int available = ssh_channel_poll_timeout(m_channel, isStderr == 0 ? pollMs : 0, isStderr);
             if (available == SSH_ERROR)
                 return;
             if (available == SSH_EOF)
@@ -387,68 +486,418 @@ bool SshWorker::ensureSftp()
 
 void SshWorker::drainSftpRequests()
 {
-    QStringList paths;
+    if (m_cancelTransfers.exchange(false)) {
+        // 三种时机都要覆盖，少一种就是"点了取消没反应"：
+        //   a) 有一笔正在传 —— 中断它；
+        //   b) 没有在传，但队列里还压着传输任务（取消恰好落在"排进队列"和
+        //      "开始传"之间）—— 清掉它们，否则它们随后照样会跑完；
+        //   c) 这一批已经跑完了 —— 什么都不用做，也不该发信号。
+        // (b) 这一条最早漏掉了：清队列的动作藏在 abortTransferBatch() 里，而
+        // 那时候 m_transferActive 和 m_transferBatch 都是 false，两个分支都
+        // 不成立，取消被静默吞掉，文件照传不误。
+        const bool hadQueued = purgeTransferTasks();
+        if (m_transferActive)
+            finishTransfer(false, QStringLiteral("已取消")); // 内部会 abortTransferBatch()
+        else if (m_transferBatch || hadQueued)
+            abortTransferBatch(QStringLiteral("已取消"));
+    }
+
+    // 正在传的那一笔优先——先把它推进一段，再回主循环伺候终端。
+    if (m_transferActive) {
+        if (advanceTransfer())
+            return;
+        // advanceTransfer() 返回 false 有两种情况：
+        //   a) 这一笔真的结束了——它内部调过 finishTransfer()，m_transferActive
+        //      已经变成 false，可以接着取下一笔；
+        //   b) 它是因为收到取消/停止请求而**让出**——m_transferActive 还是 true，
+        //      真正的收尾在下一轮开头那段 cancel 处理里做。
+        // (b) 必须原地返回。往下走的话会看到一个空队列，然后把这一批报成
+        // sftpTransferFinished(true)——用户点了取消，界面上却显示"传完了"。
+        if (m_transferActive)
+            return;
+    }
+
+    SftpTask task;
     {
         QMutexLocker lock(&m_sftpMutex);
-        paths.swap(m_pendingListPaths);
+        if (m_sftpTasks.isEmpty()) {
+            if (m_transferBatch) {
+                m_transferBatch = false;
+                lock.unlock();
+                emit sftpTransferFinished(true, QString());
+            }
+            return;
+        }
+        task = m_sftpTasks.takeFirst();
     }
-    if (paths.isEmpty())
-        return;
     if (!ensureSftp())
         return;
+    runTask(task);
+}
 
-    for (const QString &path : paths) {
-        const QByteArray p = path.toUtf8();
-        // 先问服务端这个路径的绝对形式。"." / 相对路径 / 带 .. 的路径 / 家目录
-        // 是符号链接，这些都只有服务端说了算，客户端猜不出来。失败就退回原样，
-        // 不因为规范化不成功就整个列目录失败。
-        QString resolved = path;
-        if (char *canonical = sftp_canonicalize_path(m_sftp, p.constData())) {
-            resolved = QString::fromUtf8(canonical);
-            ssh_string_free_char(canonical);
+void SshWorker::runTask(const SftpTask &task)
+{
+    const QByteArray p = task.path.toUtf8();
+    switch (task.type) {
+    case SftpTask::Type::List:
+        break; // 下面那段原样保留
+    case SftpTask::Type::Mkdir:
+        // 已经存在不算错：展开上传目录时同一个目录可能被建两次，而且用户
+        // 手动新建时"已存在"这条 SFTP 自己会报 SSH_FX_FILE_ALREADY_EXISTS。
+        if (sftp_mkdir(m_sftp, p.constData(), 0755) != SSH_OK
+            && sftp_get_error(m_sftp) != SSH_FX_FILE_ALREADY_EXISTS) {
+            emit sftpFailed(QStringLiteral("mkdir"),
+                             QStringLiteral("新建目录 %1 失败：%2").arg(task.path, sshError(m_session)));
+        } else {
+            emit sftpOperationDone(QStringLiteral("mkdir"), parentDir(task.path));
         }
-        sftp_dir dir = sftp_opendir(m_sftp, p.constData());
-        if (dir == nullptr) {
-            emit sftpFailed(QStringLiteral("list"),
-                             QStringLiteral("打不开目录 %1：%2").arg(path, sshError(m_session)));
-            continue;
+        return;
+    case SftpTask::Type::CreateFile: {
+        sftp_file f = sftp_open(m_sftp, p.constData(), O_WRONLY | O_CREAT | O_EXCL, 0644);
+        if (f == nullptr) {
+            emit sftpFailed(QStringLiteral("create"),
+                             QStringLiteral("新建文件 %1 失败：%2").arg(task.path, sshError(m_session)));
+        } else {
+            sftp_close(f);
+            emit sftpOperationDone(QStringLiteral("create"), parentDir(task.path));
         }
+        return;
+    }
+    case SftpTask::Type::Rename: {
+        const QByteArray to = task.other.toUtf8();
+        if (sftp_rename(m_sftp, p.constData(), to.constData()) != SSH_OK) {
+            emit sftpFailed(QStringLiteral("rename"),
+                             QStringLiteral("重命名 %1 失败：%2").arg(task.path, sshError(m_session)));
+        } else {
+            emit sftpOperationDone(QStringLiteral("rename"), parentDir(task.path));
+        }
+        return;
+    }
+    case SftpTask::Type::Unlink:
+        if (sftp_unlink(m_sftp, p.constData()) != SSH_OK) {
+            emit sftpFailed(QStringLiteral("delete"),
+                             QStringLiteral("删除 %1 失败：%2").arg(task.path, sshError(m_session)));
+        } else {
+            emit sftpOperationDone(QStringLiteral("delete"), parentDir(task.path));
+        }
+        return;
+    case SftpTask::Type::Rmdir:
+        if (sftp_rmdir(m_sftp, p.constData()) != SSH_OK) {
+            emit sftpFailed(QStringLiteral("delete"),
+                             QStringLiteral("删除目录 %1 失败：%2").arg(task.path, sshError(m_session)));
+        } else {
+            emit sftpOperationDone(QStringLiteral("delete"), parentDir(task.path));
+        }
+        return;
+    case SftpTask::Type::RemoveTree:
+        expandRemoveTree(task.path);
+        return;
+    case SftpTask::Type::DownloadTree:
+        expandDownloadTree(task.path, task.other);
+        return;
+    case SftpTask::Type::UploadTree:
+        expandUploadTree(task.path, task.other);
+        return;
+    case SftpTask::Type::Upload:
+    case SftpTask::Type::Download:
+        m_transferBatch = true;
+        if (!startTransfer(task)) {
+            // 具体原因 startTransfer() 已经用 sftpFailed 报过了。这里要做的是
+            // **终结整批**：不这么做的话队列一空就会走到下面那条"跑完了"的
+            // 路径，发出 sftpTransferFinished(true)，界面上看起来是成功。
+            abortTransferBatch(QStringLiteral("失败"));
+        }
+        return;
+    }
+
+    // ── List ──
+    {
+        const QString &path = task.path;
+        QString resolved;
         QVector<SftpEntry> entries;
-        while (sftp_attributes attrs = sftp_readdir(m_sftp, dir)) {
-            // "." 和 ".." 不进列表——面包屑和树自己表达层级，列表里再放这两项
-            // 只会让用户误点。
-            const QString name = QString::fromUtf8(attrs->name);
-            if (name == QStringLiteral(".") || name == QStringLiteral("..")) {
-                sftp_attributes_free(attrs);
-                continue;
-            }
-            SftpEntry e;
-            e.name = name;
-            e.isDir = attrs->type == SSH_FILEXFER_TYPE_DIRECTORY;
-            e.isLink = attrs->type == SSH_FILEXFER_TYPE_SYMLINK;
-            e.size = attrs->size;
-            if (attrs->mtime != 0)
-                e.modified = QDateTime::fromSecsSinceEpoch(attrs->mtime);
-            if (attrs->permissions != 0) {
-                // sftp_attributes 里有现成的 longname（ls -l 那种整行），但它
-                // 的格式由服务端决定、不保证稳定；权限位自己按 POSIX 位拼，
-                // 跨服务端一致。
-                static const char *kBits = "rwxrwxrwx";
-                QString perm;
-                for (int i = 0; i < 9; ++i)
-                    perm += (attrs->permissions & (1 << (8 - i))) ? QLatin1Char(kBits[i]) : QLatin1Char('-');
-                e.permissions = perm;
-            }
-            entries.append(e);
-            sftp_attributes_free(attrs);
-        }
-        sftp_closedir(dir);
+        if (!readRemoteDir(path, &entries, &resolved, QStringLiteral("list")))
+            return;
         emit sftpListed(path, resolved, entries);
     }
 }
 
+// 列一层远端目录。展开递归任务和面板的"列目录"共用这一段——两份实现迟早会
+// 在"要不要跳过 . 和 .."这种细节上分叉。
+bool SshWorker::readRemoteDir(const QString &path, QVector<SftpEntry> *entries, QString *resolved,
+                              const QString &operation)
+{
+    const QByteArray p = path.toUtf8();
+    if (resolved != nullptr) {
+        // 先问服务端这个路径的绝对形式。"." / 相对路径 / 带 .. 的路径 / 家目录
+        // 是符号链接，这些都只有服务端说了算，客户端猜不出来。失败就退回原样，
+        // 不因为规范化不成功就整个列目录失败。
+        *resolved = path;
+        if (char *canonical = sftp_canonicalize_path(m_sftp, p.constData())) {
+            *resolved = QString::fromUtf8(canonical);
+            ssh_string_free_char(canonical);
+        }
+    }
+    sftp_dir dir = sftp_opendir(m_sftp, p.constData());
+    if (dir == nullptr) {
+        emit sftpFailed(operation, QStringLiteral("打不开目录 %1：%2").arg(path, sshError(m_session)));
+        return false;
+    }
+    while (sftp_attributes attrs = sftp_readdir(m_sftp, dir)) {
+        // "." 和 ".." 不进列表——面包屑和树自己表达层级，列表里再放这两项
+        // 只会让用户误点；递归展开时更是会无限打转。
+        const QString name = QString::fromUtf8(attrs->name);
+        if (name == QStringLiteral(".") || name == QStringLiteral("..")) {
+            sftp_attributes_free(attrs);
+            continue;
+        }
+        SftpEntry e;
+        e.name = name;
+        e.isDir = attrs->type == SSH_FILEXFER_TYPE_DIRECTORY;
+        e.isLink = attrs->type == SSH_FILEXFER_TYPE_SYMLINK;
+        e.size = attrs->size;
+        if (attrs->mtime != 0)
+            e.modified = QDateTime::fromSecsSinceEpoch(attrs->mtime);
+        if (attrs->permissions != 0) {
+            // sftp_attributes 里有现成的 longname（ls -l 那种整行），但它的
+            // 格式由服务端决定、不保证稳定；权限位自己按 POSIX 位拼，跨服务端
+            // 一致。
+            static const char *kBits = "rwxrwxrwx";
+            QString perm;
+            for (int i = 0; i < 9; ++i)
+                perm += (attrs->permissions & (1 << (8 - i))) ? QLatin1Char(kBits[i]) : QLatin1Char('-');
+            e.permissions = perm;
+        }
+        entries->append(e);
+        sftp_attributes_free(attrs);
+    }
+    sftp_closedir(dir);
+    return true;
+}
+
+void SshWorker::expandRemoveTree(const QString &path)
+{
+    QVector<SftpEntry> entries;
+    if (!readRemoteDir(path, &entries, nullptr, QStringLiteral("delete")))
+        return;
+    // 子项排在自己的 rmdir 前面——SFTP 的 rmdir 只能删空目录。符号链接按
+    // **文件**删（unlink），不跟进去：跟进去等于顺着链接把别处的东西也删了。
+    QVector<SftpTask> tasks;
+    for (const SftpEntry &e : entries) {
+        const QString child = joinRemote(path, e.name);
+        tasks.append({(e.isDir && !e.isLink) ? SftpTask::Type::RemoveTree : SftpTask::Type::Unlink, child,
+                      QString()});
+    }
+    tasks.append({SftpTask::Type::Rmdir, path, QString()});
+    enqueueFront(tasks);
+}
+
+void SshWorker::expandDownloadTree(const QString &remoteDir, const QString &localDir)
+{
+    if (!QDir().mkpath(localDir)) {
+        emit sftpFailed(QStringLiteral("download"), QStringLiteral("建不了本地目录 %1").arg(localDir));
+        return;
+    }
+    QVector<SftpEntry> entries;
+    if (!readRemoteDir(remoteDir, &entries, nullptr, QStringLiteral("download")))
+        return;
+    QVector<SftpTask> tasks;
+    for (const SftpEntry &e : entries) {
+        // 符号链接按它指向的内容当普通文件下载（sftp_open 会跟随），不试图在
+        // 本地重建链接——重建出来多半指向一个本地不存在的路径。
+        tasks.append({(e.isDir && !e.isLink) ? SftpTask::Type::DownloadTree : SftpTask::Type::Download,
+                      joinRemote(remoteDir, e.name), QDir(localDir).filePath(e.name)});
+    }
+    enqueueFront(tasks);
+}
+
+void SshWorker::expandUploadTree(const QString &localDir, const QString &remoteDir)
+{
+    const QByteArray p = remoteDir.toUtf8();
+    if (sftp_mkdir(m_sftp, p.constData(), 0755) != SSH_OK
+        && sftp_get_error(m_sftp) != SSH_FX_FILE_ALREADY_EXISTS) {
+        emit sftpFailed(QStringLiteral("upload"),
+                         QStringLiteral("建不了远端目录 %1：%2").arg(remoteDir, sshError(m_session)));
+        return;
+    }
+    QVector<SftpTask> tasks;
+    const QFileInfoList children =
+        QDir(localDir).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden);
+    for (const QFileInfo &info : children) {
+        tasks.append({info.isDir() ? SftpTask::Type::UploadTree : SftpTask::Type::Upload, info.absoluteFilePath(),
+                      joinRemote(remoteDir, info.fileName())});
+    }
+    enqueueFront(tasks);
+}
+
+bool SshWorker::startTransfer(const SftpTask &task)
+{
+    const bool upload = task.type == SftpTask::Type::Upload;
+    const QString localPath = upload ? task.path : task.other;
+    const QString remotePath = upload ? task.other : task.path;
+
+    m_transfer = ActiveTransfer{};
+    m_transfer.upload = upload;
+    m_transfer.remotePath = remotePath;
+    m_transfer.localPath = localPath;
+    m_transfer.name = remotePath.section(QLatin1Char('/'), -1);
+    m_transfer.local = new QFile(localPath);
+
+    const QByteArray rp = remotePath.toUtf8();
+    if (upload) {
+        if (!m_transfer.local->open(QIODevice::ReadOnly)) {
+            emit sftpFailed(QStringLiteral("upload"),
+                             QStringLiteral("打不开本地文件 %1：%2").arg(localPath, m_transfer.local->errorString()));
+            delete m_transfer.local;
+            m_transfer.local = nullptr;
+            return false;
+        }
+        m_transfer.total = static_cast<quint64>(m_transfer.local->size());
+        // 截断已有内容：断点续传没做，不截断的话覆盖一个更小的文件会留下
+        // 旧文件的尾巴，比重传一次糟糕得多。
+        m_transfer.remote = sftp_open(m_sftp, rp.constData(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (m_transfer.remote == nullptr) {
+            emit sftpFailed(QStringLiteral("upload"),
+                             QStringLiteral("打不开远端文件 %1：%2").arg(remotePath, sshError(m_session)));
+            delete m_transfer.local;
+            m_transfer.local = nullptr;
+            return false;
+        }
+    } else {
+        m_transfer.remote = sftp_open(m_sftp, rp.constData(), O_RDONLY, 0);
+        if (m_transfer.remote == nullptr) {
+            emit sftpFailed(QStringLiteral("download"),
+                             QStringLiteral("打不开远端文件 %1：%2").arg(remotePath, sshError(m_session)));
+            delete m_transfer.local;
+            m_transfer.local = nullptr;
+            return false;
+        }
+        if (sftp_attributes attrs = sftp_stat(m_sftp, rp.constData())) {
+            m_transfer.total = attrs->size;
+            sftp_attributes_free(attrs);
+        }
+        QDir().mkpath(QFileInfo(localPath).absolutePath());
+        if (!m_transfer.local->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+            emit sftpFailed(QStringLiteral("download"),
+                             QStringLiteral("写不了本地文件 %1：%2").arg(localPath, m_transfer.local->errorString()));
+            sftp_close(m_transfer.remote);
+            m_transfer.remote = nullptr;
+            delete m_transfer.local;
+            m_transfer.local = nullptr;
+            return false;
+        }
+    }
+
+    m_transfer.clock.start();
+    m_transferActive = true;
+    emit sftpTransferProgress(upload, m_transfer.name, 0, m_transfer.total, 0.0, queueSize());
+    return true;
+}
+
+bool SshWorker::advanceTransfer()
+{
+    QElapsedTimer budget;
+    budget.start();
+    QByteArray buffer(kTransferChunk, Qt::Uninitialized);
+
+    while (budget.elapsed() < kTransferBudgetMs) {
+        if (m_stopRequested.load() || m_cancelTransfers.load()) {
+            // 取消的实际处理在 drainSftpRequests() 开头，这里只是尽快让出去。
+            return false;
+        }
+        if (m_transfer.upload) {
+            const qint64 got = m_transfer.local->read(buffer.data(), kTransferChunk);
+            if (got < 0) {
+                finishTransfer(false, QStringLiteral("读本地文件失败：%1").arg(m_transfer.local->errorString()));
+                return false;
+            }
+            if (got == 0) {
+                finishTransfer(true, QString());
+                return false;
+            }
+            // sftp_write 内部会按协议最大包长切分并逐包等回应，所以这里的块
+            // 大小只影响系统调用次数，不影响协议行为。
+            const ssize_t wrote = sftp_write(m_transfer.remote, buffer.constData(), static_cast<size_t>(got));
+            if (wrote < 0 || wrote != got) {
+                finishTransfer(false, QStringLiteral("写远端文件失败：%1").arg(sshError(m_session)));
+                return false;
+            }
+            m_transfer.done += static_cast<quint64>(wrote);
+        } else {
+            const ssize_t got = sftp_read(m_transfer.remote, buffer.data(), kTransferChunk);
+            if (got < 0) {
+                finishTransfer(false, QStringLiteral("读远端文件失败：%1").arg(sshError(m_session)));
+                return false;
+            }
+            if (got == 0) {
+                finishTransfer(true, QString());
+                return false;
+            }
+            if (m_transfer.local->write(buffer.constData(), got) != got) {
+                finishTransfer(false, QStringLiteral("写本地文件失败：%1").arg(m_transfer.local->errorString()));
+                return false;
+            }
+            m_transfer.done += static_cast<quint64>(got);
+        }
+
+        const qint64 now = m_transfer.clock.elapsed();
+        if (m_transfer.lastReportMs < 0 || now - m_transfer.lastReportMs >= kProgressIntervalMs) {
+            m_transfer.lastReportMs = now;
+            const double speed = now > 0 ? static_cast<double>(m_transfer.done) * 1000.0 / static_cast<double>(now)
+                                          : 0.0;
+            emit sftpTransferProgress(m_transfer.upload, m_transfer.name, m_transfer.done, m_transfer.total, speed,
+                                      queueSize());
+        }
+    }
+    return true;
+}
+
+bool SshWorker::purgeTransferTasks()
+{
+    QMutexLocker lock(&m_sftpMutex);
+    // 只清传输任务：用户点的"取消传输"不该把刚点的刷新也一起吞掉。
+    return m_sftpTasks.removeIf([](const SftpTask &t) {
+               return t.type == SftpTask::Type::Upload || t.type == SftpTask::Type::UploadTree
+                      || t.type == SftpTask::Type::Download || t.type == SftpTask::Type::DownloadTree;
+           }) > 0;
+}
+
+void SshWorker::abortTransferBatch(const QString &message)
+{
+    purgeTransferTasks();
+    m_transferBatch = false;
+    emit sftpTransferFinished(false, message);
+}
+
+void SshWorker::finishTransfer(bool ok, const QString &message)
+{
+    if (m_transfer.remote != nullptr) {
+        sftp_close(m_transfer.remote);
+        m_transfer.remote = nullptr;
+    }
+    if (m_transfer.local != nullptr) {
+        m_transfer.local->close();
+        delete m_transfer.local;
+        m_transfer.local = nullptr;
+    }
+    m_transferActive = false;
+    if (!ok) {
+        // 失败/取消：整批停掉，剩下的任务清空。继续传下一个文件只会让用户
+        // 面对一串同样的失败。
+        abortTransferBatch(message);
+        return;
+    }
+    emit sftpTransferProgress(m_transfer.upload, m_transfer.name, m_transfer.done, m_transfer.total, 0.0,
+                              queueSize());
+    emit sftpOperationDone(m_transfer.upload ? QStringLiteral("upload") : QStringLiteral("download"),
+                           m_transfer.upload ? parentDir(m_transfer.remotePath) : QString());
+}
+
 void SshWorker::closeSession()
 {
+    // 线程停止时可能正好有一笔传输在半路上——句柄要收掉。sftp_close() 必须
+    // 在 sftp_free() 之前，而且都只能在这个线程上做。
+    if (m_transferActive)
+        finishTransfer(false, QStringLiteral("已中断"));
     if (m_sftp != nullptr) {
         sftp_free(m_sftp);
         m_sftp = nullptr;

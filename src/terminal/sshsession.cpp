@@ -1,6 +1,7 @@
 #include "terminal/sshsession.h"
 
 #include <QAction>
+#include <QLocale>
 #include <QMenu>
 #include <QMessageBox>
 
@@ -10,6 +11,28 @@
 
 namespace
 {
+// 设计稿状态栏那一段的格式：`↑ dist.zip · 18.4/48.2 MB` + `2.4 MB/s`。
+// 总大小是 0（服务端没给 size，或者真的是空文件）时不显示 "/0 B" 这种没有
+// 意义的分母，只报已传了多少。
+QString formatTransfer(bool upload, const QString &name, quint64 done, quint64 total, double bytesPerSecond,
+                        int queueRemaining)
+{
+    const QLocale locale;
+    QString text = QStringLiteral("%1 %2 · %3")
+                       .arg(upload ? QStringLiteral("↑") : QStringLiteral("↓"), name,
+                            locale.formattedDataSize(static_cast<qint64>(done), 1,
+                                                     QLocale::DataSizeTraditionalFormat));
+    if (total > 0)
+        text += QStringLiteral("/%1").arg(
+            locale.formattedDataSize(static_cast<qint64>(total), 1, QLocale::DataSizeTraditionalFormat));
+    if (bytesPerSecond > 0.0)
+        text += QStringLiteral(" · %1/s").arg(locale.formattedDataSize(static_cast<qint64>(bytesPerSecond), 1,
+                                                                        QLocale::DataSizeTraditionalFormat));
+    if (queueRemaining > 0)
+        text += QStringLiteral(" · 还有 %1 项").arg(queueRemaining);
+    return text;
+}
+
 // 跳板机目标的字符串形式。libssh 的 SSH_OPTIONS_PROXYJUMP 收的就是 OpenSSH
 // `-J` 那套语法：[user@]host[:port]。
 QString formatJumpTarget(const QString &username, const QString &host, quint16 port)
@@ -118,9 +141,40 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
     connect(m_worker, &SshWorker::disconnected, this, [this]() {
         m_sftpStatus.clear();
         emit extraStatusChanged(m_sftpStatus);
+        m_transferText.clear();
+        m_transferPercent = -1;
+        emit transferStatusChanged();
+    });
+
+    // 传输进度就地显示在状态栏，不弹独立窗口（设计稿 9a）。
+    connect(m_worker, &SshWorker::sftpTransferProgress, this,
+            [this](bool upload, const QString &name, quint64 done, quint64 total, double speed, int remaining) {
+                m_transferText = formatTransfer(upload, name, done, total, speed, remaining);
+                // 总大小拿不到时不编造进度：进度条停在 0，文字如实报已传字节数。
+                m_transferPercent =
+                    total > 0 ? static_cast<int>(done * 100 / total) : 0;
+                emit transferStatusChanged();
+            });
+    connect(m_worker, &SshWorker::sftpTransferFinished, this, [this](bool ok, const QString &message) {
+        m_transferPercent = -1;
+        m_transferText.clear();
+        emit transferStatusChanged();
+        if (!ok && !message.isEmpty()) {
+            // 失败/取消如实说，但不弹对话框——交互规格要求状态只在 tab 标记、
+            // 状态栏、会话内提示三处表达。挂到 SFTP 那一段上，用户下一次操作
+            // 之前一直看得见。
+            m_sftpStatus = QStringLiteral("传输%1").arg(message);
+            emit extraStatusChanged(m_sftpStatus);
+        }
     });
 
     m_worker->start();
+}
+
+void SshSession::cancelTransfer()
+{
+    if (m_worker != nullptr)
+        m_worker->cancelSftpTransfers();
 }
 
 void SshSession::appendContextMenuActions(QMenu *menu)

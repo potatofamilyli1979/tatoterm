@@ -97,6 +97,16 @@ public:
     // ——只发信号的话切走再切回来那段字就没了。
     virtual QString extraStatus() const { return QString(); }
 
+    // 正在进行的文件传输。设计稿 9a 要求**传输进度就地显示在状态栏**
+    // （`↑ dist.zip · 18.4/48.2 MB` + `2.4 MB/s`），不弹独立的传输窗口。
+    // percent < 0 表示没有传输在跑（总大小未知时也用 0..100 里的估算值，
+    // 拿不到总大小就返回 0，不编造进度）。跟 extraStatus() 一样是查询而不是
+    // 只靠信号：切走再切回来那一段得还在。
+    virtual QString transferText() const { return QString(); }
+    virtual int transferPercent() const { return -1; }
+    // 用户点了状态栏上的取消。已经传出去的部分留在目标端——SFTP 没有事务。
+    virtual void cancelTransfer() {}
+
 signals:
     void titleChanged(const QString &title);
     void stateChanged(ConnectionState state);
@@ -143,4 +153,6 @@ signals:
     void sidePanelVisibilityChanged(bool visible);
     // extraStatus() 的内容变了，状态栏该刷新了。
     void extraStatusChanged(const QString &text);
+    // transferText()/transferPercent() 变了。
+    void transferStatusChanged();
 };

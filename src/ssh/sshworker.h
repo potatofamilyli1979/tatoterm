@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QByteArray>
+#include <QElapsedTimer>
+#include <QFile>
 #include <QMutex>
 #include <QString>
 #include <QStringList>
@@ -15,6 +17,7 @@
 struct ssh_session_struct;
 struct ssh_channel_struct;
 struct sftp_session_struct;
+struct sftp_file_struct;
 
 // SSH 连接的工作线程。libssh 的 API 是阻塞式的（连接、认证、channel 读写都
 // 会阻塞），所以整条连接跑在自己的线程里，跟 GUI 线程只通过信号槽和一个小
@@ -94,6 +97,27 @@ public:
     // 自己的身份失败，如实报错，见 docs/ARCHITECTURE.md 第 9 节。
     void requestSftpList(const QString &path);
 
+    // ── 文件操作 ──
+    //
+    // 全部是**异步**的：调用只是把任务排进队列，做完了发 sftpOperationDone()
+    // 或 sftpFailed()。没有一个"等它做完"的同步版本，故意的——SFTP 的每一次
+    // 往返都是网络往返，同步 API 在 GUI 线程上等于卡界面。
+    //
+    // 递归操作（删目录、下载目录、上传目录）**不在一次调用里递归完**，而是
+    // "处理一层 → 把子项展开成更多任务塞回队列"，每轮 pump 只做一层。这样删
+    // 一个几万文件的目录也不会把终端卡住，而且中途能取消。
+    void requestSftpMkdir(const QString &path);
+    void requestSftpCreateFile(const QString &path);
+    void requestSftpRename(const QString &from, const QString &to);
+    // isDir 决定走 rmdir 还是 unlink；目录会递归删干净。**不可逆，调用方
+    // 负责先做二次确认。**
+    void requestSftpRemove(const QString &path, bool isDir);
+    void requestSftpUpload(const QString &localPath, const QString &remoteDir, bool isDir);
+    void requestSftpDownload(const QString &remotePath, const QString &localDir, bool isDir);
+    // 取消整个传输队列，包括正在传的那一笔。已经写出去的部分保留在目标端
+    // ——SFTP 没有事务，假装"已回滚"是撒谎；界面上如实说"已取消"。
+    void cancelSftpTransfers();
+
 signals:
     // **接这些信号时必须传上下文对象**：
     //   connect(worker, &SshWorker::dataReceived, this, [this](QByteArray d){ ... });
@@ -120,6 +144,17 @@ signals:
     void sftpListed(QString requestedPath, QString resolvedPath, QVector<SftpEntry> entries);
     // operation 是出错的操作名（"list"/"download"…），给界面拼提示用。
     void sftpFailed(QString operation, QString message);
+    // 一笔非传输类操作做完了（mkdir/rename/remove/新建文件）。path 是受影响
+    // 的**目录**，面板拿它决定刷新哪一层。
+    void sftpOperationDone(QString operation, QString path);
+    // 传输进度。name 是当前这个文件的名字，queueRemaining 是队列里还剩多少
+    // 笔（展开中的递归任务也算），设计稿状态栏那一段就靠这几个字段拼。
+    // bytesPerSecond 是这一笔从开始到现在的平均速度，不是瞬时值——瞬时值在
+    // 状态栏上跳得没法读。
+    void sftpTransferProgress(bool upload, QString name, quint64 done, quint64 total, double bytesPerSecond,
+                              int queueRemaining);
+    // 整个队列跑完（或被取消）。ok=false 时 message 说明原因。
+    void sftpTransferFinished(bool ok, QString message);
 
 protected:
     void run() override;
@@ -130,8 +165,48 @@ private:
     bool authenticate(QString *error);
     bool openShell(QString *error);
     void pumpLoop();
+    // 一笔 SFTP 任务。见上面 requestSftpRemove() 那段关于"递归 = 队列展开"
+    // 的说明。
+    struct SftpTask
+    {
+        enum class Type {
+            List,        // 列目录，结果发 sftpListed()
+            Mkdir,       // 建远端目录（已存在不算错——展开上传目录时会重复建）
+            CreateFile,  // 建空的远端文件
+            Rename,      // path -> other
+            Unlink,      // 删远端文件
+            Rmdir,       // 删空的远端目录
+            RemoveTree,  // 递归删：展开成子项的 RemoveTree/Unlink + 自己的 Rmdir
+            Upload,      // 本地文件 path -> 远端文件 other
+            UploadTree,  // 本地目录 path -> 远端目录 other，展开
+            Download,    // 远端文件 path -> 本地文件 other
+            DownloadTree // 远端目录 path -> 本地目录 other，展开
+        };
+        Type type = Type::List;
+        QString path;
+        QString other;
+    };
+
     // 处理排队的 SFTP 请求。只在工作线程里调。
     void drainSftpRequests();
+    // 做一笔非传输任务；传输任务交给 startTransfer()/advanceTransfer()。
+    void runTask(const SftpTask &task);
+    bool readRemoteDir(const QString &path, QVector<SftpEntry> *entries, QString *resolved,
+                       const QString &operation);
+    void expandRemoveTree(const QString &path);
+    void expandDownloadTree(const QString &remoteDir, const QString &localDir);
+    void expandUploadTree(const QString &localDir, const QString &remoteDir);
+    bool startTransfer(const SftpTask &task);
+    // 推进正在传的那一笔，最多花 kTransferBudgetMs。返回 false 表示这一笔
+    // 已经结束（成功、失败或被取消）。
+    bool advanceTransfer();
+    void finishTransfer(bool ok, const QString &message);
+    // 终结整批传输：清掉队列里剩下的传输任务，发 sftpTransferFinished(false)。
+    void abortTransferBatch(const QString &message);
+    // 清掉队列里还没开始的传输任务，返回有没有真的清掉东西。
+    bool purgeTransferTasks();
+    void enqueueFront(const QVector<SftpTask> &tasks);
+    int queueSize();
     bool ensureSftp();
     // libssh 的跳板机回调（C 函数指针，userdata 传 this）。见 doConnect()
     // 里注册处的注释。
@@ -147,10 +222,30 @@ private:
     ssh_jump_callbacks_struct m_jumpCallbacks{};
     sftp_session_struct *m_sftp = nullptr;
 
-    // 排队的 SFTP 请求。目前只有"列目录"一种，所以直接用路径队列；等加了
-    // 上传/下载/重命名再换成带操作类型的结构体。
     QMutex m_sftpMutex;
-    QStringList m_pendingListPaths;
+    QList<SftpTask> m_sftpTasks;
+    std::atomic<bool> m_cancelTransfers{false};
+
+    // 正在传的那一笔。传输是**分块**的：每轮 pump 只搬 kTransferBudgetMs
+    // 那么久，剩下的下一轮接着搬——整块搬完再回来的话，终端在传大文件期间
+    // 就是死的。
+    struct ActiveTransfer
+    {
+        bool upload = false;
+        QString name;
+        QString remotePath;
+        QString localPath;
+        sftp_file_struct *remote = nullptr;
+        QFile *local = nullptr;
+        quint64 done = 0;
+        quint64 total = 0;
+        QElapsedTimer clock;
+        qint64 lastReportMs = -1;
+    };
+    ActiveTransfer m_transfer;
+    bool m_transferActive = false;
+    // 队列里出现过传输任务（用来决定跑完之后发不发 sftpTransferFinished）。
+    bool m_transferBatch = false;
     std::atomic<bool> m_stopRequested{false};
 
     // 待发给对端的字节。用队列而不是直接写 channel：channel 只能在工作线程

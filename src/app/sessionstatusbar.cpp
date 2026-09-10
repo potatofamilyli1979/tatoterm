@@ -2,6 +2,7 @@
 
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QProgressBar>
 #include <QSignalBlocker>
 #include <QToolButton>
 
@@ -38,6 +39,25 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
 
     layout->addStretch(1);
 
+    // 传输进度就地显示在状态栏，见 core/sessionview.h 里 transferText() 的
+    // 注释。文字 + 细进度条 + 取消，三件一起显隐。
+    m_transferLabel = new QLabel(this);
+    m_transferLabel->hide();
+    layout->addWidget(m_transferLabel);
+    m_transferBar = new QProgressBar(this);
+    m_transferBar->setObjectName(QStringLiteral("TransferProgress"));
+    m_transferBar->setRange(0, 100);
+    m_transferBar->setTextVisible(false);
+    m_transferBar->hide();
+    layout->addWidget(m_transferBar);
+    m_transferCancel = new QToolButton(this);
+    m_transferCancel->setObjectName(QStringLiteral("SftpToggle"));
+    m_transferCancel->setText(QStringLiteral("取消"));
+    m_transferCancel->setCursor(Qt::PointingHandCursor);
+    m_transferCancel->hide();
+    connect(m_transferCancel, &QToolButton::clicked, this, &SessionStatusBar::transferCancelRequested);
+    layout->addWidget(m_transferCancel);
+
     m_extraLabel = new QLabel(this);
     m_extraLabel->hide();
     layout->addWidget(m_extraLabel);
@@ -54,6 +74,7 @@ void SessionStatusBar::clear()
     m_sidePanelButton->hide();
     m_extraLabel->hide();
     m_extraLabel->clear();
+    setTransfer(QString(), -1);
     m_infoLabel->clear();
     hide();
 }
@@ -78,6 +99,16 @@ void SessionStatusBar::setExtraStatus(const QString &text)
 {
     m_extraLabel->setText(text);
     m_extraLabel->setVisible(!text.isEmpty());
+}
+
+void SessionStatusBar::setTransfer(const QString &text, int percent)
+{
+    const bool active = percent >= 0;
+    m_transferLabel->setText(text);
+    m_transferLabel->setVisible(active);
+    m_transferBar->setValue(qBound(0, percent, 100));
+    m_transferBar->setVisible(active);
+    m_transferCancel->setVisible(active);
 }
 
 void SessionStatusBar::setCaptureHintVisible(bool visible, bool supportsCtrlAltDelete)

@@ -221,6 +221,20 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     });
     rdpGrid->addWidget(rdpGfxCombo, 3, 1);
 
+    // 安全层。默认自动协商（NLA → TLS → RDP），绝大多数情况不该动；强制指定
+    // 是给老服务器和排查用的。对应 xfreerdp 的 /sec:。
+    rdpGrid->addWidget(new QLabel(QStringLiteral("安全层"), this), 3, 2);
+    const QStringList secKeys{QStringLiteral("auto"), QStringLiteral("nla"), QStringLiteral("tls"),
+                               QStringLiteral("rdp")};
+    auto *rdpSecCombo = makeDropdownField(this, {QStringLiteral("自动协商"), QStringLiteral("仅 NLA"),
+                                                  QStringLiteral("仅 TLS"), QStringLiteral("仅 RDP")});
+    rdpSecCombo->setCurrentIndex(qMax(0, secKeys.indexOf(settings.value(
+        QStringLiteral("remoteDesktop/rdpSecurity"), QStringLiteral("auto")).toString())));
+    connect(rdpSecCombo, &QComboBox::currentIndexChanged, this, [secKeys](int index) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/rdpSecurity"), secKeys.value(index));
+    });
+    rdpGrid->addWidget(rdpSecCombo, 3, 3);
+
     rdpSection->addLayout(rdpGrid);
     root->addLayout(rdpSection);
 

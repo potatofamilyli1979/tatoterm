@@ -224,6 +224,28 @@ void RdpWorker::applyUserSettings(freerdp *instance, rdpSettings *settings)
     }
 }
 
+// 设置页"远程桌面 · RDP · 安全层"。对应 xfreerdp 的 /sec:。
+//
+// **默认是自动协商**：三种全开，库按 NLA → TLS → RDP 的顺序跟服务端谈。绝大
+// 多数情况下不该动它。强制指定只有两个实际用途：老服务器不支持 NLA（Windows
+// Server 2003/XP 那个年代，或者关掉了 NLA 的机器），以及排查"到底卡在哪一层"。
+//
+// 强制某一档就是"只开它、关掉其余"，跟 xfreerdp 的 /sec:nla 语义一致。
+void RdpWorker::applySecuritySettings(rdpSettings *settings)
+{
+    const QString mode =
+        QSettings().value(QStringLiteral("remoteDesktop/rdpSecurity"), QStringLiteral("auto")).toString();
+    const bool automatic = mode == QStringLiteral("auto");
+    freerdp_settings_set_bool(settings, FreeRDP_NlaSecurity, automatic || mode == QStringLiteral("nla"));
+    freerdp_settings_set_bool(settings, FreeRDP_TlsSecurity, automatic || mode == QStringLiteral("tls"));
+    freerdp_settings_set_bool(settings, FreeRDP_RdpSecurity, automatic || mode == QStringLiteral("rdp"));
+    // ExtSecurity(CredSSP 扩展)不在自动档里主动开——xfreerdp 默认也不开，
+    // 只有 /sec:ext 才开。这里暂时不给这一档，需要时再加。
+    freerdp_settings_set_bool(settings, FreeRDP_ExtSecurity, FALSE);
+    // 走传统 RDP 安全层时必须显式声明，否则库仍然按 TLS 那套准备。
+    freerdp_settings_set_bool(settings, FreeRDP_UseRdpSecurityLayer, mode == QStringLiteral("rdp"));
+}
+
 BOOL RdpWorker::handlePreConnect(freerdp *instance)
 {
     // **必须先注册静态 addin provider**。不注册的话
@@ -453,11 +475,7 @@ void RdpWorker::run()
     freerdp_settings_set_uint32(settings, FreeRDP_ColorDepth,
                                  static_cast<UINT32>(colorDepth == 16 ? 16 : 32));
     freerdp_settings_set_bool(settings, FreeRDP_SoftwareGdi, TRUE);
-    // 三种安全层都打开，让库自己按服务端支持情况协商(NLA 优先，退化到
-    // TLS/RDP)，跟 xfreerdp 的默认行为一致。
-    freerdp_settings_set_bool(settings, FreeRDP_RdpSecurity, TRUE);
-    freerdp_settings_set_bool(settings, FreeRDP_TlsSecurity, TRUE);
-    freerdp_settings_set_bool(settings, FreeRDP_NlaSecurity, TRUE);
+    applySecuritySettings(settings);
 
     applyUserSettings(instance, settings);
     m_settingsHandle.store(settings);
@@ -478,8 +496,20 @@ void RdpWorker::run()
 
     if (!freerdp_connect(instance)) {
         const UINT32 errorCode = freerdp_get_last_error(instance->context);
-        emit errorOccurred(QStringLiteral("连接失败：%1")
-                                .arg(QString::fromUtf8(freerdp_get_last_error_string(errorCode))));
+        QString message = QStringLiteral("连接失败：%1")
+                              .arg(QString::fromUtf8(freerdp_get_last_error_string(errorCode)));
+        // 用户手动指定过安全层时，失败大概率就是那个选择造成的——直接点出来，
+        // 别让人对着"协议协商失败"去猜。Windows 默认就是"仅允许 NLA 连接"，
+        // 强制 TLS/RDP 打过去必然被拒（拿 sdl-freerdp /sec:tls 对照过，报的是
+        // 同一个 HYBRID_REQUIRED_BY_SERVER）。
+        const QString securityMode =
+            QSettings().value(QStringLiteral("remoteDesktop/rdpSecurity"), QStringLiteral("auto")).toString();
+        if (securityMode != QStringLiteral("auto")) {
+            message += QStringLiteral("\n（设置里把 RDP 安全层强制成了「%1」。这台服务器可能不接受，"
+                                       "改回「自动协商」再试一次。）")
+                           .arg(securityMode.toUpper());
+        }
+        emit errorOccurred(message);
         m_context.store(nullptr);
         freerdp_client_context_free(context);
         emit disconnected();

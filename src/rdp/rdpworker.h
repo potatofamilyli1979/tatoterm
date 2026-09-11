@@ -95,6 +95,7 @@ public:
 private:
     static BOOL handlePreConnect(freerdp *instance);
     void applyUserSettings(freerdp *instance, rdpSettings *settings);
+    void applySecuritySettings(rdpSettings *settings);
     static BOOL handlePostConnect(freerdp *instance);
     static BOOL handleEndPaint(rdpContext *context);
     static BOOL handleDesktopResize(rdpContext *context);

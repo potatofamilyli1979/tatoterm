@@ -52,4 +52,14 @@ QWidget *makeSegmented(QWidget *parent, const QStringList &labels, int currentIn
 // 字号"两处 QFontComboBox 都要调。
 void applyFontPreviewDelegate(QFontComboBox *combo);
 
+// "改动后需重启应用"那一行：左边一句说明、右边一个"立即重启应用"按钮。
+// 外观页（缩放/界面字体）和通用页（界面语言）共用——这两处的生效条件完全
+// 一样：应用默认"关窗口=最小化到托盘"，光关窗口再打开不会重新构造任何
+// widget，更不会重读 QSettings，必须真的整个进程重启。按钮做的事就是
+// "先 startDetached 起新进程、再退出当前进程"（顺序不能反：当前进程先退出
+// 触发的托盘图标消失/资源清理可能跟新进程抢注册），跟托盘菜单"退出
+// TatoTerm"是同一种"不逐条确认活动会话"的退出方式——用户点这个按钮就是
+// 明确要重启，语义上跟点托盘退出没区别。
+QWidget *makeRestartRow(QWidget *parent, const QString &hint);
+
 } // namespace settingswidgets

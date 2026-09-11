@@ -1,14 +1,12 @@
 #include "app/settingsappearancepage.h"
 
 #include <QComboBox>
-#include <QCoreApplication>
 #include <QFontComboBox>
 #include <QFontDatabase>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMouseEvent>
-#include <QProcess>
 #include <QPushButton>
 #include <QStyle>
 #include <QVBoxLayout>
@@ -94,13 +92,13 @@ SettingsAppearancePage::SettingsAppearancePage(QWidget *parent) : QWidget(parent
     // ── 主题 ──
     auto *themeSection = new QVBoxLayout();
     themeSection->setSpacing(theme::kSpace3());
-    themeSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("主题")));
+    themeSection->addWidget(settingswidgets::makeSectionHeading(this, tr("主题")));
 
     auto *cardsGrid = new QGridLayout();
     cardsGrid->setSpacing(theme::kSpace3());
-    auto *systemCard = new ThemeChoiceCard(QStringLiteral("跟随系统"), makeSplitPreview(this), this);
-    auto *lightCard = new ThemeChoiceCard(QStringLiteral("浅色"), makeSolidPreview(this, QStringLiteral("#f2f2f3")), this);
-    auto *darkCard = new ThemeChoiceCard(QStringLiteral("深色"), makeSolidPreview(this, QStringLiteral("#17191a")), this);
+    auto *systemCard = new ThemeChoiceCard(tr("跟随系统"), makeSplitPreview(this), this);
+    auto *lightCard = new ThemeChoiceCard(tr("浅色"), makeSolidPreview(this, QStringLiteral("#f2f2f3")), this);
+    auto *darkCard = new ThemeChoiceCard(tr("深色"), makeSolidPreview(this, QStringLiteral("#17191a")), this);
     cardsGrid->addWidget(systemCard, 0, 0);
     cardsGrid->addWidget(lightCard, 0, 1);
     cardsGrid->addWidget(darkCard, 0, 2);
@@ -131,7 +129,7 @@ SettingsAppearancePage::SettingsAppearancePage(QWidget *parent) : QWidget(parent
     // ── 界面(缩放/界面字体真接生效，见头文件注释) ──
     auto *uiSection = new QVBoxLayout();
     uiSection->setSpacing(theme::kSpace2());
-    uiSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("界面")));
+    uiSection->addWidget(settingswidgets::makeSectionHeading(this, tr("界面")));
     auto *uiRows = new QVBoxLayout();
     uiRows->setContentsMargins(0, 0, 0, 0);
     uiRows->setSpacing(0);
@@ -147,8 +145,8 @@ SettingsAppearancePage::SettingsAppearancePage(QWidget *parent) : QWidget(parent
     fontCombo->setCurrentFont(QFont(savedFamily.isEmpty() ? QStringLiteral("Barlow Condensed") : savedFamily));
     connect(fontCombo, &QFontComboBox::currentFontChanged, this,
             [](const QFont &font) { theme::setUiHeadingFontFamily(font.family()); });
-    uiRows->addWidget(settingswidgets::makeSettingsRow(this, QStringLiteral("界面字体"),
-                                                        QStringLiteral("改动后需重启应用"), fontCombo));
+    uiRows->addWidget(settingswidgets::makeSettingsRow(this, tr("界面字体"),
+                                                        tr("改动后需重启应用"), fontCombo));
 
     // 中文字体。跟上面的界面字体**不是二选一**：两个族一起写进字体列表，
     // 拉丁字符用界面字体（默认 Barlow Condensed），汉字按字符回退到这里选的
@@ -163,7 +161,7 @@ SettingsAppearancePage::SettingsAppearancePage(QWidget *parent) : QWidget(parent
     connect(cjkCombo, &QFontComboBox::currentFontChanged, this,
             [](const QFont &font) { theme::setUiCjkFontFamily(font.family()); });
     uiRows->addWidget(settingswidgets::makeSettingsRow(
-        this, QStringLiteral("中文字体"), QStringLiteral("与界面字体搭配使用，汉字走这一款；改动后需重启应用"),
+        this, tr("中文字体"), tr("与界面字体搭配使用，汉字走这一款；改动后需重启应用"),
         cjkCombo));
 
     // 只缩放字体(theme::monoFont()/headingFont() 参数化函数 + QSS
@@ -179,8 +177,8 @@ SettingsAppearancePage::SettingsAppearancePage(QWidget *parent) : QWidget(parent
     auto *zoomSeg = settingswidgets::makeSegmented(
         this, {QStringLiteral("90%"), QStringLiteral("100%"), QStringLiteral("110%"), QStringLiteral("125%")},
         zoomIndex, [](int index) { theme::setZoomPercent(kZoomValues[index]); });
-    auto *zoomRow = settingswidgets::makeSettingsRow(this, QStringLiteral("缩放"),
-                                                       QStringLiteral("改动后需重启应用"), zoomSeg);
+    auto *zoomRow = settingswidgets::makeSettingsRow(this, tr("缩放"),
+                                                       tr("改动后需重启应用"), zoomSeg);
     settingswidgets::markLastRow(zoomRow);
     uiRows->addWidget(zoomRow);
 
@@ -195,33 +193,13 @@ SettingsAppearancePage::SettingsAppearancePage(QWidget *parent) : QWidget(parent
     uiSection->addLayout(uiRows);
     root->addLayout(uiSection);
 
-    // "缩放"是"改动后需重启应用"——但这个应用默认"关闭窗口时"是最小化到
-    // 托盘(见 sessionwindow.cpp)，光关窗口再打开根本不会重新构造任何
-    // widget，更谈不上重新读一遍 QSettings，必须是真的整个进程退出重启
-    // (托盘菜单"退出 TatoTerm"，或者干脆杀掉进程)才会生效——这一点光靠
-    // 文字提示不够直观，加一个按钮直接帮用户做这一步，不用自己去找托盘
-    // 图标。
-    auto *restartRow = new QHBoxLayout();
-    auto *restartHint = new QLabel(QStringLiteral("缩放/界面字体改完不会立刻生效，需要重启应用"), this);
-    theme::styleDynamic(restartHint, [restartHint]() {
-        restartHint->setStyleSheet(
-            QStringLiteral("color: %1; font-size: 12px;").arg(theme::cssRgba(theme::textAlpha(60))));
-    });
-    restartRow->addWidget(restartHint, 1);
-    auto *restartButton = new QPushButton(QStringLiteral("立即重启应用"), this);
-    theme::styleButton(restartButton, theme::ButtonVariant::Secondary);
-    connect(restartButton, &QPushButton::clicked, this, []() {
-        // 跟托盘菜单"退出 TatoTerm"(main.cpp 里直接连到 QApplication::quit())
-        // 同一种"不逐条确认活动会话"的退出方式——用户点这个按钮就是明确要
-        // 重启，语义上跟点托盘退出没有区别，不需要在这里另外弹一层确认。
-        // 先 startDetached() 排好下一个进程，再退出当前这个，不能反过来
-        // (反过来的话当前进程退出触发的托盘图标消失/清理，可能跟新进程
-        // 抢注册单实例之类的资源，顺序上更安全的做法是新进程先起)。
-        QProcess::startDetached(QCoreApplication::applicationFilePath(), QCoreApplication::arguments().mid(1));
-        QCoreApplication::quit();
-    });
-    restartRow->addWidget(restartButton);
-    root->addLayout(restartRow);
+    // "缩放/界面字体"是"改动后需重启应用"——这个应用默认"关闭窗口时"是最小化到
+    // 托盘(见 sessionwindow.cpp)，光关窗口再打开根本不会重新构造任何 widget，
+    // 更谈不上重读一遍 QSettings，必须整个进程退出重启才会生效。光靠文字提示不
+    // 够直观，配一个"立即重启应用"按钮直接帮用户做这一步。这一行是跟通用页的
+    // "界面语言"共用的，逻辑见 settingswidgets.h 里 makeRestartRow() 的说明。
+    root->addWidget(settingswidgets::makeRestartRow(
+        this, tr("缩放/界面字体改完不会立刻生效，需要重启应用")));
 
     root->addStretch(1);
 }

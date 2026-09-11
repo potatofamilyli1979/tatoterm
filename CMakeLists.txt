@@ -13,7 +13,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Network DBus)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Network DBus LinguistTools)
 find_package(Qt6Keychain REQUIRED)
 # libssh——SSH 会话和 SFTP 面板共用一条连接，见 src/ssh/sshworker.h 顶部说明。
 # 需要 0.11+：SSH_OPTIONS_PROXYJUMP(原生跳板机)是那一版加的。
@@ -107,6 +107,8 @@ add_executable(tatoterm
     src/core/syncclient.cpp
     src/core/truststore.h
     src/core/truststore.cpp
+    src/core/translator.h
+    src/core/translator.cpp
     src/terminal/terminalsessionbase.h
     src/terminal/terminalsessionbase.cpp
     src/terminal/terminalfontsettings.h
@@ -326,6 +328,23 @@ if(FONTCONFIG_FOUND)
     target_compile_definitions(tatoterm PRIVATE TATOTERM_HAVE_FONTCONFIG)
     target_link_libraries(tatoterm PRIVATE PkgConfig::FONTCONFIG)
 endif()
+
+# 界面语言(i18n)：**源码里的字符串本身就是简体中文**，所以只维护繁体和英文两份
+# .ts——zh_CN 不需要翻译文件，不装任何翻译器就是它原来的样子（见 core/translator.h
+# 顶部的说明）。qt_add_translations() 干三件事：
+#   1. 建 update_translations / release_translations（以及针对本目标的
+#      tatoterm_lupdate / tatoterm_lrelease）目标：改完 tr() 用
+#      `cmake --build build --target update_translations` 刷新 .ts；
+#   2. 构建时自动把 .ts 编译成 .qm；
+#   3. 把 .qm 作为资源打进可执行文件，前缀就是下面这个 RESOURCE_PREFIX，
+#      运行时按 `:/i18n/tatoterm_<code>.qm` 装载（core/translator.cpp）。
+# *.ts 是**要提交**的（译文在里面，人工维护）；*.qm 是构建产物，不提交。
+qt_add_translations(tatoterm
+    TS_FILES
+        translations/tatoterm_zh_TW.ts
+        translations/tatoterm_en.ts
+    RESOURCE_PREFIX "/i18n"
+)
 
 # Linux 打包(install()/CPack)单独放一个文件里，不跟主 CMakeLists.txt 的目标
 # 定义混在一起——见 cmake/Install.cmake 顶部注释。

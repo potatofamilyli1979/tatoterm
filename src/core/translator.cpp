@@ -1,0 +1,114 @@
+#include "core/translator.h"
+
+#include <QApplication>
+#include <QCoreApplication>
+#include <QDebug>
+#include <QFile>
+#include <QLibraryInfo>
+#include <QLocale>
+#include <QSettings>
+#include <QTranslator>
+
+namespace
+{
+// 跟设置页"通用 · 界面语言"读写的是同一个 key。**用 "app/" 前缀，不要用
+// "general/"**：settingsgeneralpage.cpp 顶部记着这个坑——QSettings 的
+// IniFormat 对字面量恰好是 "general" 的顶层组名有历史遗留的特殊处理，写盘会
+// 变成 "[%General]"，重新从磁盘解析出来之后组名是 "General"，再用代码里原样
+// 写的小写 "general/xxx" 去查就查不到了（同一个对象"刚写完立刻读"才会命中），
+// 表现成"这个设置每次重启都像没保存过"。
+constexpr const char *kSettingsKey = "app/language";
+constexpr const char *kSystemCode = "system";
+constexpr const char *kSimplified = "zh_CN";
+constexpr const char *kTraditional = "zh_TW";
+constexpr const char *kEnglish = "en";
+
+// 系统区域 → 我们支持的语言。zh 系按地区分简繁（TW/HK/MO 算繁体，其余算简体），
+// 其它语言一律落 en——我们只有这三种，日语法语之类选"跟随系统"就是英文界面，
+// 比给一屏看不懂的中文强。
+QString resolveSystemLanguage()
+{
+    const QString name = QLocale::system().name(); // zh_CN / zh_TW / en_US / ja_JP ...
+    if (name.startsWith(QLatin1String("zh"))) {
+        if (name.contains(QLatin1String("TW")) || name.contains(QLatin1String("HK"))
+            || name.contains(QLatin1String("MO")))
+            return QString::fromLatin1(kTraditional);
+        return QString::fromLatin1(kSimplified);
+    }
+    return QString::fromLatin1(kEnglish);
+}
+
+QString appTranslationPath(const QString &code)
+{
+    return QStringLiteral(":/i18n/tatoterm_%1.qm").arg(code);
+}
+} // namespace
+
+QVector<translator::Language> translator::availableLanguages()
+{
+    return {
+        // 这一项跟着**当前界面语言**走，所以走 tr()（另外三项是各自语言的
+        // 自称，永远不翻译）。
+        {QString::fromLatin1(kSystemCode), QCoreApplication::translate("translator", "跟随系统")},
+        {QString::fromLatin1(kSimplified), QStringLiteral("简体中文")},
+        {QString::fromLatin1(kTraditional), QStringLiteral("繁體中文")},
+        {QString::fromLatin1(kEnglish), QStringLiteral("English")},
+    };
+}
+
+QString translator::languageCode()
+{
+    const QString stored = QSettings().value(QString::fromLatin1(kSettingsKey)).toString().trimmed();
+    for (const Language &language : availableLanguages()) {
+        if (language.code == stored)
+            return stored;
+    }
+    return QString::fromLatin1(kSystemCode); // 没设过 / 值不认识 → 跟随系统
+}
+
+void translator::setLanguageCode(const QString &code)
+{
+    QSettings().setValue(QString::fromLatin1(kSettingsKey), code);
+}
+
+QString translator::resolvedLanguageCode()
+{
+    const QString code = languageCode();
+    return code == QLatin1String(kSystemCode) ? resolveSystemLanguage() : code;
+}
+
+void translator::install(QApplication &app)
+{
+    const QString code = resolvedLanguageCode();
+
+    // 1) 我们自己的翻译。zh_CN 没有也不需要有文件——源码里的字符串就是简体
+    //    中文，什么都不装正好是它。另外两种语言缺文件就是构建漏了，明确报出来。
+    const QString path = appTranslationPath(code);
+    if (QFile::exists(path)) {
+        auto *xmlTranslator = new QTranslator(&app);
+        if (xmlTranslator->load(path))
+            app.installTranslator(xmlTranslator);
+        else
+            qWarning() << "[translator] 翻译文件装载失败:" << path;
+    } else if (code != QLatin1String(kSimplified)) {
+        qWarning() << "[translator] 没有这个语言的翻译文件(构建里少了 .qm?):" << path;
+    }
+
+    // 2) Qt 自带控件的翻译（标准对话框按钮、QFileDialog 内部文字……），来自
+    //    系统 Qt 的 translations 目录，不是我们打的包。
+    const QString qtPath = QLibraryInfo::path(QLibraryInfo::TranslationsPath)
+                           + QStringLiteral("/qtbase_%1.qm").arg(code);
+    if (QFile::exists(qtPath)) {
+        auto *qtTranslator = new QTranslator(&app);
+        if (qtTranslator->load(qtPath))
+            app.installTranslator(qtTranslator);
+    }
+
+    // 3) 区域设置跟着语言走：QLocale() 用到的日期/数字/文件大小格式（比如
+    //    upgradedialog 里的 formattedDataSize）才不会跟界面语言打架。
+    QLocale::setDefault(QLocale(code));
+
+    qInfo() << "[translator] 界面语言:" << code << (code == QString::fromLatin1(kSimplified)
+                                                        ? QStringLiteral("(源码即中文，无需翻译文件)")
+                                                        : path);
+}

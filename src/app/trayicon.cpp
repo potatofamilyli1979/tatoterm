@@ -11,20 +11,20 @@ TrayIcon::TrayIcon(QObject *parent) : QObject(parent)
 {
     m_menu = new QMenu();
 
-    auto *newLocalTerminal = m_menu->addAction(QStringLiteral("新建本地终端"));
+    auto *newLocalTerminal = m_menu->addAction(tr("新建本地终端"));
     connect(newLocalTerminal, &QAction::triggered, this, &TrayIcon::newLocalTerminalRequested);
 
-    auto *openManager = m_menu->addAction(QStringLiteral("打开连接管理器"));
+    auto *openManager = m_menu->addAction(tr("打开连接管理器"));
     connect(openManager, &QAction::triggered, this, &TrayIcon::openConnectionManagerRequested);
 
     // "后台保持"的会话——见 setBackgroundSessions() 的注释，初始是空的
     // (menuAction 隐藏)，关窗口时选了"保留到后台"才会有内容。
-    m_backgroundMenu = m_menu->addMenu(QStringLiteral("后台会话"));
+    m_backgroundMenu = m_menu->addMenu(tr("后台会话"));
     m_backgroundMenu->menuAction()->setVisible(false);
 
     m_menu->addSeparator();
 
-    auto *quit = m_menu->addAction(QStringLiteral("退出 TatoTerm"));
+    auto *quit = m_menu->addAction(tr("退出 TatoTerm"));
     connect(quit, &QAction::triggered, this, &TrayIcon::quitRequested);
 
     connect(m_menu, &QMenu::aboutToShow, this, &TrayIcon::aboutToShowMenu);

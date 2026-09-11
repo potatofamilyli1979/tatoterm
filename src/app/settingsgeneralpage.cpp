@@ -14,6 +14,7 @@
 
 #include "app/settingsswitch.h"
 #include "app/settingswidgets.h"
+#include "core/translator.h"
 #include "style/theme.h"
 #include "update/updateservice.h"
 
@@ -80,7 +81,7 @@ SettingsGeneralPage::SettingsGeneralPage(QWidget *parent) : QWidget(parent)
     // ── 启动 ──
     auto *startupSection = new QVBoxLayout();
     startupSection->setSpacing(theme::kSpace2());
-    startupSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("启动")));
+    startupSection->addWidget(settingswidgets::makeSectionHeading(this, tr("启动")));
     auto *startupRows = new QVBoxLayout();
     startupRows->setContentsMargins(0, 0, 0, 0);
     startupRows->setSpacing(0);
@@ -96,8 +97,8 @@ SettingsGeneralPage::SettingsGeneralPage(QWidget *parent) : QWidget(parent)
     // 开关的勾选状态，不再写回 QSettings。
     m_autostartSwitch->setChecked(QFile::exists(autostartFilePath()));
     connect(m_autostartSwitch, &SettingsSwitch::toggled, this, &SettingsGeneralPage::applyAutostart);
-    startupRows->addWidget(settingswidgets::makeSettingsRow(this, QStringLiteral("开机自动启动"),
-                                                              QStringLiteral("登录后驻留托盘，不打开窗口"),
+    startupRows->addWidget(settingswidgets::makeSettingsRow(this, tr("开机自动启动"),
+                                                              tr("登录后驻留托盘，不打开窗口"),
                                                               m_autostartSwitch));
 
     auto *restoreSessionSwitch = new SettingsSwitch(this);
@@ -107,20 +108,20 @@ SettingsGeneralPage::SettingsGeneralPage(QWidget *parent) : QWidget(parent)
         s.setValue(QStringLiteral("app/restoreLastSession"), checked);
     });
     startupRows->addWidget(settingswidgets::makeSettingsRow(
-        this, QStringLiteral("启动时恢复上次会话"), QStringLiteral("仅本地终端与 SSH，远程桌面不自动重连"),
+        this, tr("启动时恢复上次会话"), tr("仅本地终端与 SSH，远程桌面不自动重连"),
         restoreSessionSwitch));
 
     const QString defaultNewTab = settings.value(QStringLiteral("app/defaultNewTab"), QStringLiteral("local"))
                                        .toString();
     auto *defaultNewTabSeg = settingswidgets::makeSegmented(
-        this, {QStringLiteral("本地终端"), QStringLiteral("上次连接")},
+        this, {tr("本地终端"), tr("上次连接")},
         defaultNewTab == QStringLiteral("lastConnection") ? 1 : 0, [](int index) {
             QSettings s;
             s.setValue(QStringLiteral("app/defaultNewTab"),
                        index == 1 ? QStringLiteral("lastConnection") : QStringLiteral("local"));
         });
     auto *defaultNewTabRow = settingswidgets::makeSettingsRow(
-        this, QStringLiteral("默认新建"), QStringLiteral("Ctrl+⇧+T 建的 tab 用哪种"), defaultNewTabSeg);
+        this, tr("默认新建"), tr("Ctrl+⇧+T 建的 tab 用哪种"), defaultNewTabSeg);
     settingswidgets::markLastRow(defaultNewTabRow);
     startupRows->addWidget(defaultNewTabRow);
 
@@ -130,14 +131,14 @@ SettingsGeneralPage::SettingsGeneralPage(QWidget *parent) : QWidget(parent)
     // ── 托盘与窗口 ──
     auto *trayws = new QVBoxLayout();
     trayws->setSpacing(theme::kSpace2());
-    trayws->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("托盘与窗口")));
+    trayws->addWidget(settingswidgets::makeSectionHeading(this, tr("托盘与窗口")));
     auto *trayRows = new QVBoxLayout();
     trayRows->setContentsMargins(0, 0, 0, 0);
     trayRows->setSpacing(0);
 
     auto *trayClickCombo = new QComboBox(this);
-    trayClickCombo->addItem(QStringLiteral("打开连接管理器"), QStringLiteral("openManager"));
-    trayClickCombo->addItem(QStringLiteral("新建本地终端"), QStringLiteral("newTerminal"));
+    trayClickCombo->addItem(tr("打开连接管理器"), QStringLiteral("openManager"));
+    trayClickCombo->addItem(tr("新建本地终端"), QStringLiteral("newTerminal"));
     const QString savedTrayClick =
         settings.value(QStringLiteral("app/trayLeftClick"), QStringLiteral("openManager")).toString();
     const int trayClickIndex = trayClickCombo->findData(savedTrayClick);
@@ -147,19 +148,19 @@ SettingsGeneralPage::SettingsGeneralPage(QWidget *parent) : QWidget(parent)
         s.setValue(QStringLiteral("app/trayLeftClick"), trayClickCombo->itemData(index).toString());
     });
     trayRows->addWidget(settingswidgets::makeSettingsRow(
-        this, QStringLiteral("托盘左键单击"), QStringLiteral("有窗口时一律激活置前，此项只管无窗口的情形"),
+        this, tr("托盘左键单击"), tr("有窗口时一律激活置前，此项只管无窗口的情形"),
         trayClickCombo));
 
     const QString closeAction =
         settings.value(QStringLiteral("app/closeWindowAction"), QStringLiteral("minimize")).toString();
     auto *closeActionSeg = settingswidgets::makeSegmented(
-        this, {QStringLiteral("最小化到托盘"), QStringLiteral("退出程序")},
+        this, {tr("最小化到托盘"), tr("退出程序")},
         closeAction == QStringLiteral("quit") ? 1 : 0, [](int index) {
             QSettings s;
             s.setValue(QStringLiteral("app/closeWindowAction"),
                        index == 1 ? QStringLiteral("quit") : QStringLiteral("minimize"));
         });
-    trayRows->addWidget(settingswidgets::makeSettingsRow(this, QStringLiteral("关闭窗口时"), QString(), closeActionSeg));
+    trayRows->addWidget(settingswidgets::makeSettingsRow(this, tr("关闭窗口时"), QString(), closeActionSeg));
 
     auto *confirmCloseSwitch = new SettingsSwitch(this);
     // 默认 true：这是 SessionWindow::closeEvent() 里此前一直无条件执行的
@@ -172,8 +173,8 @@ SettingsGeneralPage::SettingsGeneralPage(QWidget *parent) : QWidget(parent)
         s.setValue(QStringLiteral("app/confirmCloseWithSessions"), checked);
     });
     auto *confirmCloseRow = settingswidgets::makeSettingsRow(
-        this, QStringLiteral("关闭有活动会话的窗口前确认"),
-        QStringLiteral("列出清单逐条勾选，勾掉的转后台保持"), confirmCloseSwitch);
+        this, tr("关闭有活动会话的窗口前确认"),
+        tr("列出清单逐条勾选，勾掉的转后台保持"), confirmCloseSwitch);
     settingswidgets::markLastRow(confirmCloseRow);
     trayRows->addWidget(confirmCloseRow);
 
@@ -183,15 +184,30 @@ SettingsGeneralPage::SettingsGeneralPage(QWidget *parent) : QWidget(parent)
     // ── 语言与更新 ──
     auto *langSection = new QVBoxLayout();
     langSection->setSpacing(theme::kSpace2());
-    langSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("语言与更新")));
+    langSection->addWidget(settingswidgets::makeSectionHeading(this, tr("语言与更新")));
     auto *langRows = new QVBoxLayout();
     langRows->setContentsMargins(0, 0, 0, 0);
     langRows->setSpacing(0);
 
+    // 界面语言。装翻译器是启动时的一次性动作（见 core/translator.h），这里只负责
+    // 把选择存下来 + 提示"改完要重启"，下面紧跟一行共用的"立即重启应用"。
+    // 列表里三项各自用**该语言自己的说法**（简体中文/繁體中文/English）：界面已经
+    // 是英文的用户也得能一眼找到自己那一项，只有"跟随系统"跟着当前界面语言翻译。
     auto *langCombo = new QComboBox(this);
-    langCombo->addItem(QStringLiteral("简体中文"));
-    langCombo->setEnabled(false); // 没有 i18n 基础设施，UI 占位
-    langRows->addWidget(settingswidgets::makeSettingsRow(this, QStringLiteral("界面语言"), QString(), langCombo));
+    const QVector<translator::Language> languages = translator::availableLanguages();
+    const QString currentLanguage = translator::languageCode();
+    for (int i = 0; i < languages.size(); ++i) {
+        langCombo->addItem(languages.at(i).nativeName, languages.at(i).code);
+        if (languages.at(i).code == currentLanguage)
+            langCombo->setCurrentIndex(i);
+    }
+    connect(langCombo, &QComboBox::currentIndexChanged, this, [langCombo](int index) {
+        translator::setLanguageCode(langCombo->itemData(index).toString());
+    });
+    langRows->addWidget(
+        settingswidgets::makeSettingsRow(this, tr("界面语言"), tr("改动后需重启应用"), langCombo));
+    langRows->addWidget(
+        settingswidgets::makeRestartRow(this, tr("界面语言改完不会立刻生效，需要重启应用")));
 
     // 真实接生效——启动后查一次、之后每隔几小时查一次，见 UpdateService。
     auto *autoUpdateSwitch = new SettingsSwitch(this);
@@ -204,22 +220,22 @@ SettingsGeneralPage::SettingsGeneralPage(QWidget *parent) : QWidget(parent)
     // 更新渠道。测试版渠道也会收到稳定版（两条线上谁新给谁），见
     // server/releases/api.py。
     auto *channelSeg = settingswidgets::makeSegmented(
-        this, {QStringLiteral("稳定版"), QStringLiteral("测试版")},
+        this, {tr("稳定版"), tr("测试版")},
         UpdateService::instance()->channel() == QStringLiteral("beta") ? 1 : 0, [](int index) {
             UpdateService::instance()->setChannel(index == 1 ? QStringLiteral("beta") : QStringLiteral("stable"));
         });
     langRows->addWidget(settingswidgets::makeSettingsRow(
-        this, QStringLiteral("更新渠道"), QStringLiteral("测试版能提前拿到新功能，也可能不够稳定"), channelSeg));
+        this, tr("更新渠道"), tr("测试版能提前拿到新功能，也可能不够稳定"), channelSeg));
 
-    auto *skippedClearButton = new QPushButton(QStringLiteral("清除"), this);
+    auto *skippedClearButton = new QPushButton(tr("清除"), this);
     theme::styleButton(skippedClearButton, theme::ButtonVariant::Secondary);
     // 跳过的版本由升级窗口的"跳过此版本"写入（经 UpdateService），这里只负责
     // 读出来展示 + 清空。
     const QString skippedVersion = UpdateService::instance()->skippedVersion();
     skippedClearButton->setEnabled(!skippedVersion.isEmpty());
     auto *skippedRow = settingswidgets::makeSettingsRow(
-        this, QStringLiteral("已跳过的版本"),
-        skippedVersion.isEmpty() ? QString() : QStringLiteral("当前跳过：%1").arg(skippedVersion),
+        this, tr("已跳过的版本"),
+        skippedVersion.isEmpty() ? QString() : tr("当前跳过：%1").arg(skippedVersion),
         skippedClearButton);
     connect(skippedClearButton, &QPushButton::clicked, this, [skippedClearButton, skippedRow]() {
         // 走 UpdateService：清掉之后它会重新查一次，被跳过的那个版本会重新提示

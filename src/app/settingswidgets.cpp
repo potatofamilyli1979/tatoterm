@@ -3,10 +3,13 @@
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QButtonGroup>
+#include <QCoreApplication>
 #include <QFontComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
+#include <QProcess>
+#include <QPushButton>
 #include <QStyle>
 #include <QStyledItemDelegate>
 #include <QToolButton>
@@ -145,6 +148,36 @@ QWidget *makeSegmented(QWidget *parent, const QStringList &labels, int currentIn
         }
     }
     return container;
+}
+
+QWidget *makeRestartRow(QWidget *parent, const QString &hint)
+{
+    auto *row = new QWidget(parent);
+    auto *layout = new QHBoxLayout(row);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(theme::kSpace2());
+
+    auto *hintLabel = new QLabel(hint, row);
+    theme::styleDynamic(hintLabel, [hintLabel]() {
+        hintLabel->setStyleSheet(
+            QStringLiteral("color: %1; font-size: 12px;").arg(theme::cssRgba(theme::textAlpha(60))));
+    });
+    layout->addWidget(hintLabel, 1);
+
+    // 命名空间里的函数没有 tr()，用 QCoreApplication::translate() 显式给上下文。
+    auto *restartButton =
+        new QPushButton(QCoreApplication::translate("settingswidgets", "立即重启应用"), row);
+    theme::styleButton(restartButton, theme::ButtonVariant::Secondary);
+    QObject::connect(restartButton, &QPushButton::clicked, row, []() {
+        // 先 startDetached() 排好下一个进程，再退出当前这个，不能反过来——
+        // 反过来的话当前进程退出触发的托盘图标消失/资源清理，可能跟新进程抢
+        // 注册单实例之类的资源。跟托盘菜单"退出 TatoTerm"是同一种"不逐条
+        // 确认活动会话"的退出方式（见头文件里的说明）。
+        QProcess::startDetached(QCoreApplication::applicationFilePath(), QCoreApplication::arguments().mid(1));
+        QCoreApplication::quit();
+    });
+    layout->addWidget(restartButton);
+    return row;
 }
 
 } // namespace settingswidgets

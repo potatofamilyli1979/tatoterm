@@ -14,6 +14,7 @@
 #include "core/sessionview.h"
 #include "core/syncclient.h"
 #include "core/truststore.h"
+#include "core/translator.h"
 #include "style/cjkfontnormalizer.h"
 #include "style/theme.h"
 
@@ -51,6 +52,11 @@ int main(int argc, char *argv[])
     // 设在 QApplication 级别：不用给每个新弹出的对话框(ConnectionDialog、
     // QuickConnectDialog……)各自 setWindowIcon()，全部继承这一份默认值。
     QApplication::setWindowIcon(theme::appIcon());
+
+    // 界面语言。**必须排在构造任何界面元素之前**：tr() 是在构造那一刻查表的，
+    // 晚了的话已经建出来的那些控件不会再翻一遍。跟"缩放/界面字体"一样是"改完
+    // 重启才生效"，见 core/translator.h 顶部。
+    translator::install(app);
 
     // 顺序有讲究：watchColorScheme() 要最先调，它同步设好 darkModeFlag()
     // 的初始值，后面 applyBasePalette()/applyStyleSheet() 第一次跑的时候

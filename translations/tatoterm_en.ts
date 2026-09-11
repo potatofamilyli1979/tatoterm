@@ -889,6 +889,177 @@
     </message>
 </context>
 <context>
+    <name>MessageCenterDialog</name>
+    <message>
+        <location filename="../src/messages/messagecenterdialog.cpp" line="50" />
+        <source>消息</source>
+        <translation>Messages</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagecenterdialog.cpp" line="69" />
+        <source>全部标为已读</source>
+        <translation>Mark all as read</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagecenterdialog.cpp" line="80" />
+        <source>搜索消息</source>
+        <translation>Search messages</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagecenterdialog.cpp" line="98" />
+        <source>全部</source>
+        <translation>All</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagecenterdialog.cpp" line="99" />
+        <source>邀请</source>
+        <translation>Invitations</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagecenterdialog.cpp" line="100" />
+        <source>申请</source>
+        <translation>Requests</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagecenterdialog.cpp" line="101" />
+        <source>共享</source>
+        <translation>Shared</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagecenterdialog.cpp" line="102" />
+        <source>系统</source>
+        <translation>System</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagecenterdialog.cpp" line="151" />
+        <source>保留 90 天</source>
+        <translation>Kept for 90 days</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagecenterdialog.cpp" line="156" />
+        <source>清空已读</source>
+        <translation>Clear read messages</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagecenterdialog.cpp" line="180" />
+        <source>%1 条未读</source>
+        <translation>%1 unread</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagecenterdialog.cpp" line="181" />
+        <source>%1 条</source>
+        <translation>%1</translation>
+    </message>
+</context>
+<context>
+    <name>MessageRowWidget</name>
+    <message>
+        <location filename="../src/messages/messagerowwidget.cpp" line="29" />
+        <source>昨天 </source>
+        <translation>Yesterday </translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagerowwidget.cpp" line="30" />
+        <source>M月d日</source>
+        <translation>MMM d</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagerowwidget.cpp" line="76" />
+        <source>邀请</source>
+        <translation>Invitations</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagerowwidget.cpp" line="78" />
+        <source>申请</source>
+        <translation>Requests</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagerowwidget.cpp" line="80" />
+        <source>共享</source>
+        <translation>Shared</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagerowwidget.cpp" line="82" />
+        <source>系统</source>
+        <translation>System</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagerowwidget.cpp" line="178" />
+        <source>拒绝理由（可选）</source>
+        <translation>Reason for declining (optional)</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagerowwidget.cpp" line="184" />
+        <source>拒绝</source>
+        <translation>Decline</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagerowwidget.cpp" line="187" />
+        <source>同意</source>
+        <translation>Approve</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagerowwidget.cpp" line="187" />
+        <source>接受</source>
+        <translation>Accept</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagerowwidget.cpp" line="219" />
+        <source>在知识库中打开</source>
+        <translation>Open in the knowledge base</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagerowwidget.cpp" line="229" />
+        <source>版本</source>
+        <translation>Version</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagerowwidget.cpp" line="232" />
+        <source>查看并升级</source>
+        <translation>View and upgrade</translation>
+    </message>
+</context>
+<context>
+    <name>MessageStore</name>
+    <message>
+        <location filename="../src/messages/messagestore.cpp" line="155" />
+        <source>已接受</source>
+        <translation>Accepted</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagestore.cpp" line="169" />
+        <location filename="../src/messages/messagestore.cpp" line="199" />
+        <source>已拒绝</source>
+        <translation>Declined</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagestore.cpp" line="169" />
+        <location filename="../src/messages/messagestore.cpp" line="199" />
+        <source>已拒绝 · %1</source>
+        <translation>Declined · %1</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagestore.cpp" line="185" />
+        <source>已同意</source>
+        <translation>Approved</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagestore.cpp" line="220" />
+        <source>你收到一条团队邀请</source>
+        <translation>You have received a team invitation</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagestore.cpp" line="220" />
+        <source>%1 邀请你加入</source>
+        <translation>%1 invited you to join</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagestore.cpp" line="223" />
+        <source>请到"团队"页查看详情后接受或拒绝。</source>
+        <translation>Go to the "Teams" page to see the details and accept or decline.</translation>
+    </message>
+</context>
+<context>
     <name>NormalTextEdit</name>
     <message>
         <location filename="../src/knowledgebase/normaltextedit.cpp" line="139" />

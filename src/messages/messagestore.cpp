@@ -152,7 +152,7 @@ void MessageStore::acceptInvite(const QString &id)
         m_teamStore->approveJoinRequest(m->teamId, TeamStore::currentUserEmail(), TeamStore::currentUserName());
     m->resolved = true;
     m->read = true;
-    m->resolutionText = QStringLiteral("已接受");
+    m->resolutionText = tr("已接受");
     m->updatedAt = nowMs();
     emit messagesChanged();
     if (m_syncClient)
@@ -166,7 +166,7 @@ void MessageStore::declineInvite(const QString &id, const QString &reason)
         return;
     m->resolved = true;
     m->read = true;
-    m->resolutionText = reason.isEmpty() ? QStringLiteral("已拒绝") : QStringLiteral("已拒绝 · %1").arg(reason);
+    m->resolutionText = reason.isEmpty() ? tr("已拒绝") : tr("已拒绝 · %1").arg(reason);
     m->updatedAt = nowMs();
     emit messagesChanged();
     if (m_syncClient)
@@ -182,7 +182,7 @@ void MessageStore::approveApply(const QString &id)
         m_teamStore->approveJoinRequest(m->teamId, m->fromEmail, m->fromName);
     m->resolved = true;
     m->read = true;
-    m->resolutionText = QStringLiteral("已同意");
+    m->resolutionText = tr("已同意");
     m->updatedAt = nowMs();
     emit messagesChanged();
     if (m_syncClient)
@@ -196,7 +196,7 @@ void MessageStore::rejectApply(const QString &id, const QString &reason)
         return;
     m->resolved = true;
     m->read = true;
-    m->resolutionText = reason.isEmpty() ? QStringLiteral("已拒绝") : QStringLiteral("已拒绝 · %1").arg(reason);
+    m->resolutionText = reason.isEmpty() ? tr("已拒绝") : tr("已拒绝 · %1").arg(reason);
     m->updatedAt = nowMs();
     emit messagesChanged();
     if (m_syncClient)
@@ -217,10 +217,10 @@ void MessageStore::ensureInviteMessage(const QString &teamId, const QString &tea
     Message m;
     m.id = id;
     m.category = MessageCategory::Invite;
-    m.title = teamName.isEmpty() ? QStringLiteral("你收到一条团队邀请") : QStringLiteral("%1 邀请你加入").arg(teamName);
+    m.title = teamName.isEmpty() ? tr("你收到一条团队邀请") : tr("%1 邀请你加入").arg(teamName);
     // 服务端的 TeamMembership 没有"谁邀请的"这个字段(见 teams/models.py)，
     // 这里只能带上团队名，带不出邀请人是谁——已知限制，见类注释。
-    m.body = QStringLiteral("请到\"团队\"页查看详情后接受或拒绝。");
+    m.body = tr("请到\"团队\"页查看详情后接受或拒绝。");
     m.timestamp = nowMs();
     m.teamId = teamId;
     m.read = false;

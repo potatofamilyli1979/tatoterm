@@ -47,7 +47,7 @@ protected:
 MessageCenterDialog::MessageCenterDialog(MessageStore *messageStore, TeamStore *teamStore, QWidget *parent)
     : FramelessDialog(parent), m_messageStore(messageStore), m_teamStore(teamStore)
 {
-    setWindowTitle(QStringLiteral("消息"));
+    setWindowTitle(tr("消息"));
     setFixedWidth(720);
     setFixedHeight(600);
 
@@ -66,7 +66,7 @@ MessageCenterDialog::MessageCenterDialog(MessageStore *messageStore, TeamStore *
     m_unreadLabel->setProperty("accentText", true);
     headerLayout->addWidget(m_unreadLabel);
     headerLayout->addStretch(1);
-    auto *markAllReadLabel = new ClickableLabel(QStringLiteral("全部标为已读"), headerRow);
+    auto *markAllReadLabel = new ClickableLabel(tr("全部标为已读"), headerRow);
     markAllReadLabel->onClick = [this]() { m_messageStore->markAllRead(); };
     headerLayout->addWidget(markAllReadLabel);
     root->addWidget(headerRow);
@@ -77,7 +77,7 @@ MessageCenterDialog::MessageCenterDialog(MessageStore *messageStore, TeamStore *
     filterLayout->setContentsMargins(theme::kSpace3(), theme::kSpace2(), theme::kSpace3(), theme::kSpace2());
     filterLayout->setSpacing(theme::kSpace2());
     m_searchEdit = new QLineEdit(filterRow);
-    m_searchEdit->setPlaceholderText(QStringLiteral("搜索消息"));
+    m_searchEdit->setPlaceholderText(tr("搜索消息"));
     m_searchEdit->setClearButtonEnabled(true);
     connect(m_searchEdit, &QLineEdit::textChanged, this, [this](const QString &) { rebuildRows(); });
     filterLayout->addWidget(m_searchEdit, 1);
@@ -95,11 +95,11 @@ MessageCenterDialog::MessageCenterDialog(MessageStore *messageStore, TeamStore *
         int id; // 0=全部，其余对应 MessageCategory 的枚举值+1
     };
     static const FilterOption options[] = {
-        {QStringLiteral("全部"), 0},
-        {QStringLiteral("邀请"), 1},
-        {QStringLiteral("申请"), 2},
-        {QStringLiteral("共享"), 3},
-        {QStringLiteral("系统"), 4},
+        {tr("全部"), 0},
+        {tr("邀请"), 1},
+        {tr("申请"), 2},
+        {tr("共享"), 3},
+        {tr("系统"), 4},
     };
     for (const FilterOption &opt : options) {
         auto *button = new QToolButton(segmented);
@@ -148,12 +148,12 @@ MessageCenterDialog::MessageCenterDialog(MessageStore *messageStore, TeamStore *
     m_footerCountLabel->setProperty("mono", true);
     m_footerCountLabel->setProperty("muted", true);
     footerLayout->addWidget(m_footerCountLabel);
-    auto *retentionLabel = new QLabel(QStringLiteral("保留 90 天"), footerRow);
+    auto *retentionLabel = new QLabel(tr("保留 90 天"), footerRow);
     retentionLabel->setProperty("mono", true);
     retentionLabel->setProperty("muted", true);
     footerLayout->addWidget(retentionLabel);
     footerLayout->addStretch(1);
-    auto *clearReadLabel = new ClickableLabel(QStringLiteral("清空已读"), footerRow);
+    auto *clearReadLabel = new ClickableLabel(tr("清空已读"), footerRow);
     clearReadLabel->onClick = [this]() { m_messageStore->clearRead(); };
     footerLayout->addWidget(clearReadLabel);
     root->addWidget(footerRow);
@@ -177,8 +177,8 @@ MessageCenterDialog::MessageCenterDialog(MessageStore *messageStore, TeamStore *
 
 void MessageCenterDialog::updateHeader()
 {
-    m_unreadLabel->setText(QStringLiteral("%1 条未读").arg(m_messageStore->unreadCount()));
-    m_footerCountLabel->setText(QStringLiteral("%1 条").arg(static_cast<int>(m_messageStore->all().size())));
+    m_unreadLabel->setText(tr("%1 条未读").arg(m_messageStore->unreadCount()));
+    m_footerCountLabel->setText(tr("%1 条").arg(static_cast<int>(m_messageStore->all().size())));
 }
 
 void MessageCenterDialog::rebuildRows()

@@ -1,5 +1,6 @@
 #include "messages/messagerowwidget.h"
 
+#include <QCoreApplication>
 #include <QDate>
 #include <QDateTime>
 #include <QFont>
@@ -25,8 +26,8 @@ QString formatTimestamp(qint64 ms)
     if (dt.date() == today)
         return dt.toString(QStringLiteral("HH:mm"));
     if (dt.date() == today.addDays(-1))
-        return QStringLiteral("昨天 ") + dt.toString(QStringLiteral("HH:mm"));
-    return dt.toString(QStringLiteral("M月d日"));
+        return QCoreApplication::translate("MessageRowWidget", "昨天 ") + dt.toString(QStringLiteral("HH:mm"));
+    return dt.toString(QCoreApplication::translate("MessageRowWidget", "M月d日"));
 }
 
 QLabel *makeTag(const QString &text, const QString &variant, QWidget *parent)
@@ -72,13 +73,13 @@ QString categoryLabel(MessageCategory category)
 {
     switch (category) {
     case MessageCategory::Invite:
-        return QStringLiteral("邀请");
+        return QCoreApplication::translate("MessageRowWidget", "邀请");
     case MessageCategory::Apply:
-        return QStringLiteral("申请");
+        return QCoreApplication::translate("MessageRowWidget", "申请");
     case MessageCategory::Share:
-        return QStringLiteral("共享");
+        return QCoreApplication::translate("MessageRowWidget", "共享");
     case MessageCategory::System:
-        return QStringLiteral("系统");
+        return QCoreApplication::translate("MessageRowWidget", "系统");
     }
     return QString();
 }
@@ -174,16 +175,16 @@ void MessageRowWidget::rebuild()
         QLineEdit *reasonEdit = nullptr;
         if (m_message.category == MessageCategory::Apply) {
             reasonEdit = new QLineEdit(actionRow);
-            reasonEdit->setPlaceholderText(QStringLiteral("拒绝理由（可选）"));
+            reasonEdit->setPlaceholderText(tr("拒绝理由（可选）"));
             actionLayout->addWidget(reasonEdit, 1);
         } else {
             actionLayout->addStretch(1);
         }
 
-        auto *rejectButton = new QPushButton(QStringLiteral("拒绝"), actionRow);
+        auto *rejectButton = new QPushButton(tr("拒绝"), actionRow);
         theme::styleButton(rejectButton, theme::ButtonVariant::Secondary);
         auto *acceptButton = new QPushButton(
-            m_message.category == MessageCategory::Apply ? QStringLiteral("同意") : QStringLiteral("接受"), actionRow);
+            m_message.category == MessageCategory::Apply ? tr("同意") : tr("接受"), actionRow);
         theme::styleButton(acceptButton, theme::ButtonVariant::Primary);
 
         if (m_message.category == MessageCategory::Invite) {
@@ -215,7 +216,7 @@ void MessageRowWidget::rebuild()
         bodyLayout->setContentsMargins(0, 0, 0, 0);
         bodyLayout->setSpacing(4);
         bodyLayout->addWidget(makeMuted(m_message.body + QStringLiteral(" · "), bodyRow));
-        auto *openLink = new ClickableLabel(QStringLiteral("在知识库中打开"), bodyRow);
+        auto *openLink = new ClickableLabel(tr("在知识库中打开"), bodyRow);
         openLink->onClick = [this]() { emit openKbDocumentRequested(); };
         bodyLayout->addWidget(openLink);
         bodyLayout->addStretch(1);
@@ -225,10 +226,10 @@ void MessageRowWidget::rebuild()
         auto *bodyLayout = new QHBoxLayout(bodyRow);
         bodyLayout->setContentsMargins(0, 0, 0, 0);
         bodyLayout->setSpacing(4);
-        const bool isUpgradeNotice = m_message.title.contains(QStringLiteral("版本"));
+        const bool isUpgradeNotice = m_message.title.contains(tr("版本"));
         bodyLayout->addWidget(makeMuted(m_message.body + (isUpgradeNotice ? QStringLiteral(" · ") : QString()), bodyRow));
         if (isUpgradeNotice) {
-            auto *upgradeLink = new ClickableLabel(QStringLiteral("查看并升级"), bodyRow);
+            auto *upgradeLink = new ClickableLabel(tr("查看并升级"), bodyRow);
             upgradeLink->onClick = [this]() { emit openUpgradeRequested(); };
             bodyLayout->addWidget(upgradeLink);
         }

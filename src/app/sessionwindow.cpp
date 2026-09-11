@@ -342,7 +342,7 @@ void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId)
             // 子进程退出了，但 tab 还留着(见 TerminalSessionBase::handleFinished
             // 的注释)——tab 上打一个"已退出"标记，提醒用户这个 tab 已经没有
             // 活动会话了，画面只是冻结的最后一屏，不是还在连着。
-            statusText = QStringLiteral("已退出");
+            statusText = tr("已退出");
             break;
         case ConnectionState::Connected:
             // "最近使用"排序、状态列的相对时间都靠这一列。真正连接成功
@@ -416,8 +416,8 @@ void SessionWindow::closeSessionTab(int tabId)
     // 会话；已经断开/失败的直接关，不用多此一举地问。
     if (!entry->view->canCloseImmediately()) {
         const auto reply = QMessageBox::question(
-            this, QStringLiteral("关闭连接"),
-            QStringLiteral("“%1”当前仍处于活动状态，关闭这个 tab 会断开连接。确定要关闭吗？")
+            this, tr("关闭连接"),
+            tr("“%1”当前仍处于活动状态，关闭这个 tab 会断开连接。确定要关闭吗？")
                 .arg(entry->view->tabTitle()),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
         if (reply != QMessageBox::Yes)

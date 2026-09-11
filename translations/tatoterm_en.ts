@@ -57,6 +57,52 @@
     </message>
 </context>
 <context>
+    <name>SessionStatusBar</name>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="27" />
+        <source>远程文件</source>
+        <translation>Remote files</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="30" />
+        <source>远程文件管理 (Ctrl+⇧+B)</source>
+        <translation>Remote file manager (Ctrl+⇧+B)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="55" />
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="118" />
+        <source>已抓取 · Ctrl+Alt+Enter 释放 · Ctrl+Alt+End 发送 Ctrl+Alt+Del</source>
+        <translation>Grabbed · Ctrl+Alt+Enter releases · Ctrl+Alt+End sends Ctrl+Alt+Del</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="119" />
+        <source>已抓取 · Ctrl+Alt+Enter 释放</source>
+        <translation>Grabbed · Ctrl+Alt+Enter releases</translation>
+    </message>
+</context>
+<context>
+    <name>SessionWindow</name>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="345" />
+        <source>已退出</source>
+        <translation>Disconnected</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="419" />
+        <source>关闭连接</source>
+        <translation>Close connection</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="420" />
+        <source>“%1”当前仍处于活动状态，关闭这个 tab 会断开连接。确定要关闭吗？</source>
+        <translation>"%1" is still active; closing this tab disconnects it. Close anyway?</translation>
+    </message>
+</context>
+<context>
     <name>SettingsAboutPage</name>
     <message>
         <location filename="../src/app/settingsaboutpage.cpp" line="99" />
@@ -863,15 +909,15 @@ Continue?</translation>
     <name>SettingsShortcutPage</name>
     <message>
         <source>Backspace 清除绑定 · Esc 取消录入</source>
-        <translation type="vanished">Backspace clears the binding · Esc cancels recording</translation>
+        <translation>Backspace clears the binding · Esc cancels recording</translation>
     </message>
     <message>
         <source>切换到第 N 个会话 tab</source>
-        <translation type="vanished">Switch to session tab N</translation>
+        <translation>Switch to session tab N</translation>
     </message>
     <message>
         <source>窗口</source>
-        <translation type="vanished">Window</translation>
+        <translation>Window</translation>
     </message>
 </context>
 <context>
@@ -1078,6 +1124,127 @@ Continue?</translation>
     </message>
 </context>
 <context>
+    <name>ShortcutRegistry</name>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="17" />
+        <source>回到连接 tab</source>
+        <translation>Go to connection tab</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="17" />
+        <location filename="../src/app/shortcutregistry.cpp" line="19" />
+        <location filename="../src/app/shortcutregistry.cpp" line="21" />
+        <location filename="../src/app/shortcutregistry.cpp" line="23" />
+        <location filename="../src/app/shortcutregistry.cpp" line="25" />
+        <location filename="../src/app/shortcutregistry.cpp" line="27" />
+        <location filename="../src/app/shortcutregistry.cpp" line="31" />
+        <location filename="../src/app/shortcutregistry.cpp" line="33" />
+        <source>窗口</source>
+        <translation>Window</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="19" />
+        <source>跳到最后一个 tab</source>
+        <translation>Go to last tab</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="21" />
+        <source>切到下一个 tab</source>
+        <translation>Next tab</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="23" />
+        <source>切到上一个 tab</source>
+        <translation>Previous tab</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="25" />
+        <source>新建本地终端</source>
+        <translation>New local terminal</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="27" />
+        <source>关闭当前 tab</source>
+        <translation>Close current tab</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="30" />
+        <source>命令面板 / 快速连接</source>
+        <translation>Command palette / Quick connect</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="33" />
+        <source>切换全屏</source>
+        <translation>Toggle fullscreen</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="35" />
+        <source>复制</source>
+        <translation>Copy</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="35" />
+        <location filename="../src/app/shortcutregistry.cpp" line="37" />
+        <location filename="../src/app/shortcutregistry.cpp" line="39" />
+        <source>终端</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="37" />
+        <source>粘贴</source>
+        <translation>Paste</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="39" />
+        <source>远程文件管理面板</source>
+        <translation>Remote file manager panel</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="42" />
+        <source>释放 / 抓取键鼠</source>
+        <translation>Release / grab keyboard and mouse</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="43" />
+        <location filename="../src/app/shortcutregistry.cpp" line="45" />
+        <source>远程桌面</source>
+        <translation>Remote desktop</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="45" />
+        <source>发送 Ctrl+Alt+Del</source>
+        <translation>Send Ctrl+Alt+Del</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="47" />
+        <source>保存文档</source>
+        <translation>Save document</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="47" />
+        <location filename="../src/app/shortcutregistry.cpp" line="49" />
+        <location filename="../src/app/shortcutregistry.cpp" line="51" />
+        <location filename="../src/app/shortcutregistry.cpp" line="53" />
+        <source>知识库</source>
+        <translation>Knowledge base</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="49" />
+        <source>粗体</source>
+        <translation>Bold</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="51" />
+        <source>斜体</source>
+        <translation>Italic</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="53" />
+        <source>下划线</source>
+        <translation>Underline</translation>
+    </message>
+</context>
+<context>
     <name>SyncClient</name>
     <message>
         <location filename="../src/core/syncclient.cpp" line="301" />
@@ -1122,6 +1289,19 @@ Continue?</translation>
         <location filename="../src/core/syncclient.cpp" line="612" />
         <source>这篇文档已经不可见了（可能已被删除，或你已退出对应团队）</source>
         <translation>This document is no longer visible (it may have been deleted, or you left the team)</translation>
+    </message>
+</context>
+<context>
+    <name>TopBar</name>
+    <message>
+        <location filename="../src/app/topbar.cpp" line="76" />
+        <source>向下还原</source>
+        <translation>Restore down</translation>
+    </message>
+    <message>
+        <location filename="../src/app/topbar.cpp" line="76" />
+        <source>最大化</source>
+        <translation>Maximize</translation>
     </message>
 </context>
 <context>

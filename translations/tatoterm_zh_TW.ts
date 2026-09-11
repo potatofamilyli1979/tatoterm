@@ -57,6 +57,52 @@
     </message>
 </context>
 <context>
+    <name>SessionStatusBar</name>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="27" />
+        <source>远程文件</source>
+        <translation>遠端檔案</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="30" />
+        <source>远程文件管理 (Ctrl+⇧+B)</source>
+        <translation>遠端檔案管理 (Ctrl+⇧+B)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="55" />
+        <source>取消</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="118" />
+        <source>已抓取 · Ctrl+Alt+Enter 释放 · Ctrl+Alt+End 发送 Ctrl+Alt+Del</source>
+        <translation>已抓取 · Ctrl+Alt+Enter 釋放 · Ctrl+Alt+End 傳送 Ctrl+Alt+Del</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="119" />
+        <source>已抓取 · Ctrl+Alt+Enter 释放</source>
+        <translation>已抓取 · Ctrl+Alt+Enter 釋放</translation>
+    </message>
+</context>
+<context>
+    <name>SessionWindow</name>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="345" />
+        <source>已退出</source>
+        <translation>已結束</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="419" />
+        <source>关闭连接</source>
+        <translation>關閉連線</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="420" />
+        <source>“%1”当前仍处于活动状态，关闭这个 tab 会断开连接。确定要关闭吗？</source>
+        <translation>「%1」目前仍在作用中，關閉這個頁籤會中斷連線。確定要關閉嗎？</translation>
+    </message>
+</context>
+<context>
     <name>SettingsAboutPage</name>
     <message>
         <location filename="../src/app/settingsaboutpage.cpp" line="99" />
@@ -116,7 +162,7 @@
     <message>
         <location filename="../src/app/settingsaboutpage.cpp" line="238" />
         <source>知识库</source>
-        <translation>視窗</translation>
+        <translation>知識庫</translation>
     </message>
     <message>
         <location filename="../src/app/settingsaboutpage.cpp" line="240" />
@@ -174,7 +220,7 @@
     <message>
         <location filename="../src/app/settingsaccountpage.cpp" line="103" />
         <source>知识库</source>
-        <translation>視窗</translation>
+        <translation>知識庫</translation>
     </message>
     <message>
         <location filename="../src/app/settingsaccountpage.cpp" line="111" />
@@ -255,7 +301,7 @@
     <message>
         <location filename="../src/app/settingsaccountpage.cpp" line="202" />
         <source>知识库 · %1 篇</source>
-        <translation />
+        <translation>知識庫 · %1 篇</translation>
     </message>
     <message>
         <location filename="../src/app/settingsaccountpage.cpp" line="206" />
@@ -327,17 +373,17 @@
     <message>
         <location filename="../src/app/settingsdialog.cpp" line="35" />
         <source>设置</source>
-        <translation>連線與分組 · %1 臺 · %2 組</translation>
+        <translation>設定</translation>
     </message>
     <message>
         <location filename="../src/app/settingsdialog.cpp" line="59" />
         <source>通用</source>
-        <translation>關於</translation>
+        <translation>通用</translation>
     </message>
     <message>
         <location filename="../src/app/settingsdialog.cpp" line="59" />
         <source>外观</source>
-        <translation>團隊與訊息 · %1 個團隊</translation>
+        <translation>外觀</translation>
     </message>
     <message>
         <location filename="../src/app/settingsdialog.cpp" line="59" />
@@ -347,7 +393,7 @@
     <message>
         <location filename="../src/app/settingsdialog.cpp" line="60" />
         <source>远程桌面</source>
-        <translation>全部</translation>
+        <translation>遠端桌面</translation>
     </message>
     <message>
         <location filename="../src/app/settingsdialog.cpp" line="60" />
@@ -357,17 +403,17 @@
     <message>
         <location filename="../src/app/settingsdialog.cpp" line="60" />
         <source>账号与同步</source>
-        <translation>終端</translation>
+        <translation>賬號與同步</translation>
     </message>
     <message>
         <location filename="../src/app/settingsdialog.cpp" line="61" />
         <source>安全与密钥链</source>
-        <translation>遠端桌面</translation>
+        <translation>安全與金鑰鏈</translation>
     </message>
     <message>
         <location filename="../src/app/settingsdialog.cpp" line="61" />
         <source>关于</source>
-        <translation>快捷鍵</translation>
+        <translation>關於</translation>
     </message>
     <message>
         <location filename="../src/app/settingsdialog.cpp" line="85" />
@@ -377,7 +423,7 @@
     <message>
         <location filename="../src/app/settingsdialog.cpp" line="143" />
         <source>没有匹配的设置</source>
-        <translation>安全與金鑰鏈</translation>
+        <translation>沒有匹配的設定</translation>
     </message>
 </context>
 <context>
@@ -538,7 +584,7 @@
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="52" />
         <source>通用</source>
-        <translation>關於</translation>
+        <translation>通用</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="62" />
@@ -548,7 +594,7 @@
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="62" />
         <source>保持比例</source>
-        <translation>沒有匹配的設定</translation>
+        <translation>保持比例</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="69" />
@@ -563,19 +609,19 @@
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="80" />
         <source>双向</source>
-        <translation>保持比例</translation>
+        <translation>雙向</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="80" />
         <source>仅本机→远端</source>
-        <translation>預設縮放</translation>
+        <translation>僅本機→遠端</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="80" />
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="216" />
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="266" />
         <source>关闭</source>
-        <translation>中鍵貼上僅 Linux 預設開啟</translation>
+        <translation>關閉</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="85" />
@@ -631,7 +677,7 @@
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="136" />
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="266" />
         <source>自动</source>
-        <translation>釋放鍵固定為 Ctrl+Alt+Enter，不可改</translation>
+        <translation>自動</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="136" />
@@ -661,7 +707,7 @@
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="163" />
         <source>桌面合成</source>
-        <translation>遠端音訊（遠端聲音在本機播放）</translation>
+        <translation>桌面合成</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="173" />
@@ -676,7 +722,7 @@
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="189" />
         <source>（未选择共享目录）</source>
-        <translation>桌面合成</translation>
+        <translation>（未選擇共享目錄）</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="197" />
@@ -691,27 +737,27 @@
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="226" />
         <source>安全层</source>
-        <translation>（未選擇共享目錄）</translation>
+        <translation>安全層</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="229" />
         <source>自动协商</source>
-        <translation>選擇要共享給遠端的目錄</translation>
+        <translation>自動協商</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="229" />
         <source>仅 NLA</source>
-        <translation>圖形管線</translation>
+        <translation>僅 NLA</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="230" />
         <source>仅 TLS</source>
-        <translation>安全層</translation>
+        <translation>僅 TLS</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="230" />
         <source>仅 RDP</source>
-        <translation>自動協商</translation>
+        <translation>僅 RDP</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="246" />
@@ -726,7 +772,7 @@
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="266" />
         <source>询问</source>
-        <translation>僅 RDP</translation>
+        <translation>詢問</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="285" />
@@ -736,7 +782,7 @@
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="295" />
         <source>压缩</source>
-        <translation>USB 重定向</translation>
+        <translation>壓縮</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="310" />
@@ -769,22 +815,22 @@
     <message>
         <location filename="../src/app/settingssecuritypage.cpp" line="99" />
         <source>只进系统密钥链，永不上传服务器</source>
-        <translation>系統憑據管理器</translation>
+        <translation>只進系統金鑰鏈，永不上傳伺服器</translation>
     </message>
     <message>
         <location filename="../src/app/settingssecuritypage.cpp" line="106" />
         <source>15 分钟</source>
-        <translation>憑據</translation>
+        <translation>15 分鐘</translation>
     </message>
     <message>
         <location filename="../src/app/settingssecuritypage.cpp" line="106" />
         <source>1 小时</source>
-        <translation>儲存密碼與私鑰口令</translation>
+        <translation>1 小時</translation>
     </message>
     <message>
         <location filename="../src/app/settingssecuritypage.cpp" line="106" />
         <source>不要求</source>
-        <translation>只進系統金鑰鏈，永不上傳伺服器</translation>
+        <translation>不要求</translation>
     </message>
     <message>
         <location filename="../src/app/settingssecuritypage.cpp" line="108" />
@@ -794,7 +840,7 @@
     <message>
         <location filename="../src/app/settingssecuritypage.cpp" line="122" />
         <source>SSH agent 转发</source>
-        <translation>1 小時</translation>
+        <translation>SSH agent 轉發</translation>
     </message>
     <message>
         <location filename="../src/app/settingssecuritypage.cpp" line="122" />
@@ -809,7 +855,7 @@
     <message>
         <location filename="../src/app/settingssecuritypage.cpp" line="147" />
         <source>主机</source>
-        <translation>SSH agent 轉發</translation>
+        <translation>主機</translation>
     </message>
     <message>
         <location filename="../src/app/settingssecuritypage.cpp" line="147" />
@@ -819,7 +865,7 @@
     <message>
         <location filename="../src/app/settingssecuritypage.cpp" line="147" />
         <source>指纹</source>
-        <translation>主機指紋</translation>
+        <translation>指紋</translation>
     </message>
     <message>
         <location filename="../src/app/settingssecuritypage.cpp" line="166" />
@@ -846,7 +892,7 @@
     <message>
         <location filename="../src/app/settingssecuritypage.cpp" line="202" />
         <source>删除</source>
-        <translation>開啟審計日誌</translation>
+        <translation>刪除</translation>
     </message>
     <message>
         <location filename="../src/app/settingssecuritypage.cpp" line="240" />
@@ -863,15 +909,15 @@
     <name>SettingsShortcutPage</name>
     <message>
         <source>Backspace 清除绑定 · Esc 取消录入</source>
-        <translation type="vanished">刪除</translation>
+        <translation>Backspace 清除繫結 · Esc 取消錄入</translation>
     </message>
     <message>
         <source>切换到第 N 个会话 tab</source>
-        <translation type="vanished">切換到第 N 個工作階段頁籤</translation>
+        <translation>切換到第 N 個工作階段頁籤</translation>
     </message>
     <message>
         <source>窗口</source>
-        <translation type="vanished">視窗</translation>
+        <translation>視窗</translation>
     </message>
 </context>
 <context>
@@ -884,7 +930,7 @@
     <message>
         <location filename="../src/app/settingsshortcutspage.cpp" line="105" />
         <source>全部</source>
-        <translation>切換到第 N 個會話 tab</translation>
+        <translation>全部</translation>
     </message>
     <message>
         <location filename="../src/app/settingsshortcutspage.cpp" line="83" />
@@ -913,13 +959,13 @@
         <location filename="../src/app/settingsshortcutspage.cpp" line="105" />
         <location filename="../src/app/settingsshortcutspage.cpp" line="244" />
         <source>远程桌面</source>
-        <translation>全部</translation>
+        <translation>遠端桌面</translation>
     </message>
     <message>
         <location filename="../src/app/settingsshortcutspage.cpp" line="106" />
         <location filename="../src/app/settingsshortcutspage.cpp" line="244" />
         <source>知识库</source>
-        <translation>視窗</translation>
+        <translation>知識庫</translation>
     </message>
     <message>
         <location filename="../src/app/settingsshortcutspage.cpp" line="127" />
@@ -929,7 +975,7 @@
     <message>
         <location filename="../src/app/settingsshortcutspage.cpp" line="127" />
         <source>按键</source>
-        <translation>遠端桌面</translation>
+        <translation>按鍵</translation>
     </message>
     <message>
         <location filename="../src/app/settingsshortcutspage.cpp" line="127" />
@@ -999,7 +1045,7 @@
     <message>
         <location filename="../src/app/settingsterminalpage.cpp" line="88" />
         <source>配色方案</source>
-        <translation>將把全部可自定義的快捷鍵恢復成預設繫結，此操作不可撤銷，確定繼續嗎？</translation>
+        <translation>配色方案</translation>
     </message>
     <message>
         <location filename="../src/app/settingsterminalpage.cpp" line="111" />
@@ -1009,7 +1055,7 @@
     <message>
         <location filename="../src/app/settingsterminalpage.cpp" line="119" />
         <source>行为</source>
-        <translation>字型與字號</translation>
+        <translation>行為</translation>
     </message>
     <message>
         <location filename="../src/app/settingsterminalpage.cpp" line="134" />
@@ -1029,7 +1075,7 @@
     <message>
         <location filename="../src/app/settingsterminalpage.cpp" line="145" />
         <source>下划线</source>
-        <translation>回滾行數</translation>
+        <translation>底線</translation>
     </message>
     <message>
         <location filename="../src/app/settingsterminalpage.cpp" line="160" />
@@ -1059,12 +1105,12 @@
     <message>
         <location filename="../src/app/settingsterminalpage.cpp" line="190" />
         <source>关闭</source>
-        <translation>中鍵貼上僅 Linux 預設開啟</translation>
+        <translation>關閉</translation>
     </message>
     <message>
         <location filename="../src/app/settingsterminalpage.cpp" line="190" />
         <source>视觉</source>
-        <translation>貼上多行前確認</translation>
+        <translation>視覺</translation>
     </message>
     <message>
         <location filename="../src/app/settingsterminalpage.cpp" line="190" />
@@ -1074,7 +1120,128 @@
     <message>
         <location filename="../src/app/settingsterminalpage.cpp" line="196" />
         <source>铃声</source>
-        <translation>關閉</translation>
+        <translation>鈴聲</translation>
+    </message>
+</context>
+<context>
+    <name>ShortcutRegistry</name>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="17" />
+        <source>回到连接 tab</source>
+        <translation>回到連線頁籤</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="17" />
+        <location filename="../src/app/shortcutregistry.cpp" line="19" />
+        <location filename="../src/app/shortcutregistry.cpp" line="21" />
+        <location filename="../src/app/shortcutregistry.cpp" line="23" />
+        <location filename="../src/app/shortcutregistry.cpp" line="25" />
+        <location filename="../src/app/shortcutregistry.cpp" line="27" />
+        <location filename="../src/app/shortcutregistry.cpp" line="31" />
+        <location filename="../src/app/shortcutregistry.cpp" line="33" />
+        <source>窗口</source>
+        <translation>視窗</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="19" />
+        <source>跳到最后一个 tab</source>
+        <translation>跳到最後一個頁籤</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="21" />
+        <source>切到下一个 tab</source>
+        <translation>切換到下一個頁籤</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="23" />
+        <source>切到上一个 tab</source>
+        <translation>切換到上一個頁籤</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="25" />
+        <source>新建本地终端</source>
+        <translation>新增本機終端機</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="27" />
+        <source>关闭当前 tab</source>
+        <translation>關閉目前頁籤</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="30" />
+        <source>命令面板 / 快速连接</source>
+        <translation>命令面板 / 快速連線</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="33" />
+        <source>切换全屏</source>
+        <translation>切換全螢幕</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="35" />
+        <source>复制</source>
+        <translation>複製</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="35" />
+        <location filename="../src/app/shortcutregistry.cpp" line="37" />
+        <location filename="../src/app/shortcutregistry.cpp" line="39" />
+        <source>终端</source>
+        <translation>終端機</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="37" />
+        <source>粘贴</source>
+        <translation>貼上</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="39" />
+        <source>远程文件管理面板</source>
+        <translation>遠端檔案管理面板</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="42" />
+        <source>释放 / 抓取键鼠</source>
+        <translation>釋放 / 抓取鍵盤滑鼠</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="43" />
+        <location filename="../src/app/shortcutregistry.cpp" line="45" />
+        <source>远程桌面</source>
+        <translation>遠端桌面</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="45" />
+        <source>发送 Ctrl+Alt+Del</source>
+        <translation>傳送 Ctrl+Alt+Del</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="47" />
+        <source>保存文档</source>
+        <translation>儲存文件</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="47" />
+        <location filename="../src/app/shortcutregistry.cpp" line="49" />
+        <location filename="../src/app/shortcutregistry.cpp" line="51" />
+        <location filename="../src/app/shortcutregistry.cpp" line="53" />
+        <source>知识库</source>
+        <translation>知識庫</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="49" />
+        <source>粗体</source>
+        <translation>粗體</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="51" />
+        <source>斜体</source>
+        <translation>斜體</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="53" />
+        <source>下划线</source>
+        <translation>底線</translation>
     </message>
 </context>
 <context>
@@ -1122,6 +1289,19 @@
         <location filename="../src/core/syncclient.cpp" line="612" />
         <source>这篇文档已经不可见了（可能已被删除，或你已退出对应团队）</source>
         <translation>這篇文件已經不可見了（可能已被刪除，或你已退出對應團隊）</translation>
+    </message>
+</context>
+<context>
+    <name>TopBar</name>
+    <message>
+        <location filename="../src/app/topbar.cpp" line="76" />
+        <source>向下还原</source>
+        <translation>向下還原</translation>
+    </message>
+    <message>
+        <location filename="../src/app/topbar.cpp" line="76" />
+        <source>最大化</source>
+        <translation>最大化</translation>
     </message>
 </context>
 <context>

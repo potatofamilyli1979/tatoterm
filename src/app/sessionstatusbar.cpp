@@ -24,10 +24,10 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
 
     m_sidePanelButton = new QToolButton(this);
     m_sidePanelButton->setObjectName(QStringLiteral("SftpToggle"));
-    m_sidePanelButton->setText(QStringLiteral("远程文件"));
+    m_sidePanelButton->setText(tr("远程文件"));
     m_sidePanelButton->setCheckable(true);
     m_sidePanelButton->setCursor(Qt::PointingHandCursor);
-    m_sidePanelButton->setToolTip(QStringLiteral("远程文件管理 (Ctrl+⇧+B)"));
+    m_sidePanelButton->setToolTip(tr("远程文件管理 (Ctrl+⇧+B)"));
     m_sidePanelButton->hide();
     connect(m_sidePanelButton, &QToolButton::toggled, this, &SessionStatusBar::sidePanelToggled);
     layout->addWidget(m_sidePanelButton);
@@ -52,7 +52,7 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
     layout->addWidget(m_transferBar);
     m_transferCancel = new QToolButton(this);
     m_transferCancel->setObjectName(QStringLiteral("SftpToggle"));
-    m_transferCancel->setText(QStringLiteral("取消"));
+    m_transferCancel->setText(tr("取消"));
     m_transferCancel->setCursor(Qt::PointingHandCursor);
     m_transferCancel->hide();
     connect(m_transferCancel, &QToolButton::clicked, this, &SessionStatusBar::transferCancelRequested);
@@ -115,8 +115,8 @@ void SessionStatusBar::setCaptureHintVisible(bool visible, bool supportsCtrlAltD
 {
     if (visible) {
         m_captureHint->setText(supportsCtrlAltDelete
-                                    ? QStringLiteral("已抓取 · Ctrl+Alt+Enter 释放 · Ctrl+Alt+End 发送 Ctrl+Alt+Del")
-                                    : QStringLiteral("已抓取 · Ctrl+Alt+Enter 释放"));
+                                    ? tr("已抓取 · Ctrl+Alt+Enter 释放 · Ctrl+Alt+End 发送 Ctrl+Alt+Del")
+                                    : tr("已抓取 · Ctrl+Alt+Enter 释放"));
     }
     m_captureHint->setVisible(visible);
 }

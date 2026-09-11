@@ -1,5 +1,6 @@
 #include "app/shortcutregistry.h"
 
+#include <QCoreApplication>
 #include <QKeySequence>
 #include <QSettings>
 
@@ -13,39 +14,43 @@ QString settingsKey(const QString &id)
 const QVector<ShortcutRegistry::ActionDef> &staticActionDefs()
 {
     static const QVector<ShortcutRegistry::ActionDef> defs = {
-        {QStringLiteral("window.goToConnectionTab"), QStringLiteral("回到连接 tab"), QStringLiteral("窗口"),
+        {QStringLiteral("window.goToConnectionTab"), QCoreApplication::translate("ShortcutRegistry", "回到连接 tab"), QCoreApplication::translate("ShortcutRegistry", "窗口"),
          QKeySequence(Qt::CTRL | Qt::Key_0), true},
-        {QStringLiteral("window.goToLastTab"), QStringLiteral("跳到最后一个 tab"), QStringLiteral("窗口"),
+        {QStringLiteral("window.goToLastTab"), QCoreApplication::translate("ShortcutRegistry", "跳到最后一个 tab"), QCoreApplication::translate("ShortcutRegistry", "窗口"),
          QKeySequence(Qt::CTRL | Qt::Key_9), true},
-        {QStringLiteral("window.cycleTabNext"), QStringLiteral("切到下一个 tab"), QStringLiteral("窗口"),
+        {QStringLiteral("window.cycleTabNext"), QCoreApplication::translate("ShortcutRegistry", "切到下一个 tab"), QCoreApplication::translate("ShortcutRegistry", "窗口"),
          QKeySequence(Qt::CTRL | Qt::Key_Tab), true},
-        {QStringLiteral("window.cycleTabPrev"), QStringLiteral("切到上一个 tab"), QStringLiteral("窗口"),
+        {QStringLiteral("window.cycleTabPrev"), QCoreApplication::translate("ShortcutRegistry", "切到上一个 tab"), QCoreApplication::translate("ShortcutRegistry", "窗口"),
          QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Tab), true},
-        {QStringLiteral("window.newLocalTerminal"), QStringLiteral("新建本地终端"), QStringLiteral("窗口"),
+        {QStringLiteral("window.newLocalTerminal"), QCoreApplication::translate("ShortcutRegistry", "新建本地终端"), QCoreApplication::translate("ShortcutRegistry", "窗口"),
          QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_T), true},
-        {QStringLiteral("window.closeCurrentTab"), QStringLiteral("关闭当前 tab"), QStringLiteral("窗口"),
+        {QStringLiteral("window.closeCurrentTab"), QCoreApplication::translate("ShortcutRegistry", "关闭当前 tab"), QCoreApplication::translate("ShortcutRegistry", "窗口"),
          QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), true},
-        {QStringLiteral("window.quickConnect"), QStringLiteral("命令面板 / 快速连接"), QStringLiteral("窗口"),
+        {QStringLiteral("window.quickConnect"),
+         QCoreApplication::translate("ShortcutRegistry", "命令面板 / 快速连接"),
+         QCoreApplication::translate("ShortcutRegistry", "窗口"),
          QKeySequence(Qt::CTRL | Qt::Key_K), true},
-        {QStringLiteral("window.fullscreenToggle"), QStringLiteral("切换全屏"), QStringLiteral("窗口"),
+        {QStringLiteral("window.fullscreenToggle"), QCoreApplication::translate("ShortcutRegistry", "切换全屏"), QCoreApplication::translate("ShortcutRegistry", "窗口"),
          QKeySequence(Qt::Key_F11), true},
-        {QStringLiteral("terminal.copy"), QStringLiteral("复制"), QStringLiteral("终端"),
+        {QStringLiteral("terminal.copy"), QCoreApplication::translate("ShortcutRegistry", "复制"), QCoreApplication::translate("ShortcutRegistry", "终端"),
          QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_C), true},
-        {QStringLiteral("terminal.paste"), QStringLiteral("粘贴"), QStringLiteral("终端"),
+        {QStringLiteral("terminal.paste"), QCoreApplication::translate("ShortcutRegistry", "粘贴"), QCoreApplication::translate("ShortcutRegistry", "终端"),
          QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_V), true},
-        {QStringLiteral("ssh.toggleFilePanel"), QStringLiteral("远程文件管理面板"), QStringLiteral("终端"),
+        {QStringLiteral("ssh.toggleFilePanel"), QCoreApplication::translate("ShortcutRegistry", "远程文件管理面板"), QCoreApplication::translate("ShortcutRegistry", "终端"),
          QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_B), true},
-        {QStringLiteral("remoteDesktop.toggleCapture"), QStringLiteral("释放 / 抓取键鼠"), QStringLiteral("远程桌面"),
+        {QStringLiteral("remoteDesktop.toggleCapture"),
+         QCoreApplication::translate("ShortcutRegistry", "释放 / 抓取键鼠"),
+         QCoreApplication::translate("ShortcutRegistry", "远程桌面"),
          QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Return), false},
-        {QStringLiteral("remoteDesktop.sendCtrlAltDel"), QStringLiteral("发送 Ctrl+Alt+Del"), QStringLiteral("远程桌面"),
+        {QStringLiteral("remoteDesktop.sendCtrlAltDel"), QCoreApplication::translate("ShortcutRegistry", "发送 Ctrl+Alt+Del"), QCoreApplication::translate("ShortcutRegistry", "远程桌面"),
          QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_End), false},
-        {QStringLiteral("kb.save"), QStringLiteral("保存文档"), QStringLiteral("知识库"), QKeySequence(QKeySequence::Save),
+        {QStringLiteral("kb.save"), QCoreApplication::translate("ShortcutRegistry", "保存文档"), QCoreApplication::translate("ShortcutRegistry", "知识库"), QKeySequence(QKeySequence::Save),
          true},
-        {QStringLiteral("kb.bold"), QStringLiteral("粗体"), QStringLiteral("知识库"), QKeySequence(QKeySequence::Bold),
+        {QStringLiteral("kb.bold"), QCoreApplication::translate("ShortcutRegistry", "粗体"), QCoreApplication::translate("ShortcutRegistry", "知识库"), QKeySequence(QKeySequence::Bold),
          true},
-        {QStringLiteral("kb.italic"), QStringLiteral("斜体"), QStringLiteral("知识库"), QKeySequence(QKeySequence::Italic),
+        {QStringLiteral("kb.italic"), QCoreApplication::translate("ShortcutRegistry", "斜体"), QCoreApplication::translate("ShortcutRegistry", "知识库"), QKeySequence(QKeySequence::Italic),
          true},
-        {QStringLiteral("kb.underline"), QStringLiteral("下划线"), QStringLiteral("知识库"),
+        {QStringLiteral("kb.underline"), QCoreApplication::translate("ShortcutRegistry", "下划线"), QCoreApplication::translate("ShortcutRegistry", "知识库"),
          QKeySequence(QKeySequence::Underline), true},
     };
     return defs;

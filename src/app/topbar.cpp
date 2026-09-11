@@ -73,7 +73,7 @@ TopBar::TopBar(QWidget *parent) : QWidget(parent)
 void TopBar::setMaximizedState(bool isMaximized)
 {
     m_maximizeButton->setText(isMaximized ? QStringLiteral("❐") : QStringLiteral("▢"));
-    m_maximizeButton->setToolTip(isMaximized ? QStringLiteral("向下还原") : QStringLiteral("最大化"));
+    m_maximizeButton->setToolTip(isMaximized ? tr("向下还原") : tr("最大化"));
 }
 
 // 窗口拖动的实现和踩坑记录完整照搬自 cmcc-spice-poc 的 TitleBar

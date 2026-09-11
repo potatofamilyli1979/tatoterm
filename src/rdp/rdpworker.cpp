@@ -24,7 +24,13 @@ namespace
 // 设计的机制，不需要自己另外维护一份关联表。
 struct RdpClientContext
 {
-    rdpContext context; // 必须是第一个成员，见上面注释
+    // **第一个成员必须是 rdpClientContext，不能是裸的 rdpContext。**
+    // FreeRDP 的公共客户端层（freerdp_client_OnChannelConnectedEventHandler
+    // 那一套）把 context 当 rdpClientContext 用，往里面存各通道的接口指针。
+    // 层次对不上的话通道全部初始化不起来——实测表现是：能连、有画面，但
+    // rdpdr/rdpsnd/rdpgfx **一行日志都没有**（拿 sdl-freerdp 同参数对比，
+    // 它有 142 行），音频、驱动器重定向、GFX 全部静默失效。
+    rdpClientContext common;
     RdpWorker *worker = nullptr;
 };
 
@@ -204,7 +210,11 @@ void RdpWorker::applyUserSettings(freerdp *instance, rdpSettings *settings)
     const bool drive =
         prefs.value(QStringLiteral("remoteDesktop/rdpDrive"), false).toBool() && !drivePath.isEmpty();
     freerdp_settings_set_bool(settings, FreeRDP_DeviceRedirection, drive);
-    freerdp_settings_set_bool(settings, FreeRDP_RedirectDrives, drive);
+    // **绝不要设 FreeRDP_RedirectDrives。** 它会让 FreeRDP 额外挂一个
+    // "media" 热插拔设备，把本机**所有已挂载卷**都共享给远端——实测日志里
+    // 除了用户选的那个目录，还多出了 gvfs 和一块外置 SSD。用户只选了一个
+    // 目录，多share出去的每一个卷都是他没同意过的。只加下面那个具体设备。
+    freerdp_settings_set_bool(settings, FreeRDP_RedirectDrives, FALSE);
     if (drive) {
         const QByteArray pathUtf8 = drivePath.toUtf8();
         // 参数顺序就是 xfreerdp /drive:name,path 那一套：类型、盘符名、本地路径。
@@ -253,6 +263,24 @@ BOOL RdpWorker::handlePostConnect(freerdp *instance)
     if (!gdi_init(instance, PIXEL_FORMAT_BGRX32))
         return FALSE;
     instance->context->update->EndPaint = &RdpWorker::handleEndPaint;
+    // **DesktopResize 必须设**。GFX 图形管线一上来就会走 gdi_ResetGraphics，
+    // 那里直接调 update->DesktopResize，**不做空指针保护**——不设的话通道一
+    // 连上就段错误（栈里是 rdpgfx → libfreerdp3 gdi_resize 附近调用空函数
+    // 指针）。不开 GFX 时这条路根本不走，所以以前一直没暴露。
+    instance->context->update->DesktopResize = &RdpWorker::handleDesktopResize;
+    return TRUE;
+}
+
+BOOL RdpWorker::handleDesktopResize(rdpContext *context)
+{
+    if (context == nullptr || context->gdi == nullptr)
+        return FALSE;
+    const UINT32 width = freerdp_settings_get_uint32(context->settings, FreeRDP_DesktopWidth);
+    const UINT32 height = freerdp_settings_get_uint32(context->settings, FreeRDP_DesktopHeight);
+    if (!gdi_resize(context->gdi, width, height))
+        return FALSE;
+    if (RdpWorker *worker = workerFromContext(context))
+        worker->emitCurrentFrame(context->gdi);
     return TRUE;
 }
 
@@ -369,27 +397,23 @@ BOOL RdpWorker::handlePointerSetDefault(rdpContext *context)
 
 void RdpWorker::run()
 {
-    freerdp *instance = freerdp_new();
-    if (instance == nullptr) {
-        emit errorOccurred(QStringLiteral("初始化 FreeRDP 实例失败"));
-        emit disconnected();
-        return;
-    }
-
-    // 见文件顶部 RdpClientContext 的注释：这行必须在 freerdp_context_new()
-    // 之前设置，否则库会按 sizeof(rdpContext) 分配，取不到我们自己挂的
-    // worker 指针。
-    instance->ContextSize = sizeof(RdpClientContext);
-    if (!freerdp_context_new(instance)) {
+    // 走官方的客户端 context 建法。手工 freerdp_new()+freerdp_context_new()
+    // 那条路会让公共客户端层整个失效，见上面 RdpClientContext 的注释。
+    RDP_CLIENT_ENTRY_POINTS entryPoints = {};
+    entryPoints.Size = sizeof(entryPoints);
+    entryPoints.Version = RDP_CLIENT_INTERFACE_VERSION;
+    entryPoints.ContextSize = sizeof(RdpClientContext);
+    rdpContext *context = freerdp_client_context_new(&entryPoints);
+    if (context == nullptr) {
         emit errorOccurred(QStringLiteral("初始化 FreeRDP 连接上下文失败"));
-        freerdp_free(instance);
         emit disconnected();
         return;
     }
+    freerdp *instance = context->instance;
 
-    auto *clientContext = reinterpret_cast<RdpClientContext *>(instance->context);
+    auto *clientContext = reinterpret_cast<RdpClientContext *>(context);
     clientContext->worker = this;
-    m_context.store(&clientContext->context);
+    m_context.store(context);
 
     // 指针(鼠标光标)形状——见文件顶部 RdpPointerInstance 的注释。size 字段
     // 决定 Pointer_Alloc() 实际分配的字节数，必须填 RdpPointerInstance 的
@@ -403,9 +427,9 @@ void RdpWorker::run()
     pointerPrototype.Set = &RdpWorker::handlePointerSet;
     pointerPrototype.SetNull = &RdpWorker::handlePointerSetNull;
     pointerPrototype.SetDefault = &RdpWorker::handlePointerSetDefault;
-    graphics_register_pointer(clientContext->context.graphics, &pointerPrototype);
+    graphics_register_pointer(context->graphics, &pointerPrototype);
 
-    rdpSettings *settings = clientContext->context.settings;
+    rdpSettings *settings = context->settings;
     const QByteArray hostUtf8 = m_params.host.toUtf8();
     freerdp_settings_set_string(settings, FreeRDP_ServerHostname, hostUtf8.constData());
     freerdp_settings_set_uint32(settings, FreeRDP_ServerPort, m_params.port);
@@ -457,18 +481,17 @@ void RdpWorker::run()
         emit errorOccurred(QStringLiteral("连接失败：%1")
                                 .arg(QString::fromUtf8(freerdp_get_last_error_string(errorCode))));
         m_context.store(nullptr);
-        freerdp_context_free(instance);
-        freerdp_free(instance);
+        freerdp_client_context_free(context);
         emit disconnected();
         return;
     }
 
-    rdpGdi *gdi = clientContext->context.gdi;
+    rdpGdi *gdi = context->gdi;
     emit connected(gdi != nullptr ? gdi->width : 0, gdi != nullptr ? gdi->height : 0);
 
-    while (!m_stopRequested.load() && !freerdp_shall_disconnect_context(&clientContext->context)) {
+    while (!m_stopRequested.load() && !freerdp_shall_disconnect_context(context)) {
         HANDLE handles[MAXIMUM_WAIT_OBJECTS];
-        const DWORD count = freerdp_get_event_handles(&clientContext->context, handles, MAXIMUM_WAIT_OBJECTS);
+        const DWORD count = freerdp_get_event_handles(context, handles, MAXIMUM_WAIT_OBJECTS);
         if (count == 0)
             break; // 拿句柄失败，当连接已经坏掉处理
 
@@ -478,19 +501,19 @@ void RdpWorker::run()
         const DWORD waitResult = WaitForMultipleObjects(count, handles, FALSE, 50);
         if (waitResult == WAIT_FAILED)
             break;
-        if (!freerdp_check_event_handles(&clientContext->context))
+        if (!freerdp_check_event_handles(context))
             break; // 服务端断开，或者协议解析出错
 
-        drainPendingInput(&clientContext->context);
+        drainPendingInput(context);
     }
 
     // 见 gdi.h 里 rdp_context::gdi 字段的文档注释："必须在释放 rdpContext
     // 之前释放"——顺序不能换。
-    if (clientContext->context.gdi != nullptr)
+    if (context->gdi != nullptr)
         gdi_free(instance);
     freerdp_disconnect(instance);
     m_context.store(nullptr);
-    freerdp_context_free(instance);
-    freerdp_free(instance);
+    // freerdp_client_context_new() 建的要用配对的 free。
+    freerdp_client_context_free(context);
     emit disconnected();
 }

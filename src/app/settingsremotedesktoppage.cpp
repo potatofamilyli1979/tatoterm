@@ -208,9 +208,12 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     // 传统 bitmap 路径；用户实测 xfreerdp 的 /gfx:RFX 画质明显更好，所以接上
     // 并**默认 RemoteFX**。服务端不支持 GFX 时 FreeRDP 会自己退回老路径。
     rdpGrid->addWidget(new QLabel(QStringLiteral("图形管线"), this), 3, 0);
-    const QStringList gfxKeys{QStringLiteral("rfx"), QStringLiteral("h264"), QStringLiteral("off")};
-    auto *rdpGfxCombo = makeDropdownField(
-        this, {QStringLiteral("RemoteFX"), QStringLiteral("H.264"), QStringLiteral("关闭")});
+    // 没有 H.264 这一档：实测在真实 Windows 10 上选 H.264 是**黑屏**（画面
+    // 采样到 0 个非黑点）——本机 FreeRDP 这个构建拿不到能用的 H.264 解码器。
+    // 留一个必然黑屏的选项比没有更糟，等哪天验过能用再加回来。
+    const QStringList gfxKeys{QStringLiteral("rfx"), QStringLiteral("off")};
+    auto *rdpGfxCombo =
+        makeDropdownField(this, {QStringLiteral("RemoteFX"), QStringLiteral("关闭")});
     rdpGfxCombo->setCurrentIndex(qMax(0, gfxKeys.indexOf(settings.value(
         QStringLiteral("remoteDesktop/rdpGfx"), QStringLiteral("rfx")).toString())));
     connect(rdpGfxCombo, &QComboBox::currentIndexChanged, this, [gfxKeys](int index) {

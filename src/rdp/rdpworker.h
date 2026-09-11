@@ -97,6 +97,7 @@ private:
     void applyUserSettings(freerdp *instance, rdpSettings *settings);
     static BOOL handlePostConnect(freerdp *instance);
     static BOOL handleEndPaint(rdpContext *context);
+    static BOOL handleDesktopResize(rdpContext *context);
     static DWORD handleVerifyCertificateEx(freerdp *instance, const char *host, UINT16 port,
                                             const char *commonName, const char *subject, const char *issuer,
                                             const char *fingerprint, DWORD flags);

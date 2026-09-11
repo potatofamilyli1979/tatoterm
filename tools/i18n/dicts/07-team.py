@@ -73,7 +73,7 @@ EN = {
     "申请加入": "Request to join",
 
     # ---------- TeamRowWidget ----------
-    "成员": "Member",
+    ("TeamRowWidget", "成员"): "Member",
     "%1 · %2 人 · %3 篇共享": "%1 · %2 members · %3 shared",
 }
 

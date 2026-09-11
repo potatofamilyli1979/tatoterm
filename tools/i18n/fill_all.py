@@ -34,6 +34,10 @@ def load_dicts():
 
     词典里的多行/制表文案写成转义（`\\n`、`\\t`）更好读，而 lupdate 在 .ts 里
     写的是真实字符，所以这里统一还原一次再拿去比对和写回。
+
+    同一个源文在不同上下文需要不同译文时，键写成 `("Context", "源文")`
+    （例如消息中心的按钮「接受」= Accept，审计日志的结果值「接受」= Accepted）；
+    查词时先找带上下文的键，再退回只看源文的键。
     """
     en, tw = {}, {}
     for path in sorted(DICTS_DIR.glob("*.py")):
@@ -43,10 +47,23 @@ def load_dicts():
                 continue
             target = node.targets[0].id
             if target == "EN":
-                en.update({_unescape(k): _unescape(v) for k, v in ast.literal_eval(node.value).items()})
+                en.update({_key(k): _unescape(v) for k, v in ast.literal_eval(node.value).items()})
             elif target == "TW":
-                tw.update({_unescape(k): _unescape(v) for k, v in ast.literal_eval(node.value).items()})
+                tw.update({_key(k): _unescape(v) for k, v in ast.literal_eval(node.value).items()})
     return en, tw
+
+
+def lookup(table, context, source):
+    """先查 (上下文, 源文)，再退回源文。"""
+    if (context, source) in table:
+        return table[(context, source)]
+    return table.get(source)
+
+
+def _key(key):
+    if isinstance(key, tuple):
+        return (key[0], _unescape(key[1]))
+    return _unescape(key)
 
 
 def _unescape(text):
@@ -96,18 +113,22 @@ def main():
         root = tree.getroot()
         filled = 0
         for context in root.findall("context"):
+            # .ts 里上下文名是子元素 <name>，不是属性——写成 context.get("name")
+            # 会永远拿到 None，带上下文的词条就全部退化成只看源文了。
+            ctx_name = context.findtext("name")
             for message in context.findall("message"):
                 if not force and not needs_fill(message):
                     continue
                 source = message.findtext("source")
                 translation = message.find("translation")
                 if is_english:
-                    if source not in en:
-                        missing.append(source)
+                    english = lookup(en, ctx_name, source)
+                    if english is None:
+                        missing.append((ctx_name, source))
                         continue
-                    translation.text = en[source]
+                    translation.text = english
                 else:
-                    translation.text = tw.get(source) or opencc_one(source)
+                    translation.text = lookup(tw, ctx_name, source) or opencc_one(source)
                 translation.attrib.pop("type", None)
                 filled += 1
         tree.write(path, encoding="utf-8", xml_declaration=True)
@@ -115,8 +136,8 @@ def main():
 
     if missing:
         print(f"词典里缺 {len(missing)} 条英文（这几条先留着源文/原样）：")
-        for source in missing:
-            print("   ", repr(source))
+        for ctx_name, source in missing:
+            print(f"    [{ctx_name}] {source!r}")
         return 1
     return 0
 

@@ -1,5 +1,6 @@
 #include "app/accountsyncpanel.h"
 
+#include <QCoreApplication>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmap>
@@ -24,15 +25,15 @@ namespace
 QString formatLastSynced(qint64 epochSecs)
 {
     if (epochSecs <= 0)
-        return QStringLiteral("从未同步");
+        return QCoreApplication::translate("AccountSyncPanel", "从未同步");
     const qint64 diff = QDateTime::currentSecsSinceEpoch() - epochSecs;
     if (diff < 60)
-        return QStringLiteral("刚刚同步完成");
+        return QCoreApplication::translate("AccountSyncPanel", "刚刚同步完成");
     if (diff < 3600)
-        return QStringLiteral("上次完成：%1 分钟前").arg(diff / 60);
+        return QCoreApplication::translate("AccountSyncPanel", "上次完成：%1 分钟前").arg(diff / 60);
     if (diff < 86400)
-        return QStringLiteral("上次完成：%1 小时前").arg(diff / 3600);
-    return QStringLiteral("上次完成：%1")
+        return QCoreApplication::translate("AccountSyncPanel", "上次完成：%1 小时前").arg(diff / 3600);
+    return QCoreApplication::translate("AccountSyncPanel", "上次完成：%1")
         .arg(QDateTime::fromSecsSinceEpoch(epochSecs).toString(QStringLiteral("MM-dd HH:mm")));
 }
 
@@ -67,18 +68,18 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
     loginLayout->setContentsMargins(0, 0, 0, 0);
     loginLayout->setSpacing(theme::kSpace3());
 
-    auto *kicker = new QLabel(QStringLiteral("同步服务器"), m_loginPage);
+    auto *kicker = new QLabel(tr("同步服务器"), m_loginPage);
     theme::styleDynamic(kicker, [kicker]() {
         kicker->setStyleSheet(QStringLiteral("color: %1; font-weight: 600; letter-spacing: 1px;")
                                    .arg(theme::accent700().name()));
     });
     loginLayout->addWidget(kicker);
 
-    auto *heading = new QLabel(QStringLiteral("登录后同步连接与知识库"), m_loginPage);
+    auto *heading = new QLabel(tr("登录后同步连接与知识库"), m_loginPage);
     heading->setFont(theme::headingFont(15));
     loginLayout->addWidget(heading);
 
-    auto *introLabel = new QLabel(QStringLiteral("未登录一切照常可用，改动排在本地。密码与私钥口令始终不上传。"),
+    auto *introLabel = new QLabel(tr("未登录一切照常可用，改动排在本地。密码与私钥口令始终不上传。"),
                                    m_loginPage);
     introLabel->setWordWrap(true);
     theme::styleDynamic(introLabel, [introLabel]() {
@@ -98,9 +99,9 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
     m_serverStatusDot->setFixedSize(6, 6);
     m_serverStatusDot->setStyleSheet(QStringLiteral("background: %1;").arg(theme::neutral500().name()));
     statusRowLayout->addWidget(m_serverStatusDot);
-    statusRowLayout->addWidget(new QLabel(QStringLiteral("同步服务器"), statusRow));
+    statusRowLayout->addWidget(new QLabel(tr("同步服务器"), statusRow));
     statusRowLayout->addStretch(1);
-    m_serverStatusLabel = new QLabel(QStringLiteral("检测中…"), statusRow);
+    m_serverStatusLabel = new QLabel(tr("检测中…"), statusRow);
     theme::styleDynamic(m_serverStatusLabel, [this]() {
         m_serverStatusLabel->setStyleSheet(QStringLiteral("color: %1;").arg(theme::accent700().name()));
     });
@@ -108,7 +109,7 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
     loginLayout->addWidget(statusRow);
 
     m_emailEdit = new QLineEdit(m_loginPage);
-    m_emailEdit->setPlaceholderText(QStringLiteral("邮箱"));
+    m_emailEdit->setPlaceholderText(tr("邮箱"));
     loginLayout->addWidget(m_emailEdit);
 
     auto *passwordRow = new QWidget(m_loginPage);
@@ -116,16 +117,16 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
     passwordRowLayout->setContentsMargins(0, 0, 0, 0);
     passwordRowLayout->setSpacing(theme::kSpace2());
     m_passwordEdit = new QLineEdit(passwordRow);
-    m_passwordEdit->setPlaceholderText(QStringLiteral("密码"));
+    m_passwordEdit->setPlaceholderText(tr("密码"));
     m_passwordEdit->setEchoMode(QLineEdit::Password);
     passwordRowLayout->addWidget(m_passwordEdit, 1);
-    m_togglePasswordButton = new QPushButton(QStringLiteral("显示"), passwordRow);
+    m_togglePasswordButton = new QPushButton(tr("显示"), passwordRow);
     theme::styleButton(m_togglePasswordButton, theme::ButtonVariant::Ghost);
     connect(m_togglePasswordButton, &QPushButton::clicked, this, &AccountSyncPanel::togglePasswordVisibility);
     passwordRowLayout->addWidget(m_togglePasswordButton);
     loginLayout->addWidget(passwordRow);
 
-    m_rememberMeCheck = new QCheckBox(QStringLiteral("保持登录"), m_loginPage);
+    m_rememberMeCheck = new QCheckBox(tr("保持登录"), m_loginPage);
     m_rememberMeCheck->setChecked(true);
     loginLayout->addWidget(m_rememberMeCheck);
 
@@ -136,7 +137,7 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
     });
     loginLayout->addWidget(m_loginStatusLabel);
 
-    m_loginButton = new QPushButton(QStringLiteral("登录"), m_loginPage);
+    m_loginButton = new QPushButton(tr("登录"), m_loginPage);
     theme::styleButton(m_loginButton, theme::ButtonVariant::Primary);
     connect(m_loginButton, &QPushButton::clicked, this, &AccountSyncPanel::handleLoginClicked);
     loginLayout->addWidget(m_loginButton);
@@ -146,7 +147,7 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
     dividerRowLayout->setContentsMargins(0, 0, 0, 0);
     dividerRowLayout->setSpacing(theme::kSpace2());
     dividerRowLayout->addWidget(makeDivider(dividerRow), 1);
-    auto *dividerText = new QLabel(QStringLiteral("还没有账号"), dividerRow);
+    auto *dividerText = new QLabel(tr("还没有账号"), dividerRow);
     theme::styleDynamic(dividerText, [dividerText]() {
         dividerText->setStyleSheet(QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(55))));
     });
@@ -154,7 +155,7 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
     dividerRowLayout->addWidget(makeDivider(dividerRow), 1);
     loginLayout->addWidget(dividerRow);
 
-    auto *registerButton = new QPushButton(QStringLiteral("在浏览器中注册"), m_loginPage);
+    auto *registerButton = new QPushButton(tr("在浏览器中注册"), m_loginPage);
     theme::styleButton(registerButton, theme::ButtonVariant::Secondary);
     connect(registerButton, &QPushButton::clicked, this, [this]() {
         QDesktopServices::openUrl(QUrl(m_syncClient->serverBaseUrl() + QStringLiteral("/accounts/register/")));
@@ -162,7 +163,7 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
     loginLayout->addWidget(registerButton);
 
     auto *registerHint =
-        new QLabel(QStringLiteral("注册在网页里完成；注册好回到这里登录即可。"), m_loginPage);
+        new QLabel(tr("注册在网页里完成；注册好回到这里登录即可。"), m_loginPage);
     registerHint->setWordWrap(true);
     theme::styleDynamic(registerHint, [registerHint]() {
         registerHint->setStyleSheet(QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(55))));
@@ -202,7 +203,7 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
     });
     nameColumnLayout->addWidget(m_emailSubLabel);
     headerRowLayout->addWidget(nameColumn, 1);
-    auto *logoutButton = new QPushButton(QStringLiteral("退出"), headerRow);
+    auto *logoutButton = new QPushButton(tr("退出"), headerRow);
     theme::styleButton(logoutButton, theme::ButtonVariant::Ghost);
     connect(logoutButton, &QPushButton::clicked, m_syncClient, &SyncClient::logout);
     headerRowLayout->addWidget(logoutButton, 0, Qt::AlignTop);
@@ -242,7 +243,7 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
         m_syncStatusLabel->setStyleSheet(QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(70))));
     });
     footerRowLayout->addWidget(m_syncStatusLabel, 1);
-    m_syncNowButton = new QPushButton(QStringLiteral("立即同步"), footerRow);
+    m_syncNowButton = new QPushButton(tr("立即同步"), footerRow);
     theme::styleButton(m_syncNowButton, theme::ButtonVariant::Primary);
     connect(m_syncNowButton, &QPushButton::clicked, m_syncClient, &SyncClient::syncNow);
     footerRowLayout->addWidget(m_syncNowButton);
@@ -255,13 +256,13 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
         if (ok) {
             refreshMode();
         } else {
-            m_loginStatusLabel->setText(error.isEmpty() ? QStringLiteral("登录失败，请检查邮箱/密码") : error);
+            m_loginStatusLabel->setText(error.isEmpty() ? tr("登录失败，请检查邮箱/密码") : error);
         }
     });
     connect(m_syncClient, &SyncClient::logoutFinished, this, &AccountSyncPanel::refreshMode);
     connect(m_syncClient, &SyncClient::profileUpdated, this, &AccountSyncPanel::refreshAccountHeader);
     connect(m_syncClient, &SyncClient::serverReachabilityChecked, this, [this](bool reachable) {
-        m_serverStatusLabel->setText(reachable ? QStringLiteral("已连通") : QStringLiteral("无法连接"));
+        m_serverStatusLabel->setText(reachable ? tr("已连通") : tr("无法连接"));
         // accent()/neutral500() 两个色阶点都是深浅模式共用同一个值(见
         // theme.h 顶部说明)，不需要包 theme::styleDynamic 跟着切换重设。
         m_serverStatusDot->setStyleSheet(
@@ -271,7 +272,7 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
     connect(m_syncClient, &SyncClient::syncStarted, this, [this]() {
         m_syncNowButton->setEnabled(false);
         m_syncProgressBar->show();
-        m_syncStatusLabel->setText(QStringLiteral("正在同步…"));
+        m_syncStatusLabel->setText(tr("正在同步…"));
     });
     connect(m_syncClient, &SyncClient::syncFinished, this, [this](bool ok, const QString &error) {
         m_syncNowButton->setEnabled(true);
@@ -301,7 +302,7 @@ void AccountSyncPanel::refreshMode()
     } else {
         m_passwordEdit->clear();
         m_loginStatusLabel->clear();
-        m_serverStatusLabel->setText(QStringLiteral("检测中…"));
+        m_serverStatusLabel->setText(tr("检测中…"));
         m_loginButton->setEnabled(false);
         m_syncClient->checkServerReachable();
     }
@@ -354,18 +355,18 @@ void AccountSyncPanel::refreshSyncStats()
     const int pending = m_store->groupsChangedSince(since).size() + m_store->profilesChangedSince(since).size() +
         m_store->tagsChangedSince(since).size();
     m_statsCountLabel->setText(QString::number(m_store->listProfiles().size()));
-    m_statsPendingLabel->setText(pending > 0 ? QStringLiteral("连接 · %1 条待同步").arg(pending)
-                                              : QStringLiteral("连接 · 已全部同步"));
+    m_statsPendingLabel->setText(pending > 0 ? tr("连接 · %1 条待同步").arg(pending)
+                                              : tr("连接 · 已全部同步"));
 }
 
 void AccountSyncPanel::handleLoginClicked()
 {
     if (m_emailEdit->text().trimmed().isEmpty() || m_passwordEdit->text().isEmpty()) {
-        m_loginStatusLabel->setText(QStringLiteral("请输入邮箱和密码"));
+        m_loginStatusLabel->setText(tr("请输入邮箱和密码"));
         return;
     }
     m_loginButton->setEnabled(false);
-    m_loginStatusLabel->setText(QStringLiteral("登录中…"));
+    m_loginStatusLabel->setText(tr("登录中…"));
     m_syncClient->login(m_emailEdit->text().trimmed(), m_passwordEdit->text(), m_rememberMeCheck->isChecked());
 }
 
@@ -373,5 +374,5 @@ void AccountSyncPanel::togglePasswordVisibility()
 {
     const bool showing = m_passwordEdit->echoMode() == QLineEdit::Normal;
     m_passwordEdit->setEchoMode(showing ? QLineEdit::Password : QLineEdit::Normal);
-    m_togglePasswordButton->setText(showing ? QStringLiteral("显示") : QStringLiteral("隐藏"));
+    m_togglePasswordButton->setText(showing ? tr("显示") : tr("隐藏"));
 }

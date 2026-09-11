@@ -11,7 +11,7 @@
 
 CloseSessionsDialog::CloseSessionsDialog(const QVector<Item> &items, QWidget *parent) : FramelessDialog(parent)
 {
-    setWindowTitle(QStringLiteral("关闭窗口"));
+    setWindowTitle(tr("关闭窗口"));
     setFixedWidth(420);
 
     auto *layout = bodyLayout();
@@ -19,8 +19,8 @@ CloseSessionsDialog::CloseSessionsDialog(const QVector<Item> &items, QWidget *pa
     layout->setSpacing(theme::kSpace3());
 
     auto *hint = new QLabel(
-        QStringLiteral("以下连接仍处于活动状态。勾选的会在关闭窗口时断开；取消勾选的 SSH/本地终端会"
-                       "保留在后台继续运行(远程桌面协议必须断开，不能保留)。"),
+        tr("以下连接仍处于活动状态。勾选的会在关闭窗口时断开；取消勾选的 SSH/本地终端会"
+           "保留在后台继续运行(远程桌面协议必须断开，不能保留)。"),
         this);
     hint->setWordWrap(true);
     theme::styleDynamic(hint, [hint]() {
@@ -54,7 +54,7 @@ CloseSessionsDialog::CloseSessionsDialog(const QVector<Item> &items, QWidget *pa
 
         const QString labelText = item.canKeepInBackground
                                        ? QStringLiteral("[%1] %2").arg(item.protocolCode.toUpper(), item.title)
-                                       : QStringLiteral("[%1] %2 (远程桌面，必须断开)")
+                                       : tr("[%1] %2 (远程桌面，必须断开)")
                                              .arg(item.protocolCode.toUpper(), item.title);
         auto *label = new QLabel(labelText, row);
         const bool keepable = item.canKeepInBackground;
@@ -71,7 +71,7 @@ CloseSessionsDialog::CloseSessionsDialog(const QVector<Item> &items, QWidget *pa
     layout->addWidget(scrollArea);
 
     auto *buttonBox = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
-    auto *closeButton = buttonBox->addButton(QStringLiteral("关闭窗口"), QDialogButtonBox::AcceptRole);
+    auto *closeButton = buttonBox->addButton(tr("关闭窗口"), QDialogButtonBox::AcceptRole);
     theme::styleButton(closeButton, theme::ButtonVariant::Primary);
     if (auto *cancelButton = buttonBox->button(QDialogButtonBox::Cancel))
         theme::styleButton(cancelButton, theme::ButtonVariant::Secondary);

@@ -49,7 +49,7 @@ XDG_CONFIG_HOME=/tmp/tt-check XDG_DATA_HOME=/tmp/tt-data ./build/tatoterm
 | `wrap_tr.py` | 批量把中文界面字面量包成 `tr()`。带 C++ 词法感知：跳过注释/字符字面量、日志宏、`QSettings`、`setObjectName`/`setProperty`/`setStyleSheet`、正则，以及含 `: / ; # { } \ < > \| =` 或 `\n` `\t` 的串（这个项目里用户可见的中文用的是全角标点，出现那些 ASCII 基本就是路径/QSS/键值/格式串）。宁可漏，漏掉的会列出来人工判断。 |
 | `scope_tr.py` | 把某文件里的 `tr(…)` 换成 `QCoreApplication::translate("<Context>", …)`，给没有 `tr()` 上下文的地方（自由函数、静态动作表）用，context 取类名以便跟同类条目合并。 |
 | `fill_all.py` | 按 `dicts/` + opencc 生成 `.ts` 译文。**默认只补未翻译的条目**（不覆盖人工校对），`--force` 才整份重建。 |
-| `dicts/NN-*.py` | 每批一个纯数据文件：`EN`（逐条手写英文）、`TW`（opencc s2twp 底稿之上要覆盖的台湾用语）。新增一批直接放新文件进来，`fill_all.py` 按文件名顺序合并。 |
+| `dicts/NN-*.py` | 每批一个纯数据文件：`EN`（逐条手写英文）、`TW`（opencc s2twp 底稿之上要覆盖的台湾用语）。新增一批直接放新文件进来，`fill_all.py` 按文件名顺序合并。同一个源文在不同界面含义不同时（动作 vs 状态、单复数、称呼……），键写成 `("Context", "源文")`，查词时优先带上下文的、再退回只看源文，例如消息中心的按钮 `接受` = Accept、审计日志的结果值 `接受` = Accepted。 |
 
 ## 几个已经踩过的坑（改脚本前先看这里）
 
@@ -57,6 +57,8 @@ XDG_CONFIG_HOME=/tmp/tt-check XDG_DATA_HOME=/tmp/tt-data ./build/tatoterm
 * **拼接字面量要整段包成一个 `tr()`**：`QStringLiteral("a" tr("b"))`、`tr("a") tr("b")` 都不是合法 C++。脚本现在会自己认出相邻字面量、把整段当一条包（`tr("a" "b")`，编译器合并、lupdate 也当同一条源文），`QStringLiteral(\n    "a"\n    "b")` 这种换行写法也认。但**同一条拼接里混着表达式**（`QStringLiteral("a") "b"`）本身就不是合法 C++，得先合并成相邻字面量再跑脚本。
 * **判定 `QStringLiteral(` 前缀时别忘了补回被吃掉的空白长度**：先 rstrip 再按固定长度回退，会从前缀中间开始删（踩过一次：`QStringLiteral(` 被删成 `QStringLitr(`，编译报一片莫名其妙的错）。
 * **词典里的换行/制表写成转义**（`"…\n\n…"`、`"复制\t%1"`）：lupdate 在 `.ts` 里写的是**真实字符**，两边不一致会全部比对失败、`fill_all.py` 报"词典里缺 N 条英文"。`fill_all.py` 的 `_unescape()` 负责还原，写词典时照转义写就行。
+* **`.ts` 里上下文名是子元素 `<name>`，不是属性**：`context.get("name")` 永远返回 `None`，带上下文的词条会全部退化。踩过一次（`接受` 在审计日志里被填成 `Accept`）。
+* **同一个源文出现在多个上下文时要主动查一遍**：拿 `lconvert` 出来的 `.ts` 按源文分组一列就能看到（本项目有 60 条），逐条判断"动作 / 状态""单复数""称呼"这类语义差异，需要区分的就用上面那种带上下文的键。只改一处而漏掉另一处，表现是某个按钮/列头读起来别扭，不会报错。
 * **`--force` 之前可以先用差异验证安全性**：`cp translations/*.ts /tmp/tsbak/` → `fill_all.py --force` → `diff`。差异只应该是"译文升级"（例如历史遗留的 `关闭→Off` 被纠正成 `Close`）和 `type="vanished"` 标记被去掉（陈旧条目，无害）。如果冒出别的东西，说明 .ts 里有词典之外的人工改动，用备份还原。
 * **繁体必须逐条转换**：把一批源文按行喂给 opencc 再按行 zip 回来，多行文案（含真实换行）会把输出撑成多行，后面的条目整体错位。
 * **词典文件不要 `import` 执行**：早期版本顶层带副作用（重写 .ts、打印报告），import 进来会误伤。`fill_all.py` 用 `ast` 只取字典字面量。

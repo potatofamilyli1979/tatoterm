@@ -1,6 +1,280 @@
 <?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="en">
 <context>
+    <name>AccountSyncDialog</name>
+    <message>
+        <location filename="../src/app/accountsyncdialog.cpp" line="11" />
+        <source>账号</source>
+        <translation>Account</translation>
+    </message>
+</context>
+<context>
+    <name>AccountSyncPanel</name>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="28" />
+        <source>从未同步</source>
+        <translation>Never synced</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="31" />
+        <source>刚刚同步完成</source>
+        <translation>Just synced</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="33" />
+        <source>上次完成：%1 分钟前</source>
+        <translation>Last completed: %1 min ago</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="35" />
+        <source>上次完成：%1 小时前</source>
+        <translation>Last completed: %1 h ago</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="36" />
+        <source>上次完成：%1</source>
+        <translation>Last completed: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="71" />
+        <location filename="../src/app/accountsyncpanel.cpp" line="102" />
+        <source>同步服务器</source>
+        <translation>Sync server</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="78" />
+        <source>登录后同步连接与知识库</source>
+        <translation>Sign in to sync connections and your knowledge base</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="82" />
+        <source>未登录一切照常可用，改动排在本地。密码与私钥口令始终不上传。</source>
+        <translation>Everything works without signing in; changes are queued locally. Passwords and private key passphrases are never uploaded.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="104" />
+        <location filename="../src/app/accountsyncpanel.cpp" line="305" />
+        <source>检测中…</source>
+        <translation>Checking…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="112" />
+        <source>邮箱</source>
+        <translation>Email</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="120" />
+        <source>密码</source>
+        <translation>Password</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="123" />
+        <location filename="../src/app/accountsyncpanel.cpp" line="377" />
+        <source>显示</source>
+        <translation>Show</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="129" />
+        <source>保持登录</source>
+        <translation>Stay signed in</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="140" />
+        <source>登录</source>
+        <translation>Sign in</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="150" />
+        <source>还没有账号</source>
+        <translation>Don't have an account?</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="158" />
+        <source>在浏览器中注册</source>
+        <translation>Register in the browser</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="166" />
+        <source>注册在网页里完成；注册好回到这里登录即可。</source>
+        <translation>Registration happens on the website; come back here and sign in when you are done.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="206" />
+        <source>退出</source>
+        <translation>Sign out</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="246" />
+        <source>立即同步</source>
+        <translation>Sync now</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="259" />
+        <source>登录失败，请检查邮箱/密码</source>
+        <translation>Sign-in failed; check the email address and password</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="265" />
+        <source>已连通</source>
+        <translation>Connected</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="265" />
+        <source>无法连接</source>
+        <translation>Cannot connect</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="275" />
+        <source>正在同步…</source>
+        <translation>Syncing…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="358" />
+        <source>连接 · %1 条待同步</source>
+        <translation>Connections · %1 pending</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="359" />
+        <source>连接 · 已全部同步</source>
+        <translation>Connections · all synced</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="365" />
+        <source>请输入邮箱和密码</source>
+        <translation>Please enter the email address and password</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="369" />
+        <source>登录中…</source>
+        <translation>Signing in…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="377" />
+        <source>隐藏</source>
+        <translation>Hide</translation>
+    </message>
+</context>
+<context>
+    <name>AuditLogDialog</name>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="15" />
+        <source>审计日志</source>
+        <translation>Audit log</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="26" />
+        <source>时间</source>
+        <translation>Time</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="26" />
+        <source>主机</source>
+        <translation>Host</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="26" />
+        <source>协议</source>
+        <translation>Protocol</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="27" />
+        <source>旧指纹</source>
+        <translation>Old fingerprint</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="27" />
+        <source>新指纹</source>
+        <translation>New fingerprint</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="27" />
+        <source>结果</source>
+        <translation>Result</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="55" />
+        <source>接受</source>
+        <translation>Accepted</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="55" />
+        <source>拒绝</source>
+        <translation>Rejected</translation>
+    </message>
+</context>
+<context>
+    <name>CloseSessionsDialog</name>
+    <message>
+        <location filename="../src/app/closesessionsdialog.cpp" line="14" />
+        <location filename="../src/app/closesessionsdialog.cpp" line="74" />
+        <source>关闭窗口</source>
+        <translation>Close window</translation>
+    </message>
+    <message>
+        <location filename="../src/app/closesessionsdialog.cpp" line="22" />
+        <source>以下连接仍处于活动状态。勾选的会在关闭窗口时断开；取消勾选的 SSH/本地终端会保留在后台继续运行(远程桌面协议必须断开，不能保留)。</source>
+        <translation>These connections are still active. Checked ones are disconnected when you close the window; unchecked SSH/local terminal sessions keep running in the background (remote desktop protocols must be disconnected and cannot be kept).</translation>
+    </message>
+    <message>
+        <location filename="../src/app/closesessionsdialog.cpp" line="57" />
+        <source>[%1] %2 (远程桌面，必须断开)</source>
+        <translation>[%1] %2 (remote desktop, must be disconnected)</translation>
+    </message>
+</context>
+<context>
+    <name>ConflictDialog</name>
+    <message>
+        <location filename="../src/app/conflictdialog.cpp" line="16" />
+        <source>同步冲突</source>
+        <translation>Sync conflict</translation>
+    </message>
+    <message>
+        <location filename="../src/app/conflictdialog.cpp" line="23" />
+        <source>%1 处冲突需要确认</source>
+        <translation>%1 conflicts need your decision</translation>
+    </message>
+    <message>
+        <location filename="../src/app/conflictdialog.cpp" line="28" />
+        <source>云端与本机在上次同步后都发生了修改，云端版本已经生效。选择保留云端的结果，还是改回本机版本(下次同步会把它推回服务端)。</source>
+        <translation>Both the cloud and this device changed since the last sync, and the cloud version is now in effect. Choose whether to keep the cloud result or restore the local version (the next sync will push it back to the server).</translation>
+    </message>
+    <message>
+        <location filename="../src/app/conflictdialog.cpp" line="59" />
+        <source>本机：%1</source>
+        <translation>Local: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/conflictdialog.cpp" line="60" />
+        <source>云端：%1</source>
+        <translation>Cloud: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/conflictdialog.cpp" line="75" />
+        <source>保留云端</source>
+        <translation>Keep cloud</translation>
+    </message>
+    <message>
+        <location filename="../src/app/conflictdialog.cpp" line="77" />
+        <source>改回本机</source>
+        <translation>Restore local</translation>
+    </message>
+    <message>
+        <location filename="../src/app/conflictdialog.cpp" line="94" />
+        <source>全部用云端</source>
+        <translation>Use cloud for all</translation>
+    </message>
+    <message>
+        <location filename="../src/app/conflictdialog.cpp" line="98" />
+        <source>全部用本机</source>
+        <translation>Use local for all</translation>
+    </message>
+    <message>
+        <location filename="../src/app/conflictdialog.cpp" line="103" />
+        <source>应用所选</source>
+        <translation>Apply selected</translation>
+    </message>
+</context>
+<context>
     <name>ConnectionDialog</name>
     <message>
         <location filename="../src/connectionmanager/connectiondialog.cpp" line="41" />
@@ -282,7 +556,7 @@
         <location filename="../src/connectionmanager/detailpanel.cpp" line="231" />
         <location filename="../src/connectionmanager/detailpanel.cpp" line="253" />
         <source>连接</source>
-        <translation>Connections</translation>
+        <translation>Connect</translation>
     </message>
     <message>
         <location filename="../src/connectionmanager/detailpanel.cpp" line="219" />
@@ -460,7 +734,7 @@
     <message>
         <location filename="../src/connectionmanager/hostlistview.cpp" line="162" />
         <source>分组</source>
-        <translation>Groups</translation>
+        <translation>Group</translation>
     </message>
     <message>
         <location filename="../src/connectionmanager/hostlistview.cpp" line="163" />
@@ -966,12 +1240,12 @@
     <message>
         <location filename="../src/messages/messagerowwidget.cpp" line="76" />
         <source>邀请</source>
-        <translation>Invitations</translation>
+        <translation>Invitation</translation>
     </message>
     <message>
         <location filename="../src/messages/messagerowwidget.cpp" line="78" />
         <source>申请</source>
-        <translation>Requests</translation>
+        <translation>Request</translation>
     </message>
     <message>
         <location filename="../src/messages/messagerowwidget.cpp" line="80" />
@@ -1624,6 +1898,11 @@ Continue?</translation>
         <translation>Interface language changes take effect after a restart</translation>
     </message>
     <message>
+        <location filename="../src/app/settingsgeneralpage.cpp" line="217" />
+        <source>自动检查更新</source>
+        <translation>Check for updates automatically</translation>
+    </message>
+    <message>
         <location filename="../src/app/settingsgeneralpage.cpp" line="223" />
         <source>稳定版</source>
         <translation>Stable</translation>
@@ -1989,15 +2268,15 @@ Continue?</translation>
     <name>SettingsShortcutPage</name>
     <message>
         <source>Backspace 清除绑定 · Esc 取消录入</source>
-        <translation type="vanished">Backspace clears the binding · Esc cancels recording</translation>
+        <translation>Backspace clears the binding · Esc cancels recording</translation>
     </message>
     <message>
         <source>切换到第 N 个会话 tab</source>
-        <translation type="vanished">Switch to session tab N</translation>
+        <translation>Switch to session tab N</translation>
     </message>
     <message>
         <source>窗口</source>
-        <translation type="vanished">Window</translation>
+        <translation>Window</translation>
     </message>
 </context>
 <context>
@@ -2473,7 +2752,7 @@ This cannot be undone; the remote side has no recycle bin.</translation>
     <message>
         <location filename="../src/knowledgebase/sharedialog.cpp" line="91" />
         <source>%1 · %2 人</source>
-        <translation>%1 · %2 people</translation>
+        <translation>%1 · %2 members</translation>
     </message>
     <message>
         <location filename="../src/knowledgebase/sharedialog.cpp" line="100" />
@@ -2606,6 +2885,29 @@ This cannot be undone; the remote side has no recycle bin.</translation>
         <location filename="../src/knowledgebase/sharedkbview.cpp" line="254" />
         <source>已保存到个人知识库：%1</source>
         <translation>Saved to my knowledge base: %1</translation>
+    </message>
+</context>
+<context>
+    <name>ShortcutCaptureDialog</name>
+    <message>
+        <location filename="../src/app/shortcutcapturedialog.cpp" line="15" />
+        <source>编辑快捷键</source>
+        <translation>Edit shortcut</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutcapturedialog.cpp" line="22" />
+        <source>为「%1」按下新的组合键…</source>
+        <translation>Press the new key combination for “%1”…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutcapturedialog.cpp" line="32" />
+        <source>Backspace 清除绑定 · Esc 取消录入</source>
+        <translation>Backspace clears the binding · Esc cancels recording</translation>
+    </message>
+    <message>
+        <location filename="../src/app/shortcutcapturedialog.cpp" line="41" />
+        <source>取消</source>
+        <translation>Cancel</translation>
     </message>
 </context>
 <context>
@@ -3045,7 +3347,7 @@ This may also be a man-in-the-middle. Continue?</translation>
         <location filename="../src/team/teamdetailpanel.cpp" line="245" />
         <location filename="../src/team/teamdetailpanel.cpp" line="344" />
         <source>成员</source>
-        <translation>Member</translation>
+        <translation>Members</translation>
     </message>
     <message>
         <location filename="../src/team/teamdetailpanel.cpp" line="187" />
@@ -3269,6 +3571,301 @@ This may also be a man-in-the-middle. Continue?</translation>
         <location filename="../src/app/trayicon.cpp" line="27" />
         <source>退出 TatoTerm</source>
         <translation>Quit TatoTerm</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateInstaller</name>
+    <message>
+        <location filename="../src/update/updateinstaller.cpp" line="145" />
+        <source>建不了下载目录：%1</source>
+        <translation>Cannot create the download folder: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateinstaller.cpp" line="151" />
+        <source>写不了下载文件：%1</source>
+        <translation>Cannot write the downloaded file: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateinstaller.cpp" line="218" />
+        <source>已取消</source>
+        <translation>Canceled</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateinstaller.cpp" line="224" />
+        <source>下载失败：%1</source>
+        <translation>Download failed: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateinstaller.cpp" line="232" />
+        <source>文件校验不一致（下载可能不完整或已损坏），请重试</source>
+        <translation>The file checksum does not match (the download may be incomplete or corrupted); please try again</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateinstaller.cpp" line="240" />
+        <source>签名校验失败，已拒绝安装。这个安装包不是由 TatoTerm 发布者签名的。</source>
+        <translation>Signature verification failed, installation refused. This package was not signed by the TatoTerm publisher.</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateinstaller.cpp" line="245" />
+        <source>保存下载文件失败</source>
+        <translation>Cannot save the downloaded file</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateinstaller.cpp" line="263" />
+        <source>开发构建不能自动安装，安装包在：%1</source>
+        <translation>Development builds cannot install automatically; the package is at: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateinstaller.cpp" line="274" />
+        <source>找不到当前运行的 AppImage 文件</source>
+        <translation>Cannot find the running AppImage file</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateinstaller.cpp" line="285" />
+        <source>没有权限写入 %1，请手动用新文件替换：%2</source>
+        <translation>No permission to write %1; replace it manually with the new file: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateinstaller.cpp" line="295" />
+        <source>替换 %1 失败，请手动用新文件替换：%2</source>
+        <translation>Could not replace %1; replace it manually with the new file: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateinstaller.cpp" line="318" />
+        <source>安装程序异常退出</source>
+        <translation>The installer exited unexpectedly</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateinstaller.cpp" line="323" />
+        <source>没有获得安装授权，已取消</source>
+        <translation>Installation was not authorized; canceled</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateinstaller.cpp" line="327" />
+        <source>安装失败（退出码 %1）：%2</source>
+        <translation>Installation failed (exit code %1): %2</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateinstaller.cpp" line="335" />
+        <source>启动安装程序失败（没有 pkexec？）</source>
+        <translation>Cannot start the installer (is pkexec missing?)</translation>
+    </message>
+</context>
+<context>
+    <name>UpdateService</name>
+    <message>
+        <location filename="../src/update/updateservice.cpp" line="213" />
+        <source>服务器返回 %1%2</source>
+        <translation>The server returned %1%2</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateservice.cpp" line="221" />
+        <source>服务器返回的内容无法解析</source>
+        <translation>The server response could not be parsed</translation>
+    </message>
+    <message>
+        <location filename="../src/update/updateservice.cpp" line="247" />
+        <source>服务器返回的升级信息不完整</source>
+        <translation>The upgrade information from the server is incomplete</translation>
+    </message>
+</context>
+<context>
+    <name>UpgradeDialog</name>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="55" />
+        <location filename="../src/app/upgradedialog.cpp" line="244" />
+        <source>升级</source>
+        <translation>Upgrade</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="60" />
+        <source>这份构建没有内置升级签名公钥，无法校验安装包，只能用浏览器下载</source>
+        <translation>This build has no upgrade signing public key built in, so the package cannot be verified; download it in the browser instead</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="62" />
+        <source>开发构建不能自动安装，将用浏览器下载安装包</source>
+        <translation>Development builds cannot install automatically; the package will be downloaded in the browser</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="90" />
+        <source>当前 %1</source>
+        <translation>Current %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="108" />
+        <source>必须升级</source>
+        <translation>Required</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="108" />
+        <source>新版本</source>
+        <translation>New version</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="111" />
+        <source>测试版</source>
+        <translation>Beta</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="117" />
+        <source>%1 发布</source>
+        <translation>Released %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="120" />
+        <source>Ed25519 签名</source>
+        <translation>Ed25519 signature</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="129" />
+        <source>自动检查更新</source>
+        <translation>Check for updates automatically</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="135" />
+        <source>上次检查 %1</source>
+        <translation>Last checked %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="136" />
+        <source>尚未检查过</source>
+        <translation>Never checked</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="155" />
+        <source>更新说明</source>
+        <translation>Release notes</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="160" />
+        <source>这一版没有写更新说明。</source>
+        <translation>No release notes were written for this version.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="222" />
+        <source>当前版本已不再受支持，需要升级后继续使用</source>
+        <translation>This version is no longer supported; upgrade to keep using the app</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="228" />
+        <source>
+下载地址：%1</source>
+        <translation>
+Download link: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="230" />
+        <location filename="../src/app/upgradedialog.cpp" line="242" />
+        <source>跳过此版本</source>
+        <translation>Skip this version</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="232" />
+        <source>下载</source>
+        <translation>Download</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="239" />
+        <source>已取消</source>
+        <translation>Canceled</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="240" />
+        <source>已取消下载</source>
+        <translation>Download canceled</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="241" />
+        <source>下载后会先校验签名，再安装</source>
+        <translation>After downloading, the signature is verified first and then it installs</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="247" />
+        <source>正在下载…</source>
+        <translation>Downloading…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="248" />
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="249" />
+        <source>下载中…</source>
+        <translation>Downloading…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="253" />
+        <source>正在校验签名…</source>
+        <translation>Verifying signature…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="255" />
+        <source>校验中…</source>
+        <translation>Verifying…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="260" />
+        <source>已下载并通过签名校验 · 安装时需要系统授权</source>
+        <translation>Downloaded and signature verified · installing requires system authorization</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="261" />
+        <source>已下载并通过签名校验</source>
+        <translation>Downloaded and signature verified</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="262" />
+        <source>稍后</source>
+        <translation>Later</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="263" />
+        <source>安装</source>
+        <translation>Install</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="266" />
+        <source>正在安装 · 请勿关闭窗口</source>
+        <translation>Installing · do not close the window</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="269" />
+        <source>安装中…</source>
+        <translation>Installing…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="273" />
+        <source>%1 已安装 · 重启后生效</source>
+        <translation>%1 installed · takes effect after a restart</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="274" />
+        <source>稍后重启</source>
+        <translation>Restart later</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="275" />
+        <source>重启应用</source>
+        <translation>Restart app</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="279" />
+        <source>用浏览器下载</source>
+        <translation>Download in the browser</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="280" />
+        <source>重试</source>
+        <translation>Retry</translation>
+    </message>
+    <message>
+        <location filename="../src/app/upgradedialog.cpp" line="347" />
+        <source>打不开浏览器，请手动复制下载地址：
+%1</source>
+        <translation>Could not open the browser; copy the download link manually:
+%1</translation>
     </message>
 </context>
 <context>

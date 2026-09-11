@@ -142,13 +142,13 @@ void UpdateInstaller::startDownload()
         return;
     }
     if (!QDir().mkpath(updatesDir())) {
-        fail(QStringLiteral("建不了下载目录：%1").arg(updatesDir()));
+        fail(tr("建不了下载目录：%1").arg(updatesDir()));
         return;
     }
     delete m_file;
     m_file = new QFile(m_partPath);
     if (!m_file->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        fail(QStringLiteral("写不了下载文件：%1").arg(m_file->errorString()));
+        fail(tr("写不了下载文件：%1").arg(m_file->errorString()));
         return;
     }
     m_hash.reset();
@@ -215,13 +215,13 @@ void UpdateInstaller::handleDownloadFinished()
 
     if (reply->error() == QNetworkReply::OperationCanceledError) {
         QFile::remove(m_partPath);
-        m_error = QStringLiteral("已取消");
+        m_error = tr("已取消");
         setState(State::Idle);
         return;
     }
     if (reply->error() != QNetworkReply::NoError) {
         QFile::remove(m_partPath);
-        fail(QStringLiteral("下载失败：%1").arg(reply->errorString()));
+        fail(tr("下载失败：%1").arg(reply->errorString()));
         return;
     }
 
@@ -229,7 +229,7 @@ void UpdateInstaller::handleDownloadFinished()
     const QString sha = QString::fromLatin1(m_hash.result().toHex());
     if (sha != m_info.sha256) {
         QFile::remove(m_partPath);
-        fail(QStringLiteral("文件校验不一致（下载可能不完整或已损坏），请重试"));
+        fail(tr("文件校验不一致（下载可能不完整或已损坏），请重试"));
         return;
     }
     // 真正决定"能不能装"的是这一步。清单里的版本号/平台/格式取自服务端的
@@ -237,12 +237,12 @@ void UpdateInstaller::handleDownloadFinished()
     const QByteArray message = manifest(m_info.version, m_info.platform, m_info.packageFormat, sha);
     if (!verifySignature(publicKey(), message, m_info.signature)) {
         QFile::remove(m_partPath);
-        fail(QStringLiteral("签名校验失败，已拒绝安装。这个安装包不是由 TatoTerm 发布者签名的。"));
+        fail(tr("签名校验失败，已拒绝安装。这个安装包不是由 TatoTerm 发布者签名的。"));
         return;
     }
     QFile::remove(m_finalPath);
     if (!QFile::rename(m_partPath, m_finalPath)) {
-        fail(QStringLiteral("保存下载文件失败"));
+        fail(tr("保存下载文件失败"));
         return;
     }
     setState(State::Ready);
@@ -260,7 +260,7 @@ void UpdateInstaller::install()
         installDeb();
         break;
     case UpdateService::InstallKind::Unsupported:
-        fail(QStringLiteral("开发构建不能自动安装，安装包在：%1").arg(m_finalPath));
+        fail(tr("开发构建不能自动安装，安装包在：%1").arg(m_finalPath));
         break;
     }
 }
@@ -271,7 +271,7 @@ void UpdateInstaller::installAppImage()
     const QString target = qEnvironmentVariable("APPIMAGE");
     const QFileInfo targetInfo(target);
     if (target.isEmpty() || !targetInfo.exists()) {
-        fail(QStringLiteral("找不到当前运行的 AppImage 文件"));
+        fail(tr("找不到当前运行的 AppImage 文件"));
         return;
     }
     // 先复制到**目标所在目录**再 rename：rename 只有在同一个文件系统里才是
@@ -282,7 +282,7 @@ void UpdateInstaller::installAppImage()
                             + QStringLiteral(".new");
     QFile::remove(staging);
     if (!QFile::copy(m_finalPath, staging)) {
-        fail(QStringLiteral("没有权限写入 %1，请手动用新文件替换：%2").arg(targetInfo.absolutePath(), m_finalPath));
+        fail(tr("没有权限写入 %1，请手动用新文件替换：%2").arg(targetInfo.absolutePath(), m_finalPath));
         return;
     }
     QFile::setPermissions(staging, QFile::permissions(target) | QFileDevice::ExeOwner | QFileDevice::ExeGroup
@@ -292,7 +292,7 @@ void UpdateInstaller::installAppImage()
     // inode，直到进程退出。
     if (std::rename(QFile::encodeName(staging).constData(), QFile::encodeName(target).constData()) != 0) {
         QFile::remove(staging);
-        fail(QStringLiteral("替换 %1 失败，请手动用新文件替换：%2").arg(target, m_finalPath));
+        fail(tr("替换 %1 失败，请手动用新文件替换：%2").arg(target, m_finalPath));
         return;
     }
     m_restartProgram = target;
@@ -315,16 +315,16 @@ void UpdateInstaller::installDeb()
         m_process->deleteLater();
         m_process = nullptr;
         if (status != QProcess::NormalExit) {
-            fail(QStringLiteral("安装程序异常退出"));
+            fail(tr("安装程序异常退出"));
             return;
         }
         // pkexec：126 = 用户关掉了授权框 / 授权失败，127 = 没通过认证
         if (exitCode == 126 || exitCode == 127) {
-            fail(QStringLiteral("没有获得安装授权，已取消"));
+            fail(tr("没有获得安装授权，已取消"));
             return;
         }
         if (exitCode != 0) {
-            fail(QStringLiteral("安装失败（退出码 %1）：%2").arg(exitCode).arg(output.right(300)));
+            fail(tr("安装失败（退出码 %1）：%2").arg(exitCode).arg(output.right(300)));
             return;
         }
         m_restartProgram = QCoreApplication::applicationFilePath();
@@ -332,7 +332,7 @@ void UpdateInstaller::installDeb()
     });
     connect(m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (error == QProcess::FailedToStart)
-            fail(QStringLiteral("启动安装程序失败（没有 pkexec？）"));
+            fail(tr("启动安装程序失败（没有 pkexec？）"));
     });
     m_process->start(command.takeFirst(), command);
 }

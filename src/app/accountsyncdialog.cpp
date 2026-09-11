@@ -8,7 +8,7 @@
 AccountSyncDialog::AccountSyncDialog(SyncClient *syncClient, ProfileStore *store, QWidget *parent)
     : FramelessDialog(parent)
 {
-    setWindowTitle(QStringLiteral("账号"));
+    setWindowTitle(tr("账号"));
     setFixedWidth(380);
 
     auto *root = bodyLayout();

@@ -52,14 +52,14 @@ QLabel *makeBadge(const QString &text, QWidget *parent)
 
 UpgradeDialog::UpgradeDialog(const ReleaseInfo &info, QWidget *parent) : FramelessDialog(parent), m_info(info)
 {
-    setWindowTitle(QStringLiteral("升级"));
+    setWindowTitle(tr("升级"));
     setFixedWidth(560);
     UpdateService *service = UpdateService::instance();
 
     if (UpdateInstaller::publicKey().isEmpty()) {
-        m_unsupportedReason = QStringLiteral("这份构建没有内置升级签名公钥，无法校验安装包，只能用浏览器下载");
+        m_unsupportedReason = tr("这份构建没有内置升级签名公钥，无法校验安装包，只能用浏览器下载");
     } else if (UpdateService::installKind() == UpdateService::InstallKind::Unsupported) {
-        m_unsupportedReason = QStringLiteral("开发构建不能自动安装，将用浏览器下载安装包");
+        m_unsupportedReason = tr("开发构建不能自动安装，将用浏览器下载安装包");
     } else {
         m_installer = new UpdateInstaller(m_info, this);
         connect(m_installer, &UpdateInstaller::stateChanged, this, &UpgradeDialog::refreshFooter);
@@ -87,7 +87,7 @@ UpgradeDialog::UpgradeDialog(const ReleaseInfo &info, QWidget *parent) : Framele
     versionColumnLayout->setContentsMargins(0, 0, 0, 0);
     versionColumnLayout->setSpacing(4);
 
-    auto *currentKicker = new QLabel(QStringLiteral("当前 %1").arg(UpdateService::currentVersion()), versionColumn);
+    auto *currentKicker = new QLabel(tr("当前 %1").arg(UpdateService::currentVersion()), versionColumn);
     currentKicker->setFont(theme::monoFont(8));
     theme::styleDynamic(currentKicker, [currentKicker]() {
         currentKicker->setStyleSheet(QStringLiteral("color: %1;").arg(theme::accent700().name()));
@@ -105,19 +105,19 @@ UpgradeDialog::UpgradeDialog(const ReleaseInfo &info, QWidget *parent) : Framele
     // 跟正文一样大。
     newVersionLabel->setStyleSheet(QStringLiteral("font-size: 30px; font-weight: 600;"));
     newVersionRowLayout->addWidget(newVersionLabel);
-    newVersionRowLayout->addWidget(makeBadge(m_info.mandatory ? QStringLiteral("必须升级") : QStringLiteral("新版本"),
+    newVersionRowLayout->addWidget(makeBadge(m_info.mandatory ? tr("必须升级") : tr("新版本"),
                                              newVersionRow));
     if (m_info.channel == QStringLiteral("beta"))
-        newVersionRowLayout->addWidget(makeBadge(QStringLiteral("测试版"), newVersionRow));
+        newVersionRowLayout->addWidget(makeBadge(tr("测试版"), newVersionRow));
     newVersionRowLayout->addStretch(1);
     versionColumnLayout->addWidget(newVersionRow);
 
     QStringList meta;
     if (m_info.publishedAt.isValid())
-        meta << QStringLiteral("%1 发布").arg(m_info.publishedAt.toLocalTime().toString(QStringLiteral("yyyy-MM-dd")));
+        meta << tr("%1 发布").arg(m_info.publishedAt.toLocalTime().toString(QStringLiteral("yyyy-MM-dd")));
     if (m_info.size > 0)
         meta << QLocale().formattedDataSize(m_info.size, 1, QLocale::DataSizeTraditionalFormat);
-    meta << QStringLiteral("Ed25519 签名");
+    meta << tr("Ed25519 签名");
     versionColumnLayout->addWidget(makeMono(meta.join(QStringLiteral(" · ")), 65, versionColumn));
     infoLayout->addWidget(versionColumn, 1);
 
@@ -126,14 +126,14 @@ UpgradeDialog::UpgradeDialog(const ReleaseInfo &info, QWidget *parent) : Framele
     checkColumnLayout->setContentsMargins(0, 0, 0, 0);
     checkColumnLayout->setSpacing(5);
     // 跟设置页"通用 · 自动检查更新"是同一个开关（都走 UpdateService）
-    auto *autoCheckBox = new QCheckBox(QStringLiteral("自动检查更新"), checkColumn);
+    auto *autoCheckBox = new QCheckBox(tr("自动检查更新"), checkColumn);
     autoCheckBox->setChecked(service->autoCheckEnabled());
     connect(autoCheckBox, &QCheckBox::toggled, service, &UpdateService::setAutoCheckEnabled);
     checkColumnLayout->addWidget(autoCheckBox, 0, Qt::AlignRight);
     const QDateTime last = service->lastCheckedAt();
     checkColumnLayout->addWidget(
-        makeMono(last.isValid() ? QStringLiteral("上次检查 %1").arg(last.toString(QStringLiteral("MM-dd HH:mm")))
-                                : QStringLiteral("尚未检查过"),
+        makeMono(last.isValid() ? tr("上次检查 %1").arg(last.toString(QStringLiteral("MM-dd HH:mm")))
+                                : tr("尚未检查过"),
                  55, checkColumn),
         0, Qt::AlignRight);
     infoLayout->addWidget(checkColumn);
@@ -152,12 +152,12 @@ UpgradeDialog::UpgradeDialog(const ReleaseInfo &info, QWidget *parent) : Framele
     auto *changelogLayout = new QVBoxLayout(changelogContent);
     changelogLayout->setContentsMargins(theme::kSpace4(), theme::kSpace4(), theme::kSpace4(), theme::kSpace4());
     changelogLayout->setSpacing(theme::kSpace3());
-    changelogLayout->addWidget(makeMono(QStringLiteral("更新说明"), 60, changelogContent));
+    changelogLayout->addWidget(makeMono(tr("更新说明"), 60, changelogContent));
     auto *notes = new QLabel(changelogContent);
     // QLabel 自己就能渲染 Markdown（Qt::MarkdownText），不需要另起一套管线。
     // 链接交给系统浏览器打开。
     notes->setTextFormat(Qt::MarkdownText);
-    notes->setText(m_info.notes.trimmed().isEmpty() ? QStringLiteral("这一版没有写更新说明。") : m_info.notes);
+    notes->setText(m_info.notes.trimmed().isEmpty() ? tr("这一版没有写更新说明。") : m_info.notes);
     notes->setWordWrap(true);
     notes->setOpenExternalLinks(true);
     notes->setTextInteractionFlags(Qt::TextBrowserInteraction);
@@ -219,65 +219,65 @@ void UpgradeDialog::refreshFooter()
     m_secondaryButton->setEnabled(true);
     m_primaryButton->setEnabled(true);
 
-    const QString mandatoryHint = QStringLiteral("当前版本已不再受支持，需要升级后继续使用");
+    const QString mandatoryHint = tr("当前版本已不再受支持，需要升级后继续使用");
     if (m_installer == nullptr) {
         // 不能程序内安装：只剩"用浏览器下载"一条路。地址一并写出来——目的不是
         // 让用户去点它，而是让"浏览器打不开"的机器至少有个可复制的兜底。
         QString hint = m_info.mandatory ? mandatoryHint + QStringLiteral("。") + m_unsupportedReason
                                         : m_unsupportedReason;
-        hint += QStringLiteral("\n下载地址：%1").arg(m_info.assetUrl);
+        hint += tr("\n下载地址：%1").arg(m_info.assetUrl);
         m_hintLabel->setText(hint);
-        m_secondaryButton->setText(QStringLiteral("跳过此版本"));
+        m_secondaryButton->setText(tr("跳过此版本"));
         m_secondaryButton->setVisible(!m_info.mandatory); // 强制升级不给跳过
-        m_primaryButton->setText(QStringLiteral("下载"));
+        m_primaryButton->setText(tr("下载"));
         return;
     }
 
     switch (state) {
     case State::Idle:
         // 初始，或者刚取消了下载
-        m_hintLabel->setText(m_installer->errorString() == QStringLiteral("已取消")
-                                 ? QStringLiteral("已取消下载")
-                                 : (m_info.mandatory ? mandatoryHint : QStringLiteral("下载后会先校验签名，再安装")));
-        m_secondaryButton->setText(QStringLiteral("跳过此版本"));
+        m_hintLabel->setText(m_installer->errorString() == tr("已取消")
+                                 ? tr("已取消下载")
+                                 : (m_info.mandatory ? mandatoryHint : tr("下载后会先校验签名，再安装")));
+        m_secondaryButton->setText(tr("跳过此版本"));
         m_secondaryButton->setVisible(!m_info.mandatory);
-        m_primaryButton->setText(QStringLiteral("升级"));
+        m_primaryButton->setText(tr("升级"));
         break;
     case State::Downloading:
-        m_hintLabel->setText(m_progressText.isEmpty() ? QStringLiteral("正在下载…") : m_progressText);
-        m_secondaryButton->setText(QStringLiteral("取消"));
-        m_primaryButton->setText(QStringLiteral("下载中…"));
+        m_hintLabel->setText(m_progressText.isEmpty() ? tr("正在下载…") : m_progressText);
+        m_secondaryButton->setText(tr("取消"));
+        m_primaryButton->setText(tr("下载中…"));
         m_primaryButton->setEnabled(false);
         break;
     case State::Verifying:
-        m_hintLabel->setText(QStringLiteral("正在校验签名…"));
+        m_hintLabel->setText(tr("正在校验签名…"));
         m_secondaryButton->setVisible(false);
-        m_primaryButton->setText(QStringLiteral("校验中…"));
+        m_primaryButton->setText(tr("校验中…"));
         m_primaryButton->setEnabled(false);
         break;
     case State::Ready:
         m_hintLabel->setText(UpdateService::installKind() == UpdateService::InstallKind::Deb
-                                 ? QStringLiteral("已下载并通过签名校验 · 安装时需要系统授权")
-                                 : QStringLiteral("已下载并通过签名校验"));
-        m_secondaryButton->setText(QStringLiteral("稍后"));
-        m_primaryButton->setText(QStringLiteral("安装"));
+                                 ? tr("已下载并通过签名校验 · 安装时需要系统授权")
+                                 : tr("已下载并通过签名校验"));
+        m_secondaryButton->setText(tr("稍后"));
+        m_primaryButton->setText(tr("安装"));
         break;
     case State::Installing:
-        m_hintLabel->setText(QStringLiteral("正在安装 · 请勿关闭窗口"));
+        m_hintLabel->setText(tr("正在安装 · 请勿关闭窗口"));
         // 设计稿"约定 02/03"：安装一旦开始不能取消
         m_secondaryButton->setVisible(false);
-        m_primaryButton->setText(QStringLiteral("安装中…"));
+        m_primaryButton->setText(tr("安装中…"));
         m_primaryButton->setEnabled(false);
         break;
     case State::Installed:
-        m_hintLabel->setText(QStringLiteral("%1 已安装 · 重启后生效").arg(m_info.version));
-        m_secondaryButton->setText(QStringLiteral("稍后重启"));
-        m_primaryButton->setText(QStringLiteral("重启应用"));
+        m_hintLabel->setText(tr("%1 已安装 · 重启后生效").arg(m_info.version));
+        m_secondaryButton->setText(tr("稍后重启"));
+        m_primaryButton->setText(tr("重启应用"));
         break;
     case State::Failed:
         m_hintLabel->setText(m_installer->errorString());
-        m_secondaryButton->setText(QStringLiteral("用浏览器下载"));
-        m_primaryButton->setText(QStringLiteral("重试"));
+        m_secondaryButton->setText(tr("用浏览器下载"));
+        m_primaryButton->setText(tr("重试"));
         break;
     }
 }
@@ -344,6 +344,6 @@ bool UpgradeDialog::openDownloadInBrowser()
     // (没有 xdg-open、桌面 portal 不响应……)。这时候**不能关窗口**：关了用户
     // 手里既没有安装包、也没有下载地址，看起来就是"点了下载，窗口没了，什么都
     // 没发生"。把地址留在提示行里，那一行是可选中复制的。
-    m_hintLabel->setText(QStringLiteral("打不开浏览器，请手动复制下载地址：\n%1").arg(m_info.assetUrl));
+    m_hintLabel->setText(tr("打不开浏览器，请手动复制下载地址：\n%1").arg(m_info.assetUrl));
     return false;
 }

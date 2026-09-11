@@ -35,7 +35,8 @@ EN = {
 
     # ---------- KbEditorView ----------
     "未命名文档": "Untitled document",
-    "共享": "Share",
+    ("KbEditorView", "共享"): "Share",
+    ("ShareDialog", "共享"): "Share",
     "保存": "Save",
     "普通": "Normal",
     "源码": "Source",

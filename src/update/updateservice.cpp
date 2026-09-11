@@ -210,7 +210,7 @@ void UpdateService::handleReply(QNetworkReply *reply)
     if (reply->error() != QNetworkReply::NoError) {
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const QString detail = obj.value(QStringLiteral("detail")).toString();
-        emit checkFailed(status > 0 ? QStringLiteral("服务器返回 %1%2")
+        emit checkFailed(status > 0 ? tr("服务器返回 %1%2")
                                           .arg(status)
                                           .arg(detail.isEmpty() ? QString() : QStringLiteral("：") + detail)
                                     : reply->errorString(),
@@ -218,7 +218,7 @@ void UpdateService::handleReply(QNetworkReply *reply)
         return;
     }
     if (obj.isEmpty()) {
-        emit checkFailed(QStringLiteral("服务器返回的内容无法解析"), userInitiated);
+        emit checkFailed(tr("服务器返回的内容无法解析"), userInitiated);
         return;
     }
     if (!obj.value(QStringLiteral("update_available")).toBool()) {
@@ -244,7 +244,7 @@ void UpdateService::handleReply(QNetworkReply *reply)
     // 缺哈希或签名的包后面根本没法校验，与其提示一个装不上的版本，不如直接
     // 当成检查失败。
     if (!info.isValid() || info.assetUrl.isEmpty() || info.signature.isEmpty() || info.sha256.size() != 64) {
-        emit checkFailed(QStringLiteral("服务器返回的升级信息不完整"), userInitiated);
+        emit checkFailed(tr("服务器返回的升级信息不完整"), userInitiated);
         return;
     }
     if (!userInitiated && !info.mandatory && info.version == skippedVersion()) {

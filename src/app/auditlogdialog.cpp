@@ -12,7 +12,7 @@
 
 AuditLogDialog::AuditLogDialog(TrustStore *trustStore, QWidget *parent) : FramelessDialog(parent)
 {
-    setWindowTitle(QStringLiteral("审计日志"));
+    setWindowTitle(tr("审计日志"));
     setFixedSize(640, 420);
 
     auto *layout = bodyLayout();
@@ -23,8 +23,8 @@ AuditLogDialog::AuditLogDialog(TrustStore *trustStore, QWidget *parent) : Framel
     // 复用安全页"主机指纹"表已经有的 QSS(#FingerprintTable::item 那两条
     // 通用规则，跟列数无关)，不为这一张表另开一份 objectName。
     m_table->setObjectName(QStringLiteral("FingerprintTable"));
-    m_table->setHorizontalHeaderLabels({QStringLiteral("时间"), QStringLiteral("主机"), QStringLiteral("协议"),
-                                        QStringLiteral("旧指纹"), QStringLiteral("新指纹"), QStringLiteral("结果")});
+    m_table->setHorizontalHeaderLabels({tr("时间"), tr("主机"), tr("协议"),
+                                        tr("旧指纹"), tr("新指纹"), tr("结果")});
     m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Fixed);
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
     m_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Fixed);
@@ -52,7 +52,7 @@ AuditLogDialog::AuditLogDialog(TrustStore *trustStore, QWidget *parent) : Framel
             m_table->setItem(i, 2, new QTableWidgetItem(entry.protocol.toUpper()));
             m_table->setItem(i, 3, new QTableWidgetItem(entry.oldFingerprint));
             m_table->setItem(i, 4, new QTableWidgetItem(entry.newFingerprint));
-            m_table->setItem(i, 5, new QTableWidgetItem(entry.accepted ? QStringLiteral("接受") : QStringLiteral("拒绝")));
+            m_table->setItem(i, 5, new QTableWidgetItem(entry.accepted ? tr("接受") : tr("拒绝")));
         }
     }
 }

@@ -38,6 +38,12 @@ EN = {
     "请填写主机地址。": "Please enter a host address.",
     "保存失败：%1": "Saving failed: %1",
 
+    # 同源词在不同上下文含义不同时，用 (上下文, 源文) 形式的键
+    ("ConnectionManagerView", "团队"): "Teams",
+    ("DetailPanel", "连接"): "Connect",
+    ("DetailPanel", "未保存"): "Not saved",
+    ("HostListView", "分组"): "Group",
+
     # ConnectionManagerView —— 左侧工具栏
     "连接": "Connections",
     "知识库": "Knowledge base",

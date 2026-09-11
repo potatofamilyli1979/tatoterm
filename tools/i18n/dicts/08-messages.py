@@ -20,6 +20,8 @@ EN = {
     "%1 条": "%1",
 
     # ---------- MessageRowWidget ----------
+    ("MessageRowWidget", "邀请"): "Invitation",
+    ("MessageRowWidget", "申请"): "Request",
     "昨天 ": "Yesterday ",
     "M月d日": "MMM d",
     "拒绝理由（可选）": "Reason for declining (optional)",

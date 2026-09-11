@@ -214,7 +214,7 @@ SettingsGeneralPage::SettingsGeneralPage(QWidget *parent) : QWidget(parent)
     autoUpdateSwitch->setChecked(UpdateService::instance()->autoCheckEnabled());
     connect(autoUpdateSwitch, &SettingsSwitch::toggled, UpdateService::instance(),
             &UpdateService::setAutoCheckEnabled);
-    langRows->addWidget(settingswidgets::makeSettingsRow(this, QStringLiteral("自动检查更新"), QString(),
+    langRows->addWidget(settingswidgets::makeSettingsRow(this, tr("自动检查更新"), QString(),
                                                            autoUpdateSwitch));
 
     // 更新渠道。测试版渠道也会收到稳定版（两条线上谁新给谁），见

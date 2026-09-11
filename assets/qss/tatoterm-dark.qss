@@ -179,3 +179,18 @@ QSplitter::handle:hover { background: #5980a6; }
   min-width: 80px; max-width: 80px; min-height: 4px; max-height: 4px;
 }
 #TransferProgress::chunk { background: #5980a6; }
+
+/* 文件面板的滚动条。不画的话是 Qt 默认那套灰色宽条，跟面板不是一个语言。
+   注意 #SftpPanel 自己必须设 WA_StyledBackground，否则滚动条这一条会直接
+   露出下层终端的黑底（见 sftppanel.cpp 构造函数里的注释）。 */
+#SftpTree QScrollBar:vertical {
+  background: transparent; width: 10px; margin: 0;
+}
+#SftpTree QScrollBar::handle:vertical {
+  background: rgba(233, 233, 234, 0.22); min-height: 24px; border-radius: 5px;
+}
+#SftpTree QScrollBar::handle:vertical:hover { background: rgba(233, 233, 234, 0.38); }
+#SftpTree QScrollBar::add-line:vertical,
+#SftpTree QScrollBar::sub-line:vertical { height: 0; }
+#SftpTree QScrollBar::add-page:vertical,
+#SftpTree QScrollBar::sub-page:vertical { background: transparent; }

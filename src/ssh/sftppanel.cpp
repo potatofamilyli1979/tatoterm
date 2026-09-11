@@ -96,6 +96,12 @@ SftpPanel::SftpPanel(SshWorker *worker, QWidget *parent) : QWidget(parent), m_wo
 void SftpPanel::buildUi()
 {
     setObjectName(QStringLiteral("SftpPanel"));
+    // **必须设这个**：QWidget 子类不设 WA_StyledBackground 的话，qss 里
+    // #SftpPanel { background: ... } 那条压根不会画。不画的结果不是"面板变
+    // 白"——树的 viewport 自己有底色，看起来一切正常，只有 viewport 盖不到
+    // 的地方（**垂直滚动条那一条**）会露出下面终端的黑底。项目多的目录有
+    // 滚动条就露、项目少的没滚动条就不露，表现成"只在某些目录有黑边"。
+    setAttribute(Qt::WA_StyledBackground, true);
     auto *root = new QVBoxLayout(this);
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);

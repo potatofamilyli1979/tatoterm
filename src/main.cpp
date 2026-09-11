@@ -14,6 +14,7 @@
 #include "core/sessionview.h"
 #include "core/syncclient.h"
 #include "core/truststore.h"
+#include "style/cjkfontnormalizer.h"
 #include "style/theme.h"
 
 int main(int argc, char *argv[])
@@ -57,6 +58,12 @@ int main(int argc, char *argv[])
     // 自带字体必须在任何 QSS/QFont 生效之前注册，否则 "Barlow Condensed"
     // 这个族名此刻还不存在，第一次 applyStyleSheet() 就全落到候选族上。
     theme::registerBundledFonts();
+    // 紧跟着注册字体后面：QSS 里那条"界面字体 + 中文字体"的族列表一挂上去，
+    // Qt 就会拿中文字体当拉丁字体的回退族；压缩体(未来荧黑 Compressed 这类)
+    // 会因为自报宽度 62.5% 被合成横向拉伸 1.6 倍，看起来"不是那款瘦字体"。
+    // 这一步把那份副本注册进来消掉拉伸，必须赶在第一次 applyStyleSheet() 之前
+    // ——见 style/cjkfontnormalizer.cpp 顶部的现象/原因/做法。
+    theme::normalizeCjkFontWidth();
     theme::watchColorScheme(app);
     theme::applyBasePalette(app);
     theme::applyStyleSheet(app);

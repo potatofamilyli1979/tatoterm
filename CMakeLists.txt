@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.16)
 # C：给 vterm 静态库用(libvterm 是纯 C 源码)——不声明这个语言，CMake 不会
 # 报错，只会静默把 .c 源文件从目标里丢掉，链接 tatoterm 时才会冒出一堆
 # vterm_* 符号未定义的错误，排查过一次，见 git log 里这一行的提交说明。
-project(tatoterm VERSION 0.1.0 LANGUAGES CXX C)
+project(tatoterm VERSION 0.5.2 LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -34,6 +34,13 @@ find_package(OpenSSL REQUIRED)
 # 验证来源的可执行文件。发布构建：cmake -DTATOTERM_RELEASE_PUBKEY=<公钥> ...
 set(TATOTERM_RELEASE_PUBKEY "" CACHE STRING "升级包 Ed25519 签名公钥（base64）")
 pkg_check_modules(WINPR REQUIRED IMPORTED_TARGET winpr3)
+
+# 中文字体宽度规范化(src/style/cjkfontnormalizer.cpp)要用 fontconfig 定位用户
+# 选中的那款字体文件在磁盘上的位置。Qt 在 Linux 上本来就依赖 fontconfig，但
+# **开发包**(libfontconfig-dev)不一定装了，所以这里是可选依赖：找不到就加不了
+# TATOTERM_HAVE_FONTCONFIG，那份逻辑自动跳过，行为退回"Qt 会把压缩体中文字体
+# 横向拉伸"的老样子，不让整个项目编不过。
+pkg_check_modules(FONTCONFIG IMPORTED_TARGET fontconfig)
 
 # qtvt-poc/ 独立原型里验证过管线能跑通(见那边的 README.md)，这里是"接进
 # 主程序看看实际效果"这一步，见 docs/ARCHITECTURE.md 第 8 节。只给
@@ -74,6 +81,8 @@ add_executable(tatoterm
     src/main.cpp
     src/style/theme.h
     src/style/theme.cpp
+    src/style/cjkfontnormalizer.h
+    src/style/cjkfontnormalizer.cpp
     src/style/colorschemewatcher.h
     src/style/colorschemewatcher.cpp
     src/core/logging.h
@@ -310,6 +319,13 @@ target_link_libraries(tatoterm
         ptyqt
         OpenSSL::Crypto
 )
+
+# 见上面 pkg_check_modules(FONTCONFIG) 那段的说明——只影响"要不要把压缩体中文字体
+# 的宽度声明规范化"这一步，缺了也能正常构建运行。
+if(FONTCONFIG_FOUND)
+    target_compile_definitions(tatoterm PRIVATE TATOTERM_HAVE_FONTCONFIG)
+    target_link_libraries(tatoterm PRIVATE PkgConfig::FONTCONFIG)
+endif()
 
 # Linux 打包(install()/CPack)单独放一个文件里，不跟主 CMakeLists.txt 的目标
 # 定义混在一起——见 cmake/Install.cmake 顶部注释。

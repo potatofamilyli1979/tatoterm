@@ -75,11 +75,10 @@ void TabItem::setStatusText(const QString &text)
 
 void TabItem::setCollapsed(bool collapsed)
 {
-    if (m_collapsed == collapsed)
-        return;
-    m_collapsed = collapsed;
-    updateGeometry();
-    update();
+    // 连接 tab 现在是品牌字标，**不再收起**——收起了就看不到程序名字，而
+    // 这正是把它改成字标的理由。保留这个方法是因为 TabBar 仍在调用它；
+    // 状态存着但不再影响绘制和宽度。
+    Q_UNUSED(collapsed);
 }
 
 void TabItem::setClosable(bool closable)
@@ -96,8 +95,11 @@ QRect TabItem::closeIconRect() const
 QSize TabItem::sizeHint() const
 {
     if (m_kind == Kind::Connection) {
-        return QSize(m_collapsed ? theme::kConnectionTabCollapsedWidth : theme::kConnectionTabWidth,
-                     theme::kTopBarHeight);
+        // 宽度跟着字标实际渲染宽度走，不用写死的常量——换了界面字体或者开了
+        // 缩放之后，写死的宽度会把字裁掉。
+        const QFontMetrics fm(theme::headingFont(13, QFont::Bold));
+        const int content = kHPad() * 2 + fm.horizontalAdvance(QStringLiteral("TATOTERM"));
+        return QSize(qMax(theme::kConnectionTabWidth, content), theme::kTopBarHeight);
     }
     // Session：按文字内容估一个宽度，clamp 到 min/max 之间。尺寸标注 4a 里
     // "超出后等比压缩并省略中段文字"是多个 tab 联动的整体布局算法，属于
@@ -168,23 +170,20 @@ void TabItem::paintEvent(QPaintEvent * /*event*/)
     const int midY = r.height() / 2;
 
     if (m_kind == Kind::Connection) {
-        p.setOpacity(m_collapsed ? 0.6 : contentOpacity);
-        p.setPen(Qt::NoPen);
-        p.setBrush(theme::accent700());
-        const int iconW = 15;
-        const int iconX = m_collapsed ? (r.width() - iconW) / 2 : kHPad();
-        const int iconY = midY - 6;
-        p.drawRect(iconX, iconY, iconW, 5);
-        p.drawRect(iconX, iconY + 7, iconW, 5);
-        if (!m_collapsed) {
-            p.setOpacity(contentOpacity);
-            QFont f = font();
-            f.setBold(true);
-            p.setFont(f);
-            p.setPen(theme::text());
-            p.drawText(QRect(iconX + iconW + kGap(), 0, r.width(), r.height()), Qt::AlignVCenter | Qt::AlignLeft,
-                       QStringLiteral("连接"));
-        }
+        // 品牌字标。原来这里画的是两个小方块当图标 + "连接"两个字，非激活时
+        // 还会收起成"只剩图标"。改成**始终显示全大写的 TATOTERM**：
+        //   - 这个 tab 装的不只是连接，还有知识库、团队，叫"连接"名不副实；
+        //   - 主界面上本来没有任何地方写着程序叫什么，这里正好承担字标。
+        // 因为要一直当字标用，**不再有收起态**——收起了就看不到名字，那这次
+        // 改动的意义就没了。
+        p.setOpacity(contentOpacity);
+        QFont f = theme::headingFont(13, QFont::Bold);
+        // 字标本身要的是 Barlow Condensed（headingFont 的首选族就是它）。
+        // 用户在设置页换过界面字体的话这里会跟着换——跟"关于"页的品牌名
+        // 是同一个处理，保持一致。
+        p.setFont(f);
+        p.setPen(theme::text());
+        p.drawText(r, Qt::AlignCenter, QStringLiteral("TATOTERM"));
         p.setOpacity(1.0);
         return;
     }

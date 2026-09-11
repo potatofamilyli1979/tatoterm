@@ -23,7 +23,9 @@ public:
     void setActive(bool active);
     void setConnected(bool connected);       // 5x5 圆点
     void setStatusText(const QString &text); // 非空时覆盖圆点，比如"重连中"
-    void setCollapsed(bool collapsed);       // 仅 Connection：图标+文字(90) vs 仅图标(36)
+    // 曾经用于把连接 tab 收起成"只剩图标"。改成品牌字标之后不再收起，
+    // 现在是空实现，见 .cpp。TabBar 还在调，先留着签名。
+    void setCollapsed(bool collapsed);
     void setClosable(bool closable);
 
 signals:
@@ -52,7 +54,6 @@ private:
     QString m_statusText;
     bool m_active = false;
     bool m_connected = false;
-    bool m_collapsed = false;
     bool m_closable = true;
     bool m_hovered = false;
     QTimer *m_previewTimer = nullptr;

@@ -110,7 +110,12 @@ QTabBar::close-button { image: url(:/icons/close.svg); width: 11px; height: 11px
 #IconRail QToolButton {
   background: transparent; border: none;
   min-width: 38px; max-width: 38px; min-height: 38px; max-height: 38px;
-  qproperty-iconSize: 17px 17px;
+  /* 这一栏的"图标"其实是 Unicode 字形当文字画的（⌂ ▤ ☺ ✉ ↑ 等），所以决定
+     大小的是 font-size，不是 iconSize。原来没写 font-size，字形就按全局的
+     13px 渲染，在 38px 的按钮里显得很小。qproperty-iconSize 只对账号按钮
+     有用——那个位置放的是真的头像图片。 */
+  font-size: 21px;
+  qproperty-iconSize: 22px 22px;
   color: rgba(29, 31, 32, 0.60);
 }
 #IconRail QToolButton:hover { background: rgba(89, 128, 166, 0.12); }

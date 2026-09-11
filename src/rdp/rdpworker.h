@@ -8,6 +8,8 @@
 #include <atomic>
 
 #include <freerdp/freerdp.h>
+
+#include <freerdp/event.h>
 #include <freerdp/gdi/gdi.h>
 #include <freerdp/graphics.h>
 #include <freerdp/input.h>
@@ -84,6 +86,15 @@ protected:
     void run() override;
 
 private:
+public:
+    // **仅供自动化测试**回读协商之后的 rdpSettings（比如确认"网络质量=局域网"
+    // 真的把 ConnectionType 设成了 LAN）。返回 rdpSettings*，声明成 void* 是
+    // 为了不让 FreeRDP 的头顺着公开头传染出去。产品代码不要用。
+    void *debugSettingsHandle() const { return m_settingsHandle.load(); }
+
+private:
+    static BOOL handlePreConnect(freerdp *instance);
+    void applyUserSettings(freerdp *instance, rdpSettings *settings);
     static BOOL handlePostConnect(freerdp *instance);
     static BOOL handleEndPaint(rdpContext *context);
     static DWORD handleVerifyCertificateEx(freerdp *instance, const char *host, UINT16 port,
@@ -133,6 +144,8 @@ private:
     // 还没真正开始，直接设停止标记即可。
     std::atomic<rdpContext *> m_context{nullptr};
     std::atomic<bool> m_stopRequested{false};
+    // 见 debugSettingsHandle()。连上之后写一次，断开时清空。
+    std::atomic<void *> m_settingsHandle{nullptr};
 
     QMutex m_inputMutex;
     QList<PendingInputEvent> m_pendingInput;

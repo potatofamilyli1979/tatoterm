@@ -60,6 +60,11 @@ void RdpClient::sendMouseEvent(quint16 flags, quint16 x, quint16 y)
         d->worker->queueMouseEvent(flags, x, y);
 }
 
+void *RdpClient::debugSettingsHandle() const
+{
+    return d->worker != nullptr ? d->worker->debugSettingsHandle() : nullptr;
+}
+
 void RdpClient::sendKeyEvent(quint32 rdpScancode, bool down)
 {
     if (d->worker != nullptr)

@@ -3,6 +3,13 @@
 #include <QMutexLocker>
 #include <QSettings>
 
+#include <freerdp/addin.h>
+#include <freerdp/client.h>
+#include <freerdp/event.h>
+#include <freerdp/gdi/gfx.h>
+#include <freerdp/client/channels.h>
+#include <freerdp/client/cmdline.h>
+
 #include <freerdp/codec/color.h>
 #include <freerdp/settings.h>
 
@@ -99,6 +106,124 @@ void RdpWorker::drainPendingInput(rdpContext *context)
         else
             freerdp_input_send_mouse_event(context->input, ev.mouse.flags, ev.mouse.x, ev.mouse.y);
     }
+}
+
+// 设置页"远程桌面 · RDP"那几项。全局默认，现读 QSettings——跟色深那处同样的
+// 理由，不为几个 bool 把 RdpConnectParams/RdpClient::ConnectParams 两层 struct
+// 都加字段。
+//
+// **必须在 freerdp_connect() 之前调**：这些全都是握手时随 client core data
+// 一起发出去的能力位，连上之后再改没有任何作用。
+void RdpWorker::applyUserSettings(freerdp *instance, rdpSettings *settings)
+{
+    Q_UNUSED(instance);
+    QSettings prefs;
+
+    // ── 网络质量 ──
+    // freerdp_set_connection_type() 不只是写一个字段：它会按档位把一整组
+    // 性能标志（墙纸、主题、字体平滑、桌面合成、全窗口拖动…）一起设好，跟
+    // xfreerdp /network:lan 是同一条路。所以它必须排在字体平滑/桌面合成
+    // **前面**，否则那两项会被这里覆盖掉。
+    const QString network =
+        prefs.value(QStringLiteral("remoteDesktop/rdpNetwork"), QStringLiteral("auto")).toString();
+    UINT32 connectionType = CONNECTION_TYPE_AUTODETECT;
+    if (network == QStringLiteral("lan"))
+        connectionType = CONNECTION_TYPE_LAN;
+    else if (network == QStringLiteral("wan"))
+        connectionType = CONNECTION_TYPE_WAN;
+    if (!freerdp_set_connection_type(settings, connectionType))
+        qWarning() << "[rdpworker] 设置网络质量档位失败";
+    // "自动"这一档还要真的让库去测带宽，否则 AUTODETECT 只是个声明。
+    freerdp_settings_set_bool(settings, FreeRDP_NetworkAutoDetect,
+                               connectionType == CONNECTION_TYPE_AUTODETECT);
+
+    // ── 字体平滑 / 桌面合成 ──（顺序见上）
+    freerdp_settings_set_bool(
+        settings, FreeRDP_AllowFontSmoothing,
+        prefs.value(QStringLiteral("remoteDesktop/rdpFontSmoothing"), false).toBool());
+    freerdp_settings_set_bool(
+        settings, FreeRDP_AllowDesktopComposition,
+        prefs.value(QStringLiteral("remoteDesktop/rdpDesktopComposition"), false).toBool());
+
+    // ── 图形管线（GFX）──
+    // 原来这里硬编码 SupportGraphicsPipeline=FALSE，服务端退回传统
+    // bitmap/surface-bits 路径。用户实测 xfreerdp 的 /gfx:RFX 画质明显好过
+    // 默认路径，所以接上并**默认用 RemoteFX**。
+    //
+    // 接 GFX 光设这个开关不够：还要订阅 ChannelConnected 事件，在 rdpgfx
+    // 通道连上时驱动 gdi_graphics_pipeline_init()。FreeRDP 自带的
+    // freerdp_client_OnChannelConnectedEventHandler() 就是干这个的（rdpgfx、
+    // rdpsnd、cliprdr 那一整套都在里面），订阅它即可，不用自己写分发。
+    // 订阅动作在 run() 里 context 建好之后做。
+    //
+    // 服务端不支持 GFX 时会正常退回老路径，不需要我们兜底。
+    const QString gfx = prefs.value(QStringLiteral("remoteDesktop/rdpGfx"), QStringLiteral("rfx")).toString();
+    const bool gfxOn = gfx != QStringLiteral("off");
+    freerdp_settings_set_bool(settings, FreeRDP_SupportGraphicsPipeline, gfxOn);
+    if (gfxOn) {
+        const bool h264 = gfx == QStringLiteral("h264");
+        // /gfx:RFX 对应的就是这三个：开 RemoteFX、关掉 H.264 那两档。
+        freerdp_settings_set_bool(settings, FreeRDP_RemoteFxCodec, !h264);
+        freerdp_settings_set_bool(settings, FreeRDP_GfxH264, h264);
+        freerdp_settings_set_bool(settings, FreeRDP_GfxAVC444, h264);
+        freerdp_settings_set_bool(settings, FreeRDP_GfxAVC444v2, h264);
+        // 小缓存：我们不做磁盘持久缓存，给服务端一个诚实的声明。
+        freerdp_settings_set_bool(settings, FreeRDP_GfxSmallCache, TRUE);
+    }
+
+    // ── 音频重定向 ──
+    // 光设 AudioPlayback 不够，还要把 rdpsnd 这个静态通道挂上去，并且在
+    // PreConnect 里调 freerdp_client_load_addins() 把通道真正加载起来。
+    const bool audio = prefs.value(QStringLiteral("remoteDesktop/rdpAudio"), false).toBool();
+    freerdp_settings_set_bool(settings, FreeRDP_AudioPlayback, audio);
+    if (audio) {
+        const char *params[] = {"rdpsnd"};
+        if (!freerdp_client_add_static_channel(settings, 1, params))
+            qWarning() << "[rdpworker] rdpsnd 通道挂载失败，音频重定向不会生效";
+    }
+
+    // ── 驱动器重定向 ──
+    // 共享哪个目录由用户在设置页选，**不默认共享家目录**——把整个家目录暴露
+    // 给一台远程 Windows 是个有后果的默认值，必须是用户自己点过的。没选目录
+    // 时即使开关是开的也不启用。
+    const QString drivePath = prefs.value(QStringLiteral("remoteDesktop/rdpDrivePath")).toString();
+    const bool drive =
+        prefs.value(QStringLiteral("remoteDesktop/rdpDrive"), false).toBool() && !drivePath.isEmpty();
+    freerdp_settings_set_bool(settings, FreeRDP_DeviceRedirection, drive);
+    freerdp_settings_set_bool(settings, FreeRDP_RedirectDrives, drive);
+    if (drive) {
+        const QByteArray pathUtf8 = drivePath.toUtf8();
+        // 参数顺序就是 xfreerdp /drive:name,path 那一套：类型、盘符名、本地路径。
+        const char *params[] = {"drive", "TatoTerm", pathUtf8.constData()};
+        if (!freerdp_client_add_device_channel(settings, 3, params))
+            qWarning() << "[rdpworker] drive 通道挂载失败，驱动器重定向不会生效";
+    }
+}
+
+BOOL RdpWorker::handlePreConnect(freerdp *instance)
+{
+    // **必须先注册静态 addin provider**。不注册的话
+    // freerdp_load_channel_addin_entry() 只会去磁盘上找 libfreerdp-*-client.so
+    // 这种动态插件；Debian(以及不少发行版)把通道 addin 静态编进了
+    // libfreerdp-client3，磁盘上根本没有那些 .so，于是 rdpsnd/rdpdr 一律加载
+    // 失败。FreeRDP 自带的客户端程序都在启动时注册过这一行，我们手工建
+    // context 就得自己补上。
+    //
+    // 实测证据：freerdp_channels_load_static_addin_entry("rdpdr", …) 明明能
+    // 返回入口地址，而 freerdp_client_load_addins() 照样报 "Failed to load
+    // channel rdpdr"——差别就在这个 provider 上。
+    freerdp_register_addin_provider(freerdp_channels_load_static_addin_entry, 0);
+
+    // 把配好的那些通道真正加载起来。不调这个的话 rdpsnd/drive 只是留在
+    // settings 里的一串名字，通道永远不会被创建。
+    //
+    // **失败绝不能让整条连接失败**。第一版这里 return FALSE，结果是：在没有
+    // 对应 addin 的机器上，用户一打开"音频重定向"，RDP 就完全连不上，而且
+    // 报的是 "A configuration error prevented a connection"，根本看不出跟那个
+    // 勾选框有关。少一个可选通道就降级掉那个功能，不要连累主功能。
+    if (!freerdp_client_load_addins(instance->context->channels, instance->context->settings))
+        qWarning() << "[rdpworker] 部分通道加载失败，相关功能(音频/驱动器重定向)不会生效，连接继续";
+    return TRUE;
 }
 
 BOOL RdpWorker::handlePostConnect(freerdp *instance)
@@ -290,18 +415,26 @@ void RdpWorker::run()
     freerdp_settings_set_uint32(settings, FreeRDP_ColorDepth,
                                  static_cast<UINT32>(colorDepth == 16 ? 16 : 32));
     freerdp_settings_set_bool(settings, FreeRDP_SoftwareGdi, TRUE);
-    // RDPGFX(动态虚拟通道图形管线)先不接——需要额外注册 ChannelConnected
-    // pubsub 回调去驱动 gdi_graphics_pipeline_init()，属于 Phase 4 路线图
-    // 没点名的加分项(见 docs/ARCHITECTURE.md)，关掉之后服务端会退回传统
-    // bitmap/surface-bits 更新路径，只靠上面 PostConnect 里的 gdi_init()
-    // 就能正常收到画面，不需要额外接线。
-    freerdp_settings_set_bool(settings, FreeRDP_SupportGraphicsPipeline, FALSE);
     // 三种安全层都打开，让库自己按服务端支持情况协商(NLA 优先，退化到
     // TLS/RDP)，跟 xfreerdp 的默认行为一致。
     freerdp_settings_set_bool(settings, FreeRDP_RdpSecurity, TRUE);
     freerdp_settings_set_bool(settings, FreeRDP_TlsSecurity, TRUE);
     freerdp_settings_set_bool(settings, FreeRDP_NlaSecurity, TRUE);
 
+    applyUserSettings(instance, settings);
+    m_settingsHandle.store(settings);
+
+    // GFX/音频/剪贴板这些通道连上时要做各自的初始化。FreeRDP 自带的这对
+    // 处理函数把 rdpgfx→gdi_graphics_pipeline_init() 那套全包了，自己写一遍
+    // 没有意义。**必须在 freerdp_connect() 之前订阅**。
+    PubSub_SubscribeChannelConnected(instance->context->pubSub,
+                                      freerdp_client_OnChannelConnectedEventHandler);
+    // 试过再挂一个自己的订阅者打日志，**它一次都不触发**（FreeRDP 自己那个
+    // 显然在工作，否则 GFX 画面根本出不来）。不留一个不工作的钩子在这儿。
+    PubSub_SubscribeChannelDisconnected(instance->context->pubSub,
+                                         freerdp_client_OnChannelDisconnectedEventHandler);
+
+    instance->PreConnect = &RdpWorker::handlePreConnect;
     instance->PostConnect = &RdpWorker::handlePostConnect;
     instance->VerifyCertificateEx = &RdpWorker::handleVerifyCertificateEx;
 

@@ -35,6 +35,8 @@ public:
 
     void sendMouseEvent(quint16 flags, quint16 x, quint16 y);
     void sendKeyEvent(quint32 rdpScancode, bool down);
+    // 仅供自动化测试，见 RdpWorker::debugSettingsHandle()。
+    void *debugSettingsHandle() const;
 
 signals:
     void connected(int width, int height);

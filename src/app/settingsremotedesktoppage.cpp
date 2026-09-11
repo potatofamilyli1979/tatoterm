@@ -2,7 +2,10 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QFileDialog>
 #include <QGridLayout>
+#include <QHBoxLayout>
+#include <QPushButton>
 #include <QLabel>
 #include <QSettings>
 #include <QVBoxLayout>
@@ -126,22 +129,88 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     });
     rdpGrid->addWidget(rdpColorDepthCombo, 0, 1);
     rdpGrid->addWidget(new QLabel(QStringLiteral("网络质量"), this), 0, 2);
+    // 真实接生效——freerdp_set_connection_type()，它会按档位把一整组性能标志
+    // 一起设好（墙纸/主题/字体平滑/桌面合成…），跟 xfreerdp /network:lan 同路。
+    const QStringList netKeys{QStringLiteral("auto"), QStringLiteral("lan"), QStringLiteral("wan")};
     auto *rdpNetworkCombo = makeDropdownField(
         this, {QStringLiteral("自动"), QStringLiteral("局域网"), QStringLiteral("广域网")});
-    rdpNetworkCombo->setEnabled(false);
+    rdpNetworkCombo->setCurrentIndex(qMax(0, netKeys.indexOf(settings.value(
+        QStringLiteral("remoteDesktop/rdpNetwork"), QStringLiteral("auto")).toString())));
+    connect(rdpNetworkCombo, &QComboBox::currentIndexChanged, this, [netKeys](int index) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/rdpNetwork"), netKeys.value(index));
+    });
     rdpGrid->addWidget(rdpNetworkCombo, 0, 3);
+    // 真实接生效——rdpworker.cpp 的 applyUserSettings()，握手前设好那几个能力位。
     auto *rdpAudioCheck = new QCheckBox(QStringLiteral("音频重定向"), this);
-    rdpAudioCheck->setEnabled(false);
+    rdpAudioCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/rdpAudio"), false).toBool());
+    connect(rdpAudioCheck, &QCheckBox::toggled, this, [](bool checked) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/rdpAudio"), checked);
+    });
     rdpGrid->addWidget(rdpAudioCheck, 1, 0, 1, 2);
-    auto *rdpFontCheck = new QCheckBox(QStringLiteral("字体平滑"), this);
-    rdpFontCheck->setEnabled(false);
-    rdpGrid->addWidget(rdpFontCheck, 1, 2, 1, 2);
+    auto *rdpFontSmoothingCheck = new QCheckBox(QStringLiteral("字体平滑"), this);
+    rdpFontSmoothingCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/rdpFontSmoothing"), false).toBool());
+    connect(rdpFontSmoothingCheck, &QCheckBox::toggled, this, [](bool checked) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/rdpFontSmoothing"), checked);
+    });
+    rdpGrid->addWidget(rdpFontSmoothingCheck, 1, 2, 1, 2);
+    auto *rdpDesktopCompositionCheck = new QCheckBox(QStringLiteral("桌面合成"), this);
+    rdpDesktopCompositionCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/rdpDesktopComposition"), false).toBool());
+    connect(rdpDesktopCompositionCheck, &QCheckBox::toggled, this, [](bool checked) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/rdpDesktopComposition"), checked);
+    });
+    rdpGrid->addWidget(rdpDesktopCompositionCheck, 2, 2, 1, 2);
+
+    // 驱动器重定向：**必须让用户自己选共享哪个目录**。默认共享家目录是个有
+    // 后果的默认值——那等于把整个家目录暴露给一台远程 Windows。没选目录时
+    // 勾选框本身就打不开。
     auto *rdpDriveCheck = new QCheckBox(QStringLiteral("驱动器重定向"), this);
-    rdpDriveCheck->setEnabled(false);
-    rdpGrid->addWidget(rdpDriveCheck, 2, 0, 1, 2);
-    auto *rdpCompositionCheck = new QCheckBox(QStringLiteral("桌面合成"), this);
-    rdpCompositionCheck->setEnabled(false);
-    rdpGrid->addWidget(rdpCompositionCheck, 2, 2, 1, 2);
+    rdpDriveCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/rdpDrive"), false).toBool());
+    connect(rdpDriveCheck, &QCheckBox::toggled, this, [](bool checked) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/rdpDrive"), checked);
+    });
+    auto *driveRow = new QWidget(this);
+    auto *driveLayout = new QHBoxLayout(driveRow);
+    driveLayout->setContentsMargins(0, 0, 0, 0);
+    driveLayout->setSpacing(theme::kSpace2());
+    driveLayout->addWidget(rdpDriveCheck);
+    auto *drivePathLabel = new QLabel(driveRow);
+    drivePathLabel->setObjectName(QStringLiteral("SftpFooter")); // 借用同一档次的弱化文字
+    auto *drivePickButton = new QPushButton(QStringLiteral("选择目录…"), driveRow);
+    theme::styleButton(drivePickButton, theme::ButtonVariant::Ghost);
+    auto syncDriveRow = [rdpDriveCheck, drivePathLabel]() {
+        const QString path = QSettings().value(QStringLiteral("remoteDesktop/rdpDrivePath")).toString();
+        drivePathLabel->setText(path.isEmpty() ? QStringLiteral("（未选择共享目录）") : path);
+        rdpDriveCheck->setEnabled(!path.isEmpty());
+        if (path.isEmpty() && rdpDriveCheck->isChecked()) {
+            rdpDriveCheck->setChecked(false);
+            QSettings().setValue(QStringLiteral("remoteDesktop/rdpDrive"), false);
+        }
+    };
+    connect(drivePickButton, &QPushButton::clicked, this, [this, syncDriveRow]() {
+        const QString dir = QFileDialog::getExistingDirectory(this, QStringLiteral("选择要共享给远端的目录"));
+        if (dir.isEmpty())
+            return;
+        QSettings().setValue(QStringLiteral("remoteDesktop/rdpDrivePath"), dir);
+        syncDriveRow();
+    });
+    driveLayout->addWidget(drivePathLabel, 1);
+    driveLayout->addWidget(drivePickButton);
+    syncDriveRow();
+    rdpGrid->addWidget(driveRow, 2, 0, 1, 2);
+    // 图形管线。原来 SupportGraphicsPipeline 是硬编码 FALSE 的，服务端退回
+    // 传统 bitmap 路径；用户实测 xfreerdp 的 /gfx:RFX 画质明显更好，所以接上
+    // 并**默认 RemoteFX**。服务端不支持 GFX 时 FreeRDP 会自己退回老路径。
+    rdpGrid->addWidget(new QLabel(QStringLiteral("图形管线"), this), 3, 0);
+    const QStringList gfxKeys{QStringLiteral("rfx"), QStringLiteral("h264"), QStringLiteral("off")};
+    auto *rdpGfxCombo = makeDropdownField(
+        this, {QStringLiteral("RemoteFX"), QStringLiteral("H.264"), QStringLiteral("关闭")});
+    rdpGfxCombo->setCurrentIndex(qMax(0, gfxKeys.indexOf(settings.value(
+        QStringLiteral("remoteDesktop/rdpGfx"), QStringLiteral("rfx")).toString())));
+    connect(rdpGfxCombo, &QComboBox::currentIndexChanged, this, [gfxKeys](int index) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/rdpGfx"), gfxKeys.value(index));
+    });
+    rdpGrid->addWidget(rdpGfxCombo, 3, 1);
+
     rdpSection->addLayout(rdpGrid);
     root->addLayout(rdpSection);
 

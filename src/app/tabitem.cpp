@@ -232,7 +232,8 @@ void TabItem::paintEvent(QPaintEvent * /*event*/)
 
     if (showClose) {
         QFont closeFont = font();
-        closeFont.setPointSize(9);
+        // 跟界面其它字号一样走"整体加大一档"那个常量(见 theme.h)。
+        closeFont.setPointSize(9 + theme::kFontSizeStep);
         p.setFont(closeFont);
         p.setPen(theme::textAlpha(70));
         p.drawText(closeIconRect(), Qt::AlignCenter, QStringLiteral("✕"));

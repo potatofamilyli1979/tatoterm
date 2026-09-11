@@ -14,6 +14,7 @@
 #include <cmath>
 
 #include "app/shortcutregistry.h"
+#include "style/theme.h"
 
 RemoteDisplayView::RemoteDisplayView(QWidget *parent) : QWidget(parent)
 {
@@ -258,7 +259,9 @@ void RemoteDisplayView::paintEvent(QPaintEvent * /*event*/)
         if (!m_errorMessage.isEmpty()) {
             painter.setPen(Qt::white);
             QFont font = painter.font();
-            font.setPointSize(12);
+            // +theme::kFontSizeStep：跟界面其它字号一样跟着"整体加大一档"走
+            // (见 theme.h 里那个常量的说明)。
+            font.setPointSize(12 + theme::kFontSizeStep);
             painter.setFont(font);
             const QRect textRect = rect().adjusted(40, 40, -40, -40);
             painter.drawText(textRect, Qt::AlignCenter | Qt::TextWordWrap, m_errorMessage);

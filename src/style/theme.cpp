@@ -171,7 +171,7 @@ QFont monoFont(int pointSize)
 {
     QFont f(QStringList{QStringLiteral("IBM Plex Mono"), QStringLiteral("Consolas"),
                          QStringLiteral("DejaVu Sans Mono"), QStringLiteral("Menlo")},
-            qRound(pointSize * zoomFactor()));
+            qRound((pointSize + kFontSizeStep) * zoomFactor()));
     f.setStyleHint(QFont::Monospace);
     return f;
 }
@@ -188,7 +188,7 @@ QFont headingFont(int pointSize, int weight)
     const QString cjk = uiCjkFontFamilyFlag();
     if (!cjk.isEmpty())
         families << cjk;
-    QFont f(families, qRound(pointSize * zoomFactor()));
+    QFont f(families, qRound((pointSize + kFontSizeStep) * zoomFactor()));
     f.setWeight(QFont::Weight(weight));
     return f;
 }
@@ -304,6 +304,8 @@ QString readResourceFile(const QString &path)
 // 正则替换，只动 font-size，不碰 border/min-width 这类(那些大多是 1px
 // 发线或者面板尺寸相关，不在这轮缩放范围内)。zoomFactor()==1.0(默认
 // 100%)时数值原样不变，不需要额外判断跳过。
+// kFontSizeStep(见 theme.h)也在这里加：它是"整体加大一个字号"的档位，
+// 与缩放互不干扰——先按缩放比例算，再统一 +1。
 QString applyZoomToFontSizes(const QString &qss)
 {
     static const QRegularExpression pattern(QStringLiteral("font-size:\\s*(\\d+)px"));
@@ -316,7 +318,7 @@ QString applyZoomToFontSizes(const QString &qss)
     for (auto matchIt = matches.rbegin(); matchIt != matches.rend(); ++matchIt) {
         const QRegularExpressionMatch &match = *matchIt;
         const int original = match.captured(1).toInt();
-        const int scaled = qRound(original * zoomFactor());
+        const int scaled = qRound(original * zoomFactor()) + kFontSizeStep;
         result.replace(match.capturedStart(), match.capturedLength(),
                        QStringLiteral("font-size: %1px").arg(scaled));
     }

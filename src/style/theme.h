@@ -172,6 +172,17 @@ QIcon appIcon();
 // 否则 "Barlow Condensed" 这个族名还不存在，全都会退到候选族。
 void registerBundledFonts();
 
+// 界面整体字号统一加大的档位。设计稿这套字号是按 10/11/12/13/14/15px 排的
+// (见 assets/qss/tatoterm-light.qss)，所以"加大一个字号"就是 +1。这一个常量
+// 同时管住三条路：QSS 里的 font-size(applyZoomToFontSizes() 一次性替换)、
+// monoFont()/headingFont() 的 pointSize、以及少数几处直接 setPointSize() 的
+// 地方(标签页关闭按钮、远程画面报错文案)。**改回 0 就是设计稿原尺寸**，不用去
+// 动 QSS 里那三十多处声明。
+// 不适用：终端字体(设置页"终端"分页单独配，见 terminalfontsettings.h)——那是
+// 用户按"终端里一行放多少列"自己挑的，跟着整体界面变大反而帮倒忙。
+// 改动后需重启应用才生效：QSS 是启动时一次性生成的。
+constexpr int kFontSizeStep = 1;
+
 QFont monoFont(int pointSize = 9);
 QFont headingFont(int pointSize = 11, int weight = QFont::DemiBold);
 

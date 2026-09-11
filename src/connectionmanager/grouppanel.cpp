@@ -46,7 +46,7 @@ GroupPanel::GroupPanel(ProfileStore *store, QWidget *parent) : QWidget(parent), 
     auto *searchLayout = new QVBoxLayout(searchWrap);
     searchLayout->setContentsMargins(theme::kSpace3(), theme::kSpace3(), theme::kSpace3(), theme::kSpace3());
     auto *search = new QLineEdit(searchWrap);
-    search->setPlaceholderText(QStringLiteral("筛选分组"));
+    search->setPlaceholderText(tr("筛选分组"));
     search->setClearButtonEnabled(true);
     connect(search, &QLineEdit::textChanged, this, &GroupPanel::applySearchText);
     searchLayout->addWidget(search);
@@ -139,13 +139,13 @@ void GroupPanel::rebuildRows()
         m_rows.append({row, filter, label});
     };
 
-    m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(QStringLiteral("全部"), this));
-    addRow(QStringLiteral("全部主机"), profiles.size(), HostFilter{HostFilter::Kind::All, {}}, 0, 0, false);
-    addRow(QStringLiteral("收藏"), favoriteCount, HostFilter{HostFilter::Kind::Favorite, {}}, 0, 0, false);
-    addRow(QStringLiteral("最近 7 天"), recentCount, HostFilter{HostFilter::Kind::Recent, {}}, 0, 0, false);
+    m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(tr("全部"), this));
+    addRow(tr("全部主机"), profiles.size(), HostFilter{HostFilter::Kind::All, {}}, 0, 0, false);
+    addRow(tr("收藏"), favoriteCount, HostFilter{HostFilter::Kind::Favorite, {}}, 0, 0, false);
+    addRow(tr("最近 7 天"), recentCount, HostFilter{HostFilter::Kind::Recent, {}}, 0, 0, false);
 
     if (!groups.isEmpty()) {
-        m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(QStringLiteral("分组"), this));
+        m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(tr("分组"), this));
 
         // 按 parentId==0 的顶层分组开始，递归铺开整棵树；带子分组的行可以
         // 折叠，折叠时跳过对它子树的递归渲染(计数行本身还是按全部子孙算，

@@ -2,6 +2,7 @@
 
 #include <QButtonGroup>
 #include <QColor>
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -28,18 +29,18 @@ namespace
 QString formatRelativeTime(qint64 epochSecs)
 {
     if (epochSecs <= 0)
-        return QStringLiteral("从未");
+        return QCoreApplication::translate("HostListView", "从未");
     const qint64 diff = QDateTime::currentSecsSinceEpoch() - epochSecs;
     if (diff < 60)
-        return QStringLiteral("刚刚");
+        return QCoreApplication::translate("HostListView", "刚刚");
     if (diff < 3600)
-        return QStringLiteral("%1 分钟").arg(diff / 60);
+        return QCoreApplication::translate("HostListView", "%1 分钟").arg(diff / 60);
     if (diff < 86400)
-        return QStringLiteral("%1 小时").arg(diff / 3600);
+        return QCoreApplication::translate("HostListView", "%1 小时").arg(diff / 3600);
     if (diff < 86400 * 2)
-        return QStringLiteral("昨天");
+        return QCoreApplication::translate("HostListView", "昨天");
     if (diff < 86400 * 7)
-        return QStringLiteral("%1 天").arg(diff / 86400);
+        return QCoreApplication::translate("HostListView", "%1 天").arg(diff / 86400);
     return QDateTime::fromSecsSinceEpoch(epochSecs).toString(QStringLiteral("MM-dd"));
 }
 
@@ -97,17 +98,17 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
 
     auto *searchRow = new QHBoxLayout();
     m_search = new QLineEdit(toolbar);
-    m_search->setPlaceholderText(QStringLiteral("搜索名称 / 地址 / 标签，或 group:xxx proto:ssh"));
+    m_search->setPlaceholderText(tr("搜索名称 / 地址 / 标签，或 group:xxx proto:ssh"));
     m_search->setClearButtonEnabled(true);
     connect(m_search, &QLineEdit::textChanged, this, &HostListView::applyFilters);
     searchRow->addWidget(m_search, 1);
 
-    auto *newConnectionButton = new QPushButton(QStringLiteral("+ 新建连接"), toolbar);
+    auto *newConnectionButton = new QPushButton(tr("+ 新建连接"), toolbar);
     theme::styleButton(newConnectionButton, theme::ButtonVariant::Primary);
     connect(newConnectionButton, &QPushButton::clicked, this, &HostListView::newConnectionRequested);
     searchRow->addWidget(newConnectionButton);
 
-    auto *localTerminalButton = new QPushButton(QStringLiteral("本地终端"), toolbar);
+    auto *localTerminalButton = new QPushButton(tr("本地终端"), toolbar);
     theme::styleButton(localTerminalButton, theme::ButtonVariant::Secondary);
     connect(localTerminalButton, &QPushButton::clicked, this, &HostListView::newLocalTerminalRequested);
     searchRow->addWidget(localTerminalButton);
@@ -138,9 +139,9 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     auto *sortGroup = new QButtonGroup(sortSeg);
     sortGroup->setExclusive(true);
     m_sortRecentButton = new QToolButton(sortSeg);
-    m_sortRecentButton->setText(QStringLiteral("最近使用"));
+    m_sortRecentButton->setText(tr("最近使用"));
     m_sortNameButton = new QToolButton(sortSeg);
-    m_sortNameButton->setText(QStringLiteral("名称"));
+    m_sortNameButton->setText(tr("名称"));
     for (QToolButton *btn : {m_sortRecentButton, m_sortNameButton}) {
         btn->setCheckable(true);
         btn->setCursor(Qt::PointingHandCursor);
@@ -158,8 +159,8 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     m_table = new QTableWidget(this);
     m_table->setColumnCount(5);
     m_table->setHorizontalHeaderLabels(
-        {QStringLiteral("名称"), QStringLiteral("协议"), QStringLiteral("地址"), QStringLiteral("分组"),
-         QStringLiteral("状态")});
+        {tr("名称"), tr("协议"), tr("地址"), tr("分组"),
+         tr("状态")});
     m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
     m_table->setColumnWidth(1, 64);
@@ -249,7 +250,7 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     statusBar->setObjectName(QStringLiteral("StatusBar"));
     auto *statusLayout = new QHBoxLayout(statusBar);
     statusLayout->setContentsMargins(theme::kSpace3(), 0, theme::kSpace3(), 0);
-    auto *hint = new QLabel(QStringLiteral("双击 / 回车连接"), statusBar);
+    auto *hint = new QLabel(tr("双击 / 回车连接"), statusBar);
     statusLayout->addWidget(hint);
     statusLayout->addStretch(1);
     outer->addWidget(statusBar);
@@ -378,7 +379,7 @@ void HostListView::applyFilters()
 
     rebuildTable(previouslySelectedId);
     m_hitCountLabel->setText(
-        QStringLiteral("命中 %1 / %2 台").arg(m_visibleProfiles.size()).arg(all.size()));
+        tr("命中 %1 / %2 台").arg(m_visibleProfiles.size()).arg(all.size()));
 }
 
 void HostListView::rebuildTable(qint64 selectProfileId)
@@ -423,7 +424,7 @@ void HostListView::rebuildTable(qint64 selectProfileId)
 
         QTableWidgetItem *statusItem = nullptr;
         if (m_connectedIds.contains(p.id)) {
-            statusItem = new QTableWidgetItem(QStringLiteral("已连接"));
+            statusItem = new QTableWidgetItem(tr("已连接"));
             statusItem->setForeground(theme::accent700());
         } else {
             statusItem = new QTableWidgetItem(formatRelativeTime(p.lastConnectedAt));

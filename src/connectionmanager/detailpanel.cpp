@@ -21,7 +21,7 @@ DetailPanel::DetailPanel(ProfileStore *store, QWidget *parent) : QWidget(parent)
     outer->setContentsMargins(0, 0, 0, 0);
     outer->setSpacing(0);
 
-    m_emptyHint = new QLabel(QStringLiteral("选中左侧一台主机查看详情"), this);
+    m_emptyHint = new QLabel(tr("选中左侧一台主机查看详情"), this);
     m_emptyHint->setAlignment(Qt::AlignCenter);
     m_emptyHint->setWordWrap(true);
     m_emptyHint->setContentsMargins(theme::kSpace4(), theme::kSpace6(), theme::kSpace4(), theme::kSpace4());
@@ -205,7 +205,7 @@ void DetailPanel::rebuild()
 
     QString addr;
     if (p.protocol == ConnectionProtocol::Local) {
-        addr = QStringLiteral("本地终端");
+        addr = tr("本地终端");
     } else {
         if (!p.username.isEmpty())
             addr = p.username + QStringLiteral("@");
@@ -215,8 +215,8 @@ void DetailPanel::rebuild()
     }
     m_address->setText(addr);
 
-    m_primaryButton->setText(m_connected ? QStringLiteral("切到该 tab") : QStringLiteral("连接"));
-    m_secondaryButton->setText(m_connected ? QStringLiteral("再开一个") : QStringLiteral("编辑"));
+    m_primaryButton->setText(m_connected ? tr("切到该 tab") : tr("连接"));
+    m_secondaryButton->setText(m_connected ? tr("再开一个") : tr("编辑"));
 
     layoututils::clearLayout(m_infoLayout);
 
@@ -228,49 +228,49 @@ void DetailPanel::rebuild()
     bool hasPreviousSection = false;
 
     if (p.protocol != ConnectionProtocol::Local) {
-        addSectionHeading(QStringLiteral("连接"));
+        addSectionHeading(tr("连接"));
         if (p.protocol == ConnectionProtocol::Ssh) {
             if (p.jumpHostId != 0) {
                 QString jumpName;
                 if (auto jump = m_store->findProfile(p.jumpHostId))
                     jumpName = jump->name;
-                addKeyValueRow(QStringLiteral("跳板机"), jumpName.isEmpty() ? QStringLiteral("—") : jumpName);
+                addKeyValueRow(tr("跳板机"), jumpName.isEmpty() ? QStringLiteral("—") : jumpName);
             }
-            addKeyValueRow(QStringLiteral("认证"),
+            addKeyValueRow(tr("认证"),
                            p.authMethod == SshAuthMethod::PrivateKey
-                               ? (p.privateKeyPath.isEmpty() ? QStringLiteral("私钥")
+                               ? (p.privateKeyPath.isEmpty() ? tr("私钥")
                                                               : QFileInfo(p.privateKeyPath).fileName())
-                               : QStringLiteral("密码"));
+                               : tr("密码"));
         }
         // 口令(密钥链保存与否)对 SSH/RDP/SPICE/VNC 都适用——它们都走同一套
         // CredentialStore，不是 SSH 独有的字段。
-        addKeyValueRow(QStringLiteral("口令"),
-                       p.credentialRef.isEmpty() ? QStringLiteral("未保存") : QStringLiteral("密钥链"));
+        addKeyValueRow(tr("口令"),
+                       p.credentialRef.isEmpty() ? tr("未保存") : tr("密钥链"));
         if (p.protocol == ConnectionProtocol::Ssh && !p.loginCommand.isEmpty())
-            addKeyValueRow(QStringLiteral("登录后执行"), p.loginCommand);
+            addKeyValueRow(tr("登录后执行"), p.loginCommand);
         hasPreviousSection = true;
     } else if (!p.loginCommand.isEmpty()) {
-        addSectionHeading(QStringLiteral("连接"));
-        addKeyValueRow(QStringLiteral("登录后执行"), p.loginCommand);
+        addSectionHeading(tr("连接"));
+        addKeyValueRow(tr("登录后执行"), p.loginCommand);
         hasPreviousSection = true;
     }
 
     if (m_connected) {
         if (hasPreviousSection)
             addDivider();
-        addSectionHeading(QStringLiteral("本次会话"));
+        addSectionHeading(tr("本次会话"));
         // RTT/已连接时长/终端窗口尺寸这些需要会话对象把运行时状态传回来
         // (目前 DetailPanel 只读 ProfileStore 里的静态数据，够不着任何一个
         // 活跃 SessionView)，属于连接生命周期状态栏那部分基础设施，先只显示
         // 拿得到的"已连接"，不编造假数据。
-        addKeyValueRow(QStringLiteral("状态"), QStringLiteral("已连接"));
+        addKeyValueRow(tr("状态"), tr("已连接"));
         hasPreviousSection = true;
     }
 
     if (!p.tags.isEmpty()) {
         if (hasPreviousSection)
             addDivider();
-        addSectionHeading(QStringLiteral("标签"));
+        addSectionHeading(tr("标签"));
         addTagsRow(p.tags);
     }
 }

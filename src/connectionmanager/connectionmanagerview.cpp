@@ -83,7 +83,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     connectionsButton->setCheckable(true);
     connectionsButton->setChecked(true);
     connectionsButton->setText(QStringLiteral("⌂"));
-    connectionsButton->setToolTip(QStringLiteral("连接"));
+    connectionsButton->setToolTip(tr("连接"));
     connectionsButton->setCursor(Qt::PointingHandCursor);
     viewGroup->addButton(connectionsButton);
     connect(connectionsButton, &QToolButton::clicked, this, [this]() {
@@ -97,7 +97,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     // 纯 Unicode 符号占位，不用 emoji——跟"连接"的 ⌂、账号/设置区的 ⇄/✕ 是
     // 同一个约定，真正的图标资产定下来之后再换。
     m_kbButton->setText(QStringLiteral("▤"));
-    m_kbButton->setToolTip(QStringLiteral("知识库"));
+    m_kbButton->setToolTip(tr("知识库"));
     m_kbButton->setCursor(Qt::PointingHandCursor);
     viewGroup->addButton(m_kbButton);
     connect(m_kbButton, &QToolButton::clicked, this, &ConnectionManagerView::switchToKnowledgeBaseView);
@@ -106,7 +106,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     m_teamButton = new QToolButton(iconRail);
     m_teamButton->setCheckable(true);
     m_teamButton->setText(QStringLiteral("☺"));
-    m_teamButton->setToolTip(QStringLiteral("团队"));
+    m_teamButton->setToolTip(tr("团队"));
     m_teamButton->setCursor(Qt::PointingHandCursor);
     viewGroup->addButton(m_teamButton);
     connect(m_teamButton, &QToolButton::clicked, this, &ConnectionManagerView::switchToTeamView);
@@ -117,14 +117,14 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     // ---- 消息/升级/账号/设置(下半部分，弹窗入口) ----
     m_messageButton = new BadgedToolButton(iconRail);
     m_messageButton->setText(QStringLiteral("✉"));
-    m_messageButton->setToolTip(QStringLiteral("消息"));
+    m_messageButton->setToolTip(tr("消息"));
     m_messageButton->setCursor(Qt::PointingHandCursor);
     connect(m_messageButton, &QToolButton::clicked, this, &ConnectionManagerView::openMessageCenter);
     railLayout->addWidget(m_messageButton, 0, Qt::AlignHCenter);
 
     m_upgradeButton = new BadgedToolButton(iconRail);
     m_upgradeButton->setText(QStringLiteral("↑"));
-    m_upgradeButton->setToolTip(QStringLiteral("升级"));
+    m_upgradeButton->setToolTip(tr("升级"));
     m_upgradeButton->setCursor(Qt::PointingHandCursor);
     m_upgradeButton->setBadgeDot(true);
     // 只有真的查到了可升级的版本才显示（UpdateService 已经按"跳过此版本"过滤
@@ -146,7 +146,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
 
     auto *settingsButton = new QToolButton(iconRail);
     settingsButton->setText(QStringLiteral("⚙"));
-    settingsButton->setToolTip(QStringLiteral("设置"));
+    settingsButton->setToolTip(tr("设置"));
     settingsButton->setCursor(Qt::PointingHandCursor);
     connect(settingsButton, &QToolButton::clicked, this, &ConnectionManagerView::openSettingsDialog);
     railLayout->addWidget(settingsButton, 0, Qt::AlignHCenter);
@@ -342,8 +342,8 @@ void ConnectionManagerView::refreshAccountIcon()
         m_accountButton->setText(loggedIn && !initialSource.isEmpty() ? initialSource.left(1).toUpper()
                                                                        : QStringLiteral("?"));
     }
-    m_accountButton->setToolTip(loggedIn ? QStringLiteral("账号与同步 · %1").arg(nickname.isEmpty() ? email : nickname)
-                                          : QStringLiteral("账号与同步(未登录)"));
+    m_accountButton->setToolTip(loggedIn ? tr("账号与同步 · %1").arg(nickname.isEmpty() ? email : nickname)
+                                          : tr("账号与同步(未登录)"));
 
     int pending = 0;
     if (loggedIn) {

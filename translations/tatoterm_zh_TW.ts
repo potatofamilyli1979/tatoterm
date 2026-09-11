@@ -1,6 +1,421 @@
 <?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="zh_TW">
 <context>
+    <name>ConnectionDialog</name>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="41" />
+        <source>本地</source>
+        <translation>本機</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="77" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="408" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="412" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="458" />
+        <source>新建连接</source>
+        <translation>新增連線</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="142" />
+        <source>名称</source>
+        <translation>名稱</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="155" />
+        <source>主机</source>
+        <translation>主機</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="156" />
+        <source>端口</source>
+        <translation>連接埠</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="162" />
+        <source>用户名</source>
+        <translation>使用者名稱</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="170" />
+        <source>私钥文件</source>
+        <translation>私鑰檔案</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="171" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="200" />
+        <source>密码</source>
+        <translation>密碼</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="173" />
+        <source>认证方式</source>
+        <translation>認證方式</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="180" />
+        <source>私钥</source>
+        <translation>私鑰</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="186" />
+        <source>浏览</source>
+        <translation>瀏覽…</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="201" />
+        <source>保存到系统密钥链（libsecret / Credential Manager）</source>
+        <translation>儲存到系統鑰匙圈（libsecret / Credential Manager）</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="217" />
+        <source>系统未安装 sshpass，保存的密码不会自动填入，仍需手动在终端里输入</source>
+        <translation>系統未安裝 sshpass，儲存的密碼不會自動填入，仍需在終端機手動輸入</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="227" />
+        <source>跳板机</source>
+        <translation>跳板主機</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="234" />
+        <source>分组（可直接输入新名字）</source>
+        <translation>群組（可直接輸入新名稱）</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="238" />
+        <source>空格分隔，例如 k8s gpu idc-bj</source>
+        <translation>以空格分隔，例如 k8s gpu idc-bj</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="239" />
+        <source>标签</source>
+        <translation>標籤</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="248" />
+        <source>登录后执行</source>
+        <translation>登入後執行</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="252" />
+        <source>收藏</source>
+        <translation>我的最愛</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="277" />
+        <source>取消</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="283" />
+        <source>保存</source>
+        <translation>儲存</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="291" />
+        <source>保存并连接</source>
+        <translation>儲存並連線</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="346" />
+        <source>不经跳板机</source>
+        <translation>不使用跳板主機</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="364" />
+        <source>选择私钥文件</source>
+        <translation>選擇私鑰檔案</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="373" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="464" />
+        <source>编辑连接</source>
+        <translation>編輯連線</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="408" />
+        <source>请填写名称。</source>
+        <translation>請填寫名稱。</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="412" />
+        <source>请填写主机地址。</source>
+        <translation>請填寫主機位址。</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="459" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="465" />
+        <source>保存失败：%1</source>
+        <translation>儲存失敗：%1</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectionManagerView</name>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="86" />
+        <source>连接</source>
+        <translation>連線</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="100" />
+        <source>知识库</source>
+        <translation>知識庫</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="109" />
+        <source>团队</source>
+        <translation>團隊</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="120" />
+        <source>消息</source>
+        <translation>訊息</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="127" />
+        <source>升级</source>
+        <translation>升級</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="149" />
+        <source>设置</source>
+        <translation>設定</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="345" />
+        <source>账号与同步 · %1</source>
+        <translation>帳號與同步 · %1</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="346" />
+        <source>账号与同步(未登录)</source>
+        <translation>帳號與同步（未登入）</translation>
+    </message>
+</context>
+<context>
+    <name>DetailPanel</name>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="24" />
+        <source>选中左侧一台主机查看详情</source>
+        <translation>選取左側一台主機查看詳細資料</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="208" />
+        <source>本地终端</source>
+        <translation>本機終端機</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="218" />
+        <source>切到该 tab</source>
+        <translation>切換到該頁籤</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="218" />
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="231" />
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="253" />
+        <source>连接</source>
+        <translation>連線</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="219" />
+        <source>再开一个</source>
+        <translation>再開一個</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="219" />
+        <source>编辑</source>
+        <translation>編輯</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="237" />
+        <source>跳板机</source>
+        <translation>跳板主機</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="239" />
+        <source>认证</source>
+        <translation>認證</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="241" />
+        <source>私钥</source>
+        <translation>私鑰</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="243" />
+        <source>密码</source>
+        <translation>密碼</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="247" />
+        <source>口令</source>
+        <translation>密語</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="248" />
+        <source>未保存</source>
+        <translation>未儲存</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="248" />
+        <source>密钥链</source>
+        <translation>鑰匙圈</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="250" />
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="254" />
+        <source>登录后执行</source>
+        <translation>登入後執行</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="261" />
+        <source>本次会话</source>
+        <translation>本次工作階段</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="266" />
+        <source>状态</source>
+        <translation>狀態</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="266" />
+        <source>已连接</source>
+        <translation>已連線</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="273" />
+        <source>标签</source>
+        <translation>標籤</translation>
+    </message>
+</context>
+<context>
+    <name>GroupPanel</name>
+    <message>
+        <location filename="../src/connectionmanager/grouppanel.cpp" line="49" />
+        <source>筛选分组</source>
+        <translation>篩選群組</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/grouppanel.cpp" line="142" />
+        <source>全部</source>
+        <translation>全部</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/grouppanel.cpp" line="143" />
+        <source>全部主机</source>
+        <translation>全部主機</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/grouppanel.cpp" line="144" />
+        <source>收藏</source>
+        <translation>我的最愛</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/grouppanel.cpp" line="145" />
+        <source>最近 7 天</source>
+        <translation>最近 7 天</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/grouppanel.cpp" line="148" />
+        <source>分组</source>
+        <translation>群組</translation>
+    </message>
+</context>
+<context>
+    <name>HostListView</name>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="32" />
+        <source>从未</source>
+        <translation>從未</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="35" />
+        <source>刚刚</source>
+        <translation>剛剛</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="37" />
+        <source>%1 分钟</source>
+        <translation>%1 分鐘</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="39" />
+        <source>%1 小时</source>
+        <translation>%1 小時</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="41" />
+        <source>昨天</source>
+        <translation>昨天</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="43" />
+        <source>%1 天</source>
+        <translation>%1 天</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="101" />
+        <source>搜索名称 / 地址 / 标签，或 group:xxx proto:ssh</source>
+        <translation>搜尋名稱 / 位址 / 標籤，或 group:xxx proto:ssh</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="106" />
+        <source>+ 新建连接</source>
+        <translation>+ 新增連線</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="111" />
+        <source>本地终端</source>
+        <translation>本機終端機</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="142" />
+        <source>最近使用</source>
+        <translation>最近使用</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="144" />
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="162" />
+        <source>名称</source>
+        <translation>名稱</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="162" />
+        <source>协议</source>
+        <translation>通訊協定</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="162" />
+        <source>地址</source>
+        <translation>位址</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="162" />
+        <source>分组</source>
+        <translation>群組</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="163" />
+        <source>状态</source>
+        <translation>狀態</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="253" />
+        <source>双击 / 回车连接</source>
+        <translation>連按兩下 / Enter 連線</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="382" />
+        <source>命中 %1 / %2 台</source>
+        <translation>命中 %1 / %2 台</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="427" />
+        <source>已连接</source>
+        <translation>已連線</translation>
+    </message>
+</context>
+<context>
     <name>NormalTextEdit</name>
     <message>
         <location filename="../src/knowledgebase/normaltextedit.cpp" line="139" />
@@ -54,6 +469,19 @@
         <location filename="../src/knowledgebase/kbdoclistmodel.cpp" line="32" />
         <source>未命名文档</source>
         <translation>未命名文件</translation>
+    </message>
+</context>
+<context>
+    <name>QuickConnectDialog</name>
+    <message>
+        <location filename="../src/connectionmanager/quickconnectdialog.cpp" line="20" />
+        <source>快速连接</source>
+        <translation>快速連線</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/quickconnectdialog.cpp" line="29" />
+        <source>名称 / 地址 / group:xxx proto:ssh…</source>
+        <translation>名稱 / 位址 / group:xxx proto:ssh…</translation>
     </message>
 </context>
 <context>
@@ -909,15 +1337,15 @@
     <name>SettingsShortcutPage</name>
     <message>
         <source>Backspace 清除绑定 · Esc 取消录入</source>
-        <translation>Backspace 清除繫結 · Esc 取消錄入</translation>
+        <translation type="vanished">Backspace 清除繫結 · Esc 取消錄入</translation>
     </message>
     <message>
         <source>切换到第 N 个会话 tab</source>
-        <translation>切換到第 N 個工作階段頁籤</translation>
+        <translation type="vanished">切換到第 N 個工作階段頁籤</translation>
     </message>
     <message>
         <source>窗口</source>
-        <translation>視窗</translation>
+        <translation type="vanished">視窗</translation>
     </message>
 </context>
 <context>

@@ -17,7 +17,7 @@ constexpr int kProfileIdRole = Qt::UserRole + 1;
 
 QuickConnectDialog::QuickConnectDialog(ProfileStore *store, QWidget *parent) : FramelessDialog(parent), m_store(store)
 {
-    setWindowTitle(QStringLiteral("快速连接"));
+    setWindowTitle(tr("快速连接"));
     setFixedWidth(480);
     setMinimumHeight(360);
 
@@ -26,7 +26,7 @@ QuickConnectDialog::QuickConnectDialog(ProfileStore *store, QWidget *parent) : F
     layout->setSpacing(theme::kSpace2());
 
     m_search = new QLineEdit(this);
-    m_search->setPlaceholderText(QStringLiteral("名称 / 地址 / group:xxx proto:ssh…"));
+    m_search->setPlaceholderText(tr("名称 / 地址 / group:xxx proto:ssh…"));
     // ↑/↓ 挪选中项、Enter 连接——都是在 QLineEdit 有焦点的情况下按的，
     // 装一个事件过滤器拦在它前面处理，而不是把这几个键单独做成 QShortcut
     // (QLineEdit 自己会先吃掉方向键用于光标移动，快捷键那一层根本收不到)。

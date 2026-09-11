@@ -3,6 +3,7 @@
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
 #include <QFileDialog>
@@ -37,7 +38,7 @@ QString protocolLabel(ConnectionProtocol protocol)
     case ConnectionProtocol::Ssh:
         return QStringLiteral("SSH");
     case ConnectionProtocol::Local:
-        return QStringLiteral("本地");
+        return QCoreApplication::translate("ConnectionDialog", "本地");
     case ConnectionProtocol::Rdp:
         return QStringLiteral("RDP");
     case ConnectionProtocol::Spice:
@@ -73,7 +74,7 @@ QWidget *fieldRow(const QString &label, QWidget *input, QWidget *parent)
 ConnectionDialog::ConnectionDialog(ProfileStore *store, CredentialStore *credentials, QWidget *parent)
     : FramelessDialog(parent), m_store(store), m_credentials(credentials)
 {
-    setWindowTitle(QStringLiteral("新建连接"));
+    setWindowTitle(tr("新建连接"));
     setFixedWidth(540); // 宽度写死，高度交给布局按内容自动算
 
     buildUi();
@@ -138,7 +139,7 @@ void ConnectionDialog::buildUi()
 
     // ---- 名称 ----
     m_nameEdit = new QLineEdit(body);
-    layout->addWidget(fieldRow(QStringLiteral("名称"), m_nameEdit, body));
+    layout->addWidget(fieldRow(tr("名称"), m_nameEdit, body));
 
     // ---- 主机 + 端口 ----
     m_hostRow = new QWidget(body);
@@ -151,14 +152,14 @@ void ConnectionDialog::buildUi()
     m_portEdit->setFont(theme::monoFont(10));
     m_portEdit->setValidator(new QIntValidator(1, 65535, m_portEdit));
     m_portEdit->setFixedWidth(92);
-    hostGrid->addWidget(fieldRow(QStringLiteral("主机"), m_hostEdit, m_hostRow), 1);
-    hostGrid->addWidget(fieldRow(QStringLiteral("端口"), m_portEdit, m_hostRow));
+    hostGrid->addWidget(fieldRow(tr("主机"), m_hostEdit, m_hostRow), 1);
+    hostGrid->addWidget(fieldRow(tr("端口"), m_portEdit, m_hostRow));
     layout->addWidget(m_hostRow);
 
     // ---- 用户名 ----
     m_usernameEdit = new QLineEdit(body);
     m_usernameEdit->setFont(theme::monoFont(10));
-    m_usernameRow = fieldRow(QStringLiteral("用户名"), m_usernameEdit, body);
+    m_usernameRow = fieldRow(tr("用户名"), m_usernameEdit, body);
     layout->addWidget(m_usernameRow);
 
     // ---- 认证方式(仅 SSH) ----
@@ -166,23 +167,23 @@ void ConnectionDialog::buildUi()
     auto *authLayout = new QVBoxLayout(m_authRow);
     authLayout->setContentsMargins(0, 0, 0, 0);
     m_authMethodCombo = new QComboBox(m_authRow);
-    m_authMethodCombo->addItem(QStringLiteral("私钥文件"), static_cast<int>(SshAuthMethod::PrivateKey));
-    m_authMethodCombo->addItem(QStringLiteral("密码"), static_cast<int>(SshAuthMethod::Password));
+    m_authMethodCombo->addItem(tr("私钥文件"), static_cast<int>(SshAuthMethod::PrivateKey));
+    m_authMethodCombo->addItem(tr("密码"), static_cast<int>(SshAuthMethod::Password));
     connect(m_authMethodCombo, &QComboBox::currentIndexChanged, this, &ConnectionDialog::applyProtocolVisibility);
-    authLayout->addWidget(fieldRow(QStringLiteral("认证方式"), m_authMethodCombo, m_authRow));
+    authLayout->addWidget(fieldRow(tr("认证方式"), m_authMethodCombo, m_authRow));
     layout->addWidget(m_authRow);
 
     // ---- 私钥路径 ----
     m_privateKeyRow = new QWidget(body);
     auto *keyLayout = new QVBoxLayout(m_privateKeyRow);
     keyLayout->setContentsMargins(0, 0, 0, 0);
-    keyLayout->addWidget(makeCaption(QStringLiteral("私钥"), m_privateKeyRow));
+    keyLayout->addWidget(makeCaption(tr("私钥"), m_privateKeyRow));
     auto *keyInputRow = new QHBoxLayout();
     m_privateKeyEdit = new QLineEdit(m_privateKeyRow);
     m_privateKeyEdit->setFont(theme::monoFont(10));
     m_privateKeyEdit->setPlaceholderText(QStringLiteral("~/.ssh/id_ed25519"));
     keyInputRow->addWidget(m_privateKeyEdit, 1);
-    auto *browseButton = new QPushButton(QStringLiteral("浏览"), m_privateKeyRow);
+    auto *browseButton = new QPushButton(tr("浏览"), m_privateKeyRow);
     theme::styleButton(browseButton, theme::ButtonVariant::Secondary);
     connect(browseButton, &QPushButton::clicked, this, &ConnectionDialog::browsePrivateKey);
     keyInputRow->addWidget(browseButton);
@@ -196,8 +197,8 @@ void ConnectionDialog::buildUi()
     passwordLayout->setSpacing(theme::kSpace2());
     m_passwordEdit = new QLineEdit(m_passwordRow);
     m_passwordEdit->setEchoMode(QLineEdit::Password);
-    passwordLayout->addWidget(fieldRow(QStringLiteral("密码"), m_passwordEdit, m_passwordRow));
-    m_savePasswordCheck = new QCheckBox(QStringLiteral("保存到系统密钥链（libsecret / Credential Manager）"),
+    passwordLayout->addWidget(fieldRow(tr("密码"), m_passwordEdit, m_passwordRow));
+    m_savePasswordCheck = new QCheckBox(tr("保存到系统密钥链（libsecret / Credential Manager）"),
                                          m_passwordRow);
     m_savePasswordCheck->setChecked(true);
     // 设置页"安全与密钥链 · 保存密码与私钥口令"是全局开关——关掉之后这条
@@ -213,7 +214,7 @@ void ConnectionDialog::buildUi()
     // 只在 SSH 时可能显示(applyProtocolVisibility() 按协议+是否装了
     // sshpass 决定要不要显示)。
     m_sshPasswordHint = makeCaption(
-        QStringLiteral("系统未安装 sshpass，保存的密码不会自动填入，仍需手动在终端里输入"), m_passwordRow);
+        tr("系统未安装 sshpass，保存的密码不会自动填入，仍需手动在终端里输入"), m_passwordRow);
     m_sshPasswordHint->setWordWrap(true);
     passwordLayout->addWidget(m_sshPasswordHint);
     layout->addWidget(m_passwordRow);
@@ -223,19 +224,19 @@ void ConnectionDialog::buildUi()
     auto *jumpLayout = new QVBoxLayout(m_jumpHostRow);
     jumpLayout->setContentsMargins(0, 0, 0, 0);
     m_jumpHostCombo = new QComboBox(m_jumpHostRow);
-    jumpLayout->addWidget(fieldRow(QStringLiteral("跳板机"), m_jumpHostCombo, m_jumpHostRow));
+    jumpLayout->addWidget(fieldRow(tr("跳板机"), m_jumpHostCombo, m_jumpHostRow));
     layout->addWidget(m_jumpHostRow);
 
     // ---- 分组 ----
     m_groupCombo = new QComboBox(body);
     m_groupCombo->setEditable(true);
     m_groupCombo->setInsertPolicy(QComboBox::NoInsert); // 新分组名字在 trySave() 里手动建，不靠 QComboBox 自动插入
-    layout->addWidget(fieldRow(QStringLiteral("分组（可直接输入新名字）"), m_groupCombo, body));
+    layout->addWidget(fieldRow(tr("分组（可直接输入新名字）"), m_groupCombo, body));
 
     // ---- 标签 ----
     m_tagsEdit = new QLineEdit(body);
-    m_tagsEdit->setPlaceholderText(QStringLiteral("空格分隔，例如 k8s gpu idc-bj"));
-    layout->addWidget(fieldRow(QStringLiteral("标签"), m_tagsEdit, body));
+    m_tagsEdit->setPlaceholderText(tr("空格分隔，例如 k8s gpu idc-bj"));
+    layout->addWidget(fieldRow(tr("标签"), m_tagsEdit, body));
 
     // ---- 登录后执行(SSH/本地) ----
     m_loginCommandRow = new QWidget(body);
@@ -244,11 +245,11 @@ void ConnectionDialog::buildUi()
     m_loginCommandEdit = new QLineEdit(m_loginCommandRow);
     m_loginCommandEdit->setFont(theme::monoFont(10));
     m_loginCommandEdit->setPlaceholderText(QStringLiteral("tmux attach || tmux new"));
-    loginCmdLayout->addWidget(fieldRow(QStringLiteral("登录后执行"), m_loginCommandEdit, m_loginCommandRow));
+    loginCmdLayout->addWidget(fieldRow(tr("登录后执行"), m_loginCommandEdit, m_loginCommandRow));
     layout->addWidget(m_loginCommandRow);
 
     // ---- 收藏 ----
-    m_favoriteCheck = new QCheckBox(QStringLiteral("收藏"), body);
+    m_favoriteCheck = new QCheckBox(tr("收藏"), body);
     layout->addWidget(m_favoriteCheck);
 
     layout->addStretch(1);
@@ -273,13 +274,13 @@ void ConnectionDialog::buildUi()
     footerLayout->setContentsMargins(theme::kSpace4(), theme::kSpace3(), theme::kSpace4(), theme::kSpace3());
     footerLayout->setSpacing(theme::kSpace2());
 
-    auto *cancelButton = new QPushButton(QStringLiteral("取消"), footer);
+    auto *cancelButton = new QPushButton(tr("取消"), footer);
     theme::styleButton(cancelButton, theme::ButtonVariant::Ghost);
     connect(cancelButton, &QPushButton::clicked, this, &ConnectionDialog::reject);
     footerLayout->addWidget(cancelButton);
     footerLayout->addStretch(1);
 
-    auto *saveButton = new QPushButton(QStringLiteral("保存"), footer);
+    auto *saveButton = new QPushButton(tr("保存"), footer);
     theme::styleButton(saveButton, theme::ButtonVariant::Secondary);
     connect(saveButton, &QPushButton::clicked, this, [this]() {
         if (trySave(false))
@@ -287,7 +288,7 @@ void ConnectionDialog::buildUi()
     });
     footerLayout->addWidget(saveButton);
 
-    auto *saveAndConnectButton = new QPushButton(QStringLiteral("保存并连接"), footer);
+    auto *saveAndConnectButton = new QPushButton(tr("保存并连接"), footer);
     theme::styleButton(saveAndConnectButton, theme::ButtonVariant::Primary);
     connect(saveAndConnectButton, &QPushButton::clicked, this, [this]() {
         if (trySave(true))
@@ -342,7 +343,7 @@ void ConnectionDialog::applyProtocolVisibility()
 void ConnectionDialog::loadJumpHostChoices()
 {
     m_jumpHostCombo->clear();
-    m_jumpHostCombo->addItem(QStringLiteral("不经跳板机"), 0);
+    m_jumpHostCombo->addItem(tr("不经跳板机"), 0);
     for (const ConnectionProfile &p : m_store->listProfiles()) {
         if (p.protocol != ConnectionProtocol::Ssh || p.id == m_editing.id)
             continue; // 不能把自己设成自己的跳板机
@@ -360,7 +361,7 @@ void ConnectionDialog::loadGroupChoices()
 
 void ConnectionDialog::browsePrivateKey()
 {
-    const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("选择私钥文件"),
+    const QString path = QFileDialog::getOpenFileName(this, tr("选择私钥文件"),
                                                         QDir::homePath() + QStringLiteral("/.ssh"));
     if (!path.isEmpty())
         m_privateKeyEdit->setText(path);
@@ -369,7 +370,7 @@ void ConnectionDialog::browsePrivateKey()
 void ConnectionDialog::setEditingProfile(const ConnectionProfile &profile)
 {
     m_editing = profile;
-    setWindowTitle(QStringLiteral("编辑连接"));
+    setWindowTitle(tr("编辑连接"));
     loadJumpHostChoices(); // 排除掉自己
     fillFromProfile(profile);
 }
@@ -404,11 +405,11 @@ bool ConnectionDialog::trySave(bool alsoConnect)
     const ConnectionProtocol protocol = selectedProtocol();
 
     if (m_nameEdit->text().trimmed().isEmpty()) {
-        QMessageBox::warning(this, QStringLiteral("新建连接"), QStringLiteral("请填写名称。"));
+        QMessageBox::warning(this, tr("新建连接"), tr("请填写名称。"));
         return false;
     }
     if (protocol != ConnectionProtocol::Local && m_hostEdit->text().trimmed().isEmpty()) {
-        QMessageBox::warning(this, QStringLiteral("新建连接"), QStringLiteral("请填写主机地址。"));
+        QMessageBox::warning(this, tr("新建连接"), tr("请填写主机地址。"));
         return false;
     }
 
@@ -454,14 +455,14 @@ bool ConnectionDialog::trySave(bool alsoConnect)
     if (profile.id == 0) {
         const qint64 id = m_store->addProfile(profile);
         if (id == 0) {
-            QMessageBox::warning(this, QStringLiteral("新建连接"),
-                                  QStringLiteral("保存失败：%1").arg(m_store->errorString()));
+            QMessageBox::warning(this, tr("新建连接"),
+                                  tr("保存失败：%1").arg(m_store->errorString()));
             return false;
         }
         profile.id = id;
     } else if (!m_store->updateProfile(profile)) {
-        QMessageBox::warning(this, QStringLiteral("编辑连接"),
-                              QStringLiteral("保存失败：%1").arg(m_store->errorString()));
+        QMessageBox::warning(this, tr("编辑连接"),
+                              tr("保存失败：%1").arg(m_store->errorString()));
         return false;
     }
 

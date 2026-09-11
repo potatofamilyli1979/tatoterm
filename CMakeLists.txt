@@ -195,6 +195,8 @@ add_executable(tatoterm
     src/app/settingswidgets.cpp
     src/app/settingsdialog.h
     src/app/settingsdialog.cpp
+    src/app/settingssearch.cpp
+    src/app/settingssearch.h
     src/app/settingsgeneralpage.h
     src/app/settingsgeneralpage.cpp
     src/app/settingsappearancepage.h

@@ -411,7 +411,12 @@ QSplitter::handle:hover { background: #5980a6; }
 }
 #SettingsRow[dense="true"] { min-height: 40px; }
 #SettingsRow[last="true"] { border-bottom: none; }
-#SettingsRow[highlight="true"] { background: rgba(89, 128, 166, 0.14); }  /* 搜索命中 */
+#SettingsRow[highlight="true"] { background: rgba(89, 128, 166, 0.14); }
+/* 不在设置行里的零散控件（远程桌面页网格里的标签/复选框/下拉框、分区标题）
+   被搜索命中时同样上底色，见 app/settingssearch.cpp */
+#SettingsPane QLabel[highlight="true"],
+#SettingsPane QCheckBox[highlight="true"],
+#SettingsPane QComboBox[highlight="true"] { background: rgba(89, 128, 166, 0.14); }  /* 搜索命中 */
 #RowName { font-size: 13px; }
 #RowHint { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: rgba(29, 31, 32, 0.60); }
 

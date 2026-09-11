@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/framelessdialog.h"
+#include "app/settingssearch.h"
 
 class ProfileStore;
 class CredentialStore;
@@ -17,8 +18,8 @@ class QLineEdit;
 // design/TatoTerm_8a/TatoTerm UI v2.dc.html 的 8a 节、
 // design/TatoTerm_8a/design/qt/readme.md 的 objectName 约定。
 //
-// 这一轮明确不做的(见 Phase 6d 计划"这轮的取舍")：搜索是"过滤当前可见的
-// 分页列表项"这个简化版，不是"跳转到具体某一行并高亮"；没有底部
+// 搜索是全文的：搜的是各分页里实际出现的文字，结果列表点一条就切到那一页、
+// 高亮命中的行，见 app/settingssearch.h。没有底部
 // SettingsFooter("改动即时生效/恢复本页默认/关闭")工具条，每页改动直接
 // 落盘生效，关闭只用 FramelessDialog 自带的标题栏 ✕。
 class SettingsDialog : public FramelessDialog
@@ -32,8 +33,16 @@ public:
 
 private:
     void handleSearchTextChanged(const QString &text);
+    // 切到某条结果：换页、同步左侧导航的选中行、高亮这一页上所有命中。
+    void jumpToHit(int index);
+    void clearHighlights();
 
     QListWidget *m_nav = nullptr;
+    // 搜索时代替导航列表显示的结果列表（"外观 › 中文字体"这样一条一条）。
+    QListWidget *m_results = nullptr;
+    QVector<SettingsSearchHit> m_hits;
+    QList<QPointer<QWidget>> m_highlighted;
+    QStringList m_pageNames;
     QStackedWidget *m_stack = nullptr;
     QLineEdit *m_search = nullptr;
 };

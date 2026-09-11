@@ -110,6 +110,10 @@ QLabel *makeSectionHeading(QWidget *parent, const QString &text)
 {
     auto *label = new QLabel(text, parent);
     label->setFont(theme::headingFont(12));
+    // 设置搜索靠这个属性认出"小节标题"，把小节名算进它下面各行的可匹配文字
+    // 里（见 app/settingssearch.cpp）。不用 objectName——qss 里已有
+    // #SectionHeading 规则，套上会改变这些标题的外观。
+    label->setProperty("settingsSection", true);
     theme::styleDynamic(label, [label]() {
         label->setStyleSheet(QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(60))));
     });

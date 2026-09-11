@@ -53,7 +53,7 @@ ShareDialog::ShareDialog(TeamStore *teamStore, const QString &documentTitle, con
                           QWidget *parent)
     : FramelessDialog(parent), m_teamStore(teamStore)
 {
-    setWindowTitle(QStringLiteral("共享"));
+    setWindowTitle(tr("共享"));
     setFixedWidth(440);
 
     auto *root = bodyLayout();
@@ -67,7 +67,7 @@ ShareDialog::ShareDialog(TeamStore *teamStore, const QString &documentTitle, con
     });
     root->addWidget(docLabel);
 
-    auto *heading = new QLabel(QStringLiteral("共享范围"), this);
+    auto *heading = new QLabel(tr("共享范围"), this);
     theme::styleDynamic(heading, [heading]() {
         heading->setStyleSheet(QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(60))));
     });
@@ -76,19 +76,19 @@ ShareDialog::ShareDialog(TeamStore *teamStore, const QString &documentTitle, con
     m_scopeGroup = new QButtonGroup(this);
 
     m_privateRadio = new QRadioButton(this);
-    auto *privateRow = makeOptionRow(this, m_privateRadio, QStringLiteral("仅自己"), QStringLiteral("只在本人各设备之间同步"));
+    auto *privateRow = makeOptionRow(this, m_privateRadio, tr("仅自己"), tr("只在本人各设备之间同步"));
     m_scopeGroup->addButton(m_privateRadio);
     root->addWidget(privateRow);
 
     m_teamRadio = new QRadioButton(this);
     QVBoxLayout *teamRowLayout = nullptr;
-    auto *teamRow = makeOptionRow(this, m_teamRadio, QStringLiteral("团队共享"),
-                                   QStringLiteral("团队成员可见，可选是否允许编辑"), &teamRowLayout);
+    auto *teamRow = makeOptionRow(this, m_teamRadio, tr("团队共享"),
+                                   tr("团队成员可见，可选是否允许编辑"), &teamRowLayout);
     m_scopeGroup->addButton(m_teamRadio);
     // 团队下拉 + 只读/可编辑二选一，跟着 teamRow 的说明文字放同一个卡片里。
     m_teamCombo = new QComboBox(teamRow);
     for (const Team &team : m_teamStore->myTeams())
-        m_teamCombo->addItem(QStringLiteral("%1 · %2 人").arg(team.name).arg(team.members.size()), team.id);
+        m_teamCombo->addItem(tr("%1 · %2 人").arg(team.name).arg(team.members.size()), team.id);
     teamRowLayout->addWidget(m_teamCombo);
     // 这里原来有一组"只读 / 可编辑"单选。去掉了：**共享出去的文档一律只读**，
     // 别人要改就右键"保存到个人知识库"复制一份到自己名下改。这条是产品决定，
@@ -97,7 +97,7 @@ ShareDialog::ShareDialog(TeamStore *teamStore, const QString &documentTitle, con
     root->addWidget(teamRow);
 
     m_publicRadio = new QRadioButton(this);
-    auto *publicRow = makeOptionRow(this, m_publicRadio, QStringLiteral("公开共享"), QStringLiteral("所有人可见，只读"));
+    auto *publicRow = makeOptionRow(this, m_publicRadio, tr("公开共享"), tr("所有人可见，只读"));
     m_scopeGroup->addButton(m_publicRadio);
     root->addWidget(publicRow);
 
@@ -109,7 +109,7 @@ ShareDialog::ShareDialog(TeamStore *teamStore, const QString &documentTitle, con
         warningRow->setStyleSheet(QStringLiteral("border: 1px solid %1;").arg(theme::cssRgba(theme::dividerColor())));
     });
     auto *warningLabel =
-        new QLabel(QStringLiteral("共享前请确认正文不含主机地址、口令或客户信息——公开共享无法撤回已被他人保存的副本。"),
+        new QLabel(tr("共享前请确认正文不含主机地址、口令或客户信息——公开共享无法撤回已被他人保存的副本。"),
                    warningRow);
     warningLabel->setWordWrap(true);
     warningLayout->addWidget(warningLabel);
@@ -126,7 +126,7 @@ ShareDialog::ShareDialog(TeamStore *teamStore, const QString &documentTitle, con
     });
     footerLayout->addWidget(m_currentScopeLabel);
     footerLayout->addStretch(1);
-    auto *cancelButton = new QPushButton(QStringLiteral("取消"), footerRow);
+    auto *cancelButton = new QPushButton(tr("取消"), footerRow);
     theme::styleButton(cancelButton, theme::ButtonVariant::Ghost);
     connect(cancelButton, &QPushButton::clicked, this, &ShareDialog::reject);
     footerLayout->addWidget(cancelButton);
@@ -143,8 +143,8 @@ ShareDialog::ShareDialog(TeamStore *teamStore, const QString &documentTitle, con
 
     // 按当前文档已有的共享状态预选中对应的单选项，重开这个弹窗时不会看起来
     // "又变回默认"。
-    static const QString kCurrentScopeText[] = {QStringLiteral("当前：仅自己"), QStringLiteral("当前：团队共享"),
-                                                 QStringLiteral("当前：公开共享")};
+    static const QString kCurrentScopeText[] = {tr("当前：仅自己"), tr("当前：团队共享"),
+                                                 tr("当前：公开共享")};
     switch (current.shareScope) {
     case KbShareScope::Team:
         m_teamRadio->setChecked(true);
@@ -173,11 +173,11 @@ void ShareDialog::refreshTeamFieldsEnabled()
 void ShareDialog::refreshFooterButtonText()
 {
     if (m_teamRadio->isChecked())
-        m_confirmButton->setText(QStringLiteral("共享到团队"));
+        m_confirmButton->setText(tr("共享到团队"));
     else if (m_publicRadio->isChecked())
-        m_confirmButton->setText(QStringLiteral("公开分享"));
+        m_confirmButton->setText(tr("公开分享"));
     else
-        m_confirmButton->setText(QStringLiteral("取消共享"));
+        m_confirmButton->setText(tr("取消共享"));
 }
 
 KbShareScope ShareDialog::selectedScope() const

@@ -35,7 +35,7 @@ SharedKbView::SharedKbView(SyncClient *syncClient, QWidget *parent) : QWidget(pa
     listLayout->setSpacing(theme::kSpace2());
 
     m_searchEdit = new QLineEdit(listSide);
-    m_searchEdit->setPlaceholderText(QStringLiteral("搜索共享文档"));
+    m_searchEdit->setPlaceholderText(tr("搜索共享文档"));
     m_searchEdit->setClearButtonEnabled(true);
     listLayout->addWidget(m_searchEdit);
 
@@ -45,8 +45,8 @@ SharedKbView::SharedKbView(SyncClient *syncClient, QWidget *parent) : QWidget(pa
 
     auto *pager = new QHBoxLayout();
     pager->setSpacing(theme::kSpace2());
-    m_prevButton = new QPushButton(QStringLiteral("上一页"), listSide);
-    m_nextButton = new QPushButton(QStringLiteral("下一页"), listSide);
+    m_prevButton = new QPushButton(tr("上一页"), listSide);
+    m_nextButton = new QPushButton(tr("下一页"), listSide);
     theme::styleButton(m_prevButton, theme::ButtonVariant::Ghost);
     theme::styleButton(m_nextButton, theme::ButtonVariant::Ghost);
     pager->addWidget(m_prevButton);
@@ -66,7 +66,7 @@ SharedKbView::SharedKbView(SyncClient *syncClient, QWidget *parent) : QWidget(pa
     m_meta = new QLabel(detailSide);
     m_meta->setWordWrap(true);
     headRow->addWidget(m_meta, 1);
-    m_copyButton = new QPushButton(QStringLiteral("保存到个人知识库"), detailSide);
+    m_copyButton = new QPushButton(tr("保存到个人知识库"), detailSide);
     theme::styleButton(m_copyButton, theme::ButtonVariant::Primary);
     m_copyButton->setEnabled(false);
     headRow->addWidget(m_copyButton);
@@ -120,7 +120,7 @@ SharedKbView::SharedKbView(SyncClient *syncClient, QWidget *parent) : QWidget(pa
             return;
         m_list->setCurrentItem(item); // 顺带触发 showDetail()
         QMenu menu(this);
-        connect(menu.addAction(QStringLiteral("保存到个人知识库")), &QAction::triggered, this,
+        connect(menu.addAction(tr("保存到个人知识库")), &QAction::triggered, this,
                 &SharedKbView::copyCurrent);
         menu.exec(m_list->viewport()->mapToGlobal(pos));
     });
@@ -129,7 +129,7 @@ SharedKbView::SharedKbView(SyncClient *syncClient, QWidget *parent) : QWidget(pa
     // 列表上去右键。QTextBrowser 自带的右键菜单有"复制/全选"，用 addAction()
     // 挂上去而不是整个接管，那两项本身是有用的。
     m_body->setContextMenuPolicy(Qt::ActionsContextMenu);
-    auto *copyAction = new QAction(QStringLiteral("保存到个人知识库"), m_body);
+    auto *copyAction = new QAction(tr("保存到个人知识库"), m_body);
     connect(copyAction, &QAction::triggered, this, &SharedKbView::copyCurrent);
     m_body->addAction(copyAction);
 }
@@ -162,7 +162,7 @@ void SharedKbView::setStatus(const QString &text, bool isError)
 
 void SharedKbView::fetchList()
 {
-    setStatus(QStringLiteral("正在加载…"));
+    setStatus(tr("正在加载…"));
     m_list->clear();
     m_documents = {};
 
@@ -179,7 +179,7 @@ void SharedKbView::fetchList()
             for (const QJsonValue &value : m_documents) {
                 const QJsonObject doc = value.toObject();
                 const QString title = doc.value(QStringLiteral("title")).toString();
-                auto *item = new QListWidgetItem(title.isEmpty() ? QStringLiteral("未命名文档") : title, m_list);
+                auto *item = new QListWidgetItem(title.isEmpty() ? tr("未命名文档") : title, m_list);
                 item->setData(kIdRole, doc.value(QStringLiteral("id")).toString());
                 // 第二行给作者和范围，用 tooltip 而不是自定义 delegate——这一列
                 // 的信息密度需求比本地文档列表低得多，不值得再写一个 delegate。
@@ -188,8 +188,8 @@ void SharedKbView::fetchList()
                 const bool isTeam = doc.value(QStringLiteral("share_scope")).toString() == QStringLiteral("team");
                 const QString teamName = doc.value(QStringLiteral("team")).toObject()
                                              .value(QStringLiteral("name")).toString();
-                item->setToolTip(isTeam ? QStringLiteral("%1 · 团队共享（%2）").arg(owner, teamName)
-                                        : QStringLiteral("%1 · 公开共享").arg(owner));
+                item->setToolTip(isTeam ? tr("%1 · 团队共享（%2）").arg(owner, teamName)
+                                        : tr("%1 · 公开共享").arg(owner));
             }
 
             const int total = payload.value(QStringLiteral("total")).toInt();
@@ -198,13 +198,13 @@ void SharedKbView::fetchList()
             m_nextButton->setEnabled(hasNext);
             if (total == 0) {
                 setStatus(m_searchEdit->text().trimmed().isEmpty()
-                              ? QStringLiteral("还没有人向你共享文档。")
-                              : QStringLiteral("没有匹配的文档。"));
+                              ? tr("还没有人向你共享文档。")
+                              : tr("没有匹配的文档。"));
                 m_meta->clear();
                 m_body->clear();
                 m_copyButton->setEnabled(false);
             } else {
-                setStatus(QStringLiteral("第 %1 页 · 共 %2 篇").arg(m_page).arg(total));
+                setStatus(tr("第 %1 页 · 共 %2 篇").arg(m_page).arg(total));
                 m_list->setCurrentRow(0); // 顺带触发 showDetail()
             }
         });
@@ -214,7 +214,7 @@ void SharedKbView::showDetail(const QString &id)
 {
     m_currentId = id;
     m_copyButton->setEnabled(false);
-    m_body->setPlainText(QStringLiteral("正在加载…"));
+    m_body->setPlainText(tr("正在加载…"));
 
     m_syncClient->fetchSharedDocument(id, [this, id](bool ok, const QJsonObject &doc, const QString &error) {
         if (m_currentId != id)
@@ -228,8 +228,8 @@ void SharedKbView::showDetail(const QString &id)
         const bool isTeam = doc.value(QStringLiteral("share_scope")).toString() == QStringLiteral("team");
         const QString teamName = doc.value(QStringLiteral("team")).toObject().value(QStringLiteral("name")).toString();
         m_meta->setText(QStringLiteral("%1 · %2")
-                            .arg(owner, isTeam ? QStringLiteral("团队共享（%1）").arg(teamName)
-                                               : QStringLiteral("公开共享")));
+                            .arg(owner, isTeam ? tr("团队共享（%1）").arg(teamName)
+                                               : tr("公开共享")));
         // setMarkdown() 渲染成富文本——跟本地编辑器的"普通模式"是同一条路径
         // (KbEditorView 也是 QTextEdit::setMarkdown)，观感一致。QTextBrowser
         // 不执行脚本，也不会去加载远程资源，这里不需要额外做净化。
@@ -243,7 +243,7 @@ void SharedKbView::copyCurrent()
     if (m_currentId.isEmpty())
         return;
     m_copyButton->setEnabled(false);
-    setStatus(QStringLiteral("正在保存…"));
+    setStatus(tr("正在保存…"));
     m_syncClient->copySharedDocument(m_currentId, [this](bool ok, const QJsonObject &payload, const QString &error) {
         m_copyButton->setEnabled(true);
         if (!ok) {
@@ -251,7 +251,7 @@ void SharedKbView::copyCurrent()
             return;
         }
         const QString title = payload.value(QStringLiteral("title")).toString();
-        setStatus(QStringLiteral("已保存到个人知识库：%1").arg(title.isEmpty() ? QStringLiteral("未命名文档") : title));
+        setStatus(tr("已保存到个人知识库：%1").arg(title.isEmpty() ? tr("未命名文档") : title));
         // 复制发生在服务端，本地要同步一次才看得到那份副本。
         emit documentCopied(title);
     });

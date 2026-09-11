@@ -87,7 +87,7 @@ void KbEditorView::buildUi()
     titleLayout->setSpacing(theme::kSpace2());
     m_titleEdit = new QLineEdit(titleRow);
     m_titleEdit->setObjectName(QStringLiteral("EditorTitle"));
-    m_titleEdit->setPlaceholderText(QStringLiteral("未命名文档"));
+    m_titleEdit->setPlaceholderText(tr("未命名文档"));
     connect(m_titleEdit, &QLineEdit::textEdited, this, &KbEditorView::markDirty);
     connect(m_titleEdit, &QLineEdit::editingFinished, this, [this]() { save(); });
     titleLayout->addWidget(m_titleEdit, 1);
@@ -96,11 +96,11 @@ void KbEditorView::buildUi()
         m_saveStateLabel->setStyleSheet(QStringLiteral("color: %1;").arg(theme::accent700().name()));
     });
     titleLayout->addWidget(m_saveStateLabel);
-    m_shareButton = new QPushButton(QStringLiteral("共享"), titleRow);
+    m_shareButton = new QPushButton(tr("共享"), titleRow);
     theme::styleButton(m_shareButton, theme::ButtonVariant::Secondary);
     connect(m_shareButton, &QPushButton::clicked, this, &KbEditorView::openShareDialog);
     titleLayout->addWidget(m_shareButton);
-    m_saveButton = new QPushButton(QStringLiteral("保存"), titleRow);
+    m_saveButton = new QPushButton(tr("保存"), titleRow);
     theme::styleButton(m_saveButton, theme::ButtonVariant::Secondary);
     connect(m_saveButton, &QPushButton::clicked, this, [this]() { save(); });
     titleLayout->addWidget(m_saveButton);
@@ -120,11 +120,11 @@ void KbEditorView::buildUi()
     auto *modeGroup = new QButtonGroup(this);
     modeGroup->setExclusive(true);
     m_normalModeButton = new QToolButton(segmented);
-    m_normalModeButton->setText(QStringLiteral("普通"));
+    m_normalModeButton->setText(tr("普通"));
     m_normalModeButton->setCheckable(true);
     m_normalModeButton->setChecked(true);
     m_sourceModeButton = new QToolButton(segmented);
-    m_sourceModeButton->setText(QStringLiteral("源码"));
+    m_sourceModeButton->setText(tr("源码"));
     m_sourceModeButton->setCheckable(true);
     modeGroup->addButton(m_normalModeButton);
     modeGroup->addButton(m_sourceModeButton);
@@ -209,7 +209,7 @@ void KbEditorView::createEditingActions()
     // 加粗/斜体/下划线以前是 buildFormatMenu() 里的临时局部 QAction，只有
     // 右键菜单开着的时候才算数；提升成这里的常驻成员，addAction() 挂到
     // this 上，才是真正随时生效的快捷键(跟 saveAction 现在的写法一致)。
-    m_boldAction = new QAction(QStringLiteral("粗体"), this);
+    m_boldAction = new QAction(tr("粗体"), this);
     m_boldAction->setShortcut(registry.current(QStringLiteral("kb.bold")));
     m_boldAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     connect(m_boldAction, &QAction::triggered, this, [this]() {
@@ -220,7 +220,7 @@ void KbEditorView::createEditingActions()
     });
     addAction(m_boldAction);
 
-    m_italicAction = new QAction(QStringLiteral("斜体"), this);
+    m_italicAction = new QAction(tr("斜体"), this);
     m_italicAction->setShortcut(registry.current(QStringLiteral("kb.italic")));
     m_italicAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     connect(m_italicAction, &QAction::triggered, this, [this]() {
@@ -231,7 +231,7 @@ void KbEditorView::createEditingActions()
     });
     addAction(m_italicAction);
 
-    m_underlineAction = new QAction(QStringLiteral("下划线"), this);
+    m_underlineAction = new QAction(tr("下划线"), this);
     m_underlineAction->setShortcut(registry.current(QStringLiteral("kb.underline")));
     m_underlineAction->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     connect(m_underlineAction, &QAction::triggered, this, [this]() {
@@ -256,12 +256,12 @@ void KbEditorView::createEditingActions()
 
     for (int i = 0; i < 6; ++i) {
         const int level = i + 1;
-        auto *action = new QAction(QStringLiteral("标题 %1").arg(level), this);
+        auto *action = new QAction(tr("标题 %1").arg(level), this);
         action->setCheckable(true);
         connect(action, &QAction::triggered, this, [this, level]() { setHeadingLevel(level); });
         m_headingActions[i] = action;
     }
-    m_paragraphAction = new QAction(QStringLiteral("正文"), this);
+    m_paragraphAction = new QAction(tr("正文"), this);
     m_paragraphAction->setCheckable(true);
     connect(m_paragraphAction, &QAction::triggered, this, [this]() { setHeadingLevel(0); });
 }
@@ -271,22 +271,22 @@ void KbEditorView::extendContextMenu(QMenu *menu)
     buildFormatMenu(menu);
 
     menu->addSeparator();
-    menu->addAction(QStringLiteral("引用"), this, &KbEditorView::toggleQuote);
-    menu->addAction(QStringLiteral("有序列表"), this, [this]() { toggleList(QTextListFormat::ListDecimal); });
-    menu->addAction(QStringLiteral("无序列表"), this, [this]() { toggleList(QTextListFormat::ListDisc); });
+    menu->addAction(tr("引用"), this, &KbEditorView::toggleQuote);
+    menu->addAction(tr("有序列表"), this, [this]() { toggleList(QTextListFormat::ListDecimal); });
+    menu->addAction(tr("无序列表"), this, [this]() { toggleList(QTextListFormat::ListDisc); });
 
     menu->addSeparator();
-    QMenu *paragraphMenu = menu->addMenu(QStringLiteral("段落"));
+    QMenu *paragraphMenu = menu->addMenu(tr("段落"));
     buildParagraphMenu(paragraphMenu);
 
-    QMenu *insertMenu = menu->addMenu(QStringLiteral("插入"));
-    insertMenu->addAction(QStringLiteral("图片"), this, &KbEditorView::insertImageAction);
-    insertMenu->addAction(QStringLiteral("分割线"), this, &KbEditorView::insertHorizontalRule);
-    insertMenu->addAction(QStringLiteral("表格"), this, &KbEditorView::insertTableAction);
-    insertMenu->addAction(QStringLiteral("代码块"), this, &KbEditorView::insertCodeBlockAction);
+    QMenu *insertMenu = menu->addMenu(tr("插入"));
+    insertMenu->addAction(tr("图片"), this, &KbEditorView::insertImageAction);
+    insertMenu->addAction(tr("分割线"), this, &KbEditorView::insertHorizontalRule);
+    insertMenu->addAction(tr("表格"), this, &KbEditorView::insertTableAction);
+    insertMenu->addAction(tr("代码块"), this, &KbEditorView::insertCodeBlockAction);
     insertMenu->addSeparator();
-    insertMenu->addAction(QStringLiteral("上方新段落"), this, [this]() { insertParagraphAdjacent(true); });
-    insertMenu->addAction(QStringLiteral("下方新段落"), this, [this]() { insertParagraphAdjacent(false); });
+    insertMenu->addAction(tr("上方新段落"), this, [this]() { insertParagraphAdjacent(true); });
+    insertMenu->addAction(tr("下方新段落"), this, [this]() { insertParagraphAdjacent(false); });
 }
 
 void KbEditorView::buildFormatMenu(QMenu *menu)
@@ -299,13 +299,13 @@ void KbEditorView::buildFormatMenu(QMenu *menu)
     menu->addAction(m_boldAction);
     menu->addAction(m_italicAction);
     menu->addAction(m_underlineAction);
-    menu->addAction(QStringLiteral("删除线"), this, [this]() {
+    menu->addAction(tr("删除线"), this, [this]() {
         QTextCursor cursor = m_normalEdit->textCursor();
         QTextCharFormat fmt;
         fmt.setFontStrikeOut(!cursor.charFormat().fontStrikeOut());
         cursor.mergeCharFormat(fmt);
     });
-    menu->addAction(QStringLiteral("行内代码"), this, [this]() {
+    menu->addAction(tr("行内代码"), this, [this]() {
         QTextCursor cursor = m_normalEdit->textCursor();
         // 行内代码是字符级格式，天然不能跨段落——选区如果跨了多行(多个
         // block)，用户十有八九是想要一个 ``` 围栏代码块，不是给每一行各套
@@ -325,10 +325,10 @@ void KbEditorView::buildFormatMenu(QMenu *menu)
     });
 
     menu->addSeparator();
-    menu->addAction(QStringLiteral("链接"), this, &KbEditorView::insertLinkAction);
+    menu->addAction(tr("链接"), this, &KbEditorView::insertLinkAction);
 
     menu->addSeparator();
-    menu->addAction(QStringLiteral("清除格式"), this, &KbEditorView::clearFormattingAction);
+    menu->addAction(tr("清除格式"), this, &KbEditorView::clearFormattingAction);
 }
 
 void KbEditorView::buildParagraphMenu(QMenu *menu)
@@ -338,12 +338,12 @@ void KbEditorView::buildParagraphMenu(QMenu *menu)
         menu->addAction(action);
     menu->addAction(m_paragraphAction);
     menu->addSeparator();
-    menu->addAction(QStringLiteral("提升标题级别"), this, [this]() {
+    menu->addAction(tr("提升标题级别"), this, [this]() {
         const int level = m_normalEdit->textCursor().blockFormat().headingLevel();
         if (level > 1)
             setHeadingLevel(level - 1);
     });
-    menu->addAction(QStringLiteral("降低标题级别"), this, [this]() {
+    menu->addAction(tr("降低标题级别"), this, [this]() {
         const int level = m_normalEdit->textCursor().blockFormat().headingLevel();
         setHeadingLevel(level == 0 ? 1 : qMin(level + 1, 6));
     });
@@ -448,7 +448,7 @@ void KbEditorView::openShareDialog()
 {
     if (m_currentId.isEmpty())
         return;
-    ShareDialog dialog(m_teamStore, m_meta.title.isEmpty() ? QStringLiteral("未命名文档") : m_meta.title, m_meta,
+    ShareDialog dialog(m_teamStore, m_meta.title.isEmpty() ? tr("未命名文档") : m_meta.title, m_meta,
                         this);
     if (dialog.exec() != QDialog::Accepted)
         return;
@@ -685,8 +685,8 @@ void KbEditorView::insertCodeBlockAction()
     // 纯增量，不会让原来能高亮的场景变得不高亮。
     bool ok = false;
     const QString language =
-        QInputDialog::getText(this, QStringLiteral("代码块语言"),
-                               QStringLiteral("语言(可留空，用于语法高亮，如 python/javascript)："), QLineEdit::Normal,
+        QInputDialog::getText(this, tr("代码块语言"),
+                               tr("语言(可留空，用于语法高亮，如 python/javascript)："), QLineEdit::Normal,
                                QString(), &ok);
     if (!ok)
         return;
@@ -740,10 +740,10 @@ void KbEditorView::insertCodeBlockAction()
 void KbEditorView::insertTableAction()
 {
     bool ok = false;
-    const int cols = QInputDialog::getInt(this, QStringLiteral("插入表格"), QStringLiteral("列数："), 3, 1, 20, 1, &ok);
+    const int cols = QInputDialog::getInt(this, tr("插入表格"), tr("列数："), 3, 1, 20, 1, &ok);
     if (!ok)
         return;
-    const int rows = QInputDialog::getInt(this, QStringLiteral("插入表格"), QStringLiteral("行数："), 3, 1, 50, 1, &ok);
+    const int rows = QInputDialog::getInt(this, tr("插入表格"), tr("行数："), 3, 1, 50, 1, &ok);
     if (!ok)
         return;
 
@@ -768,7 +768,7 @@ void KbEditorView::insertLinkAction()
 {
     bool ok = false;
     const QString url =
-        QInputDialog::getText(this, QStringLiteral("插入链接"), QStringLiteral("链接地址："), QLineEdit::Normal,
+        QInputDialog::getText(this, tr("插入链接"), tr("链接地址："), QLineEdit::Normal,
                                QStringLiteral("https://"), &ok);
     if (!ok || url.trimmed().isEmpty())
         return;
@@ -789,8 +789,8 @@ void KbEditorView::insertLinkAction()
 
 void KbEditorView::insertImageAction()
 {
-    const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("插入图片"), QString(),
-                                                        QStringLiteral("图片文件 (*.png *.jpg *.jpeg *.gif *.bmp *.webp)"));
+    const QString path = QFileDialog::getOpenFileName(this, tr("插入图片"), QString(),
+                                                        tr("图片文件 (*.png *.jpg *.jpeg *.gif *.bmp *.webp)"));
     if (path.isEmpty())
         return;
     const QImage image(path);
@@ -857,10 +857,10 @@ void KbEditorView::markDirty()
 
 void KbEditorView::updateSaveState()
 {
-    m_saveStateLabel->setText(m_dirty ? QStringLiteral("未保存") : QStringLiteral("已保存"));
+    m_saveStateLabel->setText(m_dirty ? tr("未保存") : tr("已保存"));
     // 这轮 syncedAt 恒为 0，只要文档保存过(updatedAt > 0)就恒为"待同步"——
     // 没有作假的"已同步"状态，Phase 8b 接同步后这里才会真的变化。
-    m_footerSyncLabel->setText(m_currentId.isEmpty() ? QString() : QStringLiteral("本地 · 待同步"));
+    m_footerSyncLabel->setText(m_currentId.isEmpty() ? QString() : tr("本地 · 待同步"));
 }
 
 void KbEditorView::updateFooter()
@@ -873,12 +873,12 @@ void KbEditorView::updateFooter()
     QString posText;
     if (m_sourceMode) {
         const QTextCursor cursor = m_sourceEdit->textCursor();
-        posText = QStringLiteral("行 %1 列 %2").arg(cursor.blockNumber() + 1).arg(cursor.positionInBlock() + 1);
+        posText = tr("行 %1 列 %2").arg(cursor.blockNumber() + 1).arg(cursor.positionInBlock() + 1);
     } else {
         const QTextCursor cursor = m_normalEdit->textCursor();
-        posText = QStringLiteral("行 %1 列 %2").arg(cursor.blockNumber() + 1).arg(cursor.positionInBlock() + 1);
+        posText = tr("行 %1 列 %2").arg(cursor.blockNumber() + 1).arg(cursor.positionInBlock() + 1);
     }
-    m_footerLeftLabel->setText(sizeText + QStringLiteral("    ") + posText + QStringLiteral("    Ctrl+S 保存"));
+    m_footerLeftLabel->setText(sizeText + QStringLiteral("    ") + posText + tr("    Ctrl+S 保存"));
 }
 
 void KbEditorView::rebuildTagsRow()
@@ -895,7 +895,7 @@ void KbEditorView::rebuildTagsRow()
     // "+标签"要能点击，QLabel 没有 clicked 信号，换成 QPushButton 走 Ghost
     // 变体(项目里按钮统一走 theme::styleButton())，视觉上跟其它 chip 不完全
     // 一样，但比装事件过滤器简单可靠。
-    auto *addChip = new QPushButton(QStringLiteral("＋ 标签"), m_tagsRow);
+    auto *addChip = new QPushButton(tr("＋ 标签"), m_tagsRow);
     theme::styleButton(addChip, theme::ButtonVariant::Ghost);
     connect(addChip, &QPushButton::clicked, this, &KbEditorView::addTagPrompt);
     layout->addWidget(addChip);
@@ -905,7 +905,7 @@ void KbEditorView::rebuildTagsRow()
 void KbEditorView::addTagPrompt()
 {
     bool ok = false;
-    const QString tag = QInputDialog::getText(this, QStringLiteral("添加标签"), QStringLiteral("标签名："), QLineEdit::Normal,
+    const QString tag = QInputDialog::getText(this, tr("添加标签"), tr("标签名："), QLineEdit::Normal,
                                                 QString(), &ok);
     if (!ok || tag.trimmed().isEmpty())
         return;

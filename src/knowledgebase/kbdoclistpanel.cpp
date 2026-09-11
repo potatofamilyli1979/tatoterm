@@ -33,7 +33,7 @@ KbDocListPanel::KbDocListPanel(KbDocumentStore *store, QWidget *parent) : QWidge
     auto *headerLayout = new QHBoxLayout(headerRow);
     headerLayout->setContentsMargins(theme::kSpace3(), theme::kSpace3(), theme::kSpace3(), theme::kSpace3());
     headerLayout->setSpacing(theme::kSpace2());
-    auto *newButton = new QPushButton(QStringLiteral("新建文档"), headerRow);
+    auto *newButton = new QPushButton(tr("新建文档"), headerRow);
     theme::styleButton(newButton, theme::ButtonVariant::Primary);
     connect(newButton, &QPushButton::clicked, this, &KbDocListPanel::newDocumentRequested);
     headerLayout->addWidget(newButton, 1);
@@ -41,15 +41,15 @@ KbDocListPanel::KbDocListPanel(KbDocumentStore *store, QWidget *parent) : QWidge
     sortButton->setText(QStringLiteral("▾"));
     sortButton->setPopupMode(QToolButton::InstantPopup);
     auto *sortMenu = new QMenu(sortButton);
-    sortMenu->addAction(QStringLiteral("按修改时间"), this, [this]() {
+    sortMenu->addAction(tr("按修改时间"), this, [this]() {
         m_proxy->setSortRole(KbDocListModel::ModifiedRole);
         m_proxy->sort(0, Qt::DescendingOrder);
-        m_footerLabel->setText(QStringLiteral("%1 篇 · 按修改时间").arg(m_proxy->rowCount()));
+        m_footerLabel->setText(tr("%1 篇 · 按修改时间").arg(m_proxy->rowCount()));
     });
-    sortMenu->addAction(QStringLiteral("按标题"), this, [this]() {
+    sortMenu->addAction(tr("按标题"), this, [this]() {
         m_proxy->setSortRole(Qt::DisplayRole);
         m_proxy->sort(0, Qt::AscendingOrder);
-        m_footerLabel->setText(QStringLiteral("%1 篇 · 按标题").arg(m_proxy->rowCount()));
+        m_footerLabel->setText(tr("%1 篇 · 按标题").arg(m_proxy->rowCount()));
     });
     sortButton->setMenu(sortMenu);
     headerLayout->addWidget(sortButton);
@@ -118,5 +118,5 @@ void KbDocListPanel::selectDocument(const QString &id)
 
 void KbDocListPanel::updateFooter()
 {
-    m_footerLabel->setText(QStringLiteral("%1 篇 · 按修改时间").arg(m_proxy->rowCount()));
+    m_footerLabel->setText(tr("%1 篇 · 按修改时间").arg(m_proxy->rowCount()));
 }

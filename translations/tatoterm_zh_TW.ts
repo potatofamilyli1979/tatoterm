@@ -416,6 +416,353 @@
     </message>
 </context>
 <context>
+    <name>KbCategoryPanel</name>
+    <message>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="49" />
+        <source>全文搜索</source>
+        <translation>全文搜尋</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="155" />
+        <source>全部</source>
+        <translation>全部</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="156" />
+        <source>全部文档</source>
+        <translation>全部文件</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="157" />
+        <source>最近编辑</source>
+        <translation>最近編輯</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="158" />
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="165" />
+        <source>待同步</source>
+        <translation>待同步</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="168" />
+        <source>团队共享</source>
+        <translation>團隊分享</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="169" />
+        <source>公开共享</source>
+        <translation>公開分享</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="176" />
+        <source>共享给我</source>
+        <translation>分享給我</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="177" />
+        <source>团队的</source>
+        <translation>團隊的</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="178" />
+        <source>公开的</source>
+        <translation>公開的</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="181" />
+        <source>分类</source>
+        <translation>分類</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="199" />
+        <source>标签</source>
+        <translation>標籤</translation>
+    </message>
+</context>
+<context>
+    <name>KbDocItemDelegate</name>
+    <message>
+        <location filename="../src/knowledgebase/kbdocitemdelegate.cpp" line="20" />
+        <source>从未</source>
+        <translation>從未</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbdocitemdelegate.cpp" line="27" />
+        <source>昨天</source>
+        <translation>昨天</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbdocitemdelegate.cpp" line="29" />
+        <source>%1 天前</source>
+        <translation>%1 天前</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbdocitemdelegate.cpp" line="87" />
+        <source>团队</source>
+        <translation>團隊</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbdocitemdelegate.cpp" line="87" />
+        <source>公开</source>
+        <translation>公開</translation>
+    </message>
+</context>
+<context>
+    <name>KbDocListPanel</name>
+    <message>
+        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="36" />
+        <source>新建文档</source>
+        <translation>新增文件</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="44" />
+        <source>按修改时间</source>
+        <translation>依修改時間</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="47" />
+        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="121" />
+        <source>%1 篇 · 按修改时间</source>
+        <translation>%1 篇 · 依修改時間</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="49" />
+        <source>按标题</source>
+        <translation>依標題</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="52" />
+        <source>%1 篇 · 按标题</source>
+        <translation>%1 篇 · 依標題</translation>
+    </message>
+</context>
+<context>
+    <name>KbEditorView</name>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="90" />
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="451" />
+        <source>未命名文档</source>
+        <translation>未命名文件</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="99" />
+        <source>共享</source>
+        <translation>共享</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="103" />
+        <source>保存</source>
+        <translation>儲存</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="123" />
+        <source>普通</source>
+        <translation>一般</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="127" />
+        <source>源码</source>
+        <translation>原始碼</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="212" />
+        <source>粗体</source>
+        <translation>粗體</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="223" />
+        <source>斜体</source>
+        <translation>斜體</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="234" />
+        <source>下划线</source>
+        <translation>底線</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="259" />
+        <source>标题 %1</source>
+        <translation>標題 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="264" />
+        <source>正文</source>
+        <translation>內文</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="274" />
+        <source>引用</source>
+        <translation>引用</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="275" />
+        <source>有序列表</source>
+        <translation>有序清單</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="276" />
+        <source>无序列表</source>
+        <translation>無序清單</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="279" />
+        <source>段落</source>
+        <translation>段落</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="282" />
+        <source>插入</source>
+        <translation>插入</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="283" />
+        <source>图片</source>
+        <translation>圖片</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="284" />
+        <source>分割线</source>
+        <translation>分隔線</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="285" />
+        <source>表格</source>
+        <translation>表格</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="286" />
+        <source>代码块</source>
+        <translation>程式碼區塊</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="288" />
+        <source>上方新段落</source>
+        <translation>上方新段落</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="289" />
+        <source>下方新段落</source>
+        <translation>下方新段落</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="302" />
+        <source>删除线</source>
+        <translation>刪除線</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="308" />
+        <source>行内代码</source>
+        <translation>行內程式碼</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="328" />
+        <source>链接</source>
+        <translation>連結</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="331" />
+        <source>清除格式</source>
+        <translation>清除格式</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="341" />
+        <source>提升标题级别</source>
+        <translation>提升標題層級</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="346" />
+        <source>降低标题级别</source>
+        <translation>降低標題層級</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="688" />
+        <source>代码块语言</source>
+        <translation>程式碼區塊語言</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="689" />
+        <source>语言(可留空，用于语法高亮，如 python/javascript)：</source>
+        <translation>語言（可留空，用於語法醒目提示，如 python/javascript）：</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="743" />
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="746" />
+        <source>插入表格</source>
+        <translation>插入表格</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="743" />
+        <source>列数：</source>
+        <translation>欄數：</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="746" />
+        <source>行数：</source>
+        <translation>列數：</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="771" />
+        <source>插入链接</source>
+        <translation>插入連結</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="771" />
+        <source>链接地址：</source>
+        <translation>連結位址：</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="792" />
+        <source>插入图片</source>
+        <translation>插入圖片</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="793" />
+        <source>图片文件 (*.png *.jpg *.jpeg *.gif *.bmp *.webp)</source>
+        <translation>圖片檔案 (*.png *.jpg *.jpeg *.gif *.bmp *.webp)</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="860" />
+        <source>未保存</source>
+        <translation>未儲存</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="860" />
+        <source>已保存</source>
+        <translation>已儲存</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="863" />
+        <source>本地 · 待同步</source>
+        <translation>本機 · 待同步</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="876" />
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="879" />
+        <source>行 %1 列 %2</source>
+        <translation>第 %1 行 第 %2 欄</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="881" />
+        <source>    Ctrl+S 保存</source>
+        <translation>    Ctrl+S 儲存</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="898" />
+        <source>＋ 标签</source>
+        <translation>＋ 標籤</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="908" />
+        <source>添加标签</source>
+        <translation>新增標籤</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbeditorview.cpp" line="908" />
+        <source>标签名：</source>
+        <translation>標籤名稱：</translation>
+    </message>
+</context>
+<context>
     <name>NormalTextEdit</name>
     <message>
         <location filename="../src/knowledgebase/normaltextedit.cpp" line="139" />
@@ -1337,15 +1684,15 @@
     <name>SettingsShortcutPage</name>
     <message>
         <source>Backspace 清除绑定 · Esc 取消录入</source>
-        <translation>Backspace 清除繫結 · Esc 取消錄入</translation>
+        <translation type="vanished">Backspace 清除繫結 · Esc 取消錄入</translation>
     </message>
     <message>
         <source>切换到第 N 个会话 tab</source>
-        <translation>切換到第 N 個工作階段頁籤</translation>
+        <translation type="vanished">切換到第 N 個工作階段頁籤</translation>
     </message>
     <message>
         <source>窗口</source>
-        <translation>視窗</translation>
+        <translation type="vanished">視窗</translation>
     </message>
 </context>
 <context>
@@ -1784,6 +2131,176 @@
         <location filename="../src/ssh/sftppanel.cpp" line="684" />
         <source>%1 已经存在，要覆盖吗？</source>
         <translation>%1 已經存在，要覆寫嗎？</translation>
+    </message>
+</context>
+<context>
+    <name>ShareDialog</name>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="56" />
+        <source>共享</source>
+        <translation>共享</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="70" />
+        <source>共享范围</source>
+        <translation>分享範圍</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="79" />
+        <source>仅自己</source>
+        <translation>僅限自己</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="79" />
+        <source>只在本人各设备之间同步</source>
+        <translation>只在本人各裝置之間同步</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="85" />
+        <source>团队共享</source>
+        <translation>團隊分享</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="86" />
+        <source>团队成员可见，可选是否允许编辑</source>
+        <translation>團隊成員可見，可選擇是否允許編輯</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="91" />
+        <source>%1 · %2 人</source>
+        <translation>%1 · %2 人</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="100" />
+        <source>公开共享</source>
+        <translation>公開分享</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="100" />
+        <source>所有人可见，只读</source>
+        <translation>所有人可見，唯讀</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="112" />
+        <source>共享前请确认正文不含主机地址、口令或客户信息——公开共享无法撤回已被他人保存的副本。</source>
+        <translation>分享前請確認內文不含主機位址、密語或客戶資訊——公開分享無法撤回已被他人儲存的副本。</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="129" />
+        <source>取消</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="146" />
+        <source>当前：仅自己</source>
+        <translation>目前：僅限自己</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="146" />
+        <source>当前：团队共享</source>
+        <translation>目前：團隊分享</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="147" />
+        <source>当前：公开共享</source>
+        <translation>目前：公開分享</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="176" />
+        <source>共享到团队</source>
+        <translation>分享到團隊</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="178" />
+        <source>公开分享</source>
+        <translation>公開分享</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedialog.cpp" line="180" />
+        <source>取消共享</source>
+        <translation>取消分享</translation>
+    </message>
+</context>
+<context>
+    <name>SharedKbView</name>
+    <message>
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="38" />
+        <source>搜索共享文档</source>
+        <translation>搜尋分享文件</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="48" />
+        <source>上一页</source>
+        <translation>上一頁</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="49" />
+        <source>下一页</source>
+        <translation>下一頁</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="69" />
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="123" />
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="132" />
+        <source>保存到个人知识库</source>
+        <translation>儲存到個人知識庫</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="165" />
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="217" />
+        <source>正在加载…</source>
+        <translation>載入中…</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="182" />
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="254" />
+        <source>未命名文档</source>
+        <translation>未命名文件</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="191" />
+        <source>%1 · 团队共享（%2）</source>
+        <translation>%1 · 團隊分享（%2）</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="192" />
+        <source>%1 · 公开共享</source>
+        <translation>%1 · 公開分享</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="201" />
+        <source>还没有人向你共享文档。</source>
+        <translation>還沒有人分享文件給你。</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="202" />
+        <source>没有匹配的文档。</source>
+        <translation>沒有符合的文件。</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="207" />
+        <source>第 %1 页 · 共 %2 篇</source>
+        <translation>第 %1 頁 · 共 %2 篇</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="231" />
+        <source>团队共享（%1）</source>
+        <translation>團隊分享（%1）</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="232" />
+        <source>公开共享</source>
+        <translation>公開分享</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="246" />
+        <source>正在保存…</source>
+        <translation>儲存中…</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/sharedkbview.cpp" line="254" />
+        <source>已保存到个人知识库：%1</source>
+        <translation>已儲存到個人知識庫：%1</translation>
     </message>
 </context>
 <context>

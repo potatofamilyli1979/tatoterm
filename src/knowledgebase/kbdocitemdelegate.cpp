@@ -1,5 +1,6 @@
 #include "knowledgebase/kbdocitemdelegate.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QFontMetrics>
 #include <QPainter>
@@ -16,16 +17,16 @@ namespace
 QString relativeTime(qint64 epochMs)
 {
     if (epochMs <= 0)
-        return QStringLiteral("从未");
+        return QCoreApplication::translate("KbDocItemDelegate", "从未");
     const QDateTime dt = QDateTime::fromMSecsSinceEpoch(epochMs);
     const QDate today = QDate::currentDate();
     const QDate date = dt.date();
     if (date == today)
         return dt.toString(QStringLiteral("HH:mm"));
     if (date == today.addDays(-1))
-        return QStringLiteral("昨天");
+        return QCoreApplication::translate("KbDocItemDelegate", "昨天");
     if (date >= today.addDays(-6))
-        return QStringLiteral("%1 天前").arg(date.daysTo(today));
+        return QCoreApplication::translate("KbDocItemDelegate", "%1 天前").arg(date.daysTo(today));
     if (date.year() == today.year())
         return dt.toString(QStringLiteral("M/d"));
     return dt.toString(QStringLiteral("yyyy/M/d"));
@@ -83,7 +84,7 @@ void KbDocItemDelegate::paint(QPainter *painter, const QStyleOptionViewItem &opt
     const auto shareScope = static_cast<KbShareScope>(index.data(KbDocListModel::ShareScopeRole).toInt());
     qreal shareTagLeft = timeRect.left();
     if (shareScope != KbShareScope::Private) {
-        const QString shareText = shareScope == KbShareScope::Team ? QStringLiteral("团队") : QStringLiteral("公开");
+        const QString shareText = shareScope == KbShareScope::Team ? tr("团队") : tr("公开");
         QFont shareFont = theme::monoFont(8);
         painter->setFont(shareFont);
         const QFontMetricsF shareMetrics(shareFont);

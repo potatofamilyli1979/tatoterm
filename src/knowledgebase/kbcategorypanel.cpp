@@ -46,7 +46,7 @@ KbCategoryPanel::KbCategoryPanel(KbDocumentStore *store, QWidget *parent) : QWid
     auto *searchLayout = new QVBoxLayout(searchWrap);
     searchLayout->setContentsMargins(theme::kSpace3(), theme::kSpace3(), theme::kSpace3(), theme::kSpace3());
     auto *search = new QLineEdit(searchWrap);
-    search->setPlaceholderText(QStringLiteral("全文搜索"));
+    search->setPlaceholderText(tr("全文搜索"));
     search->setClearButtonEnabled(true);
     connect(search, &QLineEdit::textChanged, this, &KbCategoryPanel::searchTextChanged);
     searchLayout->addWidget(search);
@@ -152,33 +152,33 @@ void KbCategoryPanel::rebuildRows()
         m_rows.append({row, filter, label});
     };
 
-    m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(QStringLiteral("全部"), this));
-    addRow(QStringLiteral("全部文档"), docs.size(), KbFilter{KbFilter::Kind::All, {}, {}}, 0, {}, false);
-    addRow(QStringLiteral("最近编辑"), recentCount, KbFilter{KbFilter::Kind::RecentEdited, {}, {}}, 0, {}, false);
-    auto *unsyncedRow = new FilterRow(QStringLiteral("待同步"), this);
+    m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(tr("全部"), this));
+    addRow(tr("全部文档"), docs.size(), KbFilter{KbFilter::Kind::All, {}, {}}, 0, {}, false);
+    addRow(tr("最近编辑"), recentCount, KbFilter{KbFilter::Kind::RecentEdited, {}, {}}, 0, {}, false);
+    auto *unsyncedRow = new FilterRow(tr("待同步"), this);
     unsyncedRow->setCount(unsyncedCount);
     unsyncedRow->setCountAccent(true);
     const KbFilter unsyncedFilter{KbFilter::Kind::Unsynced, {}, {}};
     unsyncedRow->setSelected(unsyncedFilter == m_currentFilter);
     connect(unsyncedRow, &FilterRow::clicked, this, [this, unsyncedFilter]() { selectFilter(unsyncedFilter); });
     m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, unsyncedRow);
-    m_rows.append({unsyncedRow, unsyncedFilter, QStringLiteral("待同步")});
+    m_rows.append({unsyncedRow, unsyncedFilter, tr("待同步")});
     // 团队共享/公开共享——**我自己**共享出去的文档，按 shareScope 筛本地
     // 文档，见 kbdocument.h。
-    addRow(QStringLiteral("团队共享"), sharedTeamCount, KbFilter{KbFilter::Kind::SharedTeam, {}, {}}, 0, {}, false);
-    addRow(QStringLiteral("公开共享"), sharedPublicCount, KbFilter{KbFilter::Kind::SharedPublic, {}, {}}, 0, {},
+    addRow(tr("团队共享"), sharedTeamCount, KbFilter{KbFilter::Kind::SharedTeam, {}, {}}, 0, {}, false);
+    addRow(tr("公开共享"), sharedPublicCount, KbFilter{KbFilter::Kind::SharedPublic, {}, {}}, 0, {},
            false);
 
     // 共享给我——**别人**共享出来的。计数传 -1(FilterRow 的约定：负数=不显示
     // 计数，见 connectionmanager/filterrow.h)：这些文档不在本地，要发一次网络
     // 请求才知道有多少，为了一个角标在面板每次 reload 时都打两次请求不划算；
     // 点进去自然会看到"共 N 篇"。传 0 会实打实画出一个"0"，比不显示更糟。
-    m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(QStringLiteral("共享给我"), this));
-    addRow(QStringLiteral("团队的"), -1, KbFilter{KbFilter::Kind::SharedWithMeTeam, {}, {}}, 0, {}, false);
-    addRow(QStringLiteral("公开的"), -1, KbFilter{KbFilter::Kind::SharedWithMePublic, {}, {}}, 0, {}, false);
+    m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(tr("共享给我"), this));
+    addRow(tr("团队的"), -1, KbFilter{KbFilter::Kind::SharedWithMeTeam, {}, {}}, 0, {}, false);
+    addRow(tr("公开的"), -1, KbFilter{KbFilter::Kind::SharedWithMePublic, {}, {}}, 0, {}, false);
 
     if (!allPaths.isEmpty()) {
-        m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(QStringLiteral("分类"), this));
+        m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(tr("分类"), this));
         std::function<void(const QString &, int)> renderLevel = [&](const QString &parent, int depth) {
             for (const QString &path : childrenByParent.value(parent)) {
                 const QSet<QString> &descendants = resolveDescendants(path);
@@ -196,7 +196,7 @@ void KbCategoryPanel::rebuildRows()
     }
 
     if (!tagCounts.isEmpty()) {
-        m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(QStringLiteral("标签"), this));
+        m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(tr("标签"), this));
         QStringList tagNames = tagCounts.keys();
         std::sort(tagNames.begin(), tagNames.end());
         for (const QString &tag : std::as_const(tagNames))

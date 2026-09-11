@@ -467,6 +467,34 @@
     </message>
 </context>
 <context>
+    <name>ConnectionState</name>
+    <message>
+        <location filename="../src/core/connectionstate.cpp" line="9" />
+        <source>连接中</source>
+        <translation>Connecting</translation>
+    </message>
+    <message>
+        <location filename="../src/core/connectionstate.cpp" line="11" />
+        <source>已连接</source>
+        <translation>Connected</translation>
+    </message>
+    <message>
+        <location filename="../src/core/connectionstate.cpp" line="13" />
+        <source>重连中</source>
+        <translation>Reconnecting</translation>
+    </message>
+    <message>
+        <location filename="../src/core/connectionstate.cpp" line="15" />
+        <source>失败</source>
+        <translation>Failed</translation>
+    </message>
+    <message>
+        <location filename="../src/core/connectionstate.cpp" line="17" />
+        <source>已关闭</source>
+        <translation>Closed</translation>
+    </message>
+</context>
+<context>
     <name>CreateTeamDialog</name>
     <message>
         <location filename="../src/team/createteamdialog.cpp" line="41" />
@@ -3530,6 +3558,36 @@ This may also be a man-in-the-middle. Continue?</translation>
         <location filename="../src/core/syncclient.cpp" line="612" />
         <source>这篇文档已经不可见了（可能已被删除，或你已退出对应团队）</source>
         <translation>This document is no longer visible (it may have been deleted, or you left the team)</translation>
+    </message>
+    <message>
+        <location filename="../src/core/syncclient.cpp" line="1062" />
+        <source>连接</source>
+        <translation>Connection</translation>
+    </message>
+    <message>
+        <location filename="../src/core/syncclient.cpp" line="1247" />
+        <source>知识库文档</source>
+        <translation>Knowledge base document</translation>
+    </message>
+    <message>
+        <location filename="../src/core/syncclient.cpp" line="1248" />
+        <source>%1 字</source>
+        <translation>%1 characters</translation>
+    </message>
+    <message>
+        <location filename="../src/core/syncclient.cpp" line="1249" />
+        <source>云端已更新</source>
+        <translation>Updated in the cloud</translation>
+    </message>
+    <message>
+        <location filename="../src/core/syncclient.cpp" line="1736" />
+        <source>团队</source>
+        <translation>Team</translation>
+    </message>
+    <message>
+        <location filename="../src/core/syncclient.cpp" line="1737" />
+        <source>%1 人</source>
+        <translation>%1 members</translation>
     </message>
 </context>
 <context>

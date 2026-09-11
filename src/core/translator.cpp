@@ -47,8 +47,8 @@ QString appTranslationPath(const QString &code)
 QVector<translator::Language> translator::availableLanguages()
 {
     return {
-        // 这一项跟着**当前界面语言**走，所以走 tr()（另外三项是各自语言的
-        // 自称，永远不翻译）。
+        // 这一项跟着**当前界面语言**走，所以走 translate()（另外三项是各自语言的
+        // 自称，永远不翻译）。translator 是命名空间、没有 tr()，得写显式上下文。
         {QString::fromLatin1(kSystemCode), QCoreApplication::translate("translator", "跟随系统")},
         {QString::fromLatin1(kSimplified), QStringLiteral("简体中文")},
         {QString::fromLatin1(kTraditional), QStringLiteral("繁體中文")},

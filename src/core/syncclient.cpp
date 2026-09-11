@@ -1059,7 +1059,7 @@ void SyncClient::performPush()
                         continue;
                     const ConnectionProfile snapshot = *local;
                     m_pendingConflicts.append(ConflictItem{
-                        QStringLiteral("连接"), snapshot.name,
+                        tr("连接"), snapshot.name,
                         QStringLiteral("%1:%2").arg(snapshot.host).arg(snapshot.port),
                         QStringLiteral("%1:%2")
                             .arg(o.value(QStringLiteral("host")).toString())
@@ -1244,9 +1244,9 @@ void SyncClient::performKbPush()
                 const KbDocument snapshot = *it;
                 const QString snapshotBody = m_kbStore->loadBody(id);
                 m_pendingConflicts.append(ConflictItem{
-                    QStringLiteral("知识库文档"), snapshot.title,
-                    QStringLiteral("%1 字").arg(snapshotBody.size()),
-                    QStringLiteral("云端已更新"),
+                    tr("知识库文档"), snapshot.title,
+                    tr("%1 字").arg(snapshotBody.size()),
+                    tr("云端已更新"),
                     [this, snapshot, snapshotBody]() {
                         m_kbStore->updateMetadata(snapshot.id, snapshot);
                         m_kbStore->saveBody(snapshot.id, snapshotBody);
@@ -1733,8 +1733,8 @@ void SyncClient::performTeamsPush()
                         continue;
                     const Team snapshot = *local;
                     m_pendingConflicts.append(ConflictItem{
-                        QStringLiteral("团队"), snapshot.name,
-                        QStringLiteral("%1 人").arg(snapshot.members.size()),
+                        tr("团队"), snapshot.name,
+                        tr("%1 人").arg(snapshot.members.size()),
                         o.value(QStringLiteral("name")).toString(),
                         [this, snapshot]() {
                             // updateTeamProfile() 只有当前用户是这个团队的

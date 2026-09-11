@@ -79,12 +79,12 @@ public:
         topLayout->addWidget(nameLabel);
         topLayout->addStretch(1);
         topLayout->addWidget(team.myRole == TeamRole::Admin
-                                  ? makeTag(QStringLiteral("管理员"), QStringLiteral("accent"), topRow)
-                                  : makeTag(QStringLiteral("成员"), QStringLiteral("neutral"), topRow));
+                                  ? makeTag(tr("管理员"), QStringLiteral("accent"), topRow)
+                                  : makeTag(tr("成员"), QStringLiteral("neutral"), topRow));
         layout->addWidget(topRow);
 
         layout->addWidget(makeMutedMono(
-            QStringLiteral("%1 · %2 人 · %3 篇共享").arg(team.org).arg(team.memberCount).arg(team.sharedDocCount),
+            tr("%1 · %2 人 · %3 篇共享").arg(team.org).arg(team.memberCount).arg(team.sharedDocCount),
             this));
     }
 
@@ -153,12 +153,12 @@ TeamListPanel::TeamListPanel(TeamStore *store, QWidget *parent) : QWidget(parent
     headerLayout->setSpacing(theme::kSpace2());
 
     m_searchEdit = new QLineEdit(headerWrap);
-    m_searchEdit->setPlaceholderText(QStringLiteral("搜索团队"));
+    m_searchEdit->setPlaceholderText(tr("搜索团队"));
     m_searchEdit->setClearButtonEnabled(true);
     connect(m_searchEdit, &QLineEdit::textChanged, this, [this](const QString &) { rebuildRows(); });
     headerLayout->addWidget(m_searchEdit);
 
-    auto *createButton = new QPushButton(QStringLiteral("创建团队"), headerWrap);
+    auto *createButton = new QPushButton(tr("创建团队"), headerWrap);
     theme::styleButton(createButton, theme::ButtonVariant::Primary);
     connect(createButton, &QPushButton::clicked, this, &TeamListPanel::createTeamRequested);
     headerLayout->addWidget(createButton);
@@ -189,7 +189,7 @@ void TeamListPanel::rebuildRows()
     layoututils::clearLayout(m_rowsLayout, 1);
 
     const QVector<Team> myTeams = m_store->myTeams();
-    m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(QStringLiteral("我的团队"), this));
+    m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(tr("我的团队"), this));
     for (const Team &team : myTeams) {
         auto *row = new TeamRowWidget(team, team.id == m_selectedTeamId, this);
         const QString teamId = team.id;
@@ -213,7 +213,7 @@ void TeamListPanel::rebuildRows()
     if (!keyword.isEmpty()) {
         const QVector<Team> results = m_store->searchTeams(keyword);
         m_rowsLayout->insertWidget(m_rowsLayout->count() - 1,
-                                    makeSectionHeading(QStringLiteral("搜索结果 · %1").arg(keyword), this));
+                                    makeSectionHeading(tr("搜索结果 · %1").arg(keyword), this));
         for (const Team &team : results) {
             auto *row = new QWidget(this);
             auto *rowLayout = new QHBoxLayout(row);
@@ -225,15 +225,15 @@ void TeamListPanel::rebuildRows()
             textLayout->setContentsMargins(0, 0, 0, 0);
             textLayout->setSpacing(3);
             textLayout->addWidget(new QLabel(team.name, textCol));
-            textLayout->addWidget(makeMutedMono(QStringLiteral("%1 · %2 人").arg(team.org).arg(team.memberCount), textCol));
+            textLayout->addWidget(makeMutedMono(tr("%1 · %2 人").arg(team.org).arg(team.memberCount), textCol));
             rowLayout->addWidget(textCol, 1);
 
             if (m_store->hasPendingJoinRequest(team.id)) {
-                auto *pendingLabel = new QLabel(QStringLiteral("申请中"), row);
+                auto *pendingLabel = new QLabel(tr("申请中"), row);
                 pendingLabel->setProperty("accentText", true);
                 rowLayout->addWidget(pendingLabel);
             } else {
-                auto *joinButton = new QPushButton(QStringLiteral("申请加入"), row);
+                auto *joinButton = new QPushButton(tr("申请加入"), row);
                 theme::styleButton(joinButton, theme::ButtonVariant::Secondary);
                 const QString teamId = team.id;
                 connect(joinButton, &QPushButton::clicked, this, [this, teamId]() { emit joinRequested(teamId); });

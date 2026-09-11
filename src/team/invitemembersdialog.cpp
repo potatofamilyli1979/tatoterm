@@ -46,7 +46,7 @@ public:
     {
         setProperty("tag", QStringLiteral("accent"));
         setCursor(Qt::PointingHandCursor);
-        setToolTip(QStringLiteral("点击移除"));
+        setToolTip(tr("点击移除"));
     }
 
     std::function<void()> onClick;
@@ -65,7 +65,7 @@ InviteMembersDialog::InviteMembersDialog(TeamStore *store, const QString &teamId
     : FramelessDialog(parent), m_store(store), m_teamId(teamId)
 {
     const std::optional<Team> team = store->findTeam(teamId);
-    setWindowTitle(team ? QStringLiteral("邀请成员 · %1").arg(team->name) : QStringLiteral("邀请成员"));
+    setWindowTitle(team ? tr("邀请成员 · %1").arg(team->name) : tr("邀请成员"));
     setFixedWidth(420);
 
     auto *root = bodyLayout(); // 0 边距——正文/底栏各自管内边距，footer 分隔线顶到卡片边缘
@@ -89,16 +89,16 @@ InviteMembersDialog::InviteMembersDialog(TeamStore *store, const QString &teamId
     m_tagsLayout->setSpacing(theme::kSpace1());
     emailBoxLayout->addWidget(m_tagsRow);
     m_emailEdit = new QLineEdit(emailBox);
-    m_emailEdit->setPlaceholderText(QStringLiteral("回车添加下一个…"));
+    m_emailEdit->setPlaceholderText(tr("回车添加下一个…"));
     m_emailEdit->setFrame(false);
     connect(m_emailEdit, &QLineEdit::returnPressed, this, &InviteMembersDialog::handleEmailEditingFinished);
     emailBoxLayout->addWidget(m_emailEdit, 1);
-    formLayout->addWidget(fieldRow(QStringLiteral("邮箱地址"), emailBox, body));
+    formLayout->addWidget(fieldRow(tr("邮箱地址"), emailBox, body));
     rebuildTagsRow();
 
     m_noteEdit = new QLineEdit(body);
-    m_noteEdit->setPlaceholderText(QStringLiteral("一句话说明来意"));
-    formLayout->addWidget(fieldRow(QStringLiteral("附言（可选）"), m_noteEdit, body));
+    m_noteEdit->setPlaceholderText(tr("一句话说明来意"));
+    formLayout->addWidget(fieldRow(tr("附言（可选）"), m_noteEdit, body));
 
     auto *hintBar = new QWidget(body);
     hintBar->setAttribute(Qt::WA_StyledBackground, true);
@@ -107,7 +107,7 @@ InviteMembersDialog::InviteMembersDialog(TeamStore *store, const QString &teamId
     });
     auto *hintLayout = new QHBoxLayout(hintBar);
     hintLayout->setContentsMargins(theme::kSpace3(), theme::kSpace3(), theme::kSpace3(), theme::kSpace3());
-    auto *hintLabel = new QLabel(QStringLiteral("邮箱未注册时，服务端发注册邀请邮件；对方注册后邀请自动出现在其消息中心。"), hintBar);
+    auto *hintLabel = new QLabel(tr("邮箱未注册时，服务端发注册邀请邮件；对方注册后邀请自动出现在其消息中心。"), hintBar);
     hintLabel->setWordWrap(true);
     hintLayout->addWidget(hintLabel);
     formLayout->addWidget(hintBar);
@@ -122,14 +122,14 @@ InviteMembersDialog::InviteMembersDialog(TeamStore *store, const QString &teamId
     auto *footerLayout = new QHBoxLayout(footer);
     footerLayout->setContentsMargins(theme::kSpace4(), theme::kSpace3(), theme::kSpace4(), theme::kSpace3());
     footerLayout->setSpacing(theme::kSpace2());
-    m_countLabel = makeCaption(QStringLiteral("0 个地址"), footer);
+    m_countLabel = makeCaption(tr("0 个地址"), footer);
     footerLayout->addWidget(m_countLabel);
     footerLayout->addStretch(1);
-    auto *cancelButton = new QPushButton(QStringLiteral("取消"), footer);
+    auto *cancelButton = new QPushButton(tr("取消"), footer);
     theme::styleButton(cancelButton, theme::ButtonVariant::Ghost);
     connect(cancelButton, &QPushButton::clicked, this, &QDialog::reject);
     footerLayout->addWidget(cancelButton);
-    auto *sendButton = new QPushButton(QStringLiteral("发送邀请"), footer);
+    auto *sendButton = new QPushButton(tr("发送邀请"), footer);
     theme::styleButton(sendButton, theme::ButtonVariant::Primary);
     connect(sendButton, &QPushButton::clicked, this, &InviteMembersDialog::handleSendClicked);
     footerLayout->addWidget(sendButton);
@@ -170,7 +170,7 @@ void InviteMembersDialog::rebuildTagsRow()
         m_tagsLayout->addWidget(chip);
     }
     if (m_countLabel)
-        m_countLabel->setText(QStringLiteral("%1 个地址").arg(static_cast<int>(m_pendingEmails.size())));
+        m_countLabel->setText(tr("%1 个地址").arg(static_cast<int>(m_pendingEmails.size())));
 }
 
 void InviteMembersDialog::handleSendClicked()

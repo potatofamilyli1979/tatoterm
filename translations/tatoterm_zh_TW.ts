@@ -193,6 +193,74 @@
     </message>
 </context>
 <context>
+    <name>CreateTeamDialog</name>
+    <message>
+        <location filename="../src/team/createteamdialog.cpp" line="41" />
+        <source>创建团队</source>
+        <translation>建立團隊</translation>
+    </message>
+    <message>
+        <location filename="../src/team/createteamdialog.cpp" line="52" />
+        <source>团队名称</source>
+        <translation>團隊名稱</translation>
+    </message>
+    <message>
+        <location filename="../src/team/createteamdialog.cpp" line="55" />
+        <source>组织</source>
+        <translation>組織</translation>
+    </message>
+    <message>
+        <location filename="../src/team/createteamdialog.cpp" line="59" />
+        <source>描述</source>
+        <translation>說明</translation>
+    </message>
+    <message>
+        <location filename="../src/team/createteamdialog.cpp" line="65" />
+        <source>加入方式</source>
+        <translation>加入方式</translation>
+    </message>
+    <message>
+        <location filename="../src/team/createteamdialog.cpp" line="74" />
+        <source>需审批</source>
+        <translation>需審核</translation>
+    </message>
+    <message>
+        <location filename="../src/team/createteamdialog.cpp" line="78" />
+        <source>仅邀请</source>
+        <translation>僅限邀請</translation>
+    </message>
+    <message>
+        <location filename="../src/team/createteamdialog.cpp" line="99" />
+        <source>你将成为管理员</source>
+        <translation>你將成為管理員</translation>
+    </message>
+    <message>
+        <location filename="../src/team/createteamdialog.cpp" line="102" />
+        <source>取消</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../src/team/createteamdialog.cpp" line="106" />
+        <source>创建</source>
+        <translation>建立</translation>
+    </message>
+    <message>
+        <location filename="../src/team/createteamdialog.cpp" line="116" />
+        <source>编辑资料</source>
+        <translation>編輯資料</translation>
+    </message>
+    <message>
+        <location filename="../src/team/createteamdialog.cpp" line="121" />
+        <source>加入方式改动只影响新的申请</source>
+        <translation>加入方式改動只影響新的申請</translation>
+    </message>
+    <message>
+        <location filename="../src/team/createteamdialog.cpp" line="122" />
+        <source>保存</source>
+        <translation>儲存</translation>
+    </message>
+</context>
+<context>
     <name>DetailPanel</name>
     <message>
         <location filename="../src/connectionmanager/detailpanel.cpp" line="24" />
@@ -413,6 +481,64 @@
         <location filename="../src/connectionmanager/hostlistview.cpp" line="427" />
         <source>已连接</source>
         <translation>已連線</translation>
+    </message>
+</context>
+<context>
+    <name>InviteMembersDialog</name>
+    <message>
+        <location filename="../src/team/invitemembersdialog.cpp" line="68" />
+        <source>邀请成员 · %1</source>
+        <translation>邀請成員 · %1</translation>
+    </message>
+    <message>
+        <location filename="../src/team/invitemembersdialog.cpp" line="68" />
+        <source>邀请成员</source>
+        <translation>邀請成員</translation>
+    </message>
+    <message>
+        <location filename="../src/team/invitemembersdialog.cpp" line="92" />
+        <source>回车添加下一个…</source>
+        <translation>按 Enter 新增下一個…</translation>
+    </message>
+    <message>
+        <location filename="../src/team/invitemembersdialog.cpp" line="96" />
+        <source>邮箱地址</source>
+        <translation>電子郵件地址</translation>
+    </message>
+    <message>
+        <location filename="../src/team/invitemembersdialog.cpp" line="100" />
+        <source>一句话说明来意</source>
+        <translation>一句話說明來意</translation>
+    </message>
+    <message>
+        <location filename="../src/team/invitemembersdialog.cpp" line="101" />
+        <source>附言（可选）</source>
+        <translation>附註（選填）</translation>
+    </message>
+    <message>
+        <location filename="../src/team/invitemembersdialog.cpp" line="110" />
+        <source>邮箱未注册时，服务端发注册邀请邮件；对方注册后邀请自动出现在其消息中心。</source>
+        <translation>電子郵件未註冊時，伺服器會寄送註冊邀請郵件；對方註冊後，邀請會自動出現在他的訊息中心。</translation>
+    </message>
+    <message>
+        <location filename="../src/team/invitemembersdialog.cpp" line="125" />
+        <source>0 个地址</source>
+        <translation>0 個地址</translation>
+    </message>
+    <message>
+        <location filename="../src/team/invitemembersdialog.cpp" line="128" />
+        <source>取消</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../src/team/invitemembersdialog.cpp" line="132" />
+        <source>发送邀请</source>
+        <translation>傳送邀請</translation>
+    </message>
+    <message>
+        <location filename="../src/team/invitemembersdialog.cpp" line="173" />
+        <source>%1 个地址</source>
+        <translation>%1 個地址</translation>
     </message>
 </context>
 <context>
@@ -829,6 +955,14 @@
         <location filename="../src/connectionmanager/quickconnectdialog.cpp" line="29" />
         <source>名称 / 地址 / group:xxx proto:ssh…</source>
         <translation>名稱 / 位址 / group:xxx proto:ssh…</translation>
+    </message>
+</context>
+<context>
+    <name>RemovableTagLabel</name>
+    <message>
+        <location filename="../src/team/invitemembersdialog.cpp" line="49" />
+        <source>点击移除</source>
+        <translation>點擊移除</translation>
     </message>
 </context>
 <context>
@@ -2711,6 +2845,190 @@
         <location filename="../src/core/syncclient.cpp" line="612" />
         <source>这篇文档已经不可见了（可能已被删除，或你已退出对应团队）</source>
         <translation>這篇文件已經不可見了（可能已被刪除，或你已退出對應團隊）</translation>
+    </message>
+</context>
+<context>
+    <name>TeamDetailPanel</name>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="82" />
+        <source>从左侧选择一个团队查看详情</source>
+        <translation>從左側選擇一個團隊查看詳細資料</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="137" />
+        <source>编辑资料</source>
+        <translation>編輯資料</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="148" />
+        <source>邀请成员</source>
+        <translation>邀請成員</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="179" />
+        <source>在消息中处理 ▸</source>
+        <translation>在訊息中處理 ▸</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="187" />
+        <location filename="../src/team/teamdetailpanel.cpp" line="245" />
+        <location filename="../src/team/teamdetailpanel.cpp" line="344" />
+        <source>成员</source>
+        <translation>成員</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="187" />
+        <source>邮箱</source>
+        <translation>電子郵件</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="187" />
+        <source>角色</source>
+        <translation>角色</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="187" />
+        <source>加入时间</source>
+        <translation>加入時間</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="187" />
+        <source>操作</source>
+        <translation>操作</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="245" />
+        <location filename="../src/team/teamdetailpanel.cpp" line="338" />
+        <source>管理员</source>
+        <translation>管理員</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="249" />
+        <source>%1 · %2 人 · 创建于 %3</source>
+        <translation>%1 · %2 人 · 建立於 %3</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="257" />
+        <source>待处理申请 %1</source>
+        <translation>待處理申請 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="264" />
+        <source>%1 人 · %2 人待接受</source>
+        <translation>%1 人 · %2 人待接受</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="268" />
+        <location filename="../src/team/teamdetailpanel.cpp" line="274" />
+        <source>解散团队</source>
+        <translation>解散團隊</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="268" />
+        <location filename="../src/team/teamdetailpanel.cpp" line="281" />
+        <source>退出团队</source>
+        <translation>退出團隊</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="275" />
+        <source>解散后 %1 篇共享文档将全部失去访问，且无法恢复，确定要解散这个团队吗？</source>
+        <translation>解散後 %1 篇分享文件將全部失去存取權，且無法復原，確定要解散這個團隊嗎？</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="281" />
+        <source>退出后将无法访问这个团队共享的文档，确定要退出吗？</source>
+        <translation>退出後將無法存取這個團隊分享的文件，確定要退出嗎？</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="329" />
+        <source>我</source>
+        <translation>我</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="341" />
+        <source>待接受</source>
+        <translation>待接受</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="349" />
+        <source>已邀请 %1 天</source>
+        <translation>已邀請 %1 天</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="362" />
+        <source>撤回</source>
+        <translation>撤回</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="375" />
+        <source>移除</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="378" />
+        <source>移除成员</source>
+        <translation>移除成員</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamdetailpanel.cpp" line="379" />
+        <source>确定要把这位成员移出团队吗？</source>
+        <translation>確定要把這位成員移出團隊嗎？</translation>
+    </message>
+</context>
+<context>
+    <name>TeamListPanel</name>
+    <message>
+        <location filename="../src/team/teamlistpanel.cpp" line="156" />
+        <source>搜索团队</source>
+        <translation>搜尋團隊</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamlistpanel.cpp" line="161" />
+        <source>创建团队</source>
+        <translation>建立團隊</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamlistpanel.cpp" line="192" />
+        <source>我的团队</source>
+        <translation>我的團隊</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamlistpanel.cpp" line="216" />
+        <source>搜索结果 · %1</source>
+        <translation>搜尋結果 · %1</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamlistpanel.cpp" line="228" />
+        <source>%1 · %2 人</source>
+        <translation>%1 · %2 人</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamlistpanel.cpp" line="232" />
+        <source>申请中</source>
+        <translation>申請中</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamlistpanel.cpp" line="236" />
+        <source>申请加入</source>
+        <translation>申請加入</translation>
+    </message>
+</context>
+<context>
+    <name>TeamRowWidget</name>
+    <message>
+        <location filename="../src/team/teamlistpanel.cpp" line="82" />
+        <source>管理员</source>
+        <translation>管理員</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamlistpanel.cpp" line="83" />
+        <source>成员</source>
+        <translation>成員</translation>
+    </message>
+    <message>
+        <location filename="../src/team/teamlistpanel.cpp" line="87" />
+        <source>%1 · %2 人 · %3 篇共享</source>
+        <translation>%1 · %2 人 · %3 篇分享</translation>
     </message>
 </context>
 <context>

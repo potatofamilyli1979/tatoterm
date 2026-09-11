@@ -79,7 +79,7 @@ TeamDetailPanel::TeamDetailPanel(TeamStore *teamStore, MessageStore *messageStor
     m_emptyState = new QWidget(this);
     auto *emptyLayout = new QVBoxLayout(m_emptyState);
     emptyLayout->addStretch(1);
-    auto *emptyLabel = new QLabel(QStringLiteral("从左侧选择一个团队查看详情"), m_emptyState);
+    auto *emptyLabel = new QLabel(tr("从左侧选择一个团队查看详情"), m_emptyState);
     emptyLabel->setAlignment(Qt::AlignCenter);
     emptyLabel->setProperty("muted", true);
     emptyLayout->addWidget(emptyLabel);
@@ -134,7 +134,7 @@ TeamDetailPanel::TeamDetailPanel(TeamStore *teamStore, MessageStore *messageStor
     auto *headerButtonsLayout = new QHBoxLayout(headerButtons);
     headerButtonsLayout->setContentsMargins(0, 0, 0, 0);
     headerButtonsLayout->setSpacing(theme::kSpace2());
-    auto *editButton = new QPushButton(QStringLiteral("编辑资料"), headerButtons);
+    auto *editButton = new QPushButton(tr("编辑资料"), headerButtons);
     theme::styleButton(editButton, theme::ButtonVariant::Secondary);
     connect(editButton, &QPushButton::clicked, this, [this]() {
         const std::optional<Team> team = m_teamId.isEmpty() ? std::nullopt : m_teamStore->findTeam(m_teamId);
@@ -145,7 +145,7 @@ TeamDetailPanel::TeamDetailPanel(TeamStore *teamStore, MessageStore *messageStor
         dialog.exec();
     });
     headerButtonsLayout->addWidget(editButton);
-    auto *inviteButton = new QPushButton(QStringLiteral("邀请成员"), headerButtons);
+    auto *inviteButton = new QPushButton(tr("邀请成员"), headerButtons);
     theme::styleButton(inviteButton, theme::ButtonVariant::Primary);
     connect(inviteButton, &QPushButton::clicked, this, [this]() {
         if (m_teamId.isEmpty())
@@ -176,7 +176,7 @@ TeamDetailPanel::TeamDetailPanel(TeamStore *teamStore, MessageStore *messageStor
     m_pendingBannerLabel->setProperty("accentText", true);
     pendingLayout->addWidget(m_pendingBannerLabel);
     pendingLayout->addStretch(1);
-    auto *pendingLink = new ClickableLabel(QStringLiteral("在消息中处理 ▸"), m_pendingBanner);
+    auto *pendingLink = new ClickableLabel(tr("在消息中处理 ▸"), m_pendingBanner);
     pendingLink->onClick = [this]() { emit openMessageCenterRequested(); };
     pendingLayout->addWidget(pendingLink);
     contentLayout->addWidget(m_pendingBanner);
@@ -184,7 +184,7 @@ TeamDetailPanel::TeamDetailPanel(TeamStore *teamStore, MessageStore *messageStor
     // ---- 成员表格 ----
     m_memberTable = new QTableWidget(0, 5, m_content);
     m_memberTable->setHorizontalHeaderLabels(
-        {QStringLiteral("成员"), QStringLiteral("邮箱"), QStringLiteral("角色"), QStringLiteral("加入时间"), QStringLiteral("操作")});
+        {tr("成员"), tr("邮箱"), tr("角色"), tr("加入时间"), tr("操作")});
     m_memberTable->horizontalHeader()->setStretchLastSection(false);
     m_memberTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_memberTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
@@ -242,11 +242,11 @@ void TeamDetailPanel::reload()
 
     m_avatarLabel->setText(avatarInitials(team.name));
     m_nameLabel->setText(team.name);
-    m_roleTagLabel->setText(isAdmin ? QStringLiteral("管理员") : QStringLiteral("成员"));
+    m_roleTagLabel->setText(isAdmin ? tr("管理员") : tr("成员"));
     m_roleTagLabel->setProperty("tag", isAdmin ? QStringLiteral("accent") : QStringLiteral("neutral"));
     m_roleTagLabel->style()->unpolish(m_roleTagLabel);
     m_roleTagLabel->style()->polish(m_roleTagLabel);
-    m_metaLabel->setText(QStringLiteral("%1 · %2 人 · 创建于 %3")
+    m_metaLabel->setText(tr("%1 · %2 人 · 创建于 %3")
                               .arg(team.org)
                               .arg(team.memberCount)
                               .arg(QDateTime::fromMSecsSinceEpoch(team.createdAt).toString(QStringLiteral("yyyy-MM-dd"))));
@@ -254,31 +254,31 @@ void TeamDetailPanel::reload()
 
     const int pendingApplies = m_messageStore ? m_messageStore->pendingApplyCount(team.id) : 0;
     m_pendingBanner->setVisible(pendingApplies > 0);
-    m_pendingBannerLabel->setText(QStringLiteral("待处理申请 %1").arg(pendingApplies));
+    m_pendingBannerLabel->setText(tr("待处理申请 %1").arg(pendingApplies));
 
     int pendingInviteCount = 0;
     for (const TeamMember &m : team.members) {
         if (m.status == MemberStatus::PendingInvite)
             ++pendingInviteCount;
     }
-    m_footerCountLabel->setText(QStringLiteral("%1 人 · %2 人待接受")
+    m_footerCountLabel->setText(tr("%1 人 · %2 人待接受")
                                      .arg(static_cast<int>(team.members.size()) - pendingInviteCount)
                                      .arg(pendingInviteCount));
 
-    m_footerActionLabel->setText(isAdmin ? QStringLiteral("解散团队") : QStringLiteral("退出团队"));
+    m_footerActionLabel->setText(isAdmin ? tr("解散团队") : tr("退出团队"));
     const QString teamId = team.id;
     const int sharedDocCount = team.sharedDocCount;
     static_cast<ClickableLabel *>(m_footerActionLabel)->onClick = [this, teamId, isAdmin, sharedDocCount]() {
         if (isAdmin) {
             const auto reply = QMessageBox::question(
-                this, QStringLiteral("解散团队"),
-                QStringLiteral("解散后 %1 篇共享文档将全部失去访问，且无法恢复，确定要解散这个团队吗？").arg(sharedDocCount),
+                this, tr("解散团队"),
+                tr("解散后 %1 篇共享文档将全部失去访问，且无法恢复，确定要解散这个团队吗？").arg(sharedDocCount),
                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
             if (reply == QMessageBox::Yes)
                 m_teamStore->dissolveTeam(teamId);
         } else {
             const auto reply =
-                QMessageBox::question(this, QStringLiteral("退出团队"), QStringLiteral("退出后将无法访问这个团队共享的文档，确定要退出吗？"),
+                QMessageBox::question(this, tr("退出团队"), tr("退出后将无法访问这个团队共享的文档，确定要退出吗？"),
                                        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
             if (reply == QMessageBox::Yes)
                 m_teamStore->leaveTeam(teamId);
@@ -326,7 +326,7 @@ void TeamDetailPanel::rebuildMemberTable()
         auto *nameLabel = new QLabel(pendingInvite ? member.email : member.name, nameCell);
         nameCellLayout->addWidget(nameLabel);
         if (isSelf) {
-            auto *meTag = makeTag(QStringLiteral("我"), QStringLiteral("neutral"), nameCell);
+            auto *meTag = makeTag(tr("我"), QStringLiteral("neutral"), nameCell);
             nameCellLayout->addWidget(meTag);
         }
         nameCellLayout->addStretch(1);
@@ -335,18 +335,18 @@ void TeamDetailPanel::rebuildMemberTable()
         m_memberTable->setItem(row, 1, new QTableWidgetItem(pendingInvite ? QStringLiteral("—") : member.email));
 
         if (member.role == TeamRole::Admin) {
-            auto *roleTag = makeTag(QStringLiteral("管理员"), QStringLiteral("accent"), m_memberTable);
+            auto *roleTag = makeTag(tr("管理员"), QStringLiteral("accent"), m_memberTable);
             m_memberTable->setCellWidget(row, 2, roleTag);
         } else if (pendingInvite) {
-            auto *roleTag = makeTag(QStringLiteral("待接受"), QStringLiteral("outline"), m_memberTable);
+            auto *roleTag = makeTag(tr("待接受"), QStringLiteral("outline"), m_memberTable);
             m_memberTable->setCellWidget(row, 2, roleTag);
         } else {
-            m_memberTable->setItem(row, 2, new QTableWidgetItem(QStringLiteral("成员")));
+            m_memberTable->setItem(row, 2, new QTableWidgetItem(tr("成员")));
         }
 
         if (pendingInvite) {
             const qint64 days = (QDateTime::currentMSecsSinceEpoch() - member.joinedAt) / (24 * 3600 * 1000);
-            m_memberTable->setItem(row, 3, new QTableWidgetItem(QStringLiteral("已邀请 %1 天").arg(qMax<qint64>(0, days))));
+            m_memberTable->setItem(row, 3, new QTableWidgetItem(tr("已邀请 %1 天").arg(qMax<qint64>(0, days))));
         } else {
             m_memberTable->setItem(
                 row, 3, new QTableWidgetItem(QDateTime::fromMSecsSinceEpoch(member.joinedAt).toString(QStringLiteral("yyyy-MM-dd"))));
@@ -359,7 +359,7 @@ void TeamDetailPanel::rebuildMemberTable()
             dash->setProperty("muted", true);
             m_memberTable->setCellWidget(row, 4, dash);
         } else if (pendingInvite) {
-            auto *withdraw = new ClickableLabel(QStringLiteral("撤回"), m_memberTable);
+            auto *withdraw = new ClickableLabel(tr("撤回"), m_memberTable);
             withdraw->setAlignment(Qt::AlignCenter);
             // removeMember() 会同步 emit teamsChanged() -> reload() ->
             // rebuildMemberTable()，把这个单元格 widget 自己删掉——这个回调
@@ -372,11 +372,11 @@ void TeamDetailPanel::rebuildMemberTable()
             };
             m_memberTable->setCellWidget(row, 4, withdraw);
         } else if (isAdmin) {
-            auto *remove = new ClickableLabel(QStringLiteral("移除"), m_memberTable);
+            auto *remove = new ClickableLabel(tr("移除"), m_memberTable);
             remove->setAlignment(Qt::AlignCenter);
             remove->onClick = [this, teamId, email]() {
-                const auto reply = QMessageBox::question(this, QStringLiteral("移除成员"),
-                                                           QStringLiteral("确定要把这位成员移出团队吗？"),
+                const auto reply = QMessageBox::question(this, tr("移除成员"),
+                                                           tr("确定要把这位成员移出团队吗？"),
                                                            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
                 // QMessageBox::question() 是模态阻塞调用，不会在这期间删掉
                 // 任何东西，真正有风险的是下面这行触发的 rebuildMemberTable()

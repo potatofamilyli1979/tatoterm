@@ -38,7 +38,7 @@ QWidget *fieldRow(const QString &label, QWidget *input, QWidget *parent)
 
 CreateTeamDialog::CreateTeamDialog(TeamStore *store, QWidget *parent) : FramelessDialog(parent), m_store(store)
 {
-    setWindowTitle(QStringLiteral("创建团队"));
+    setWindowTitle(tr("创建团队"));
     setFixedWidth(420);
 
     auto *root = bodyLayout(); // 0 边距/0 间距——正文/底栏各自管自己的内边距，footer 的分隔线才能顶到卡片边缘
@@ -49,20 +49,20 @@ CreateTeamDialog::CreateTeamDialog(TeamStore *store, QWidget *parent) : Frameles
     formLayout->setSpacing(theme::kSpace3());
 
     m_nameEdit = new QLineEdit(body);
-    formLayout->addWidget(fieldRow(QStringLiteral("团队名称"), m_nameEdit, body));
+    formLayout->addWidget(fieldRow(tr("团队名称"), m_nameEdit, body));
 
     m_orgEdit = new QLineEdit(body);
-    formLayout->addWidget(fieldRow(QStringLiteral("组织"), m_orgEdit, body));
+    formLayout->addWidget(fieldRow(tr("组织"), m_orgEdit, body));
 
     m_descriptionEdit = new QPlainTextEdit(body);
     m_descriptionEdit->setFixedHeight(64);
-    formLayout->addWidget(fieldRow(QStringLiteral("描述"), m_descriptionEdit, body));
+    formLayout->addWidget(fieldRow(tr("描述"), m_descriptionEdit, body));
 
     auto *joinModeRow = new QWidget(body);
     auto *joinModeLayout = new QHBoxLayout(joinModeRow);
     joinModeLayout->setContentsMargins(0, 0, 0, 0);
     joinModeLayout->setSpacing(theme::kSpace3());
-    joinModeLayout->addWidget(makeCaption(QStringLiteral("加入方式"), joinModeRow));
+    joinModeLayout->addWidget(makeCaption(tr("加入方式"), joinModeRow));
     auto *segmented = new QWidget(joinModeRow);
     segmented->setObjectName(QStringLiteral("Segmented"));
     auto *segmentedLayout = new QHBoxLayout(segmented);
@@ -71,11 +71,11 @@ CreateTeamDialog::CreateTeamDialog(TeamStore *store, QWidget *parent) : Frameles
     auto *joinModeGroup = new QButtonGroup(this);
     joinModeGroup->setExclusive(true);
     m_requiresApprovalButton = new QToolButton(segmented);
-    m_requiresApprovalButton->setText(QStringLiteral("需审批"));
+    m_requiresApprovalButton->setText(tr("需审批"));
     m_requiresApprovalButton->setCheckable(true);
     m_requiresApprovalButton->setChecked(true);
     m_inviteOnlyButton = new QToolButton(segmented);
-    m_inviteOnlyButton->setText(QStringLiteral("仅邀请"));
+    m_inviteOnlyButton->setText(tr("仅邀请"));
     m_inviteOnlyButton->setCheckable(true);
     joinModeGroup->addButton(m_requiresApprovalButton);
     joinModeGroup->addButton(m_inviteOnlyButton);
@@ -96,14 +96,14 @@ CreateTeamDialog::CreateTeamDialog(TeamStore *store, QWidget *parent) : Frameles
     auto *footerLayout = new QHBoxLayout(footer);
     footerLayout->setContentsMargins(theme::kSpace4(), theme::kSpace3(), theme::kSpace4(), theme::kSpace3());
     footerLayout->setSpacing(theme::kSpace2());
-    m_footerHintLabel = makeCaption(QStringLiteral("你将成为管理员"), footer);
+    m_footerHintLabel = makeCaption(tr("你将成为管理员"), footer);
     footerLayout->addWidget(m_footerHintLabel);
     footerLayout->addStretch(1);
-    auto *cancelButton = new QPushButton(QStringLiteral("取消"), footer);
+    auto *cancelButton = new QPushButton(tr("取消"), footer);
     theme::styleButton(cancelButton, theme::ButtonVariant::Ghost);
     connect(cancelButton, &QPushButton::clicked, this, &QDialog::reject);
     footerLayout->addWidget(cancelButton);
-    m_confirmButton = new QPushButton(QStringLiteral("创建"), footer);
+    m_confirmButton = new QPushButton(tr("创建"), footer);
     theme::styleButton(m_confirmButton, theme::ButtonVariant::Primary);
     connect(m_confirmButton, &QPushButton::clicked, this, &CreateTeamDialog::handleConfirmClicked);
     footerLayout->addWidget(m_confirmButton);
@@ -113,13 +113,13 @@ CreateTeamDialog::CreateTeamDialog(TeamStore *store, QWidget *parent) : Frameles
 void CreateTeamDialog::setEditingTeam(const Team &team)
 {
     m_editingTeamId = team.id;
-    setWindowTitle(QStringLiteral("编辑资料"));
+    setWindowTitle(tr("编辑资料"));
     m_nameEdit->setText(team.name);
     m_orgEdit->setText(team.org);
     m_descriptionEdit->setPlainText(team.description);
     (team.requiresApproval ? m_requiresApprovalButton : m_inviteOnlyButton)->setChecked(true);
-    m_footerHintLabel->setText(QStringLiteral("加入方式改动只影响新的申请"));
-    m_confirmButton->setText(QStringLiteral("保存"));
+    m_footerHintLabel->setText(tr("加入方式改动只影响新的申请"));
+    m_confirmButton->setText(tr("保存"));
 }
 
 void CreateTeamDialog::handleConfirmClicked()

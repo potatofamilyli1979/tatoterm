@@ -65,3 +65,8 @@ XDG_CONFIG_HOME=/tmp/tt-check XDG_DATA_HOME=/tmp/tt-data ./build/tatoterm
 * **词典文件不要 `import` 执行**：早期版本顶层带副作用（重写 .ts、打印报告），import 进来会误伤。`fill_all.py` 用 `ast` 只取字典字面量。
 * **`settingswidgets.cpp` 那种 `QCoreApplication::translate("ctx", "中文")` 的两参形式**：`wrap_tr.py` 会跳过第二个参数（它前面是 `, ` 而不是 `translate(`），别手动再包一遍。
 * 静态初始化期（全局常量）不能用 `tr()`/`translate()`——那时翻译器还没装，要改成运行时求值的函数。
+* **有些串是有意不翻译的**，`wrap_tr.py --dry-run` 全仓跑完还剩的候选就属于这类：
+  - `qInfo()/qWarning()/qDebug()` 日志（`[spiceclient]`、`[rdpworker]`、`[translator]`、`[tatoterm]` 开头的那些）；
+  - `src/core/translator.cpp` 里三个语言**自称**（跟随系统 / 简体中文 / 繁體中文 / English，只有「跟随系统」跟着界面语言变）；
+  - 自动启动的 `.desktop` 模板、`QSettings` 键、对象名、QSS、fontconfig/颜色名、正则、文件对话框的过滤器模式部分。
+  跑完 `--dry-run` 时如果只剩这几类，说明这一轮扫干净了。

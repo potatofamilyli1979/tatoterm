@@ -49,7 +49,7 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     // ── 通用（四项都接了真实实现，见头文件注释）──
     auto *generalSection = new QVBoxLayout();
     generalSection->setSpacing(theme::kSpace2());
-    generalSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("通用")));
+    generalSection->addWidget(settingswidgets::makeSectionHeading(this, tr("通用")));
     auto *generalRows = new QVBoxLayout();
     generalRows->setContentsMargins(0, 0, 0, 0);
     generalRows->setSpacing(0);
@@ -59,14 +59,14 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     const QStringList scaleKeys{QStringLiteral("stretch"), QStringLiteral("actual"),
                                  QStringLiteral("keepAspect")};
     auto *scaleSeg = settingswidgets::makeSegmented(
-        this, {QStringLiteral("自适应窗口"), QStringLiteral("1:1"), QStringLiteral("保持比例")},
+        this, {tr("自适应窗口"), QStringLiteral("1:1"), tr("保持比例")},
         qMax(0, scaleKeys.indexOf(settings.value(QStringLiteral("remoteDesktop/scaleMode"),
                                                   QStringLiteral("stretch")).toString())),
         [scaleKeys](int index) {
             QSettings().setValue(QStringLiteral("remoteDesktop/scaleMode"), scaleKeys.value(index));
         });
     generalRows->addWidget(settingswidgets::makeSettingsRow(
-        this, QStringLiteral("默认缩放"), QStringLiteral("对新建的会话生效"), scaleSeg));
+        this, tr("默认缩放"), tr("对新建的会话生效"), scaleSeg));
 
     // 真实接生效——SPICE 和 VNC 都按它判两个方向，见
     // remotedisplay/clipboardpolicy.h。RDP 还没有剪贴板通道(cliprdr)，不受
@@ -77,12 +77,12 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
                                : clipboardpolicy::current() == clipboardpolicy::Mode::Disabled    ? 2
                                                                                                   : 0;
     auto *clipboardSeg = settingswidgets::makeSegmented(
-        this, {QStringLiteral("双向"), QStringLiteral("仅本机→远端"), QStringLiteral("关闭")}, clipboardIndex,
+        this, {tr("双向"), tr("仅本机→远端"), tr("关闭")}, clipboardIndex,
         [clipboardKeys](int index) {
             QSettings().setValue(QStringLiteral("remoteDesktop/clipboardMode"), clipboardKeys.value(index));
         });
     generalRows->addWidget(settingswidgets::makeSettingsRow(
-        this, QStringLiteral("剪贴板"), QStringLiteral("SPICE 与 VNC 生效；RDP 还没有剪贴板通道"),
+        this, tr("剪贴板"), tr("SPICE 与 VNC 生效；RDP 还没有剪贴板通道"),
         clipboardSeg));
 
     // 真实接生效——SessionWindow 切 tab 时调 SessionView::setRenderingPaused()，
@@ -93,20 +93,20 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
         QSettings().setValue(QStringLiteral("remoteDesktop/pauseWhenHidden"), checked);
     });
     generalRows->addWidget(settingswidgets::makeSettingsRow(
-        this, QStringLiteral("切走 tab 时暂停渲染"), QStringLiteral("保持连接，只停画面，省 CPU"), pauseSwitch));
+        this, tr("切走 tab 时暂停渲染"), tr("保持连接，只停画面，省 CPU"), pauseSwitch));
 
     // 真实接生效——RemoteDisplayView::focusInEvent() 按这个值决定要不要抓，
     // 进出全屏时 SessionWindow 会再推一把（见 handleWindowFullscreenChanged()）。
     const QStringList grabKeys{QStringLiteral("onFocus"), QStringLiteral("fullscreenOnly")};
     auto *grabSeg = settingswidgets::makeSegmented(
-        this, {QStringLiteral("获得焦点即抓取"), QStringLiteral("仅全屏时")},
+        this, {tr("获得焦点即抓取"), tr("仅全屏时")},
         qMax(0, grabKeys.indexOf(settings.value(QStringLiteral("remoteDesktop/captureMode"),
                                                  QStringLiteral("onFocus")).toString())),
         [grabKeys](int index) {
             QSettings().setValue(QStringLiteral("remoteDesktop/captureMode"), grabKeys.value(index));
         });
     auto *grabRow = settingswidgets::makeSettingsRow(
-        this, QStringLiteral("键鼠抓取"), QStringLiteral("释放键固定为 Ctrl+Alt+Enter，不可改"), grabSeg);
+        this, tr("键鼠抓取"), tr("释放键固定为 Ctrl+Alt+Enter，不可改"), grabSeg);
     settingswidgets::markLastRow(grabRow);
     generalRows->addWidget(grabRow);
 
@@ -118,7 +118,7 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     rdpSection->setSpacing(theme::kSpace2());
     rdpSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("RDP · FreeRDP 3")));
     auto *rdpGrid = makeOptionsGrid(this);
-    rdpGrid->addWidget(new QLabel(QStringLiteral("色深"), this), 0, 0);
+    rdpGrid->addWidget(new QLabel(tr("色深"), this), 0, 0);
     // 真实接生效——rdpworker.cpp 里 FreeRDP_ColorDepth 这个设置项本来就在用，
     // 之前硬编码成了 32，见那边的注释。
     auto *rdpColorDepthCombo = makeDropdownField(this, {QStringLiteral("32 bpp"), QStringLiteral("16 bpp")});
@@ -128,12 +128,12 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
         QSettings().setValue(QStringLiteral("remoteDesktop/rdpColorDepth"), index == 1 ? 16 : 32);
     });
     rdpGrid->addWidget(rdpColorDepthCombo, 0, 1);
-    rdpGrid->addWidget(new QLabel(QStringLiteral("网络质量"), this), 0, 2);
+    rdpGrid->addWidget(new QLabel(tr("网络质量"), this), 0, 2);
     // 真实接生效——freerdp_set_connection_type()，它会按档位把一整组性能标志
     // 一起设好（墙纸/主题/字体平滑/桌面合成…），跟 xfreerdp /network:lan 同路。
     const QStringList netKeys{QStringLiteral("auto"), QStringLiteral("lan"), QStringLiteral("wan")};
     auto *rdpNetworkCombo = makeDropdownField(
-        this, {QStringLiteral("自动"), QStringLiteral("局域网"), QStringLiteral("广域网")});
+        this, {tr("自动"), tr("局域网"), tr("广域网")});
     rdpNetworkCombo->setCurrentIndex(qMax(0, netKeys.indexOf(settings.value(
         QStringLiteral("remoteDesktop/rdpNetwork"), QStringLiteral("auto")).toString())));
     connect(rdpNetworkCombo, &QComboBox::currentIndexChanged, this, [netKeys](int index) {
@@ -141,26 +141,26 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     });
     rdpGrid->addWidget(rdpNetworkCombo, 0, 3);
     // 真实接生效——rdpworker.cpp 的 applyUserSettings()，握手前设好那几个能力位。
-    auto *rdpAudioOutCheck = new QCheckBox(QStringLiteral("远程音频（远端声音在本机播放）"), this);
+    auto *rdpAudioOutCheck = new QCheckBox(tr("远程音频（远端声音在本机播放）"), this);
     rdpAudioOutCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/rdpAudioOut"), true).toBool());
     connect(rdpAudioOutCheck, &QCheckBox::toggled, this, [](bool checked) {
         QSettings().setValue(QStringLiteral("remoteDesktop/rdpAudioOut"), checked);
     });
     rdpGrid->addWidget(rdpAudioOutCheck, 1, 0, 1, 2);
     // 本地音频默认关：开着等于把本机麦克风交给远端机器，得是用户明确选的。
-    auto *rdpAudioInCheck = new QCheckBox(QStringLiteral("本地音频（本机麦克风送到远端）"), this);
+    auto *rdpAudioInCheck = new QCheckBox(tr("本地音频（本机麦克风送到远端）"), this);
     rdpAudioInCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/rdpAudioIn"), false).toBool());
     connect(rdpAudioInCheck, &QCheckBox::toggled, this, [](bool checked) {
         QSettings().setValue(QStringLiteral("remoteDesktop/rdpAudioIn"), checked);
     });
     rdpGrid->addWidget(rdpAudioInCheck, 4, 0, 1, 2);
-    auto *rdpFontSmoothingCheck = new QCheckBox(QStringLiteral("字体平滑"), this);
+    auto *rdpFontSmoothingCheck = new QCheckBox(tr("字体平滑"), this);
     rdpFontSmoothingCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/rdpFontSmoothing"), false).toBool());
     connect(rdpFontSmoothingCheck, &QCheckBox::toggled, this, [](bool checked) {
         QSettings().setValue(QStringLiteral("remoteDesktop/rdpFontSmoothing"), checked);
     });
     rdpGrid->addWidget(rdpFontSmoothingCheck, 1, 2, 1, 2);
-    auto *rdpDesktopCompositionCheck = new QCheckBox(QStringLiteral("桌面合成"), this);
+    auto *rdpDesktopCompositionCheck = new QCheckBox(tr("桌面合成"), this);
     rdpDesktopCompositionCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/rdpDesktopComposition"), false).toBool());
     connect(rdpDesktopCompositionCheck, &QCheckBox::toggled, this, [](bool checked) {
         QSettings().setValue(QStringLiteral("remoteDesktop/rdpDesktopComposition"), checked);
@@ -170,7 +170,7 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     // 驱动器重定向：**必须让用户自己选共享哪个目录**。默认共享家目录是个有
     // 后果的默认值——那等于把整个家目录暴露给一台远程 Windows。没选目录时
     // 勾选框本身就打不开。
-    auto *rdpDriveCheck = new QCheckBox(QStringLiteral("驱动器重定向"), this);
+    auto *rdpDriveCheck = new QCheckBox(tr("驱动器重定向"), this);
     rdpDriveCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/rdpDrive"), false).toBool());
     connect(rdpDriveCheck, &QCheckBox::toggled, this, [](bool checked) {
         QSettings().setValue(QStringLiteral("remoteDesktop/rdpDrive"), checked);
@@ -182,11 +182,11 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     driveLayout->addWidget(rdpDriveCheck);
     auto *drivePathLabel = new QLabel(driveRow);
     drivePathLabel->setObjectName(QStringLiteral("SftpFooter")); // 借用同一档次的弱化文字
-    auto *drivePickButton = new QPushButton(QStringLiteral("选择目录…"), driveRow);
+    auto *drivePickButton = new QPushButton(tr("选择目录…"), driveRow);
     theme::styleButton(drivePickButton, theme::ButtonVariant::Ghost);
     auto syncDriveRow = [rdpDriveCheck, drivePathLabel]() {
         const QString path = QSettings().value(QStringLiteral("remoteDesktop/rdpDrivePath")).toString();
-        drivePathLabel->setText(path.isEmpty() ? QStringLiteral("（未选择共享目录）") : path);
+        drivePathLabel->setText(path.isEmpty() ? tr("（未选择共享目录）") : path);
         rdpDriveCheck->setEnabled(!path.isEmpty());
         if (path.isEmpty() && rdpDriveCheck->isChecked()) {
             rdpDriveCheck->setChecked(false);
@@ -194,7 +194,7 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
         }
     };
     connect(drivePickButton, &QPushButton::clicked, this, [this, syncDriveRow]() {
-        const QString dir = QFileDialog::getExistingDirectory(this, QStringLiteral("选择要共享给远端的目录"));
+        const QString dir = QFileDialog::getExistingDirectory(this, tr("选择要共享给远端的目录"));
         if (dir.isEmpty())
             return;
         QSettings().setValue(QStringLiteral("remoteDesktop/rdpDrivePath"), dir);
@@ -207,13 +207,13 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     // 图形管线。原来 SupportGraphicsPipeline 是硬编码 FALSE 的，服务端退回
     // 传统 bitmap 路径；用户实测 xfreerdp 的 /gfx:RFX 画质明显更好，所以接上
     // 并**默认 RemoteFX**。服务端不支持 GFX 时 FreeRDP 会自己退回老路径。
-    rdpGrid->addWidget(new QLabel(QStringLiteral("图形管线"), this), 3, 0);
+    rdpGrid->addWidget(new QLabel(tr("图形管线"), this), 3, 0);
     // 没有 H.264 这一档：实测在真实 Windows 10 上选 H.264 是**黑屏**（画面
     // 采样到 0 个非黑点）——本机 FreeRDP 这个构建拿不到能用的 H.264 解码器。
     // 留一个必然黑屏的选项比没有更糟，等哪天验过能用再加回来。
     const QStringList gfxKeys{QStringLiteral("rfx"), QStringLiteral("off")};
     auto *rdpGfxCombo =
-        makeDropdownField(this, {QStringLiteral("RemoteFX"), QStringLiteral("关闭")});
+        makeDropdownField(this, {QStringLiteral("RemoteFX"), tr("关闭")});
     rdpGfxCombo->setCurrentIndex(qMax(0, gfxKeys.indexOf(settings.value(
         QStringLiteral("remoteDesktop/rdpGfx"), QStringLiteral("rfx")).toString())));
     connect(rdpGfxCombo, &QComboBox::currentIndexChanged, this, [gfxKeys](int index) {
@@ -223,11 +223,11 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
 
     // 安全层。默认自动协商（NLA → TLS → RDP），绝大多数情况不该动；强制指定
     // 是给老服务器和排查用的。对应 xfreerdp 的 /sec:。
-    rdpGrid->addWidget(new QLabel(QStringLiteral("安全层"), this), 3, 2);
+    rdpGrid->addWidget(new QLabel(tr("安全层"), this), 3, 2);
     const QStringList secKeys{QStringLiteral("auto"), QStringLiteral("nla"), QStringLiteral("tls"),
                                QStringLiteral("rdp")};
-    auto *rdpSecCombo = makeDropdownField(this, {QStringLiteral("自动协商"), QStringLiteral("仅 NLA"),
-                                                  QStringLiteral("仅 TLS"), QStringLiteral("仅 RDP")});
+    auto *rdpSecCombo = makeDropdownField(this, {tr("自动协商"), tr("仅 NLA"),
+                                                  tr("仅 TLS"), tr("仅 RDP")});
     rdpSecCombo->setCurrentIndex(qMax(0, secKeys.indexOf(settings.value(
         QStringLiteral("remoteDesktop/rdpSecurity"), QStringLiteral("auto")).toString())));
     connect(rdpSecCombo, &QComboBox::currentIndexChanged, this, [secKeys](int index) {
@@ -243,7 +243,7 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     spiceSection->setSpacing(theme::kSpace2());
     spiceSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("SPICE · spice-client-glib")));
     auto *spiceGrid = makeOptionsGrid(this);
-    spiceGrid->addWidget(new QLabel(QStringLiteral("视频编码"), this), 0, 0);
+    spiceGrid->addWidget(new QLabel(tr("视频编码"), this), 0, 0);
     // 真实接生效——display channel 连上时调
     // spice_display_channel_change_preferred_video_codec_type()。这是**偏好**：
     // 服务端不支持就继续用它原来那种，见 spiceclient.cpp 那处的注释。
@@ -258,12 +258,12 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
                              index == 1 ? QStringLiteral("vp8") : QStringLiteral("h264"));
     });
     spiceGrid->addWidget(spiceCodecCombo, 0, 1);
-    spiceGrid->addWidget(new QLabel(QStringLiteral("USB 重定向"), this), 0, 2);
+    spiceGrid->addWidget(new QLabel(tr("USB 重定向"), this), 0, 2);
     // 真实接生效——"关闭"关掉 session 的 enable-usbredir，"自动"打开设备管理器
     // 的 auto-connect，"询问"是默认(通道开着，等用户在 USB 对话框里点)。
     const QStringList usbKeys{QStringLiteral("ask"), QStringLiteral("auto"), QStringLiteral("off")};
     auto *spiceUsbCombo =
-        makeDropdownField(this, {QStringLiteral("询问"), QStringLiteral("自动"), QStringLiteral("关闭")});
+        makeDropdownField(this, {tr("询问"), tr("自动"), tr("关闭")});
     spiceUsbCombo->setCurrentIndex(qMax(0, usbKeys.indexOf(settings.value(
         QStringLiteral("remoteDesktop/spiceUsbPolicy"), QStringLiteral("ask")).toString())));
     connect(spiceUsbCombo, &QComboBox::currentIndexChanged, this, [usbKeys](int index) {
@@ -282,7 +282,7 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     connect(spiceResolutionSwitch, &SettingsSwitch::toggled, this, [](bool checked) {
         QSettings().setValue(QStringLiteral("remoteDesktop/spiceDynamicResolution"), checked);
     });
-    spiceGrid->addWidget(new QLabel(QStringLiteral("动态分辨率（agent）"), this), 1, 0);
+    spiceGrid->addWidget(new QLabel(tr("动态分辨率（agent）"), this), 1, 0);
     spiceGrid->addWidget(spiceResolutionSwitch, 1, 1);
     spiceSection->addLayout(spiceGrid);
     root->addLayout(spiceSection);
@@ -292,7 +292,7 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     vncSection->setSpacing(theme::kSpace2());
     vncSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("VNC")));
     auto *vncGrid = makeOptionsGrid(this);
-    vncGrid->addWidget(new QLabel(QStringLiteral("压缩"), this), 0, 0);
+    vncGrid->addWidget(new QLabel(tr("压缩"), this), 0, 0);
     // 真实接生效——vncworker.cpp 里 appData.encodingsString/compressLevel/
     // qualityLevel，握手时就要发出去，见那边的注释。
     auto *vncCompressionCombo = makeDropdownField(this, {QStringLiteral("Tight · 6"), QStringLiteral("ZRLE")});
@@ -307,7 +307,7 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     });
     vncGrid->addWidget(vncCompressionCombo, 0, 1);
     // 真实接生效——vncworker.cpp 的 applyInputEvents() 直接不发出向输入。
-    auto *vncViewOnlyCheck = new QCheckBox(QStringLiteral("仅查看模式"), this);
+    auto *vncViewOnlyCheck = new QCheckBox(tr("仅查看模式"), this);
     vncViewOnlyCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/vncViewOnly"), false).toBool());
     connect(vncViewOnlyCheck, &QCheckBox::toggled, this, [](bool checked) {
         QSettings().setValue(QStringLiteral("remoteDesktop/vncViewOnly"), checked);

@@ -32,7 +32,7 @@ SettingsTerminalPage::SettingsTerminalPage(QWidget *parent) : QWidget(parent)
     // ── 字体 ──
     auto *fontSection = new QVBoxLayout();
     fontSection->setSpacing(theme::kSpace2());
-    fontSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("字体")));
+    fontSection->addWidget(settingswidgets::makeSectionHeading(this, tr("字体")));
     auto *fontRows = new QVBoxLayout();
     fontRows->setContentsMargins(0, 0, 0, 0);
     fontRows->setSpacing(0);
@@ -71,7 +71,7 @@ SettingsTerminalPage::SettingsTerminalPage(QWidget *parent) : QWidget(parent)
     });
     fontRowLayout->addWidget(fontCombo, 1);
     fontRowLayout->addWidget(sizeEdit);
-    auto *fontRow = settingswidgets::makeSettingsRow(this, QStringLiteral("字体与字号"), QString(), fontRowControl);
+    auto *fontRow = settingswidgets::makeSettingsRow(this, tr("字体与字号"), QString(), fontRowControl);
     settingswidgets::markLastRow(fontRow);
     fontRows->addWidget(fontRow);
     fontSection->addLayout(fontRows);
@@ -85,7 +85,7 @@ SettingsTerminalPage::SettingsTerminalPage(QWidget *parent) : QWidget(parent)
     // 计划要求的最终形态，不是权宜简化。
     auto *schemeSection = new QVBoxLayout();
     schemeSection->setSpacing(theme::kSpace2());
-    schemeSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("配色方案")));
+    schemeSection->addWidget(settingswidgets::makeSectionHeading(this, tr("配色方案")));
     auto *schemeCombo = new QComboBox(this);
     schemeCombo->setFixedWidth(220);
     // "TatoTerm" 是打包进 qrc 资源的内置配色(:/colorschemes/TatoTerm.colorscheme)，
@@ -108,7 +108,7 @@ SettingsTerminalPage::SettingsTerminalPage(QWidget *parent) : QWidget(parent)
         QSettings s;
         s.setValue(QStringLiteral("terminal/colorScheme"), text);
     });
-    auto *schemeRow = settingswidgets::makeSettingsRow(this, QStringLiteral("终端配色"), QString(), schemeCombo);
+    auto *schemeRow = settingswidgets::makeSettingsRow(this, tr("终端配色"), QString(), schemeCombo);
     settingswidgets::markLastRow(schemeRow);
     schemeSection->addWidget(schemeRow);
     root->addLayout(schemeSection);
@@ -116,7 +116,7 @@ SettingsTerminalPage::SettingsTerminalPage(QWidget *parent) : QWidget(parent)
     // ── 行为 ──
     auto *behaviorSection = new QVBoxLayout();
     behaviorSection->setSpacing(theme::kSpace2());
-    behaviorSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("行为")));
+    behaviorSection->addWidget(settingswidgets::makeSectionHeading(this, tr("行为")));
     auto *behaviorRows = new QVBoxLayout();
     behaviorRows->setContentsMargins(0, 0, 0, 0);
     behaviorRows->setSpacing(0);
@@ -131,7 +131,7 @@ SettingsTerminalPage::SettingsTerminalPage(QWidget *parent) : QWidget(parent)
         s.setValue(QStringLiteral("terminal/scrollbackLines"), scrollbackEdit->text().toInt());
     });
     behaviorRows->addWidget(
-        settingswidgets::makeSettingsRow(this, QStringLiteral("回滚行数"), QString(), scrollbackEdit));
+        settingswidgets::makeSettingsRow(this, tr("回滚行数"), QString(), scrollbackEdit));
 
     auto *cursorRowControl = new QWidget(this);
     auto *cursorRowLayout = new QHBoxLayout(cursorRowControl);
@@ -142,7 +142,7 @@ SettingsTerminalPage::SettingsTerminalPage(QWidget *parent) : QWidget(parent)
     const int cursorIndex =
         savedCursorShape == QStringLiteral("bar") ? 1 : (savedCursorShape == QStringLiteral("underline") ? 2 : 0);
     auto *cursorSeg = settingswidgets::makeSegmented(
-        cursorRowControl, {QStringLiteral("块状"), QStringLiteral("竖线"), QStringLiteral("下划线")}, cursorIndex,
+        cursorRowControl, {tr("块状"), tr("竖线"), tr("下划线")}, cursorIndex,
         [](int index) {
             QSettings s;
             s.setValue(QStringLiteral("terminal/cursorShape"),
@@ -157,7 +157,7 @@ SettingsTerminalPage::SettingsTerminalPage(QWidget *parent) : QWidget(parent)
     });
     cursorRowLayout->addWidget(cursorSeg);
     cursorRowLayout->addWidget(blinkSwitch);
-    behaviorRows->addWidget(settingswidgets::makeSettingsRow(this, QStringLiteral("光标"), QString(), cursorRowControl));
+    behaviorRows->addWidget(settingswidgets::makeSettingsRow(this, tr("光标"), QString(), cursorRowControl));
 
     auto *middleClickSwitch = new SettingsSwitch(this);
     // QTermWidget 没有专门的"选中即复制"开关，但有 copyAvailable(bool)信号
@@ -171,7 +171,7 @@ SettingsTerminalPage::SettingsTerminalPage(QWidget *parent) : QWidget(parent)
         s.setValue(QStringLiteral("terminal/copyOnSelect"), checked);
     });
     behaviorRows->addWidget(settingswidgets::makeSettingsRow(
-        this, QStringLiteral("选中即复制"), QStringLiteral("中键粘贴仅 Linux 默认开启"), middleClickSwitch));
+        this, tr("选中即复制"), tr("中键粘贴仅 Linux 默认开启"), middleClickSwitch));
 
     auto *confirmPasteSwitch = new SettingsSwitch(this);
     confirmPasteSwitch->setChecked(settings.value(QStringLiteral("terminal/confirmMultilinePaste"), true).toBool());
@@ -180,20 +180,20 @@ SettingsTerminalPage::SettingsTerminalPage(QWidget *parent) : QWidget(parent)
         s.setValue(QStringLiteral("terminal/confirmMultilinePaste"), checked);
     });
     behaviorRows->addWidget(settingswidgets::makeSettingsRow(
-        this, QStringLiteral("粘贴多行前确认"), QStringLiteral("超过 3 行或含换行时提示，防误粘命令"),
+        this, tr("粘贴多行前确认"), tr("超过 3 行或含换行时提示，防误粘命令"),
         confirmPasteSwitch));
 
     const QString savedBell = settings.value(QStringLiteral("terminal/bellMode"), QStringLiteral("visual")).toString();
     const int bellIndex =
         savedBell == QStringLiteral("off") ? 0 : (savedBell == QStringLiteral("sound") ? 2 : 1);
     auto *bellSeg = settingswidgets::makeSegmented(
-        this, {QStringLiteral("关闭"), QStringLiteral("视觉"), QStringLiteral("声音")}, bellIndex, [](int index) {
+        this, {tr("关闭"), tr("视觉"), tr("声音")}, bellIndex, [](int index) {
             QSettings s;
             s.setValue(QStringLiteral("terminal/bellMode"),
                        index == 0 ? QStringLiteral("off") : (index == 2 ? QStringLiteral("sound")
                                                                          : QStringLiteral("visual")));
         });
-    auto *bellRow = settingswidgets::makeSettingsRow(this, QStringLiteral("铃声"), QString(), bellSeg);
+    auto *bellRow = settingswidgets::makeSettingsRow(this, tr("铃声"), QString(), bellSeg);
     settingswidgets::markLastRow(bellRow);
     behaviorRows->addWidget(bellRow);
 

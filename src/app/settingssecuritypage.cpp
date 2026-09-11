@@ -67,9 +67,9 @@ SettingsSecurityPage::SettingsSecurityPage(TrustStore *trustStore, ProfileStore 
     statusDot->setStyleSheet(QStringLiteral("background: %1;").arg(theme::accent().name()));
     statusLayout->addWidget(statusDot, 0, Qt::AlignVCenter);
     auto *statusText = new QLabel(
-        QStringLiteral("系统密钥链（%1，通过 qtkeychain 接入，具体后端取决于当前系统）")
+        tr("系统密钥链（%1，通过 qtkeychain 接入，具体后端取决于当前系统）")
             .arg(QSysInfo::kernelType() == QStringLiteral("linux") ? QStringLiteral("libsecret / KWallet")
-                                                                    : QStringLiteral("系统凭据管理器")),
+                                                                    : tr("系统凭据管理器")),
         statusCard);
     statusText->setWordWrap(true);
     statusLayout->addWidget(statusText, 1);
@@ -78,7 +78,7 @@ SettingsSecurityPage::SettingsSecurityPage(TrustStore *trustStore, ProfileStore 
     // ── 凭据(除了"清除全部凭据"按钮，这一节全部 UI 占位，见头文件注释) ──
     auto *credentialSection = new QVBoxLayout();
     credentialSection->setSpacing(theme::kSpace2());
-    credentialSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("凭据")));
+    credentialSection->addWidget(settingswidgets::makeSectionHeading(this, tr("凭据")));
     auto *credentialRows = new QVBoxLayout();
     credentialRows->setContentsMargins(0, 0, 0, 0);
     credentialRows->setSpacing(0);
@@ -96,16 +96,16 @@ SettingsSecurityPage::SettingsSecurityPage(TrustStore *trustStore, ProfileStore 
         s.setValue(QStringLiteral("security/savePasswords"), checked);
     });
     credentialRows->addWidget(settingswidgets::makeSettingsRow(
-        this, QStringLiteral("保存密码与私钥口令"), QStringLiteral("只进系统密钥链，永不上传服务器"),
+        this, tr("保存密码与私钥口令"), tr("只进系统密钥链，永不上传服务器"),
         savePasswordSwitch));
 
     // "空闲多久后要求重新解锁"——qtkeychain/libsecret 没有"已解锁/已锁定"这个
     // 可查询、可强制触发的概念(见头文件注释)，选了也没有真实的锁定动作可以
     // 执行，继续保留成占位，不接 onSelect。
     auto *lockAfterSeg = settingswidgets::makeSegmented(
-        this, {QStringLiteral("15 分钟"), QStringLiteral("1 小时"), QStringLiteral("不要求")}, 1, nullptr);
+        this, {tr("15 分钟"), tr("1 小时"), tr("不要求")}, 1, nullptr);
     credentialRows->addWidget(
-        settingswidgets::makeSettingsRow(this, QStringLiteral("空闲多久后要求重新解锁"), QString(), lockAfterSeg));
+        settingswidgets::makeSettingsRow(this, tr("空闲多久后要求重新解锁"), QString(), lockAfterSeg));
 
     auto *sshAgentSwitch = new SettingsSwitch(this);
     // 全局开关，对全部 SSH 连接生效(见 sshsession.cpp)——不是设计稿原文
@@ -119,7 +119,7 @@ SettingsSecurityPage::SettingsSecurityPage(TrustStore *trustStore, ProfileStore 
         s.setValue(QStringLiteral("security/sshAgentForwarding"), checked);
     });
     auto *sshAgentRow = settingswidgets::makeSettingsRow(
-        this, QStringLiteral("SSH agent 转发"), QStringLiteral("对全部 SSH 连接生效，默认关闭"), sshAgentSwitch);
+        this, tr("SSH agent 转发"), tr("对全部 SSH 连接生效，默认关闭"), sshAgentSwitch);
     settingswidgets::markLastRow(sshAgentRow);
     credentialRows->addWidget(sshAgentRow);
 
@@ -128,7 +128,7 @@ SettingsSecurityPage::SettingsSecurityPage(TrustStore *trustStore, ProfileStore 
 
     // ── 主机指纹(真实数据) ──
     auto *fingerprintHeader = new QHBoxLayout();
-    fingerprintHeader->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("主机指纹")));
+    fingerprintHeader->addWidget(settingswidgets::makeSectionHeading(this, tr("主机指纹")));
     fingerprintHeader->addStretch(1);
     m_countLabel = new QLabel(this);
     theme::styleDynamic(m_countLabel, [this]() {
@@ -144,7 +144,7 @@ SettingsSecurityPage::SettingsSecurityPage(TrustStore *trustStore, ProfileStore 
     // (那是给假想中的 SSH known_hosts 场景画的例子，TrustStore 目前只有 RDP
     // 一个真实调用方，见 core/truststore.h 顶部注释)。
     m_table->setHorizontalHeaderLabels(
-        {QStringLiteral("主机"), QStringLiteral("协议"), QStringLiteral("指纹"), QStringLiteral("")});
+        {tr("主机"), tr("协议"), tr("指纹"), QStringLiteral("")});
     m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Fixed);
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
     m_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
@@ -163,14 +163,14 @@ SettingsSecurityPage::SettingsSecurityPage(TrustStore *trustStore, ProfileStore 
     // 日志这回事，TrustStore 的 fingerprint_audit_log 表只记指纹变更，
     // 顺手改成如实的文案，不然点开一个只有指纹记录的日志会觉得"凭据读取"
     // 那部分是不是没做对。
-    auto *auditHint = new QLabel(QStringLiteral("审计日志只记录主机指纹变更事件"), this);
+    auto *auditHint = new QLabel(tr("审计日志只记录主机指纹变更事件"), this);
     theme::styleDynamic(auditHint, [auditHint]() {
         auditHint->setStyleSheet(QStringLiteral("color: %1; font-family: 'IBM Plex Mono', monospace; font-size: 11px;")
                                       .arg(theme::cssRgba(theme::textAlpha(55))));
     });
     footer->addWidget(auditHint);
     footer->addStretch(1);
-    auto *auditButton = new QPushButton(QStringLiteral("打开审计日志"), this);
+    auto *auditButton = new QPushButton(tr("打开审计日志"), this);
     theme::styleButton(auditButton, theme::ButtonVariant::Ghost);
     connect(auditButton, &QPushButton::clicked, this, [this]() {
         auto *dialog = new AuditLogDialog(m_trustStore, this);
@@ -178,7 +178,7 @@ SettingsSecurityPage::SettingsSecurityPage(TrustStore *trustStore, ProfileStore 
         dialog->show();
     });
     footer->addWidget(auditButton);
-    auto *clearAllButton = new QPushButton(QStringLiteral("清除全部凭据"), this);
+    auto *clearAllButton = new QPushButton(tr("清除全部凭据"), this);
     theme::styleButton(clearAllButton, theme::ButtonVariant::Secondary);
     connect(clearAllButton, &QPushButton::clicked, this, &SettingsSecurityPage::handleClearAllCredentials);
     footer->addWidget(clearAllButton);
@@ -192,14 +192,14 @@ void SettingsSecurityPage::reloadFingerprints()
     if (m_trustStore == nullptr)
         return;
     const QVector<TrustedFingerprint> fingerprints = m_trustStore->listTrustedFingerprints();
-    m_countLabel->setText(QStringLiteral("%1 条已知主机").arg(fingerprints.size()));
+    m_countLabel->setText(tr("%1 条已知主机").arg(fingerprints.size()));
     m_table->setRowCount(fingerprints.size());
     for (int i = 0; i < fingerprints.size(); ++i) {
         const TrustedFingerprint &fp = fingerprints.at(i);
         m_table->setItem(i, 0, new QTableWidgetItem(QStringLiteral("%1:%2").arg(fp.host).arg(fp.port)));
         m_table->setItem(i, 1, new QTableWidgetItem(fp.protocol));
         m_table->setItem(i, 2, new QTableWidgetItem(fp.fingerprint));
-        auto *deleteLabel = new ClickableLabel(QStringLiteral("删除"), m_table);
+        auto *deleteLabel = new ClickableLabel(tr("删除"), m_table);
         deleteLabel->setAlignment(Qt::AlignCenter);
         const QString host = fp.host;
         const quint16 port = fp.port;
@@ -237,12 +237,12 @@ void SettingsSecurityPage::handleClearAllCredentials()
             refs.append(profile.credentialRef);
     }
     if (refs.isEmpty()) {
-        QMessageBox::information(this, QStringLiteral("清除全部凭据"), QStringLiteral("没有已保存的凭据。"));
+        QMessageBox::information(this, tr("清除全部凭据"), tr("没有已保存的凭据。"));
         return;
     }
     const auto answer = QMessageBox::question(
-        this, QStringLiteral("清除全部凭据"),
-        QStringLiteral("将删除系统密钥链里保存的 %1 条连接密码/私钥口令，下次连接需要重新输入。此操作不可撤销，确定继续吗？")
+        this, tr("清除全部凭据"),
+        tr("将删除系统密钥链里保存的 %1 条连接密码/私钥口令，下次连接需要重新输入。此操作不可撤销，确定继续吗？")
             .arg(refs.size()),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes)

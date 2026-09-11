@@ -1,5 +1,6 @@
 #include "app/settingsshortcutspage.h"
 
+#include <QCoreApplication>
 #include <QAbstractItemView>
 #include <QFile>
 #include <QFileDialog>
@@ -41,7 +42,14 @@ protected:
     }
 };
 
-const QString kFooterHintIdle = QStringLiteral("Backspace 清除绑定 · Esc 取消录入");
+// 这行提示是**静态初始化期**就要用的值，不能写成全局 const QString + tr()：
+// 那时候 QApplication 还没建、翻译器还没装，而且匿名命名空间里的自由函数也没有
+// tr() 的上下文（这个项目在别的设置项上踩过静态初始化顺序的坑）。改成运行时
+// 求值的函数。
+QString footerHintIdle()
+{
+    return QCoreApplication::translate("SettingsShortcutsPage", "Backspace 清除绑定 · Esc 取消录入");
+}
 
 QLabel *makeKeyTag(QWidget *parent, const QString &text, bool outline = false)
 {
@@ -70,8 +78,9 @@ QVector<DisplayRow> buildDisplayRows()
     for (const ShortcutRegistry::ActionDef &def : ShortcutRegistry::instance().actions()) {
         rows.append(DisplayRow{def.id, def.label, def.scope, def.editable});
         if (def.id == QStringLiteral("window.fullscreenToggle")) {
-            rows.append(
-                DisplayRow{QString(), QStringLiteral("切换到第 N 个会话 tab"), QStringLiteral("窗口"), false});
+            rows.append(DisplayRow{QString(),
+                                   QCoreApplication::translate("SettingsShortcutsPage", "切换到第 N 个会话 tab"),
+                                   QCoreApplication::translate("SettingsShortcutsPage", "窗口"), false});
         }
     }
     return rows;
@@ -88,13 +97,13 @@ SettingsShortcutsPage::SettingsShortcutsPage(QWidget *parent) : QWidget(parent)
     filterRow->setContentsMargins(0, 0, 0, 0);
     filterRow->setSpacing(theme::kSpace2());
     m_search = new QLineEdit(this);
-    m_search->setPlaceholderText(QStringLiteral("搜索动作或按键"));
+    m_search->setPlaceholderText(tr("搜索动作或按键"));
     m_search->setClearButtonEnabled(true);
     connect(m_search, &QLineEdit::textChanged, this, [this](const QString &) { applyFilter(); });
     filterRow->addWidget(m_search, 1);
     m_scopeFilter = settingswidgets::makeSegmented(
-        this, {QStringLiteral("全部"), QStringLiteral("窗口"), QStringLiteral("终端"), QStringLiteral("远程桌面"),
-               QStringLiteral("知识库")},
+        this, {tr("全部"), tr("窗口"), tr("终端"), tr("远程桌面"),
+               tr("知识库")},
         0, [this](int index) {
             m_scopeFilterIndex = index;
             applyFilter();
@@ -115,7 +124,7 @@ SettingsShortcutsPage::SettingsShortcutsPage(QWidget *parent) : QWidget(parent)
     m_table = new QTableWidget(0, 4, this);
     m_table->setObjectName(QStringLiteral("ShortcutTable"));
     m_table->setHorizontalHeaderLabels(
-        {QStringLiteral("动作"), QStringLiteral("按键"), QStringLiteral("作用域"), QString()});
+        {tr("动作"), tr("按键"), tr("作用域"), QString()});
     m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
     m_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Fixed);
@@ -130,18 +139,18 @@ SettingsShortcutsPage::SettingsShortcutsPage(QWidget *parent) : QWidget(parent)
     root->addWidget(m_table, 1);
 
     auto *footer = new QHBoxLayout();
-    auto *hint = new QLabel(kFooterHintIdle, this);
+    auto *hint = new QLabel(footerHintIdle(), this);
     theme::styleDynamic(hint, [hint]() {
         hint->setStyleSheet(QStringLiteral("color: %1; font-family: 'IBM Plex Mono', monospace; font-size: 11px;")
                                  .arg(theme::cssRgba(theme::textAlpha(55))));
     });
     footer->addWidget(hint);
     footer->addStretch(1);
-    auto *exportButton = new QPushButton(QStringLiteral("导出"), this);
+    auto *exportButton = new QPushButton(tr("导出"), this);
     theme::styleButton(exportButton, theme::ButtonVariant::Ghost);
     connect(exportButton, &QPushButton::clicked, this, &SettingsShortcutsPage::handleExport);
     footer->addWidget(exportButton);
-    auto *resetAllButton = new QPushButton(QStringLiteral("全部恢复默认"), this);
+    auto *resetAllButton = new QPushButton(tr("全部恢复默认"), this);
     theme::styleButton(resetAllButton, theme::ButtonVariant::Secondary);
     connect(resetAllButton, &QPushButton::clicked, this, &SettingsShortcutsPage::handleResetAll);
     footer->addWidget(resetAllButton);
@@ -174,7 +183,7 @@ void SettingsShortcutsPage::rebuildTable()
             tag->setProperty("tag", QStringLiteral("neutral"));
             tag->setProperty("mono", true);
             tag->setAlignment(Qt::AlignCenter);
-            tag->setText(keys.isEmpty() ? QStringLiteral("未绑定") : keys.toString());
+            tag->setText(keys.isEmpty() ? tr("未绑定") : keys.toString());
             const QString actionId = row.id;
             tag->onClick = [this, actionId]() { beginCapture(actionId); };
             m_table->setCellWidget(i, 1, tag);
@@ -192,7 +201,7 @@ void SettingsShortcutsPage::rebuildTable()
         m_table->setItem(i, 2, scopeItem);
 
         if (!editable) {
-            auto *fixedLabel = new QLabel(QStringLiteral("固定"), m_table);
+            auto *fixedLabel = new QLabel(tr("固定"), m_table);
             fixedLabel->setAlignment(Qt::AlignCenter);
             theme::styleDynamic(fixedLabel, [fixedLabel]() {
                 fixedLabel->setStyleSheet(
@@ -200,7 +209,7 @@ void SettingsShortcutsPage::rebuildTable()
             });
             m_table->setCellWidget(i, 3, fixedLabel);
         } else if (registry.isCustomized(row.id)) {
-            auto *resetLabel = new ClickableLabel(QStringLiteral("重置"), m_table);
+            auto *resetLabel = new ClickableLabel(tr("重置"), m_table);
             resetLabel->setAlignment(Qt::AlignCenter);
             resetLabel->setProperty("accentText", true);
             const QString actionId = row.id;
@@ -231,8 +240,8 @@ void SettingsShortcutsPage::rebuildTable()
 void SettingsShortcutsPage::applyFilter()
 {
     const QString needle = m_search->text().trimmed();
-    static const QVector<QString> kScopeLabels = {QString(), QStringLiteral("窗口"), QStringLiteral("终端"),
-                                                   QStringLiteral("远程桌面"), QStringLiteral("知识库")};
+    static const QVector<QString> kScopeLabels = {QString(), tr("窗口"), tr("终端"),
+                                                   tr("远程桌面"), tr("知识库")};
     const QString scopeNeedle = m_scopeFilterIndex > 0 ? kScopeLabels.at(m_scopeFilterIndex) : QString();
 
     for (int i = 0; i < m_table->rowCount(); ++i) {
@@ -269,13 +278,13 @@ void SettingsShortcutsPage::showConflict(const QString &conflictActionId)
 {
     const ShortcutRegistry::ActionDef def = ShortcutRegistry::instance().actionDef(conflictActionId);
     m_conflictLabel->setText(
-        QStringLiteral("此按键已绑定到「%1」，未保存。").arg(def.id.isEmpty() ? conflictActionId : def.label));
+        tr("此按键已绑定到「%1」，未保存。").arg(def.id.isEmpty() ? conflictActionId : def.label));
     m_conflictBar->setVisible(true);
 }
 
 void SettingsShortcutsPage::handleExport()
 {
-    const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("导出快捷键"),
+    const QString path = QFileDialog::getSaveFileName(this, tr("导出快捷键"),
                                                         QStringLiteral("tatoterm-shortcuts.json"),
                                                         QStringLiteral("JSON (*.json)"));
     if (path.isEmpty())
@@ -290,7 +299,7 @@ void SettingsShortcutsPage::handleExport()
 
     QFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        QMessageBox::warning(this, QStringLiteral("导出快捷键"), QStringLiteral("写入文件失败：%1").arg(file.errorString()));
+        QMessageBox::warning(this, tr("导出快捷键"), tr("写入文件失败：%1").arg(file.errorString()));
         return;
     }
     file.write(QJsonDocument(obj).toJson(QJsonDocument::Indented));
@@ -299,8 +308,8 @@ void SettingsShortcutsPage::handleExport()
 void SettingsShortcutsPage::handleResetAll()
 {
     const auto answer = QMessageBox::question(
-        this, QStringLiteral("全部恢复默认"),
-        QStringLiteral("将把全部可自定义的快捷键恢复成默认绑定，此操作不可撤销，确定继续吗？"),
+        this, tr("全部恢复默认"),
+        tr("将把全部可自定义的快捷键恢复成默认绑定，此操作不可撤销，确定继续吗？"),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes)
         return;

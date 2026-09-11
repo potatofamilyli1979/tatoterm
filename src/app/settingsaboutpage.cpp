@@ -1,5 +1,6 @@
 #include "app/settingsaboutpage.h"
 
+#include <QCoreApplication>
 // 这六个宏这一轮还不存在——按计划要求，CMakeLists.txt 由另一个并发编辑的
 // 人负责给它们接上真实的 -D 编译定义(project(VERSION)/各依赖库的 CMake
 // 版本变量转编译期常量)，这里先给一份本地兜底定义，保证这个文件在
@@ -93,7 +94,9 @@ QWidget *makeDirectoryRow(QWidget *parent, const QString &label, const QString &
     auto *pathWidget = new QLabel(path, row);
     pathWidget->setProperty("mono", true);
     layout->addWidget(pathWidget, 1);
-    auto *openButton = new QPushButton(QStringLiteral("打开"), row);
+    // 这是匿名命名空间里的自由函数，没有 tr() 的上下文；用 translate() 显式
+    // 给出跟类内其它条目一样的 context，译文才落在同一处。
+    auto *openButton = new QPushButton(QCoreApplication::translate("SettingsAboutPage", "打开"), row);
     theme::styleButton(openButton, theme::ButtonVariant::Ghost);
     QObject::connect(openButton, &QPushButton::clicked, row, [path]() {
         QDir().mkpath(path); // 日志目录这一轮没有任何代码写入，按需建好再打开，不让按钮打开一个不存在的路径失败
@@ -122,7 +125,7 @@ SettingsAboutPage::SettingsAboutPage(QWidget *parent) : QWidget(parent)
     auto *nameLabel = new QLabel(QStringLiteral("TATOTERM"), this);
     nameLabel->setObjectName(QStringLiteral("AboutName"));
     titleColumn->addWidget(nameLabel);
-    auto *taglineLabel = new QLabel(QStringLiteral("本地终端与远程运维 · SSH RDP SPICE VNC"), this);
+    auto *taglineLabel = new QLabel(tr("本地终端与远程运维 · SSH RDP SPICE VNC"), this);
     taglineLabel->setObjectName(QStringLiteral("AboutTagline"));
     titleColumn->addWidget(taglineLabel);
     auto *versionLabel = new QLabel(
@@ -136,11 +139,11 @@ SettingsAboutPage::SettingsAboutPage(QWidget *parent) : QWidget(parent)
 
     auto *actionsColumn = new QVBoxLayout();
     actionsColumn->setSpacing(theme::kSpace2());
-    m_checkUpdateButton = new QPushButton(QStringLiteral("检查更新"), this);
+    m_checkUpdateButton = new QPushButton(tr("检查更新"), this);
     theme::styleButton(m_checkUpdateButton, theme::ButtonVariant::Primary);
     connect(m_checkUpdateButton, &QPushButton::clicked, this, &SettingsAboutPage::handleCheckUpdate);
     actionsColumn->addWidget(m_checkUpdateButton);
-    auto *copyInfoButton = new QPushButton(QStringLiteral("复制版本信息"), this);
+    auto *copyInfoButton = new QPushButton(tr("复制版本信息"), this);
     theme::styleButton(copyInfoButton, theme::ButtonVariant::Secondary);
     connect(copyInfoButton, &QPushButton::clicked, this, &SettingsAboutPage::handleCopyVersionInfo);
     actionsColumn->addWidget(copyInfoButton);
@@ -163,16 +166,16 @@ SettingsAboutPage::SettingsAboutPage(QWidget *parent) : QWidget(parent)
     };
     connect(service, &UpdateService::upToDate, this, [finish](bool user) {
         if (user)
-            finish(QStringLiteral("已是最新版本（%1）").arg(UpdateService::currentVersion()));
+            finish(tr("已是最新版本（%1）").arg(UpdateService::currentVersion()));
     });
     connect(service, &UpdateService::checkFailed, this, [finish](const QString &message, bool user) {
         if (user)
-            finish(QStringLiteral("检查失败：%1").arg(message));
+            finish(tr("检查失败：%1").arg(message));
     });
     connect(service, &UpdateService::updateAvailable, this, [this, finish](const ReleaseInfo &info, bool user) {
         if (!user)
             return;
-        finish(QStringLiteral("发现新版本 %1").arg(info.version));
+        finish(tr("发现新版本 %1").arg(info.version));
         auto *dialog = new UpgradeDialog(info, this);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         connect(dialog, &UpgradeDialog::skipRequested, UpdateService::instance(), &UpdateService::setSkippedVersion);
@@ -184,7 +187,7 @@ SettingsAboutPage::SettingsAboutPage(QWidget *parent) : QWidget(parent)
     // ── 运行时依赖库版本 ──
     auto *runtimeSection = new QVBoxLayout();
     runtimeSection->setSpacing(theme::kSpace2());
-    auto *runtimeHeading = new QLabel(QStringLiteral("运行时"), this);
+    auto *runtimeHeading = new QLabel(tr("运行时"), this);
     theme::styleDynamic(runtimeHeading, [runtimeHeading]() {
         runtimeHeading->setStyleSheet(QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(60))));
     });
@@ -195,7 +198,7 @@ SettingsAboutPage::SettingsAboutPage(QWidget *parent) : QWidget(parent)
     const QVector<QPair<QString, QString>> runtimeRows = {
         {QStringLiteral("Qt"), QString::fromLatin1(QT_VERSION_STR)},
         {QStringLiteral("libssh"), QString::fromLatin1(LIBSSH_VERSION_STR)},
-        {QStringLiteral("libvterm"), QStringLiteral("内置")},
+        {QStringLiteral("libvterm"), tr("内置")},
         {QStringLiteral("FreeRDP"), QString::fromLatin1(FREERDP_VERSION_STR)},
         {QStringLiteral("spice-client-glib"), QString::fromLatin1(SPICE_CLIENT_GLIB_VERSION_STR)},
         {QStringLiteral("libvncclient"), QString::fromLatin1(VNCCLIENT_VERSION_STR)},
@@ -217,7 +220,7 @@ SettingsAboutPage::SettingsAboutPage(QWidget *parent) : QWidget(parent)
     // ── 目录 ──
     auto *dirSection = new QVBoxLayout();
     dirSection->setSpacing(theme::kSpace2());
-    auto *dirHeading = new QLabel(QStringLiteral("目录"), this);
+    auto *dirHeading = new QLabel(tr("目录"), this);
     theme::styleDynamic(dirHeading, [dirHeading]() {
         dirHeading->setStyleSheet(QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(60))));
     });
@@ -229,12 +232,12 @@ SettingsAboutPage::SettingsAboutPage(QWidget *parent) : QWidget(parent)
     // 文件真正所在的位置多一层——QSettings 用的是 ~/.config/TatoTerm/TatoTerm.conf，
     // 也就是 ~/.config/TatoTerm。直接问 QSettings 自己的文件在哪，取它的目录，
     // 这样不管以后换了格式/作用域都还是对的。
-    dirRows->addWidget(makeDirectoryRow(this, QStringLiteral("配置"),
+    dirRows->addWidget(makeDirectoryRow(this, tr("配置"),
                                          QFileInfo(QSettings().fileName()).absolutePath()));
     dirRows->addWidget(makeDirectoryRow(
-        this, QStringLiteral("知识库"),
+        this, tr("知识库"),
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/knowledgebase")));
-    dirRows->addWidget(makeDirectoryRow(this, QStringLiteral("日志"), logging::logDirectory(), /*last=*/true));
+    dirRows->addWidget(makeDirectoryRow(this, tr("日志"), logging::logDirectory(), /*last=*/true));
     dirSection->addLayout(dirRows);
     root->addLayout(dirSection);
 
@@ -255,7 +258,7 @@ SettingsAboutPage::SettingsAboutPage(QWidget *parent) : QWidget(parent)
 void SettingsAboutPage::handleCheckUpdate()
 {
     m_checkUpdateButton->setEnabled(false);
-    m_updateStatus->setText(QStringLiteral("正在检查…"));
+    m_updateStatus->setText(tr("正在检查…"));
     m_updateStatus->show();
     UpdateService::instance()->checkNow(true);
 }

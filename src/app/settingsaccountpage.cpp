@@ -38,16 +38,16 @@ SettingsAccountPage::SettingsAccountPage(SyncClient *syncClient, ProfileStore *s
     // 而不是更靠上：绝大多数时候填一次就再也不用动，不该占据首屏。
     auto *serverSection = new QVBoxLayout();
     serverSection->setSpacing(theme::kSpace2());
-    serverSection->addWidget(settingswidgets::makeSectionHeading(this, QStringLiteral("服务器")));
+    serverSection->addWidget(settingswidgets::makeSectionHeading(this, tr("服务器")));
     m_serverEdit = new QLineEdit(m_syncClient->serverBaseUrl(), this);
-    m_serverEdit->setPlaceholderText(QStringLiteral("http://主机:端口"));
+    m_serverEdit->setPlaceholderText(tr("http://主机:端口"));
     m_serverEdit->setMinimumWidth(260);
     // 编辑完(回车或失去焦点)才提交，不是每敲一个字符就改一次——改地址会连带
     // 退登录，边打字边触发显然不行。
     connect(m_serverEdit, &QLineEdit::editingFinished, this, &SettingsAccountPage::applyServerUrl);
     auto *serverRow = settingswidgets::makeSettingsRow(
-        this, QStringLiteral("服务器地址"),
-        QStringLiteral("改动后会退出当前登录——访问令牌由原服务器签发，对新服务器无效"), m_serverEdit);
+        this, tr("服务器地址"),
+        tr("改动后会退出当前登录——访问令牌由原服务器签发，对新服务器无效"), m_serverEdit);
     settingswidgets::markLastRow(serverRow);
     serverSection->addWidget(serverRow);
     root->addLayout(serverSection);
@@ -56,13 +56,13 @@ SettingsAccountPage::SettingsAccountPage(SyncClient *syncClient, ProfileStore *s
     // 再实现一遍表格 + 撤销确认。理由是这个功能的典型使用场景是"我的笔记本丢
     // 了，用另一台机器/手机把它踢掉"——那台机器上不一定装着客户端，网页才是
     // 真正够得着的地方；客户端里再做一份要维护两套 UI，收益不对等。
-    auto *devicesButton = new QPushButton(QStringLiteral("已同步设备"), this);
+    auto *devicesButton = new QPushButton(tr("已同步设备"), this);
     theme::styleButton(devicesButton, theme::ButtonVariant::Ghost);
     connect(devicesButton, &QPushButton::clicked, this, [this]() {
         QDesktopServices::openUrl(QUrl(m_syncClient->serverBaseUrl() + QStringLiteral("/accounts/profile/")));
     });
 
-    auto *adminButton = new QPushButton(QStringLiteral("管理后台"), this);
+    auto *adminButton = new QPushButton(tr("管理后台"), this);
     theme::styleButton(adminButton, theme::ButtonVariant::Ghost);
     connect(adminButton, &QPushButton::clicked, this, [this]() {
         QDesktopServices::openUrl(QUrl(m_syncClient->serverBaseUrl() + QStringLiteral("/admin/")));
@@ -83,7 +83,7 @@ SettingsAccountPage::SettingsAccountPage(SyncClient *syncClient, ProfileStore *s
     // ── 同步内容(三个真实分类 + 一个恒禁用的"密码与私钥口令") ──
     auto *syncContentLayout = new QVBoxLayout();
     syncContentLayout->setSpacing(theme::kSpace2());
-    syncContentLayout->addWidget(settingswidgets::makeSectionHeading(m_syncContentSection, QStringLiteral("同步内容")));
+    syncContentLayout->addWidget(settingswidgets::makeSectionHeading(m_syncContentSection, tr("同步内容")));
     auto *syncRows = new QVBoxLayout();
     syncRows->setContentsMargins(0, 0, 0, 0);
     syncRows->setSpacing(0);
@@ -92,7 +92,7 @@ SettingsAccountPage::SettingsAccountPage(SyncClient *syncClient, ProfileStore *s
     connectionsSwitch->setChecked(m_syncClient->categoryEnabled(QStringLiteral("connections")));
     connect(connectionsSwitch, &SettingsSwitch::toggled, this,
             [this](bool checked) { m_syncClient->setCategoryEnabled(QStringLiteral("connections"), checked); });
-    m_connectionsCard = settingswidgets::makeSettingsRow(m_syncContentSection, QStringLiteral("连接与分组"), QString(),
+    m_connectionsCard = settingswidgets::makeSettingsRow(m_syncContentSection, tr("连接与分组"), QString(),
                                                           connectionsSwitch);
     syncRows->addWidget(m_connectionsCard);
 
@@ -100,7 +100,7 @@ SettingsAccountPage::SettingsAccountPage(SyncClient *syncClient, ProfileStore *s
     kbSwitch->setChecked(m_syncClient->categoryEnabled(QStringLiteral("kb")));
     connect(kbSwitch, &SettingsSwitch::toggled, this,
             [this](bool checked) { m_syncClient->setCategoryEnabled(QStringLiteral("kb"), checked); });
-    m_kbCard = settingswidgets::makeSettingsRow(m_syncContentSection, QStringLiteral("知识库"), QString(), kbSwitch);
+    m_kbCard = settingswidgets::makeSettingsRow(m_syncContentSection, tr("知识库"), QString(), kbSwitch);
     syncRows->addWidget(m_kbCard);
 
     auto *teamsSwitch = new SettingsSwitch(m_syncContentSection);
@@ -108,13 +108,13 @@ SettingsAccountPage::SettingsAccountPage(SyncClient *syncClient, ProfileStore *s
     connect(teamsSwitch, &SettingsSwitch::toggled, this,
             [this](bool checked) { m_syncClient->setCategoryEnabled(QStringLiteral("teams"), checked); });
     m_teamsCard =
-        settingswidgets::makeSettingsRow(m_syncContentSection, QStringLiteral("团队与消息"), QString(), teamsSwitch);
+        settingswidgets::makeSettingsRow(m_syncContentSection, tr("团队与消息"), QString(), teamsSwitch);
     syncRows->addWidget(m_teamsCard);
 
     auto *passwordSwitch = new SettingsSwitch(m_syncContentSection);
     passwordSwitch->setEnabled(false); // 永远不参与同步，见 CredentialStore/密钥链的既有设计
-    auto *passwordRow = settingswidgets::makeSettingsRow(m_syncContentSection, QStringLiteral("密码与私钥口令"),
-                                                          QStringLiteral("仅本机密钥链，永不上传"), passwordSwitch);
+    auto *passwordRow = settingswidgets::makeSettingsRow(m_syncContentSection, tr("密码与私钥口令"),
+                                                          tr("仅本机密钥链，永不上传"), passwordSwitch);
     settingswidgets::markLastRow(passwordRow);
     syncRows->addWidget(passwordRow);
 
@@ -124,7 +124,7 @@ SettingsAccountPage::SettingsAccountPage(SyncClient *syncClient, ProfileStore *s
     // ── 冲突处理 3 选 1 ──
     auto *conflictSection = new QVBoxLayout();
     conflictSection->setSpacing(theme::kSpace2());
-    conflictSection->addWidget(settingswidgets::makeSectionHeading(m_syncContentSection, QStringLiteral("冲突处理")));
+    conflictSection->addWidget(settingswidgets::makeSectionHeading(m_syncContentSection, tr("冲突处理")));
     static const QString kPolicyValues[] = {QStringLiteral("ask"), QStringLiteral("cloud"), QStringLiteral("local")};
     int policyIndex = 0;
     for (int i = 0; i < 3; ++i) {
@@ -133,11 +133,11 @@ SettingsAccountPage::SettingsAccountPage(SyncClient *syncClient, ProfileStore *s
     }
     auto *policySeg = settingswidgets::makeSegmented(
         m_syncContentSection,
-        {QStringLiteral("每次询问"), QStringLiteral("以云端为准"), QStringLiteral("以本机为准")}, policyIndex,
+        {tr("每次询问"), tr("以云端为准"), tr("以本机为准")}, policyIndex,
         [this](int index) { m_syncClient->setConflictPolicy(kPolicyValues[index]); });
     auto *policyRow = settingswidgets::makeSettingsRow(
-        m_syncContentSection, QStringLiteral("同步冲突时"),
-        QStringLiteral("同步链本身不会暂停，冲突条目会在同步完成后按这里的选择处理"), policySeg);
+        m_syncContentSection, tr("同步冲突时"),
+        tr("同步链本身不会暂停，冲突条目会在同步完成后按这里的选择处理"), policySeg);
     settingswidgets::markLastRow(policyRow);
     conflictSection->addWidget(policyRow);
     sectionLayout->addLayout(conflictSection);
@@ -164,16 +164,16 @@ void SettingsAccountPage::applyServerUrl()
     // 表单那边已有的 checkServerReachable() 去报。
     if (!typed.isEmpty() && !typed.startsWith(QStringLiteral("http://"))
         && !typed.startsWith(QStringLiteral("https://"))) {
-        QMessageBox::warning(this, QStringLiteral("地址格式不对"),
-                              QStringLiteral("服务器地址要以 http:// 或 https:// 开头。"));
+        QMessageBox::warning(this, tr("地址格式不对"),
+                              tr("服务器地址要以 http:// 或 https:// 开头。"));
         m_serverEdit->setText(before);
         return;
     }
 
     if (m_syncClient->isLoggedIn()) {
         const auto answer = QMessageBox::question(
-            this, QStringLiteral("更换服务器"),
-            QStringLiteral("更换服务器地址会退出当前登录（%1）。\n本地数据不会删除，重新登录后按新服务器的内容同步。\n\n继续吗？")
+            this, tr("更换服务器"),
+            tr("更换服务器地址会退出当前登录（%1）。\n本地数据不会删除，重新登录后按新服务器的内容同步。\n\n继续吗？")
                 .arg(m_syncClient->currentEmail()),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
         if (answer != QMessageBox::Yes) {
@@ -193,17 +193,17 @@ void SettingsAccountPage::refreshCategoryLabels()
     // 真实数量，不去改 makeSettingsRow() 的签名再传一份摘要(那样每次数量
     // 变化还要重新构造整行)。
     if (auto *label = m_connectionsCard->findChild<QLabel *>(QStringLiteral("RowName"))) {
-        label->setText(QStringLiteral("连接与分组 · %1 台 · %2 组")
+        label->setText(tr("连接与分组 · %1 台 · %2 组")
                             .arg(m_store->listProfiles().size())
                             .arg(m_store->listGroups().size()));
     }
     if (m_kbStore) {
         if (auto *label = m_kbCard->findChild<QLabel *>(QStringLiteral("RowName")))
-            label->setText(QStringLiteral("知识库 · %1 篇").arg(m_kbStore->listDocuments().size()));
+            label->setText(tr("知识库 · %1 篇").arg(m_kbStore->listDocuments().size()));
     }
     if (m_teamStore) {
         if (auto *label = m_teamsCard->findChild<QLabel *>(QStringLiteral("RowName")))
-            label->setText(QStringLiteral("团队与消息 · %1 个团队").arg(m_teamStore->myTeams().size()));
+            label->setText(tr("团队与消息 · %1 个团队").arg(m_teamStore->myTeams().size()));
     }
 }
 

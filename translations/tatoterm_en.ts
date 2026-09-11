@@ -57,6 +57,213 @@
     </message>
 </context>
 <context>
+    <name>SettingsAboutPage</name>
+    <message>
+        <location filename="../src/app/settingsaboutpage.cpp" line="99" />
+        <source>打开</source>
+        <translation>Open</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaboutpage.cpp" line="128" />
+        <source>本地终端与远程运维 · SSH RDP SPICE VNC</source>
+        <translation>Local terminal and remote operations · SSH RDP SPICE VNC</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaboutpage.cpp" line="142" />
+        <source>检查更新</source>
+        <translation>Check for updates</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaboutpage.cpp" line="146" />
+        <source>复制版本信息</source>
+        <translation>Copy version info</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaboutpage.cpp" line="169" />
+        <source>已是最新版本（%1）</source>
+        <translation>Up to date (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaboutpage.cpp" line="173" />
+        <source>检查失败：%1</source>
+        <translation>Check failed: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaboutpage.cpp" line="178" />
+        <source>发现新版本 %1</source>
+        <translation>Version %1 is available</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaboutpage.cpp" line="190" />
+        <source>运行时</source>
+        <translation>Runtime</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaboutpage.cpp" line="201" />
+        <source>内置</source>
+        <translation>Bundled</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaboutpage.cpp" line="223" />
+        <source>目录</source>
+        <translation>Directories</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaboutpage.cpp" line="235" />
+        <source>配置</source>
+        <translation>Config</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaboutpage.cpp" line="238" />
+        <source>知识库</source>
+        <translation>Knowledge base</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaboutpage.cpp" line="240" />
+        <source>日志</source>
+        <translation>Logs</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaboutpage.cpp" line="261" />
+        <source>正在检查…</source>
+        <translation>Checking…</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsAccountPage</name>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="41" />
+        <source>服务器</source>
+        <translation>Server</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="43" />
+        <source>http://主机:端口</source>
+        <translation>http://host:port</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="49" />
+        <source>服务器地址</source>
+        <translation>Server address</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="50" />
+        <source>改动后会退出当前登录——访问令牌由原服务器签发，对新服务器无效</source>
+        <translation>Changing this signs you out: the access token was issued by the old server and is not valid for the new one</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="59" />
+        <source>已同步设备</source>
+        <translation>Synced devices</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="65" />
+        <source>管理后台</source>
+        <translation>Admin console</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="86" />
+        <source>同步内容</source>
+        <translation>What to sync</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="95" />
+        <source>连接与分组</source>
+        <translation>Connections and groups</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="103" />
+        <source>知识库</source>
+        <translation>Knowledge base</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="111" />
+        <source>团队与消息</source>
+        <translation>Teams and messages</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="116" />
+        <source>密码与私钥口令</source>
+        <translation>Passwords and key passphrases</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="117" />
+        <source>仅本机密钥链，永不上传</source>
+        <translation>Local keychain only, never uploaded</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="127" />
+        <source>冲突处理</source>
+        <translation>Conflict handling</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="136" />
+        <source>每次询问</source>
+        <translation>Ask every time</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="136" />
+        <source>以云端为准</source>
+        <translation>Prefer the server</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="136" />
+        <source>以本机为准</source>
+        <translation>Prefer this machine</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="139" />
+        <source>同步冲突时</source>
+        <translation>When a sync conflict occurs</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="140" />
+        <source>同步链本身不会暂停，冲突条目会在同步完成后按这里的选择处理</source>
+        <translation>Syncing never pauses; conflicting items are handled with this choice once the sync finishes</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="167" />
+        <source>地址格式不对</source>
+        <translation>Invalid address</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="168" />
+        <source>服务器地址要以 http:// 或 https:// 开头。</source>
+        <translation>The server address must start with http:// or https://.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="175" />
+        <source>更换服务器</source>
+        <translation>Change server</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="176" />
+        <source>更换服务器地址会退出当前登录（%1）。
+本地数据不会删除，重新登录后按新服务器的内容同步。
+
+继续吗？</source>
+        <translation>Changing the server address signs out %1.
+Local data is not deleted; after signing in again, it syncs with the new server.
+
+Continue?</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="196" />
+        <source>连接与分组 · %1 台 · %2 组</source>
+        <translation>Connections and groups · %1 hosts · %2 groups</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="202" />
+        <source>知识库 · %1 篇</source>
+        <translation>Knowledge base · %1 documents</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="206" />
+        <source>团队与消息 · %1 个团队</source>
+        <translation>Teams and messages · %1 teams</translation>
+    </message>
+</context>
+<context>
     <name>SettingsAppearancePage</name>
     <message>
         <location filename="../src/app/settingsappearancepage.cpp" line="95" />
@@ -113,6 +320,64 @@
         <location filename="../src/app/settingsappearancepage.cpp" line="202" />
         <source>缩放/界面字体改完不会立刻生效，需要重启应用</source>
         <translation>Zoom and interface font changes take effect after a restart</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsDialog</name>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="35" />
+        <source>设置</source>
+        <translation>Settings</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="59" />
+        <source>通用</source>
+        <translation>General</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="59" />
+        <source>外观</source>
+        <translation>Appearance</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="59" />
+        <source>终端</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="60" />
+        <source>远程桌面</source>
+        <translation>Remote desktop</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="60" />
+        <source>快捷键</source>
+        <translation>Shortcuts</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="60" />
+        <source>账号与同步</source>
+        <translation>Account and sync</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="61" />
+        <source>安全与密钥链</source>
+        <translation>Security and keychain</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="61" />
+        <source>关于</source>
+        <translation>About</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="85" />
+        <source>搜索设置</source>
+        <translation>Search settings</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="143" />
+        <source>没有匹配的设置</source>
+        <translation>No matching settings</translation>
     </message>
 </context>
 <context>
@@ -269,6 +534,550 @@
     </message>
 </context>
 <context>
+    <name>SettingsRemoteDesktopPage</name>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="52" />
+        <source>通用</source>
+        <translation>General</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="62" />
+        <source>自适应窗口</source>
+        <translation>Fit to window</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="62" />
+        <source>保持比例</source>
+        <translation>Keep aspect ratio</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="69" />
+        <source>默认缩放</source>
+        <translation>Default scaling</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="69" />
+        <source>对新建的会话生效</source>
+        <translation>Applies to new sessions</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="80" />
+        <source>双向</source>
+        <translation>Both ways</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="80" />
+        <source>仅本机→远端</source>
+        <translation>Local to remote only</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="80" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="216" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="266" />
+        <source>关闭</source>
+        <translation>Off</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="85" />
+        <source>剪贴板</source>
+        <translation>Clipboard</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="85" />
+        <source>SPICE 与 VNC 生效；RDP 还没有剪贴板通道</source>
+        <translation>Works for SPICE and VNC; RDP has no clipboard channel yet</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="96" />
+        <source>切走 tab 时暂停渲染</source>
+        <translation>Pause rendering when the tab is not active</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="96" />
+        <source>保持连接，只停画面，省 CPU</source>
+        <translation>Keeps the connection, stops drawing to save CPU</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="102" />
+        <source>获得焦点即抓取</source>
+        <translation>Grab on focus</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="102" />
+        <source>仅全屏时</source>
+        <translation>Fullscreen only</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="109" />
+        <source>键鼠抓取</source>
+        <translation>Keyboard and mouse grab</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="109" />
+        <source>释放键固定为 Ctrl+Alt+Enter，不可改</source>
+        <translation>The release shortcut is fixed at Ctrl+Alt+Enter</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="121" />
+        <source>色深</source>
+        <translation>Color depth</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="131" />
+        <source>网络质量</source>
+        <translation>Network quality</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="136" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="266" />
+        <source>自动</source>
+        <translation>Automatic</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="136" />
+        <source>局域网</source>
+        <translation>LAN</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="136" />
+        <source>广域网</source>
+        <translation>WAN</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="144" />
+        <source>远程音频（远端声音在本机播放）</source>
+        <translation>Remote audio (play the remote side's sound here)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="151" />
+        <source>本地音频（本机麦克风送到远端）</source>
+        <translation>Local audio (send this machine's microphone to the remote side)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="157" />
+        <source>字体平滑</source>
+        <translation>Font smoothing</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="163" />
+        <source>桌面合成</source>
+        <translation>Desktop composition</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="173" />
+        <source>驱动器重定向</source>
+        <translation>Drive redirection</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="185" />
+        <source>选择目录…</source>
+        <translation>Choose folder…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="189" />
+        <source>（未选择共享目录）</source>
+        <translation>(No shared folder selected)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="197" />
+        <source>选择要共享给远端的目录</source>
+        <translation>Choose a folder to share with the remote side</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="210" />
+        <source>图形管线</source>
+        <translation>Graphics pipeline</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="226" />
+        <source>安全层</source>
+        <translation>Security layer</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="229" />
+        <source>自动协商</source>
+        <translation>Negotiate automatically</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="229" />
+        <source>仅 NLA</source>
+        <translation>NLA only</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="230" />
+        <source>仅 TLS</source>
+        <translation>TLS only</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="230" />
+        <source>仅 RDP</source>
+        <translation>RDP only</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="246" />
+        <source>视频编码</source>
+        <translation>Video codec</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="261" />
+        <source>USB 重定向</source>
+        <translation>USB redirection</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="266" />
+        <source>询问</source>
+        <translation>Ask</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="285" />
+        <source>动态分辨率（agent）</source>
+        <translation>Dynamic resolution (agent)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="295" />
+        <source>压缩</source>
+        <translation>Compression</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="310" />
+        <source>仅查看模式</source>
+        <translation>View-only mode</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsSecurityPage</name>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="70" />
+        <source>系统密钥链（%1，通过 qtkeychain 接入，具体后端取决于当前系统）</source>
+        <translation>System keychain (%1 via qtkeychain; the backend depends on your system)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="72" />
+        <source>系统凭据管理器</source>
+        <translation>System credential manager</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="81" />
+        <source>凭据</source>
+        <translation>Credentials</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="99" />
+        <source>保存密码与私钥口令</source>
+        <translation>Save passwords and key passphrases</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="99" />
+        <source>只进系统密钥链，永不上传服务器</source>
+        <translation>Stored in the system keychain only, never uploaded</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="106" />
+        <source>15 分钟</source>
+        <translation>15 minutes</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="106" />
+        <source>1 小时</source>
+        <translation>1 hour</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="106" />
+        <source>不要求</source>
+        <translation>Not required</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="108" />
+        <source>空闲多久后要求重新解锁</source>
+        <translation>Ask for unlock after this much idle time</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="122" />
+        <source>SSH agent 转发</source>
+        <translation>SSH agent forwarding</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="122" />
+        <source>对全部 SSH 连接生效，默认关闭</source>
+        <translation>Applies to all SSH connections, off by default</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="131" />
+        <source>主机指纹</source>
+        <translation>Host fingerprints</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="147" />
+        <source>主机</source>
+        <translation>Host</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="147" />
+        <source>协议</source>
+        <translation>Protocol</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="147" />
+        <source>指纹</source>
+        <translation>Fingerprint</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="166" />
+        <source>审计日志只记录主机指纹变更事件</source>
+        <translation>The audit log only records host fingerprint changes</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="173" />
+        <source>打开审计日志</source>
+        <translation>Open audit log</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="181" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="240" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="244" />
+        <source>清除全部凭据</source>
+        <translation>Clear all credentials</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="195" />
+        <source>%1 条已知主机</source>
+        <translation>%1 known hosts</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="202" />
+        <source>删除</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="240" />
+        <source>没有已保存的凭据。</source>
+        <translation>No saved credentials.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="245" />
+        <source>将删除系统密钥链里保存的 %1 条连接密码/私钥口令，下次连接需要重新输入。此操作不可撤销，确定继续吗？</source>
+        <translation>This deletes %1 saved connection password(s)/key passphrase(s) from the system keychain; you will be asked again on the next connection. This cannot be undone. Continue?</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsShortcutPage</name>
+    <message>
+        <source>Backspace 清除绑定 · Esc 取消录入</source>
+        <translation type="vanished">Backspace clears the binding · Esc cancels recording</translation>
+    </message>
+    <message>
+        <source>切换到第 N 个会话 tab</source>
+        <translation type="vanished">Switch to session tab N</translation>
+    </message>
+    <message>
+        <source>窗口</source>
+        <translation type="vanished">Window</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsShortcutsPage</name>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="100" />
+        <source>搜索动作或按键</source>
+        <translation>Search actions or keys</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="105" />
+        <source>全部</source>
+        <translation>All</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="83" />
+        <location filename="../src/app/settingsshortcutspage.cpp" line="105" />
+        <location filename="../src/app/settingsshortcutspage.cpp" line="243" />
+        <source>窗口</source>
+        <translation>Window</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="51" />
+        <source>Backspace 清除绑定 · Esc 取消录入</source>
+        <translation>Backspace clears the binding · Esc cancels recording</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="82" />
+        <source>切换到第 N 个会话 tab</source>
+        <translation>Switch to session tab N</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="105" />
+        <location filename="../src/app/settingsshortcutspage.cpp" line="243" />
+        <source>终端</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="105" />
+        <location filename="../src/app/settingsshortcutspage.cpp" line="244" />
+        <source>远程桌面</source>
+        <translation>Remote desktop</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="106" />
+        <location filename="../src/app/settingsshortcutspage.cpp" line="244" />
+        <source>知识库</source>
+        <translation>Knowledge base</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="127" />
+        <source>动作</source>
+        <translation>Action</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="127" />
+        <source>按键</source>
+        <translation>Shortcut</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="127" />
+        <source>作用域</source>
+        <translation>Scope</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="149" />
+        <source>导出</source>
+        <translation>Export</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="153" />
+        <location filename="../src/app/settingsshortcutspage.cpp" line="311" />
+        <source>全部恢复默认</source>
+        <translation>Restore all defaults</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="186" />
+        <source>未绑定</source>
+        <translation>Not bound</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="204" />
+        <source>固定</source>
+        <translation>Fixed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="212" />
+        <source>重置</source>
+        <translation>Reset</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="281" />
+        <source>此按键已绑定到「%1」，未保存。</source>
+        <translation>This key is already bound to "%1"; not saved.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="287" />
+        <location filename="../src/app/settingsshortcutspage.cpp" line="302" />
+        <source>导出快捷键</source>
+        <translation>Export shortcuts</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="302" />
+        <source>写入文件失败：%1</source>
+        <translation>Failed to write the file: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="312" />
+        <source>将把全部可自定义的快捷键恢复成默认绑定，此操作不可撤销，确定继续吗？</source>
+        <translation>All customizable shortcuts will be reset to their default bindings. This cannot be undone. Continue?</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsTerminalPage</name>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="35" />
+        <source>字体</source>
+        <translation>Font</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="74" />
+        <source>字体与字号</source>
+        <translation>Font and size</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="88" />
+        <source>配色方案</source>
+        <translation>Color scheme</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="111" />
+        <source>终端配色</source>
+        <translation>Terminal colors</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="119" />
+        <source>行为</source>
+        <translation>Behavior</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="134" />
+        <source>回滚行数</source>
+        <translation>Scrollback lines</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="145" />
+        <source>块状</source>
+        <translation>Block</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="145" />
+        <source>竖线</source>
+        <translation>Bar</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="145" />
+        <source>下划线</source>
+        <translation>Underline</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="160" />
+        <source>光标</source>
+        <translation>Cursor</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="174" />
+        <source>选中即复制</source>
+        <translation>Copy on select</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="174" />
+        <source>中键粘贴仅 Linux 默认开启</source>
+        <translation>Middle-click paste is on by default on Linux only</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="183" />
+        <source>粘贴多行前确认</source>
+        <translation>Confirm before pasting multiple lines</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="183" />
+        <source>超过 3 行或含换行时提示，防误粘命令</source>
+        <translation>Warns when pasting more than 3 lines or a newline, to avoid running unintended commands</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="190" />
+        <source>关闭</source>
+        <translation>Off</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="190" />
+        <source>视觉</source>
+        <translation>Visual</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="190" />
+        <source>声音</source>
+        <translation>Sound</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="196" />
+        <source>铃声</source>
+        <translation>Bell</translation>
+    </message>
+</context>
+<context>
     <name>SyncClient</name>
     <message>
         <location filename="../src/core/syncclient.cpp" line="301" />
@@ -349,7 +1158,7 @@
 <context>
     <name>translator</name>
     <message>
-        <location filename="../src/core/translator.cpp" line="47" />
+        <location filename="../src/core/translator.cpp" line="52" />
         <source>跟随系统</source>
         <translation>Follow system</translation>
     </message>

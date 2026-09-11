@@ -32,7 +32,7 @@ SettingsDialog::SettingsDialog(ProfileStore *store, CredentialStore *credentials
                                 QWidget *parent)
     : FramelessDialog(parent)
 {
-    setWindowTitle(QStringLiteral("设置"));
+    setWindowTitle(tr("设置"));
     // 960×660 是设计稿定的"卡片"可见尺寸；FramelessDialog 的阴影靠外层
     // QVBoxLayout 的 kWindowShadowMargin 四周留白实现(不是画在卡片本身上，
     // 见 framelessdialog.cpp 的注释)，所以最终 setFixedSize 要把这圈留白也
@@ -56,9 +56,9 @@ SettingsDialog::SettingsDialog(ProfileStore *store, CredentialStore *credentials
     navLayout->setSpacing(0);
 
     m_pageNames = {
-        QStringLiteral("通用"),      QStringLiteral("外观"),         QStringLiteral("终端"),
-        QStringLiteral("远程桌面"),  QStringLiteral("快捷键"),       QStringLiteral("账号与同步"),
-        QStringLiteral("安全与密钥链"), QStringLiteral("关于"),
+        tr("通用"),      tr("外观"),         tr("终端"),
+        tr("远程桌面"),  tr("快捷键"),       tr("账号与同步"),
+        tr("安全与密钥链"), tr("关于"),
     };
 
     m_nav = new QListWidget(navPanel);
@@ -82,7 +82,7 @@ SettingsDialog::SettingsDialog(ProfileStore *store, CredentialStore *credentials
     auto *searchWrapLayout = new QVBoxLayout(searchWrap);
     searchWrapLayout->setContentsMargins(theme::kSpace3(), 0, theme::kSpace3(), 0);
     m_search = new QLineEdit(searchWrap);
-    m_search->setPlaceholderText(QStringLiteral("搜索设置"));
+    m_search->setPlaceholderText(tr("搜索设置"));
     m_search->setClearButtonEnabled(true);
     connect(m_search, &QLineEdit::textChanged, this, &SettingsDialog::handleSearchTextChanged);
     // 回车跳到下一条结果（循环），不用把手从键盘上挪开。
@@ -140,7 +140,7 @@ void SettingsDialog::handleSearchTextChanged(const QString &text)
         item->setToolTip(label);
     }
     if (m_hits.isEmpty()) {
-        auto *item = new QListWidgetItem(QStringLiteral("没有匹配的设置"), m_results);
+        auto *item = new QListWidgetItem(tr("没有匹配的设置"), m_results);
         item->setFlags(Qt::NoItemFlags);
     }
     m_results->blockSignals(false);

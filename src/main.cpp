@@ -3,6 +3,8 @@
 #include <QPointer>
 #include <QSettings>
 
+#include <QProcess>
+
 #include "app/sessionwindow.h"
 #include "core/logging.h"
 #include "update/updateservice.h"
@@ -142,6 +144,18 @@ int main(int argc, char *argv[])
     // 检查更新：启动后等几秒再查（别跟连接、同步抢网络），之后定期查。开关在
     // 设置页"通用 · 自动检查更新"。
     UpdateService::instance()->startAutoChecks();
+    // 升级装好后的"重启应用"：跟托盘"退出"走同一套——有活动会话先让用户确认，
+    // 用户在确认框里取消就不重启。先把新进程拉起来再退出：拉不起来的话至少
+    // 旧版还开着，不会让用户面对一个什么都没有的桌面。
+    QObject::connect(UpdateService::instance(), &UpdateService::restartRequested, &app, [&](const QString &program) {
+        if (!window.isNull() && !window->prepareToQuit())
+            return;
+        if (!QProcess::startDetached(program, {})) {
+            qWarning() << "[update] 启动新版本失败:" << program;
+            return;
+        }
+        app.quit();
+    });
 
     // 设置页"通用 · 启动时恢复上次会话"——退出时(不管是托盘"退出"还是
     // 系统注销/关机发来的信号，aboutToQuit 都能收到)把当前窗口里的本地

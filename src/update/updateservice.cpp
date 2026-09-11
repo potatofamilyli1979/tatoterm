@@ -13,6 +13,8 @@
 #include <QUrl>
 #include <QUrlQuery>
 
+#include <optional>
+
 #include "core/serverurl.h"
 
 namespace
@@ -26,7 +28,23 @@ const QString kChannelKey = QStringLiteral("upgrade/channel");
 // 设置页"已跳过的版本"一直读的就是这个 key，沿用，不改名。
 const QString kSkippedKey = QStringLiteral("upgrade/skippedVersion");
 const QString kLastCheckKey = QStringLiteral("upgrade/lastCheckedAt");
+
+std::optional<UpdateService::InstallKind> &installKindOverride()
+{
+    static std::optional<UpdateService::InstallKind> kind;
+    return kind;
+}
 } // namespace
+
+void UpdateService::setInstallKindForTesting(InstallKind kind)
+{
+    installKindOverride() = kind;
+}
+
+void UpdateService::requestRestart(const QString &program)
+{
+    emit restartRequested(program);
+}
 
 UpdateService *UpdateService::instance()
 {
@@ -50,6 +68,8 @@ UpdateService::UpdateService(QObject *parent) : QObject(parent)
 
 UpdateService::InstallKind UpdateService::installKind()
 {
+    if (installKindOverride().has_value())
+        return *installKindOverride();
     // AppImage 运行时会把自己的路径放进 $APPIMAGE——这是 AppImage 规范给的，
     // 也是唯一可靠的判断办法（applicationFilePath() 指向的是挂载出来的临时
     // 目录里的可执行文件，替换它毫无意义）。

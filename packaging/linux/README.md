@@ -76,3 +76,45 @@ DEB-DEFAULT` 决定，自带架构后缀)。
 "必须由系统提供、不适合打包进沙盒"的底层库(比如显卡驱动相关的 OpenGL/EGL/
 Vulkan 用户态驱动)仍然依赖目标机器自带，这是所有 AppImage 的通用限制，
 不是 TatoTerm 特有的问题。
+
+## 发布升级包
+
+客户端的"检查更新 / 自动安装"靠服务端的 releases 后台（见
+`docs/SERVER_ARCHITECTURE.md` 5.1 节）。安装包必须带 **Ed25519 签名**，客户端
+下载后用内置公钥验签，不过就拒绝安装。
+
+**第一次（只做一次）**：生成密钥对。
+
+```bash
+python3 packaging/release/sign-release.py genkey
+```
+
+私钥写到 `~/.config/tatoterm-release/signing.key`（权限 600）。**妥善备份，
+永远不要上传到服务器、不要提交进仓库**——换私钥意味着所有内置了旧公钥的客户端
+都没法再自动升级。打印出来的**公钥**要放两个地方：
+
+- 服务器 `server/.env`：`RELEASE_SIGNING_PUBLIC_KEY=<公钥>`
+- 构建客户端时：`cmake -DTATOTERM_RELEASE_PUBKEY=<公钥> ...`
+
+没带公钥构建出来的客户端能检查更新，但**不会**在程序内安装，只给"用浏览器
+下载"——没法验证来源的可执行文件不装。
+
+**每次发布**：
+
+1. 改 `CMakeLists.txt` 里 `project(tatoterm VERSION x.y.z ...)` 的版本号。
+2. 带公钥构建，出 AppImage 和 deb（见上面两节）。
+3. 给每个包签名（版本号必须跟后台里建的发布完全一致）：
+   ```bash
+   python3 packaging/release/sign-release.py sign --version x.y.z packaging/linux/dist/TatoTerm-x.y.z-x86_64.AppImage
+   python3 packaging/release/sign-release.py sign --version x.y.z build/tatoterm_x.y.z_amd64.deb
+   ```
+   每条命令打印一行 base64 签名（也写进同名 `.sig` 文件）。
+4. 打开服务器 `/admin/releases/release/add/`：填版本号、渠道、更新说明
+   （Markdown），需要强制升级就填"最低支持版本"；下面每个安装包选平台、格式、
+   上传文件、粘贴签名。签名不对当场会被拒。
+5. 核对无误后勾"已发布"。客户端在下一次自动检查（启动后几秒、之后每 6 小时）
+   或手动"检查更新"时就能看到。
+
+安装方式：AppImage 下载后**原子替换**当前运行的那个文件（不需要 root）；deb 用
+`pkexec apt-get install` 安装（弹系统授权框）。从 `build/` 直接跑的开发构建只能
+检查、不能安装。

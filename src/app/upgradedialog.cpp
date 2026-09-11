@@ -6,12 +6,14 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QUrl>
 #include <QVBoxLayout>
 
 #include "style/theme.h"
+#include "update/updateinstaller.h"
 #include "update/updateservice.h"
 
 namespace
@@ -53,6 +55,25 @@ UpgradeDialog::UpgradeDialog(const ReleaseInfo &info, QWidget *parent) : Framele
     setWindowTitle(QStringLiteral("升级"));
     setFixedWidth(560);
     UpdateService *service = UpdateService::instance();
+
+    if (UpdateInstaller::publicKey().isEmpty()) {
+        m_unsupportedReason = QStringLiteral("这份构建没有内置升级签名公钥，无法校验安装包，只能用浏览器下载");
+    } else if (UpdateService::installKind() == UpdateService::InstallKind::Unsupported) {
+        m_unsupportedReason = QStringLiteral("开发构建不能自动安装，将用浏览器下载安装包");
+    } else {
+        m_installer = new UpdateInstaller(m_info, this);
+        connect(m_installer, &UpdateInstaller::stateChanged, this, &UpgradeDialog::refreshFooter);
+        connect(m_installer, &UpdateInstaller::downloadProgress, this, [this](qint64 received, qint64 total) {
+            const QLocale locale;
+            const int percent = total > 0 ? static_cast<int>(received * 100 / total) : 0;
+            m_progressBar->setValue(percent);
+            m_progressText = QStringLiteral("%1 / %2 · %3%")
+                                 .arg(locale.formattedDataSize(received, 1, QLocale::DataSizeTraditionalFormat),
+                                      locale.formattedDataSize(total, 1, QLocale::DataSizeTraditionalFormat))
+                                 .arg(percent);
+            refreshFooter();
+        });
+    }
     auto *root = bodyLayout();
 
     // ==== 版本对比行：当前版本 → 新版本 | 自动检查更新 ====
@@ -156,34 +177,155 @@ UpgradeDialog::UpgradeDialog(const ReleaseInfo &info, QWidget *parent) : Framele
         footer->setStyleSheet(QStringLiteral("#UpgradeFooter { background: %1; border-top: 1px solid %2; }")
                                    .arg(theme::cssRgba(theme::surface()), theme::cssRgba(theme::dividerColor())));
     });
-    auto *footerLayout = new QHBoxLayout(footer);
+    auto *footerLayout = new QVBoxLayout(footer);
     footerLayout->setContentsMargins(theme::kSpace4(), theme::kSpace3(), theme::kSpace4(), theme::kSpace3());
     footerLayout->setSpacing(theme::kSpace2());
 
-    m_hintLabel = makeMono(m_info.mandatory ? QStringLiteral("当前版本已不再受支持，需要升级后继续使用")
-                                            : QStringLiteral("将用浏览器下载安装包"),
-                           70, footer);
-    footerLayout->addWidget(m_hintLabel, 1);
+    m_progressBar = new QProgressBar(footer);
+    m_progressBar->setRange(0, 100);
+    m_progressBar->setTextVisible(false);
+    m_progressBar->setFixedHeight(6);
+    footerLayout->addWidget(m_progressBar);
 
-    m_secondaryButton = new QPushButton(QStringLiteral("跳过此版本"), footer);
+    auto *buttonRow = new QWidget(footer);
+    auto *buttonLayout = new QHBoxLayout(buttonRow);
+    buttonLayout->setContentsMargins(0, 0, 0, 0);
+    buttonLayout->setSpacing(theme::kSpace2());
+    m_hintLabel = makeMono(QString(), 70, buttonRow);
+    m_hintLabel->setWordWrap(true);
+    buttonLayout->addWidget(m_hintLabel, 1);
+    m_secondaryButton = new QPushButton(buttonRow);
     theme::styleButton(m_secondaryButton, theme::ButtonVariant::Ghost);
-    // 强制升级不给跳过——那正是"最低支持版本"的意义
-    m_secondaryButton->setVisible(!m_info.mandatory);
-    connect(m_secondaryButton, &QPushButton::clicked, this, [this]() {
-        emit skipRequested(m_info.version);
-        close();
-    });
-    footerLayout->addWidget(m_secondaryButton);
-
-    m_primaryButton = new QPushButton(QStringLiteral("下载"), footer);
+    connect(m_secondaryButton, &QPushButton::clicked, this, &UpgradeDialog::handleSecondaryClicked);
+    buttonLayout->addWidget(m_secondaryButton);
+    m_primaryButton = new QPushButton(buttonRow);
     theme::styleButton(m_primaryButton, theme::ButtonVariant::Primary);
     connect(m_primaryButton, &QPushButton::clicked, this, &UpgradeDialog::handlePrimaryClicked);
-    footerLayout->addWidget(m_primaryButton);
+    buttonLayout->addWidget(m_primaryButton);
+    footerLayout->addWidget(buttonRow);
     root->addWidget(footer);
+    refreshFooter();
+}
+
+void UpgradeDialog::refreshFooter()
+{
+    using State = UpdateInstaller::State;
+    const State state = m_installer != nullptr ? m_installer->state() : State::Idle;
+    m_progressBar->setVisible(state == State::Downloading);
+    m_secondaryButton->setVisible(true);
+    m_secondaryButton->setEnabled(true);
+    m_primaryButton->setEnabled(true);
+
+    const QString mandatoryHint = QStringLiteral("当前版本已不再受支持，需要升级后继续使用");
+    if (m_installer == nullptr) {
+        // 不能程序内安装：只剩"用浏览器下载"一条路
+        m_hintLabel->setText(m_info.mandatory ? mandatoryHint + QStringLiteral("。") + m_unsupportedReason
+                                              : m_unsupportedReason);
+        m_secondaryButton->setText(QStringLiteral("跳过此版本"));
+        m_secondaryButton->setVisible(!m_info.mandatory); // 强制升级不给跳过
+        m_primaryButton->setText(QStringLiteral("下载"));
+        return;
+    }
+
+    switch (state) {
+    case State::Idle:
+        // 初始，或者刚取消了下载
+        m_hintLabel->setText(m_installer->errorString() == QStringLiteral("已取消")
+                                 ? QStringLiteral("已取消下载")
+                                 : (m_info.mandatory ? mandatoryHint : QStringLiteral("下载后会先校验签名，再安装")));
+        m_secondaryButton->setText(QStringLiteral("跳过此版本"));
+        m_secondaryButton->setVisible(!m_info.mandatory);
+        m_primaryButton->setText(QStringLiteral("升级"));
+        break;
+    case State::Downloading:
+        m_hintLabel->setText(m_progressText.isEmpty() ? QStringLiteral("正在下载…") : m_progressText);
+        m_secondaryButton->setText(QStringLiteral("取消"));
+        m_primaryButton->setText(QStringLiteral("下载中…"));
+        m_primaryButton->setEnabled(false);
+        break;
+    case State::Verifying:
+        m_hintLabel->setText(QStringLiteral("正在校验签名…"));
+        m_secondaryButton->setVisible(false);
+        m_primaryButton->setText(QStringLiteral("校验中…"));
+        m_primaryButton->setEnabled(false);
+        break;
+    case State::Ready:
+        m_hintLabel->setText(UpdateService::installKind() == UpdateService::InstallKind::Deb
+                                 ? QStringLiteral("已下载并通过签名校验 · 安装时需要系统授权")
+                                 : QStringLiteral("已下载并通过签名校验"));
+        m_secondaryButton->setText(QStringLiteral("稍后"));
+        m_primaryButton->setText(QStringLiteral("安装"));
+        break;
+    case State::Installing:
+        m_hintLabel->setText(QStringLiteral("正在安装 · 请勿关闭窗口"));
+        // 设计稿"约定 02/03"：安装一旦开始不能取消
+        m_secondaryButton->setVisible(false);
+        m_primaryButton->setText(QStringLiteral("安装中…"));
+        m_primaryButton->setEnabled(false);
+        break;
+    case State::Installed:
+        m_hintLabel->setText(QStringLiteral("%1 已安装 · 重启后生效").arg(m_info.version));
+        m_secondaryButton->setText(QStringLiteral("稍后重启"));
+        m_primaryButton->setText(QStringLiteral("重启应用"));
+        break;
+    case State::Failed:
+        m_hintLabel->setText(m_installer->errorString());
+        m_secondaryButton->setText(QStringLiteral("用浏览器下载"));
+        m_primaryButton->setText(QStringLiteral("重试"));
+        break;
+    }
 }
 
 void UpgradeDialog::handlePrimaryClicked()
 {
-    QDesktopServices::openUrl(QUrl(m_info.assetUrl));
-    close();
+    using State = UpdateInstaller::State;
+    if (m_installer == nullptr) {
+        QDesktopServices::openUrl(QUrl(m_info.assetUrl));
+        close();
+        return;
+    }
+    switch (m_installer->state()) {
+    case State::Idle:
+    case State::Failed:
+        m_progressText.clear();
+        m_installer->startDownload(); // 缓存里有验过的包时直接到"可安装"
+        break;
+    case State::Ready:
+        m_installer->install();
+        break;
+    case State::Installed:
+        UpdateService::instance()->requestRestart(m_installer->restartProgram());
+        close();
+        break;
+    case State::Downloading:
+    case State::Verifying:
+    case State::Installing:
+        break; // 这几态主按钮是禁用的
+    }
+}
+
+void UpgradeDialog::handleSecondaryClicked()
+{
+    using State = UpdateInstaller::State;
+    const State state = m_installer != nullptr ? m_installer->state() : State::Idle;
+    switch (state) {
+    case State::Idle:
+        emit skipRequested(m_info.version);
+        close();
+        break;
+    case State::Downloading:
+        m_installer->cancel();
+        break;
+    case State::Failed:
+        QDesktopServices::openUrl(QUrl(m_info.assetUrl));
+        close();
+        break;
+    case State::Ready:     // 稍后：下载好的包留在缓存里，下次打开重新验签后直接可装
+    case State::Installed: // 稍后重启
+        close();
+        break;
+    case State::Verifying:
+    case State::Installing:
+        break;
+    }
 }

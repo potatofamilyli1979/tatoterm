@@ -25,6 +25,14 @@ pkg_check_modules(SPICE_CLIENT_GLIB REQUIRED IMPORTED_TARGET spice-client-glib-2
 pkg_check_modules(VNCCLIENT REQUIRED IMPORTED_TARGET libvncclient)
 pkg_check_modules(FREERDP REQUIRED IMPORTED_TARGET freerdp3)
 pkg_check_modules(FREERDP_CLIENT REQUIRED IMPORTED_TARGET freerdp-client3)
+# 升级包的 Ed25519 验签（update/updateinstaller.cpp）。libssh 本来就链着
+# libcrypto，这不是新引入的依赖，只是现在我们自己也直接用它。
+find_package(OpenSSL REQUIRED)
+# 升级包签名公钥（base64，32 字节 raw），由 packaging/release/sign-release.py
+# genkey 生成。**只是公钥**，不是秘密，可以写进构建脚本。留空 = 这份构建不做
+# 程序内自动安装，升级窗口退回"用浏览器下载"——宁可麻烦一点，也不装一个没法
+# 验证来源的可执行文件。发布构建：cmake -DTATOTERM_RELEASE_PUBKEY=<公钥> ...
+set(TATOTERM_RELEASE_PUBKEY "" CACHE STRING "升级包 Ed25519 签名公钥（base64）")
 pkg_check_modules(WINPR REQUIRED IMPORTED_TARGET winpr3)
 
 # qtvt-poc/ 独立原型里验证过管线能跑通(见那边的 README.md)，这里是"接进
@@ -71,6 +79,8 @@ add_executable(tatoterm
     src/core/logging.h
     src/core/serverurl.h
     src/update/releaseinfo.h
+    src/update/updateinstaller.cpp
+    src/update/updateinstaller.h
     src/update/updateservice.cpp
     src/update/updateservice.h
     src/core/logging.cpp
@@ -275,6 +285,7 @@ target_include_directories(tatoterm PRIVATE src)
 # 是 Qt 自己在 <QtCore/qglobal.h> 里定义的现成宏，不需要在这里重复定义。
 target_compile_definitions(tatoterm PRIVATE
     TATOTERM_VERSION_STR="${PROJECT_VERSION}"
+    TATOTERM_RELEASE_PUBKEY="${TATOTERM_RELEASE_PUBKEY}"
     FREERDP_VERSION_STR="${FREERDP_VERSION}"
     SPICE_CLIENT_GLIB_VERSION_STR="${SPICE_CLIENT_GLIB_VERSION}"
     VNCCLIENT_VERSION_STR="${VNCCLIENT_VERSION}"
@@ -297,6 +308,7 @@ target_link_libraries(tatoterm
         PkgConfig::WINPR
         vterm
         ptyqt
+        OpenSSL::Crypto
 )
 
 # Linux 打包(install()/CPack)单独放一个文件里，不跟主 CMakeLists.txt 的目标

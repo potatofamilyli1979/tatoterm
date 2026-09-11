@@ -148,6 +148,61 @@ if [ -z "${QMAKE:-}" ]; then
 fi
 log "使用 QMAKE=$QMAKE"
 
+# ---------------------------------------------------------------------------
+# 5b. Qt 平台插件：wayland 也要打包，不能只有 xcb
+#
+# linuxdeploy-plugin-qt 默认只复制 platforms/libqxcb.so。但 Wayland 桌面
+# (GNOME/KDE) 的会话里普遍会导出 QT_QPA_PLATFORM=wayland，而 Qt 一旦被
+# 显式指定平台就不会自动回退到 xcb，缺少 wayland 插件时直接启动失败：
+#   qt.qpa.plugin: Could not find the Qt platform plugin "wayland" in ""
+#   Available platform plugins are: xcb.
+# 所以要显式把 wayland 平台插件也带上：
+#   - Qt6：platforms/libqwayland.so 单个文件
+#   - Qt5：platforms/libqwayland-generic.so + libqwayland-egl.so
+# 用 EXTRA_PLATFORM_PLUGINS 告诉插件(这是 linuxdeploy-plugin-qt 支持的变量)，
+# 由它负责定位 + 复制，跟其它插件走同一套逻辑，不手工 cp。
+# ---------------------------------------------------------------------------
+
+QT_PLUGINS_DIR="$("$QMAKE" -query QT_INSTALL_PLUGINS 2>/dev/null || true)"
+if [ -z "$QT_PLUGINS_DIR" ] || [ ! -d "$QT_PLUGINS_DIR/platforms" ]; then
+  log "警告: qmake -query QT_INSTALL_PLUGINS 没拿到有效的插件目录($QT_PLUGINS_DIR)，跳过 wayland 插件检查"
+  QT_PLUGINS_DIR=""
+fi
+
+WAYLAND_PLATFORMS=""
+if [ -n "$QT_PLUGINS_DIR" ]; then
+  WAYLAND_PLATFORMS="$(find "$QT_PLUGINS_DIR/platforms" -maxdepth 1 -name 'libqwayland*.so' -printf '%f\n' 2>/dev/null | sort | paste -sd';')"
+fi
+
+if [ -n "$WAYLAND_PLATFORMS" ]; then
+  export EXTRA_PLATFORM_PLUGINS="$WAYLAND_PLATFORMS"
+  log "额外打包 Qt 平台插件: $EXTRA_PLATFORM_PLUGINS"
+else
+  log "警告: 系统 Qt 里没有 wayland 平台插件(没装 qt6-wayland?)——"
+  log "      打出来的 AppImage 在 Wayland 会话下要手动 QT_QPA_PLATFORM=xcb 才能启动"
+fi
+
+# 光有 platforms/libqwayland.so 还不够，wayland QPA 运行时还会去这几个目录
+# 找子插件：窗口创建要 wayland-shell-integration(xdg-shell 等)、GL 渲染要
+# wayland-graphics-integration-client、客户端装饰要 wayland-decoration-client。
+# linuxdeploy-plugin-qt 不会自动带这些目录，手工从系统 Qt 插件目录复制进
+# AppDir——它们只依赖已经打包好的 libQt6*/libwayland*/libxkbcommon，不引入
+# 新的第三方依赖(decoration 里的 libadwaita 也只是 Qt 自己的实现，不依赖 GTK)。
+copy_qt_plugin_dir() {
+  local rel="$1" src="$QT_PLUGINS_DIR/$1" dest="$APPDIR/usr/plugins/$1" n
+  [ -d "$src" ] || return 0
+  mkdir -p "$dest"
+  find "$src" -maxdepth 1 -type f -name '*.so' -exec cp -a {} "$dest/" \;
+  n="$(find "$dest" -maxdepth 1 -name '*.so' | wc -l)"
+  log "  打包 Qt 插件目录: $rel ($n 个)"
+}
+
+if [ -n "$WAYLAND_PLATFORMS" ]; then
+  for rel in wayland-shell-integration wayland-decoration-client wayland-graphics-integration-client; do
+    copy_qt_plugin_dir "$rel"
+  done
+fi
+
 export PATH="$(dirname "$LINUXDEPLOY_PLUGIN_QT"):$PATH"
 
 # ---------------------------------------------------------------------------
@@ -196,4 +251,17 @@ if [ -d "$APPDIR/usr/lib" ]; then
     log "警告: 在 AppDir/usr/lib 里没看到 FreeRDP/SPICE/VNC/qtkeychain/qtermwidget 相关的库，需要人工检查是不是被漏掉了"
 else
   log "警告: $APPDIR/usr/lib 不存在"
+fi
+
+# 平台插件单独列一遍：Wayland 会话下 QT_QPA_PLATFORM=wayland 是常态，
+# 这里看不到 libqwayland*.so 就说明目标机器上又要报
+# "Could not find the Qt platform plugin \"wayland\"" 了。
+log "AppDir/usr/plugins/platforms 下的平台插件:"
+if [ -d "$APPDIR/usr/plugins/platforms" ]; then
+  ls "$APPDIR/usr/plugins/platforms" | sed 's/^/  /'
+  if ! ls "$APPDIR/usr/plugins/platforms" | grep -q 'libqwayland'; then
+    log "警告: 没有打包 wayland 平台插件，Wayland 会话下需要 QT_QPA_PLATFORM=xcb 才能启动"
+  fi
+else
+  log "警告: $APPDIR/usr/plugins/platforms 不存在"
 fi

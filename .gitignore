@@ -32,3 +32,10 @@ server.tar.gz
 # 图标构建脚本(design/.../icons/build.sh)的输出产物，源 SVG 已在版本库里，
 # 构建结果也已经进了 assets/icons/，不重复存一份。
 design/*/design/icons/out/
+
+# 升级包签名私钥——永远不要提交（见 packaging/release/sign-release.py）
+*.key
+signing.key
+
+# Python 字节码缓存（测试导入签名工具时会在 packaging/release/ 下生成）
+__pycache__/

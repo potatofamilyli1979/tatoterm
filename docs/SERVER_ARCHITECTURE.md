@@ -195,6 +195,40 @@ queryset 原来没有按 `owner` 过滤——不是"理论上存在"，实测验
 v1 先把"发帖-讨论"这个核心闭环做对，不做点赞/表情/@提醒/搜索这些增强——
 按需求出现再加。
 
+## 5.1 版本发布(`releases`)
+
+客户端升级的后台。**管理界面就是 Django admin**（`/admin/releases/`）：建一个
+"发布"（版本号、渠道、更新说明、最低支持版本），在同一页里上传各平台/格式的
+安装包和签名，勾"已发布"之后客户端才看得到。
+
+**签名**：安装包必须带 Ed25519 签名，上传时服务器当场验签，不过就拒收。私钥
+**只在发布者本地**（`packaging/release/sign-release.py genkey` 生成在
+`~/.config/tatoterm-release/signing.key`），服务器只有公钥
+`RELEASE_SIGNING_PUBLIC_KEY`，客户端内置同一把公钥、下载后再验一次。被签的
+不是整个文件，是 `版本号+平台+格式+sha256` 这段清单（格式见
+`releases/signing.py`，跟签名工具、客户端三处必须逐字节一致）——把版本号签
+进去，旧的合法包就没法冒充新版本。这是在只有 HTTP、没有 TLS 的情况下还敢让
+客户端替换自己的前提。
+
+**接口**（公开，不要求登录——大多数终端用户不注册账号，也得能收到升级）：
+- `GET /api/releases/check/?channel=stable|beta&platform=linux-x86_64&package=appimage|deb&current=0.1.0`
+  —— 参数叫 `package` 不叫 `format`：`format` 是 DRF 的保留参数，会被当成
+  "用某个渲染器输出"，直接 404。
+- `GET /api/releases/assets/<id>/download/` —— 记一次下载，302 到 `/media/`
+  下的文件，由 nginx 直接发。
+
+**规则**：测试版渠道也收稳定版（谁新给谁）；只看有对应平台/格式安装包的发布；
+强制升级取所有比客户端新的版本里**最高的**那条"最低支持版本"（否则发一个没设
+强制的小版本就把强制绕过去了）；版本号按数字比较（`0.10.0 > 0.9.0`）。统计只
+存"每天每个版本检查了几次"和每个包的下载次数，不存 IP 和设备。
+
+**部署注意**：nginx 只给 `/admin/` 放开到 1024M 请求体（全局仍是 10M），
+gunicorn 超时提到 120 秒（上传后要算哈希、验签）。`.env` 里要配
+`RELEASE_SIGNING_PUBLIC_KEY`，没配的话后台拒收一切安装包，`deploy.sh` 会提醒。
+
+测试：`python manage.py test releases`（签名、检查规则、下载计数、admin 一次
+提交新建发布并上传安装包）。
+
 ## 6. 部署
 
 `server/docker-compose.yml` 三个服务：`db`(postgres:16) / `web`(Dockerfile 里装依赖，

@@ -7,7 +7,9 @@
     格式串；这个项目里用户可见的中文串用的是全角标点）；
   * 所在行含日志宏 / QSettings / setObjectName / setProperty / setStyleSheet /
     QRegularExpression / value( / setValue( / itemData( / findData( / setData( 的跳过；
-  * 已经在 tr()/translate() 里的跳过。
+  * 已经在 tr()/translate() 里的跳过；
+  * 相邻字面量（`"a" "b"`，含 `QStringLiteral(\n "a"\n "b")`）当成**一条**整体
+    包成 `tr("a" "b")`——只包其中一段会产出非法 C++。
 
 用法：
     python3 wrap_tr.py --dry-run <文件...>     # 只列出打算改哪些
@@ -81,20 +83,42 @@ def scan(src):
             continue
         if c == '"':
             text = src[lit_start:i + 1]
-            inner = text[1:-1]
+            fragments = [text[1:-1]]
             lineno = src.count('\n', 0, lit_start) + 1
             line_start = src.rfind('\n', 0, lit_start) + 1
             line_end = src.find('\n', lit_start)
             line = src[line_start:line_end if line_end >= 0 else n]
-            prefix = src[max(0, lit_start - 40):lit_start]
+            # `QStringLiteral(\n    "…")` 这种换行写法很常见，所以判定前缀时先去掉
+            # 尾部的空白，否则会漏掉外层的 QStringLiteral( 而包成
+            # QStringLiteral(tr("…"))（编不过）。偏移量要把去掉的空白长度补回来，
+            # 不然会从前缀中间开始删（曾把 QStringLiteral( 删成 QStringLitr(）。
+            raw_prefix = src[max(0, lit_start - 40):lit_start]
+            prefix = raw_prefix.rstrip(' \t\r\n')
+            gap = len(raw_prefix) - len(prefix)
             already = re.search(r'(?:tr|translate)\(\s*$', prefix) or re.search(
                 r'translate\([^()]*,\s*$', prefix)
+            # 相邻字面量由编译器拼成一条，必须**整段**一起包：`QStringLiteral("a" tr("b"))`
+            # 和 `tr("a") tr("b")` 都不是合法 C++，只有 `tr("a" "b")` 才是。
+            run_end = i + 1
+            while True:
+                j = run_end
+                while j < n and src[j] in ' \t\r\n':
+                    j += 1
+                if j >= n or src[j] != '"':
+                    break
+                k = j + 1
+                while k < n and src[k] != '"':
+                    k += 2 if src[k] == '\\' else 1
+                fragments.append(src[j + 1:k])
+                run_end = k + 1
+            run_text = src[lit_start:run_end]
+            inner = ''.join(fragments)
             wrap_start = lit_start
-            wrap_end = i + 1
+            wrap_end = run_end
             if prefix.endswith('QStringLiteral('):
-                wrap_start = lit_start - len('QStringLiteral(')
+                wrap_start = lit_start - gap - len('QStringLiteral(')
                 # QStringLiteral(X) 结尾那个 ')' 也要一起吃掉，否则替换完会多出一个 ')'
-                j = i + 1
+                j = run_end
                 while j < n and src[j] in ' \t':
                     j += 1
                 if j < n and src[j] == ')':
@@ -105,9 +129,9 @@ def scan(src):
                 elif BAD.search(inner) or SKIP_LINE.search(line):
                     skipped.append((lineno, inner))
                 else:
-                    edits.append((wrap_start, wrap_end, 'tr(%s)' % text, lineno, inner))
+                    edits.append((wrap_start, wrap_end, 'tr(%s)' % run_text, lineno, inner))
             state = 'code'
-            i += 1
+            i = run_end
             continue
         # 字符串里的普通字符：往前挪一格（少了这一句会死循环）
         i += 1

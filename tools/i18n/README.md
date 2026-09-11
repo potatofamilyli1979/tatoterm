@@ -1,0 +1,60 @@
+# i18n 工具（界面文字翻译）
+
+给"把源码里的中文界面文字接进 Qt 翻译链路"这件事配的一套脚本。翻译本身放在
+`translations/tatoterm_{en,zh_TW}.ts`（要提交），`.qm` 是构建产物（在 `build/` 里，
+不提交）。整体设计见 `src/core/translator.h` 顶部：**源码里的字符串就是简体中文**，
+所以 zh_CN 不需要翻译文件，只有繁体和英文两份 `.ts`。
+
+## 一轮完整的做法（每批一个提交）
+
+```bash
+# 1. 试算：只打印"打算包哪些字符串"，不改文件
+python3 tools/i18n/wrap_tr.py --dry-run src/app/foo.cpp src/app/bar.cpp
+
+# 2. 应用（会打印被规则跳过的候选，逐个人工确认）
+python3 tools/i18n/wrap_tr.py --apply   src/app/foo.cpp src/app/bar.cpp
+
+# 3. 编译。没有 QObject 上下文的地方（匿名命名空间的自由函数、静态表）会报
+#    "'tr' was not declared" —— 用 scope_tr.py 换成显式 context：
+python3 tools/i18n/scope_tr.py src/app/foo.cpp FooPage
+#    （别忘了 #include <QCoreApplication>；静态初始化期的全局常量要改成函数，
+#      否则那一刻 QApplication/翻译器都还不存在）
+
+# 4. 刷新 .ts（lupdate）——configure 那一步记得带代理（libvterm 走 FetchContent）
+cmake --build build --target update_translations
+
+# 5. 在 tools/i18n/dicts/ 下新建一个 NN-名字.py，写本批的 EN（逐条手写）
+#    和 TW（只写要在 opencc 底稿之上覆盖的台湾用语），然后：
+python3 tools/i18n/fill_all.py
+
+# 6. 构建 + 抽查（lconvert 来自 qt6-l10n-tools，/usr/bin/lconvert 是 Qt5 的壳，
+#    要用 /usr/lib/qt6/bin/lconvert）
+cmake --build build -j8
+/usr/lib/qt6/bin/lconvert -i build/tatoterm_en.qm -o /tmp/en.ts   # 抽查译文
+```
+
+想不开着窗口验证界面语言：用隔离的配置/数据目录跑，不动用户自己的设置：
+
+```bash
+mkdir -p /tmp/tt-check/TatoTerm && printf '[app]\nlanguage=en\n' > /tmp/tt-check/TatoTerm/TatoTerm.conf
+XDG_CONFIG_HOME=/tmp/tt-check XDG_DATA_HOME=/tmp/tt-data ./build/tatoterm
+# 启动日志（$XDG_DATA_HOME/TatoTerm/TatoTerm/log/tatoterm.log）里会有
+# [translator] 界面语言: "en" ":/i18n/tatoterm_en.qm"
+```
+
+## 脚本
+
+| 文件 | 作用 |
+|---|---|
+| `wrap_tr.py` | 批量把中文界面字面量包成 `tr()`。带 C++ 词法感知：跳过注释/字符字面量、日志宏、`QSettings`、`setObjectName`/`setProperty`/`setStyleSheet`、正则，以及含 `: / ; # { } \ < > \| =` 或 `\n` `\t` 的串（这个项目里用户可见的中文用的是全角标点，出现那些 ASCII 基本就是路径/QSS/键值/格式串）。宁可漏，漏掉的会列出来人工判断。 |
+| `scope_tr.py` | 把某文件里的 `tr(…)` 换成 `QCoreApplication::translate("<Context>", …)`，给没有 `tr()` 上下文的地方（自由函数、静态动作表）用，context 取类名以便跟同类条目合并。 |
+| `fill_all.py` | 按 `dicts/` + opencc 生成 `.ts` 译文。**默认只补未翻译的条目**（不覆盖人工校对），`--force` 才整份重建。 |
+| `dicts/NN-*.py` | 每批一个纯数据文件：`EN`（逐条手写英文）、`TW`（opencc s2twp 底稿之上要覆盖的台湾用语）。新增一批直接放新文件进来，`fill_all.py` 按文件名顺序合并。 |
+
+## 几个已经踩过的坑（改脚本前先看这里）
+
+* **`QStringLiteral("x")` 换成 `tr("x")` 时要连它自己的右括号一起吃掉**，否则会多出一个 `)`。第一版脚本就漏了这一步，一次性改坏了 4 个文件。
+* **繁体必须逐条转换**：把一批源文按行喂给 opencc 再按行 zip 回来，多行文案（含真实换行）会把输出撑成多行，后面的条目整体错位。
+* **词典文件不要 `import` 执行**：早期版本顶层带副作用（重写 .ts、打印报告），import 进来会误伤。`fill_all.py` 用 `ast` 只取字典字面量。
+* **`settingswidgets.cpp` 那种 `QCoreApplication::translate("ctx", "中文")` 的两参形式**：`wrap_tr.py` 会跳过第二个参数（它前面是 `, ` 而不是 `translate(`），别手动再包一遍。
+* 静态初始化期（全局常量）不能用 `tr()`/`translate()`——那时翻译器还没装，要改成运行时求值的函数。

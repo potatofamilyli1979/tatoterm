@@ -5,6 +5,7 @@
 
 #include "app/sessionwindow.h"
 #include "core/logging.h"
+#include "update/updateservice.h"
 #include "app/trayicon.h"
 #include "core/credentialstore.h"
 #include "core/profilestore.h"
@@ -138,6 +139,9 @@ int main(int argc, char *argv[])
         entry.view->show();
     });
     tray.show();
+    // 检查更新：启动后等几秒再查（别跟连接、同步抢网络），之后定期查。开关在
+    // 设置页"通用 · 自动检查更新"。
+    UpdateService::instance()->startAutoChecks();
 
     // 设置页"通用 · 启动时恢复上次会话"——退出时(不管是托盘"退出"还是
     // 系统注销/关机发来的信号，aboutToQuit 都能收到)把当前窗口里的本地

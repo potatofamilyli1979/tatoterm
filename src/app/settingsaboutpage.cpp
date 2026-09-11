@@ -43,6 +43,7 @@
 #include <QtGlobal>
 
 #include "app/upgradedialog.h"
+#include "update/updateservice.h"
 #include "core/logging.h"
 #include "style/theme.h"
 
@@ -135,15 +136,48 @@ SettingsAboutPage::SettingsAboutPage(QWidget *parent) : QWidget(parent)
 
     auto *actionsColumn = new QVBoxLayout();
     actionsColumn->setSpacing(theme::kSpace2());
-    auto *checkUpdateButton = new QPushButton(QStringLiteral("检查更新"), this);
-    theme::styleButton(checkUpdateButton, theme::ButtonVariant::Primary);
-    connect(checkUpdateButton, &QPushButton::clicked, this, &SettingsAboutPage::handleCheckUpdate);
-    actionsColumn->addWidget(checkUpdateButton);
+    m_checkUpdateButton = new QPushButton(QStringLiteral("检查更新"), this);
+    theme::styleButton(m_checkUpdateButton, theme::ButtonVariant::Primary);
+    connect(m_checkUpdateButton, &QPushButton::clicked, this, &SettingsAboutPage::handleCheckUpdate);
+    actionsColumn->addWidget(m_checkUpdateButton);
     auto *copyInfoButton = new QPushButton(QStringLiteral("复制版本信息"), this);
     theme::styleButton(copyInfoButton, theme::ButtonVariant::Secondary);
     connect(copyInfoButton, &QPushButton::clicked, this, &SettingsAboutPage::handleCopyVersionInfo);
     actionsColumn->addWidget(copyInfoButton);
+    m_updateStatus = new QLabel(this);
+    m_updateStatus->setProperty("mono", true);
+    m_updateStatus->setProperty("muted", true);
+    m_updateStatus->setWordWrap(true);
+    m_updateStatus->setMaximumWidth(220);
+    m_updateStatus->hide();
+    actionsColumn->addWidget(m_updateStatus);
     headerRow->addLayout(actionsColumn);
+
+    // 只处理**用户在这里点出来的**那次检查的结果；后台自动检查的结果由左栏
+    // 升级图标表达，不在关于页上冒出来。
+    UpdateService *service = UpdateService::instance();
+    auto finish = [this](const QString &text) {
+        m_checkUpdateButton->setEnabled(true);
+        m_updateStatus->setText(text);
+        m_updateStatus->show();
+    };
+    connect(service, &UpdateService::upToDate, this, [finish](bool user) {
+        if (user)
+            finish(QStringLiteral("已是最新版本（%1）").arg(UpdateService::currentVersion()));
+    });
+    connect(service, &UpdateService::checkFailed, this, [finish](const QString &message, bool user) {
+        if (user)
+            finish(QStringLiteral("检查失败：%1").arg(message));
+    });
+    connect(service, &UpdateService::updateAvailable, this, [this, finish](const ReleaseInfo &info, bool user) {
+        if (!user)
+            return;
+        finish(QStringLiteral("发现新版本 %1").arg(info.version));
+        auto *dialog = new UpgradeDialog(info, this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        connect(dialog, &UpgradeDialog::skipRequested, UpdateService::instance(), &UpdateService::setSkippedVersion);
+        dialog->show();
+    });
 
     root->addLayout(headerRow);
 
@@ -220,9 +254,10 @@ SettingsAboutPage::SettingsAboutPage(QWidget *parent) : QWidget(parent)
 
 void SettingsAboutPage::handleCheckUpdate()
 {
-    auto *dialog = new UpgradeDialog(this);
-    dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->show();
+    m_checkUpdateButton->setEnabled(false);
+    m_updateStatus->setText(QStringLiteral("正在检查…"));
+    m_updateStatus->show();
+    UpdateService::instance()->checkNow(true);
 }
 
 void SettingsAboutPage::handleCopyVersionInfo()

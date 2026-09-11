@@ -69,6 +69,10 @@ add_executable(tatoterm
     src/style/colorschemewatcher.h
     src/style/colorschemewatcher.cpp
     src/core/logging.h
+    src/core/serverurl.h
+    src/update/releaseinfo.h
+    src/update/updateservice.cpp
+    src/update/updateservice.h
     src/core/logging.cpp
     src/core/connectionstate.h
     src/core/connectionstate.cpp

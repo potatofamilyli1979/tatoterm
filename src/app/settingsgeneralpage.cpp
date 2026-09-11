@@ -15,6 +15,7 @@
 #include "app/settingsswitch.h"
 #include "app/settingswidgets.h"
 #include "style/theme.h"
+#include "update/updateservice.h"
 
 namespace
 {
@@ -192,25 +193,37 @@ SettingsGeneralPage::SettingsGeneralPage(QWidget *parent) : QWidget(parent)
     langCombo->setEnabled(false); // 没有 i18n 基础设施，UI 占位
     langRows->addWidget(settingswidgets::makeSettingsRow(this, QStringLiteral("界面语言"), QString(), langCombo));
 
+    // 真实接生效——启动后查一次、之后每隔几小时查一次，见 UpdateService。
     auto *autoUpdateSwitch = new SettingsSwitch(this);
-    autoUpdateSwitch->setEnabled(false); // UpgradeDialog 是 Phase 9 的模拟态，没有真实检查逻辑
+    autoUpdateSwitch->setChecked(UpdateService::instance()->autoCheckEnabled());
+    connect(autoUpdateSwitch, &SettingsSwitch::toggled, UpdateService::instance(),
+            &UpdateService::setAutoCheckEnabled);
     langRows->addWidget(settingswidgets::makeSettingsRow(this, QStringLiteral("自动检查更新"), QString(),
                                                            autoUpdateSwitch));
 
+    // 更新渠道。测试版渠道也会收到稳定版（两条线上谁新给谁），见
+    // server/releases/api.py。
+    auto *channelSeg = settingswidgets::makeSegmented(
+        this, {QStringLiteral("稳定版"), QStringLiteral("测试版")},
+        UpdateService::instance()->channel() == QStringLiteral("beta") ? 1 : 0, [](int index) {
+            UpdateService::instance()->setChannel(index == 1 ? QStringLiteral("beta") : QStringLiteral("stable"));
+        });
+    langRows->addWidget(settingswidgets::makeSettingsRow(
+        this, QStringLiteral("更新渠道"), QStringLiteral("测试版能提前拿到新功能，也可能不够稳定"), channelSeg));
+
     auto *skippedClearButton = new QPushButton(QStringLiteral("清除"), this);
     theme::styleButton(skippedClearButton, theme::ButtonVariant::Secondary);
-    // upgrade/skippedVersion 由 UpgradeDialog 的"跳过此版本"写入(见
-    // upgradedialog.cpp handleSecondaryClicked() 里 Available 分支)，这里只
-    // 负责读出来展示 + 清空，两边共用同一个 QSettings key。
-    const QString skippedVersion = settings.value(QStringLiteral("upgrade/skippedVersion")).toString();
+    // 跳过的版本由升级窗口的"跳过此版本"写入（经 UpdateService），这里只负责
+    // 读出来展示 + 清空。
+    const QString skippedVersion = UpdateService::instance()->skippedVersion();
     skippedClearButton->setEnabled(!skippedVersion.isEmpty());
     auto *skippedRow = settingswidgets::makeSettingsRow(
         this, QStringLiteral("已跳过的版本"),
         skippedVersion.isEmpty() ? QString() : QStringLiteral("当前跳过：%1").arg(skippedVersion),
         skippedClearButton);
     connect(skippedClearButton, &QPushButton::clicked, this, [skippedClearButton, skippedRow]() {
-        QSettings s;
-        s.remove(QStringLiteral("upgrade/skippedVersion"));
+        // 走 UpdateService：清掉之后它会重新查一次，被跳过的那个版本会重新提示
+        UpdateService::instance()->clearSkippedVersion();
         skippedClearButton->setEnabled(false);
         if (auto *hint = skippedRow->findChild<QLabel *>(QStringLiteral("RowHint")))
             hint->setText(QString());

@@ -1,4 +1,5 @@
 #include "core/syncclient.h"
+#include "core/serverurl.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -46,8 +47,8 @@ namespace
 // 成可配置纯粹是因为线上服务器还只有 IP:端口、而且随时可能换,写死会让每次
 // 换地址都要重新编译。所以别在这个基础上再往上叠"多服务器切换""地址历史
 // 记录"之类的东西,那不是这个设计要去的方向。
-constexpr const char *kDefaultServerBaseUrl = "http://127.0.0.1:8811";
-const QString kServerUrlKey = QStringLiteral("sync/serverUrl");
+constexpr const char *kDefaultServerBaseUrl = serverconfig::kDefaultServerBaseUrl;
+const QString kServerUrlKey = QString::fromLatin1(serverconfig::kServerUrlKey);
 
 // 一台设备只登录一个账号，不需要像 ConnectionProfile::credentialRef 那样
 // 每条连接各分配一个 key。
@@ -99,8 +100,7 @@ QString epochMsToIso(qint64 epochMs)
 // 函数、拿不到 this；SyncClient::serverBaseUrl() 转调它，两边不会读出不同的值。
 QString currentServerBaseUrl()
 {
-    const QString configured = QSettings().value(kServerUrlKey).toString().trimmed();
-    return configured.isEmpty() ? QString::fromLatin1(kDefaultServerBaseUrl) : configured;
+    return serverconfig::baseUrl();
 }
 
 QNetworkRequest jsonRequest(const QString &path, const QString &accessToken = QString())

@@ -13,6 +13,7 @@
 #include "app/conflictdialog.h"
 #include "app/settingsdialog.h"
 #include "app/upgradedialog.h"
+#include "update/updateservice.h"
 #include "connectionmanager/connectiondialog.h"
 #include "connectionmanager/detailpanel.h"
 #include "connectionmanager/grouppanel.h"
@@ -126,9 +127,11 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     m_upgradeButton->setToolTip(QStringLiteral("升级"));
     m_upgradeButton->setCursor(Qt::PointingHandCursor);
     m_upgradeButton->setBadgeDot(true);
-    // 这一轮升级整个是本地模拟——没有真实的"检查更新"请求，默认就当作已经
-    // 发现新版本(UpgradeDialog 本身也没有"已是最新"态，见那个类的注释)，
-    // 图标默认可见，点"跳过此版本"之后才隐藏。
+    // 只有真的查到了可升级的版本才显示（UpdateService 已经按"跳过此版本"过滤
+    // 过）。原来这里默认可见，因为那时升级整个是本地模拟、"永远有新版本"。
+    m_upgradeButton->setVisible(UpdateService::instance()->available().isValid());
+    connect(UpdateService::instance(), &UpdateService::availabilityChanged, m_upgradeButton,
+            &QWidget::setVisible);
     connect(m_upgradeButton, &QToolButton::clicked, this, &ConnectionManagerView::openUpgradeDialog);
     railLayout->addWidget(m_upgradeButton, 0, Qt::AlignHCenter);
 
@@ -382,9 +385,16 @@ void ConnectionManagerView::openMessageCenter()
 
 void ConnectionManagerView::openUpgradeDialog()
 {
-    auto *dialog = new UpgradeDialog(this);
+    const ReleaseInfo info = UpdateService::instance()->available();
+    if (!info.isValid()) {
+        // 从消息中心点进来、但此刻并没有已知的新版本：去查一次，结果由
+        // availabilityChanged 驱动左栏图标，用户点图标再看。
+        UpdateService::instance()->checkNow(true);
+        return;
+    }
+    auto *dialog = new UpgradeDialog(info, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
-    connect(dialog, &UpgradeDialog::skipRequested, this, [this]() { m_upgradeButton->hide(); });
+    connect(dialog, &UpgradeDialog::skipRequested, UpdateService::instance(), &UpdateService::setSkippedVersion);
     dialog->show();
 }
 

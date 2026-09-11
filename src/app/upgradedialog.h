@@ -32,6 +32,9 @@ private:
     void refreshFooter();
     void handlePrimaryClicked();
     void handleSecondaryClicked();
+    // 用系统浏览器打开下载地址。**打不开就返回 false 并且不关窗口**——关掉之后
+    // 用户手里既没有文件也没有地址，看到的只是"点了下载，窗口没了，什么都没发生"。
+    bool openDownloadInBrowser();
 
     ReleaseInfo m_info;
     UpdateInstaller *m_installer = nullptr; // 不能程序内安装时为空

@@ -193,6 +193,9 @@ UpgradeDialog::UpgradeDialog(const ReleaseInfo &info, QWidget *parent) : Framele
     buttonLayout->setSpacing(theme::kSpace2());
     m_hintLabel = makeMono(QString(), 70, buttonRow);
     m_hintLabel->setWordWrap(true);
+    // 不能程序内安装时，下载地址就写在这行提示里——离线/没配 xdg-open/桌面 portal
+    // 不响应的机器上，选中复制是用户唯一能拿到安装包的办法。
+    m_hintLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     buttonLayout->addWidget(m_hintLabel, 1);
     m_secondaryButton = new QPushButton(buttonRow);
     theme::styleButton(m_secondaryButton, theme::ButtonVariant::Ghost);
@@ -218,9 +221,12 @@ void UpgradeDialog::refreshFooter()
 
     const QString mandatoryHint = QStringLiteral("当前版本已不再受支持，需要升级后继续使用");
     if (m_installer == nullptr) {
-        // 不能程序内安装：只剩"用浏览器下载"一条路
-        m_hintLabel->setText(m_info.mandatory ? mandatoryHint + QStringLiteral("。") + m_unsupportedReason
-                                              : m_unsupportedReason);
+        // 不能程序内安装：只剩"用浏览器下载"一条路。地址一并写出来——目的不是
+        // 让用户去点它，而是让"浏览器打不开"的机器至少有个可复制的兜底。
+        QString hint = m_info.mandatory ? mandatoryHint + QStringLiteral("。") + m_unsupportedReason
+                                        : m_unsupportedReason;
+        hint += QStringLiteral("\n下载地址：%1").arg(m_info.assetUrl);
+        m_hintLabel->setText(hint);
         m_secondaryButton->setText(QStringLiteral("跳过此版本"));
         m_secondaryButton->setVisible(!m_info.mandatory); // 强制升级不给跳过
         m_primaryButton->setText(QStringLiteral("下载"));
@@ -280,8 +286,8 @@ void UpgradeDialog::handlePrimaryClicked()
 {
     using State = UpdateInstaller::State;
     if (m_installer == nullptr) {
-        QDesktopServices::openUrl(QUrl(m_info.assetUrl));
-        close();
+        if (openDownloadInBrowser())
+            close();
         return;
     }
     switch (m_installer->state()) {
@@ -317,8 +323,8 @@ void UpgradeDialog::handleSecondaryClicked()
         m_installer->cancel();
         break;
     case State::Failed:
-        QDesktopServices::openUrl(QUrl(m_info.assetUrl));
-        close();
+        if (openDownloadInBrowser())
+            close();
         break;
     case State::Ready:     // 稍后：下载好的包留在缓存里，下次打开重新验签后直接可装
     case State::Installed: // 稍后重启
@@ -328,4 +334,16 @@ void UpgradeDialog::handleSecondaryClicked()
     case State::Installing:
         break;
     }
+}
+
+bool UpgradeDialog::openDownloadInBrowser()
+{
+    if (QDesktopServices::openUrl(QUrl(m_info.assetUrl)))
+        return true;
+    // QDesktopServices::openUrl() 返回 false = 连"交给系统打开"这一步都没成
+    // (没有 xdg-open、桌面 portal 不响应……)。这时候**不能关窗口**：关了用户
+    // 手里既没有安装包、也没有下载地址，看起来就是"点了下载，窗口没了，什么都
+    // 没发生"。把地址留在提示行里，那一行是可选中复制的。
+    m_hintLabel->setText(QStringLiteral("打不开浏览器，请手动复制下载地址：\n%1").arg(m_info.assetUrl));
+    return false;
 }

@@ -31,6 +31,9 @@ def load_dicts():
 
     用 ast 只取字典字面量、**不执行**这些文件——它们以前是"能被当脚本跑"的，
     import 进来会连带重写 .ts 并刷一屏无关输出（踩过一次）。
+
+    词典里的多行/制表文案写成转义（`\\n`、`\\t`）更好读，而 lupdate 在 .ts 里
+    写的是真实字符，所以这里统一还原一次再拿去比对和写回。
     """
     en, tw = {}, {}
     for path in sorted(DICTS_DIR.glob("*.py")):
@@ -40,10 +43,20 @@ def load_dicts():
                 continue
             target = node.targets[0].id
             if target == "EN":
-                en.update(ast.literal_eval(node.value))
+                en.update({_unescape(k): _unescape(v) for k, v in ast.literal_eval(node.value).items()})
             elif target == "TW":
-                tw.update(ast.literal_eval(node.value))
+                tw.update({_unescape(k): _unescape(v) for k, v in ast.literal_eval(node.value).items()})
     return en, tw
+
+
+def _unescape(text):
+    """把词典里写的 `\\n` / `\\t` 还原成真实字符。
+
+    别反着做（别把真实换行转成转义再写进 .ts）：lupdate 生成的就是真实字符，
+    .ts 里两种形式 Qt 都认，但混着写会让"生成结果和 lupdate 的产物能不能
+    对齐"这件事变得没法验证。
+    """
+    return text.replace("\\n", "\n").replace("\\t", "\t")
 
 
 def opencc_one(text):

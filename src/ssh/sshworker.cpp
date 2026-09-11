@@ -1,5 +1,6 @@
 #include "ssh/sshworker.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDebug>
 #include <QDir>
@@ -50,7 +51,7 @@ QString joinRemote(const QString &base, const QString &name)
 QString sshError(ssh_session session)
 {
     const char *msg = session ? ssh_get_error(session) : nullptr;
-    return msg && *msg ? QString::fromUtf8(msg) : QStringLiteral("未知错误");
+    return msg && *msg ? QString::fromUtf8(msg) : QCoreApplication::translate("SshWorker", "未知错误");
 }
 } // namespace
 
@@ -195,7 +196,7 @@ bool SshWorker::doConnect(QString *error)
 {
     m_session = ssh_new();
     if (m_session == nullptr) {
-        *error = QStringLiteral("无法创建 SSH 会话");
+        *error = tr("无法创建 SSH 会话");
         return false;
     }
 
@@ -242,7 +243,7 @@ bool SshWorker::doConnect(QString *error)
     }
 
     if (ssh_connect(m_session) != SSH_OK) {
-        *error = QStringLiteral("连接失败：%1").arg(sshError(m_session));
+        *error = tr("连接失败：%1").arg(sshError(m_session));
         return false;
     }
     return true;
@@ -309,14 +310,14 @@ bool SshWorker::verifyHostKey(QString *error)
         status = HostKeyStatus::Other;
         break;
     default:
-        *error = QStringLiteral("主机指纹校验出错：%1").arg(sshError(m_session));
+        *error = tr("主机指纹校验出错：%1").arg(sshError(m_session));
         return false;
     }
 
     // 取指纹给用户看。SHA256 是现在的惯例，跟 OpenSSH 显示的格式一致。
     ssh_key key = nullptr;
     if (ssh_get_server_publickey(m_session, &key) != SSH_OK) {
-        *error = QStringLiteral("无法读取服务器公钥：%1").arg(sshError(m_session));
+        *error = tr("无法读取服务器公钥：%1").arg(sshError(m_session));
         return false;
     }
     unsigned char *hash = nullptr;
@@ -339,7 +340,7 @@ bool SshWorker::verifyHostKey(QString *error)
         QThread::msleep(50);
 
     if (!m_hostKeyAccepted.load()) {
-        *error = QStringLiteral("用户拒绝了服务器指纹");
+        *error = tr("用户拒绝了服务器指纹");
         return false;
     }
     if (m_hostKeyRemember.load() && ssh_session_update_known_hosts(m_session) != SSH_OK)
@@ -374,7 +375,7 @@ bool SshWorker::authenticate(QString *error)
     if (rc == SSH_AUTH_SUCCESS)
         return true;
 
-    *error = QStringLiteral("认证失败：%1").arg(sshError(m_session));
+    *error = tr("认证失败：%1").arg(sshError(m_session));
     return false;
 }
 
@@ -382,15 +383,15 @@ bool SshWorker::openShell(QString *error)
 {
     m_channel = ssh_channel_new(m_session);
     if (m_channel == nullptr || ssh_channel_open_session(m_channel) != SSH_OK) {
-        *error = QStringLiteral("打开会话通道失败：%1").arg(sshError(m_session));
+        *error = tr("打开会话通道失败：%1").arg(sshError(m_session));
         return false;
     }
     if (ssh_channel_request_pty_size(m_channel, "xterm-256color", m_params.cols, m_params.rows) != SSH_OK) {
-        *error = QStringLiteral("申请 pty 失败：%1").arg(sshError(m_session));
+        *error = tr("申请 pty 失败：%1").arg(sshError(m_session));
         return false;
     }
     if (ssh_channel_request_shell(m_channel) != SSH_OK) {
-        *error = QStringLiteral("启动 shell 失败：%1").arg(sshError(m_session));
+        *error = tr("启动 shell 失败：%1").arg(sshError(m_session));
         return false;
     }
 
@@ -470,12 +471,12 @@ bool SshWorker::ensureSftp()
     // 真实 sshd 上验证过（见 ssh/sshworker.h 顶部）。
     m_sftp = sftp_new(m_session);
     if (m_sftp == nullptr) {
-        emit sftpFailed(QStringLiteral("open"), QStringLiteral("无法创建 SFTP 通道：%1").arg(sshError(m_session)));
+        emit sftpFailed(QStringLiteral("open"), tr("无法创建 SFTP 通道：%1").arg(sshError(m_session)));
         return false;
     }
     if (sftp_init(m_sftp) != SSH_OK) {
         emit sftpFailed(QStringLiteral("open"),
-                         QStringLiteral("SFTP 初始化失败：%1").arg(sshError(m_session)));
+                         tr("SFTP 初始化失败：%1").arg(sshError(m_session)));
         sftp_free(m_sftp);
         m_sftp = nullptr;
         return false;
@@ -497,9 +498,9 @@ void SshWorker::drainSftpRequests()
         // 不成立，取消被静默吞掉，文件照传不误。
         const bool hadQueued = purgeTransferTasks();
         if (m_transferActive)
-            finishTransfer(false, QStringLiteral("已取消")); // 内部会 abortTransferBatch()
+            finishTransfer(false, tr("已取消")); // 内部会 abortTransferBatch()
         else if (m_transferBatch || hadQueued)
-            abortTransferBatch(QStringLiteral("已取消"));
+            abortTransferBatch(tr("已取消"));
     }
 
     // 正在传的那一笔优先——先把它推进一段，再回主循环伺候终端。
@@ -547,7 +548,7 @@ void SshWorker::runTask(const SftpTask &task)
         if (sftp_mkdir(m_sftp, p.constData(), 0755) != SSH_OK
             && sftp_get_error(m_sftp) != SSH_FX_FILE_ALREADY_EXISTS) {
             emit sftpFailed(QStringLiteral("mkdir"),
-                             QStringLiteral("新建目录 %1 失败：%2").arg(task.path, sshError(m_session)));
+                             tr("新建目录 %1 失败：%2").arg(task.path, sshError(m_session)));
         } else {
             emit sftpOperationDone(QStringLiteral("mkdir"), parentDir(task.path));
         }
@@ -556,7 +557,7 @@ void SshWorker::runTask(const SftpTask &task)
         sftp_file f = sftp_open(m_sftp, p.constData(), O_WRONLY | O_CREAT | O_EXCL, 0644);
         if (f == nullptr) {
             emit sftpFailed(QStringLiteral("create"),
-                             QStringLiteral("新建文件 %1 失败：%2").arg(task.path, sshError(m_session)));
+                             tr("新建文件 %1 失败：%2").arg(task.path, sshError(m_session)));
         } else {
             sftp_close(f);
             emit sftpOperationDone(QStringLiteral("create"), parentDir(task.path));
@@ -567,7 +568,7 @@ void SshWorker::runTask(const SftpTask &task)
         const QByteArray to = task.other.toUtf8();
         if (sftp_rename(m_sftp, p.constData(), to.constData()) != SSH_OK) {
             emit sftpFailed(QStringLiteral("rename"),
-                             QStringLiteral("重命名 %1 失败：%2").arg(task.path, sshError(m_session)));
+                             tr("重命名 %1 失败：%2").arg(task.path, sshError(m_session)));
         } else {
             emit sftpOperationDone(QStringLiteral("rename"), parentDir(task.path));
         }
@@ -576,7 +577,7 @@ void SshWorker::runTask(const SftpTask &task)
     case SftpTask::Type::Unlink:
         if (sftp_unlink(m_sftp, p.constData()) != SSH_OK) {
             emit sftpFailed(QStringLiteral("delete"),
-                             QStringLiteral("删除 %1 失败：%2").arg(task.path, sshError(m_session)));
+                             tr("删除 %1 失败：%2").arg(task.path, sshError(m_session)));
         } else {
             emit sftpOperationDone(QStringLiteral("delete"), parentDir(task.path));
         }
@@ -584,7 +585,7 @@ void SshWorker::runTask(const SftpTask &task)
     case SftpTask::Type::Rmdir:
         if (sftp_rmdir(m_sftp, p.constData()) != SSH_OK) {
             emit sftpFailed(QStringLiteral("delete"),
-                             QStringLiteral("删除目录 %1 失败：%2").arg(task.path, sshError(m_session)));
+                             tr("删除目录 %1 失败：%2").arg(task.path, sshError(m_session)));
         } else {
             emit sftpOperationDone(QStringLiteral("delete"), parentDir(task.path));
         }
@@ -605,7 +606,7 @@ void SshWorker::runTask(const SftpTask &task)
             // 具体原因 startTransfer() 已经用 sftpFailed 报过了。这里要做的是
             // **终结整批**：不这么做的话队列一空就会走到下面那条"跑完了"的
             // 路径，发出 sftpTransferFinished(true)，界面上看起来是成功。
-            abortTransferBatch(QStringLiteral("失败"));
+            abortTransferBatch(tr("失败"));
         }
         return;
     }
@@ -639,7 +640,7 @@ bool SshWorker::readRemoteDir(const QString &path, QVector<SftpEntry> *entries, 
     }
     sftp_dir dir = sftp_opendir(m_sftp, p.constData());
     if (dir == nullptr) {
-        emit sftpFailed(operation, QStringLiteral("打不开目录 %1：%2").arg(path, sshError(m_session)));
+        emit sftpFailed(operation, tr("打不开目录 %1：%2").arg(path, sshError(m_session)));
         return false;
     }
     while (sftp_attributes attrs = sftp_readdir(m_sftp, dir)) {
@@ -694,7 +695,7 @@ void SshWorker::expandRemoveTree(const QString &path)
 void SshWorker::expandDownloadTree(const QString &remoteDir, const QString &localDir)
 {
     if (!QDir().mkpath(localDir)) {
-        emit sftpFailed(QStringLiteral("download"), QStringLiteral("建不了本地目录 %1").arg(localDir));
+        emit sftpFailed(QStringLiteral("download"), tr("建不了本地目录 %1").arg(localDir));
         return;
     }
     QVector<SftpEntry> entries;
@@ -716,7 +717,7 @@ void SshWorker::expandUploadTree(const QString &localDir, const QString &remoteD
     if (sftp_mkdir(m_sftp, p.constData(), 0755) != SSH_OK
         && sftp_get_error(m_sftp) != SSH_FX_FILE_ALREADY_EXISTS) {
         emit sftpFailed(QStringLiteral("upload"),
-                         QStringLiteral("建不了远端目录 %1：%2").arg(remoteDir, sshError(m_session)));
+                         tr("建不了远端目录 %1：%2").arg(remoteDir, sshError(m_session)));
         return;
     }
     QVector<SftpTask> tasks;
@@ -746,7 +747,7 @@ bool SshWorker::startTransfer(const SftpTask &task)
     if (upload) {
         if (!m_transfer.local->open(QIODevice::ReadOnly)) {
             emit sftpFailed(QStringLiteral("upload"),
-                             QStringLiteral("打不开本地文件 %1：%2").arg(localPath, m_transfer.local->errorString()));
+                             tr("打不开本地文件 %1：%2").arg(localPath, m_transfer.local->errorString()));
             delete m_transfer.local;
             m_transfer.local = nullptr;
             return false;
@@ -757,7 +758,7 @@ bool SshWorker::startTransfer(const SftpTask &task)
         m_transfer.remote = sftp_open(m_sftp, rp.constData(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
         if (m_transfer.remote == nullptr) {
             emit sftpFailed(QStringLiteral("upload"),
-                             QStringLiteral("打不开远端文件 %1：%2").arg(remotePath, sshError(m_session)));
+                             tr("打不开远端文件 %1：%2").arg(remotePath, sshError(m_session)));
             delete m_transfer.local;
             m_transfer.local = nullptr;
             return false;
@@ -766,7 +767,7 @@ bool SshWorker::startTransfer(const SftpTask &task)
         m_transfer.remote = sftp_open(m_sftp, rp.constData(), O_RDONLY, 0);
         if (m_transfer.remote == nullptr) {
             emit sftpFailed(QStringLiteral("download"),
-                             QStringLiteral("打不开远端文件 %1：%2").arg(remotePath, sshError(m_session)));
+                             tr("打不开远端文件 %1：%2").arg(remotePath, sshError(m_session)));
             delete m_transfer.local;
             m_transfer.local = nullptr;
             return false;
@@ -778,7 +779,7 @@ bool SshWorker::startTransfer(const SftpTask &task)
         QDir().mkpath(QFileInfo(localPath).absolutePath());
         if (!m_transfer.local->open(QIODevice::WriteOnly | QIODevice::Truncate)) {
             emit sftpFailed(QStringLiteral("download"),
-                             QStringLiteral("写不了本地文件 %1：%2").arg(localPath, m_transfer.local->errorString()));
+                             tr("写不了本地文件 %1：%2").arg(localPath, m_transfer.local->errorString()));
             sftp_close(m_transfer.remote);
             m_transfer.remote = nullptr;
             delete m_transfer.local;
@@ -807,7 +808,7 @@ bool SshWorker::advanceTransfer()
         if (m_transfer.upload) {
             const qint64 got = m_transfer.local->read(buffer.data(), kTransferChunk);
             if (got < 0) {
-                finishTransfer(false, QStringLiteral("读本地文件失败：%1").arg(m_transfer.local->errorString()));
+                finishTransfer(false, tr("读本地文件失败：%1").arg(m_transfer.local->errorString()));
                 return false;
             }
             if (got == 0) {
@@ -818,14 +819,14 @@ bool SshWorker::advanceTransfer()
             // 大小只影响系统调用次数，不影响协议行为。
             const ssize_t wrote = sftp_write(m_transfer.remote, buffer.constData(), static_cast<size_t>(got));
             if (wrote < 0 || wrote != got) {
-                finishTransfer(false, QStringLiteral("写远端文件失败：%1").arg(sshError(m_session)));
+                finishTransfer(false, tr("写远端文件失败：%1").arg(sshError(m_session)));
                 return false;
             }
             m_transfer.done += static_cast<quint64>(wrote);
         } else {
             const ssize_t got = sftp_read(m_transfer.remote, buffer.data(), kTransferChunk);
             if (got < 0) {
-                finishTransfer(false, QStringLiteral("读远端文件失败：%1").arg(sshError(m_session)));
+                finishTransfer(false, tr("读远端文件失败：%1").arg(sshError(m_session)));
                 return false;
             }
             if (got == 0) {
@@ -833,7 +834,7 @@ bool SshWorker::advanceTransfer()
                 return false;
             }
             if (m_transfer.local->write(buffer.constData(), got) != got) {
-                finishTransfer(false, QStringLiteral("写本地文件失败：%1").arg(m_transfer.local->errorString()));
+                finishTransfer(false, tr("写本地文件失败：%1").arg(m_transfer.local->errorString()));
                 return false;
             }
             m_transfer.done += static_cast<quint64>(got);
@@ -897,7 +898,7 @@ void SshWorker::closeSession()
     // 线程停止时可能正好有一笔传输在半路上——句柄要收掉。sftp_close() 必须
     // 在 sftp_free() 之前，而且都只能在这个线程上做。
     if (m_transferActive)
-        finishTransfer(false, QStringLiteral("已中断"));
+        finishTransfer(false, tr("已中断"));
     if (m_sftp != nullptr) {
         sftp_free(m_sftp);
         m_sftp = nullptr;

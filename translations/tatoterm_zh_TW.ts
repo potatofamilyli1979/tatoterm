@@ -1337,15 +1337,15 @@
     <name>SettingsShortcutPage</name>
     <message>
         <source>Backspace 清除绑定 · Esc 取消录入</source>
-        <translation type="vanished">Backspace 清除繫結 · Esc 取消錄入</translation>
+        <translation>Backspace 清除繫結 · Esc 取消錄入</translation>
     </message>
     <message>
         <source>切换到第 N 个会话 tab</source>
-        <translation type="vanished">切換到第 N 個工作階段頁籤</translation>
+        <translation>切換到第 N 個工作階段頁籤</translation>
     </message>
     <message>
         <source>窗口</source>
-        <translation type="vanished">視窗</translation>
+        <translation>視窗</translation>
     </message>
 </context>
 <context>
@@ -1552,6 +1552,241 @@
     </message>
 </context>
 <context>
+    <name>SftpPanel</name>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="132" />
+        <location filename="../src/ssh/sftppanel.cpp" line="414" />
+        <location filename="../src/ssh/sftppanel.cpp" line="416" />
+        <source>跟随 cd</source>
+        <translation>跟隨 cd</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="169" />
+        <source>名称</source>
+        <translation>名稱</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="169" />
+        <source>大小</source>
+        <translation>大小</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="169" />
+        <source>修改时间</source>
+        <translation>修改時間</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="227" />
+        <source>正在读取…</source>
+        <translation>讀取中…</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="288" />
+        <source>%1 项 · %2</source>
+        <translation>%1 項 · %2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="387" />
+        <source>启用 shell 集成</source>
+        <translation>啟用 shell 整合</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="388" />
+        <source>这台远端的 shell 不会主动上报当前目录，所以「跟随 cd」用不了。</source>
+        <translation>這台遠端的 shell 不會主動回報目前目錄，所以「跟隨 cd」無法使用。</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="389" />
+        <source>可以由 TatoTerm 往远端 shell 敲一行设置，让它每次提示符都报一次当前目录。
+
+这会改动**这次会话**的 PROMPT_COMMAND（zsh 是 precmd_functions），不写任何文件，断开就没了。命令以空格开头，多数系统不会进 history。
+
+选「是」之后，以后新建的 SSH 会话也会自动这么做（可以在这个按钮上再点一次关掉）。</source>
+        <translation>可以由 TatoTerm 往遠端 shell 送一行設定，讓它每次提示字元都回報一次目前目錄。
+
+這會改動**這次工作階段**的 PROMPT_COMMAND（zsh 是 precmd_functions），不寫入任何檔案，中斷連線就沒了。指令以空格開頭，多數系統不會寫進 history。
+
+選「是」之後，以後新建的 SSH 工作階段也會自動這麼做（可以在這個按鈕上再點一次關掉）。</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="414" />
+        <source>已偏离</source>
+        <translation>已偏離</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="417" />
+        <source>这台远端的 shell 没有上报当前目录（需要 OSC 7 或 OSC 3008）。
+点一下可以启用 shell 集成。</source>
+        <translation>這台遠端的 shell 沒有回報目前目錄（需要 OSC 7 或 OSC 3008）。
+點一下可以啟用 shell 整合。</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="420" />
+        <source>已偏离终端所在目录，点一下回去（或按 Home）</source>
+        <translation>已偏離終端機所在目錄，點一下回去（或按 Home）</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="421" />
+        <source>跟随终端当前目录</source>
+        <translation>跟隨終端機目前目錄</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="536" />
+        <source>刷新</source>
+        <translation>重新整理</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="540" />
+        <source>上传</source>
+        <translation>上傳</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="541" />
+        <source>上传文件…</source>
+        <translation>上傳檔案…</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="543" />
+        <source>上传文件夹…</source>
+        <translation>上傳資料夾…</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="546" />
+        <source>新建</source>
+        <translation>新增</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="547" />
+        <source>新建文件…</source>
+        <translation>新增檔案…</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="549" />
+        <source>新建文件夹…</source>
+        <translation>新增資料夾…</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="553" />
+        <source>下载…</source>
+        <translation>下載…</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="558" />
+        <source>复制路径</source>
+        <translation>複製路徑</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="561" />
+        <source>其他</source>
+        <translation>其他</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="563" />
+        <source>在此打开</source>
+        <translation>在此開啟</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="565" />
+        <source>在终端中进入</source>
+        <translation>在終端機中進入</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="568" />
+        <source>重命名…</source>
+        <translation>重新命名…</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="574" />
+        <source>删除</source>
+        <translation>刪除</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="611" />
+        <source>新建文件夹</source>
+        <translation>新增資料夾</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="611" />
+        <source>新建文件</source>
+        <translation>新增檔案</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="612" />
+        <source>在 %1 下新建：</source>
+        <translation>在 %1 底下新增：</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="619" />
+        <location filename="../src/ssh/sftppanel.cpp" line="638" />
+        <source>名字不合法</source>
+        <translation>名稱不合法</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="619" />
+        <location filename="../src/ssh/sftppanel.cpp" line="638" />
+        <source>名字里不能带 /。</source>
+        <translation>名稱裡不能有 /。</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="633" />
+        <source>重命名</source>
+        <translation>重新命名</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="633" />
+        <source>新名字：</source>
+        <translation>新名稱：</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="650" />
+        <source>要删除目录 %1 以及它里面的**全部内容**吗？
+
+这个操作不可撤销，远端没有回收站。</source>
+        <translation>要刪除資料夾 %1 以及裡面的**全部內容**嗎？
+
+這個操作無法復原，遠端沒有垃圾桶。</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="652" />
+        <source>要删除 %1 吗？
+
+这个操作不可撤销，远端没有回收站。</source>
+        <translation>要刪除 %1 嗎？
+
+這個操作無法復原，遠端沒有垃圾桶。</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="653" />
+        <source>确认删除</source>
+        <translation>確認刪除</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="663" />
+        <source>选择要上传的文件夹</source>
+        <translation>選擇要上傳的資料夾</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="669" />
+        <source>选择要上传的文件</source>
+        <translation>選擇要上傳的檔案</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="676" />
+        <source>下载到哪个目录</source>
+        <translation>下載到哪個目錄</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="683" />
+        <source>已经存在</source>
+        <translation>已經存在</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="684" />
+        <source>%1 已经存在，要覆盖吗？</source>
+        <translation>%1 已經存在，要覆寫嗎？</translation>
+    </message>
+</context>
+<context>
     <name>ShortcutRegistry</name>
     <message>
         <location filename="../src/app/shortcutregistry.cpp" line="17" />
@@ -1673,6 +1908,248 @@
     </message>
 </context>
 <context>
+    <name>SshSession</name>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="35" />
+        <source> · 还有 %1 项</source>
+        <translation> · 還有 %1 項</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="147" />
+        <source>SFTP 已连接 · v%1</source>
+        <translation>SFTP 已連線 · v%1</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="155" />
+        <source>SFTP 不可用：%1</source>
+        <translation>SFTP 無法使用：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="183" />
+        <source>传输%1</source>
+        <translation>傳輸%1</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="202" />
+        <source>远程文件管理	Ctrl+⇧+B</source>
+        <translation>遠端檔案管理	Ctrl+Shift+B</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="207" />
+        <source>文件面板放到右侧</source>
+        <translation>檔案面板放到右側</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="208" />
+        <source>文件面板放到左侧</source>
+        <translation>檔案面板放到左側</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="238" />
+        <source>第一次连接这台主机，无法验证它的身份。
+
+指纹：%1
+
+要信任并继续吗？</source>
+        <translation>第一次連線這台主機，無法驗證它的身分。
+
+指紋：%1
+
+要信任並繼續嗎？</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="243" />
+        <source>⚠ 这台主机的指纹**变了**。
+
+新指纹：%1
+
+这可能是服务器重装过，也可能是有人在中间冒充它。不确定的话请先跟管理员核对指纹，不要继续。</source>
+        <translation>⚠ 這台主機的指紋**變了**。
+
+新指紋：%1
+
+這可能是伺服器重裝過，也可能是有人在中間冒充它。不確定的話請先跟管理員核對指紋，不要繼續。</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="249" />
+        <source>这台主机换了一种密钥类型，本地记录的是另一种。
+
+指纹：%1
+
+同样可能是中间人。要继续吗？</source>
+        <translation>這台主機換了另一種金鑰類型，本機記錄的是另一種。
+
+指紋：%1
+
+同樣可能是中間人。要繼續嗎？</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="254" />
+        <source>无法校验主机指纹。要继续吗？</source>
+        <translation>無法驗證主機指紋。要繼續嗎？</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="258" />
+        <source>主机身份确认</source>
+        <translation>主機身分確認</translation>
+    </message>
+</context>
+<context>
+    <name>SshWorker</name>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="54" />
+        <source>未知错误</source>
+        <translation>未知錯誤</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="199" />
+        <source>无法创建 SSH 会话</source>
+        <translation>無法建立 SSH 工作階段</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="246" />
+        <source>连接失败：%1</source>
+        <translation>連線失敗：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="313" />
+        <source>主机指纹校验出错：%1</source>
+        <translation>主機指紋驗證錯誤：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="320" />
+        <source>无法读取服务器公钥：%1</source>
+        <translation>無法讀取伺服器公開金鑰：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="343" />
+        <source>用户拒绝了服务器指纹</source>
+        <translation>使用者拒絕了伺服器指紋</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="378" />
+        <source>认证失败：%1</source>
+        <translation>認證失敗：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="386" />
+        <source>打开会话通道失败：%1</source>
+        <translation>開啟工作階段通道失敗：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="390" />
+        <source>申请 pty 失败：%1</source>
+        <translation>要求 pty 失敗：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="394" />
+        <source>启动 shell 失败：%1</source>
+        <translation>啟動 shell 失敗：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="474" />
+        <source>无法创建 SFTP 通道：%1</source>
+        <translation>無法建立 SFTP 通道：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="479" />
+        <source>SFTP 初始化失败：%1</source>
+        <translation>SFTP 初始化失敗：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="501" />
+        <location filename="../src/ssh/sshworker.cpp" line="503" />
+        <source>已取消</source>
+        <translation>已取消</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="551" />
+        <source>新建目录 %1 失败：%2</source>
+        <translation>新增目錄 %1 失敗：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="560" />
+        <source>新建文件 %1 失败：%2</source>
+        <translation>新增檔案 %1 失敗：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="571" />
+        <source>重命名 %1 失败：%2</source>
+        <translation>重新命名 %1 失敗：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="580" />
+        <source>删除 %1 失败：%2</source>
+        <translation>刪除 %1 失敗：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="588" />
+        <source>删除目录 %1 失败：%2</source>
+        <translation>刪除目錄 %1 失敗：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="609" />
+        <source>失败</source>
+        <translation>失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="643" />
+        <source>打不开目录 %1：%2</source>
+        <translation>無法開啟目錄 %1：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="698" />
+        <source>建不了本地目录 %1</source>
+        <translation>無法建立本機目錄 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="720" />
+        <source>建不了远端目录 %1：%2</source>
+        <translation>無法建立遠端目錄 %1：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="750" />
+        <source>打不开本地文件 %1：%2</source>
+        <translation>無法開啟本機檔案 %1：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="761" />
+        <location filename="../src/ssh/sshworker.cpp" line="770" />
+        <source>打不开远端文件 %1：%2</source>
+        <translation>無法開啟遠端檔案 %1：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="782" />
+        <source>写不了本地文件 %1：%2</source>
+        <translation>無法寫入本機檔案 %1：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="811" />
+        <source>读本地文件失败：%1</source>
+        <translation>讀取本機檔案失敗：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="822" />
+        <source>写远端文件失败：%1</source>
+        <translation>寫入遠端檔案失敗：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="829" />
+        <source>读远端文件失败：%1</source>
+        <translation>讀取遠端檔案失敗：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="837" />
+        <source>写本地文件失败：%1</source>
+        <translation>寫入本機檔案失敗：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="901" />
+        <source>已中断</source>
+        <translation>已中斷</translation>
+    </message>
+</context>
+<context>
     <name>SyncClient</name>
     <message>
         <location filename="../src/core/syncclient.cpp" line="301" />
@@ -1717,6 +2194,39 @@
         <location filename="../src/core/syncclient.cpp" line="612" />
         <source>这篇文档已经不可见了（可能已被删除，或你已退出对应团队）</source>
         <translation>這篇文件已經不可見了（可能已被刪除，或你已退出對應團隊）</translation>
+    </message>
+</context>
+<context>
+    <name>TerminalSessionBase</name>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="62" />
+        <source>会话已结束</source>
+        <translation>工作階段已結束</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="65" />
+        <source>重连</source>
+        <translation>重新連線</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="69" />
+        <source>关闭</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="228" />
+        <source>复制	%1</source>
+        <translation>複製	%1</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="232" />
+        <source>粘贴	%1</source>
+        <translation>貼上	%1</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="242" />
+        <source>保存到知识库</source>
+        <translation>儲存到知識庫</translation>
     </message>
 </context>
 <context>

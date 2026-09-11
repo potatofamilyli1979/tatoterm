@@ -129,7 +129,7 @@ void SftpPanel::buildUi()
 
     m_followButton = new QToolButton(header);
     m_followButton->setObjectName(QStringLiteral("FollowCwd"));
-    m_followButton->setText(QStringLiteral("跟随 cd"));
+    m_followButton->setText(tr("跟随 cd"));
     m_followButton->setCheckable(true);
     m_followButton->setCursor(Qt::PointingHandCursor);
     // 设计稿说默认开启，但**必须等远端真的报过一次工作目录才可用**：跟随的
@@ -166,7 +166,7 @@ void SftpPanel::buildUi()
     m_tree->setObjectName(QStringLiteral("SftpTree"));
     m_tree->setItemDelegate(new CwdRowDelegate(m_tree));
     m_tree->setColumnCount(3);
-    m_tree->setHeaderLabels({QStringLiteral("名称"), QStringLiteral("大小"), QStringLiteral("修改时间")});
+    m_tree->setHeaderLabels({tr("名称"), tr("大小"), tr("修改时间")});
     m_tree->header()->setStretchLastSection(false);
     m_tree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_tree->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
@@ -224,7 +224,7 @@ void SftpPanel::navigateTo(const QString &path, bool userInitiated)
     m_tree->clear();
     m_pendingList.clear();
     m_pendingList.insert(m_currentPath, nullptr); // nullptr = 填到树的顶层
-    m_summaryLabel->setText(QStringLiteral("正在读取…"));
+    m_summaryLabel->setText(tr("正在读取…"));
     m_worker->requestSftpList(m_currentPath);
     rebuildBreadcrumb();
     updateFollowButton();
@@ -285,7 +285,7 @@ void SftpPanel::handleListed(const QString &requestedPath, const QString &resolv
         }
         m_highlighted = nullptr;
         m_summaryLabel->setText(
-            QStringLiteral("%1 项 · %2")
+            tr("%1 项 · %2")
                 .arg(sorted.size())
                 .arg(QLocale().formattedDataSize(static_cast<qint64>(totalBytes), 1,
                                                   QLocale::DataSizeTraditionalFormat)));
@@ -384,9 +384,9 @@ void SftpPanel::promptShellIntegration()
     // 机器上敲什么摊开给用户看，不能只说一句"启用集成"。
     QMessageBox box(this);
     box.setIcon(QMessageBox::Question);
-    box.setWindowTitle(QStringLiteral("启用 shell 集成"));
-    box.setText(QStringLiteral("这台远端的 shell 不会主动上报当前目录，所以「跟随 cd」用不了。"));
-    box.setInformativeText(QStringLiteral(
+    box.setWindowTitle(tr("启用 shell 集成"));
+    box.setText(tr("这台远端的 shell 不会主动上报当前目录，所以「跟随 cd」用不了。"));
+    box.setInformativeText(tr(
         "可以由 TatoTerm 往远端 shell 敲一行设置，让它每次提示符都报一次当前目录。\n\n"
         "这会改动**这次会话**的 PROMPT_COMMAND（zsh 是 precmd_functions），不写任何文件，"
         "断开就没了。命令以空格开头，多数系统不会进 history。\n\n"
@@ -411,14 +411,14 @@ void SftpPanel::updateFollowButton()
     // 属性上色，改完必须重算样式——Qt 不会自己重新匹配选择器。
     const bool detached = m_detached && followEnabled();
     m_followButton->setProperty("state", detached ? "detached" : "");
-    m_followButton->setText(detached ? QStringLiteral("已偏离") : QStringLiteral("跟随 cd"));
+    m_followButton->setText(detached ? tr("已偏离") : tr("跟随 cd"));
     if (!m_followAvailable) {
-        m_followButton->setText(QStringLiteral("跟随 cd"));
-        m_followButton->setToolTip(QStringLiteral(
+        m_followButton->setText(tr("跟随 cd"));
+        m_followButton->setToolTip(tr(
             "这台远端的 shell 没有上报当前目录（需要 OSC 7 或 OSC 3008）。\n点一下可以启用 shell 集成。"));
     } else {
-        m_followButton->setToolTip(detached ? QStringLiteral("已偏离终端所在目录，点一下回去（或按 Home）")
-                                            : QStringLiteral("跟随终端当前目录"));
+        m_followButton->setToolTip(detached ? tr("已偏离终端所在目录，点一下回去（或按 Home）")
+                                            : tr("跟随终端当前目录"));
     }
     m_followButton->style()->unpolish(m_followButton);
     m_followButton->style()->polish(m_followButton);
@@ -533,45 +533,45 @@ void SftpPanel::showContextMenu(const QPoint &pos)
     // 设计稿里去掉了「终端」这一项，但保留了"在终端中进入"这个动作（挪进
     // "其他"）——树里双击目录明确约定**不**往终端敲 cd，需要一个显式入口。
     QMenu menu(this);
-    connect(menu.addAction(QStringLiteral("刷新")), &QAction::triggered, this,
+    connect(menu.addAction(tr("刷新")), &QAction::triggered, this,
             [this, path, isDir]() { refreshPath(isDir ? path : parentOf(path)); });
 
     menu.addSeparator();
-    QMenu *uploadMenu = menu.addMenu(QStringLiteral("上传"));
-    connect(uploadMenu->addAction(QStringLiteral("上传文件…")), &QAction::triggered, this,
+    QMenu *uploadMenu = menu.addMenu(tr("上传"));
+    connect(uploadMenu->addAction(tr("上传文件…")), &QAction::triggered, this,
             [this, targetDir]() { promptUpload(targetDir, false); });
-    connect(uploadMenu->addAction(QStringLiteral("上传文件夹…")), &QAction::triggered, this,
+    connect(uploadMenu->addAction(tr("上传文件夹…")), &QAction::triggered, this,
             [this, targetDir]() { promptUpload(targetDir, true); });
 
-    QMenu *createMenu = menu.addMenu(QStringLiteral("新建"));
-    connect(createMenu->addAction(QStringLiteral("新建文件…")), &QAction::triggered, this,
+    QMenu *createMenu = menu.addMenu(tr("新建"));
+    connect(createMenu->addAction(tr("新建文件…")), &QAction::triggered, this,
             [this, targetDir]() { promptCreate(targetDir, false); });
-    connect(createMenu->addAction(QStringLiteral("新建文件夹…")), &QAction::triggered, this,
+    connect(createMenu->addAction(tr("新建文件夹…")), &QAction::triggered, this,
             [this, targetDir]() { promptCreate(targetDir, true); });
 
     if (item != nullptr) {
-        connect(menu.addAction(QStringLiteral("下载…")), &QAction::triggered, this,
+        connect(menu.addAction(tr("下载…")), &QAction::triggered, this,
                 [this, path, isDir]() { promptDownload(path, isDir); });
     }
 
     menu.addSeparator();
-    connect(menu.addAction(QStringLiteral("复制路径")), &QAction::triggered, this,
+    connect(menu.addAction(tr("复制路径")), &QAction::triggered, this,
             [path]() { QApplication::clipboard()->setText(path); });
 
-    QMenu *otherMenu = menu.addMenu(QStringLiteral("其他"));
+    QMenu *otherMenu = menu.addMenu(tr("其他"));
     if (isDir) {
-        connect(otherMenu->addAction(QStringLiteral("在此打开")), &QAction::triggered, this,
+        connect(otherMenu->addAction(tr("在此打开")), &QAction::triggered, this,
                 [this, path]() { navigateTo(path); });
-        connect(otherMenu->addAction(QStringLiteral("在终端中进入")), &QAction::triggered, this,
+        connect(otherMenu->addAction(tr("在终端中进入")), &QAction::triggered, this,
                 [this, path]() { emit terminalCdRequested(path); });
     }
-    QAction *renameAction = otherMenu->addAction(QStringLiteral("重命名…"));
+    QAction *renameAction = otherMenu->addAction(tr("重命名…"));
     renameAction->setEnabled(item != nullptr);
     connect(renameAction, &QAction::triggered, this, [this, path]() { promptRename(path); });
 
     if (item != nullptr) {
         menu.addSeparator();
-        connect(menu.addAction(QStringLiteral("删除")), &QAction::triggered, this,
+        connect(menu.addAction(tr("删除")), &QAction::triggered, this,
                 [this, path, isDir]() { promptDelete(path, isDir); });
     }
 
@@ -608,15 +608,15 @@ void SftpPanel::handleOperationDone(const QString &operation, const QString &pat
 void SftpPanel::promptCreate(const QString &dirPath, bool folder)
 {
     bool ok = false;
-    const QString name = QInputDialog::getText(this, folder ? QStringLiteral("新建文件夹") : QStringLiteral("新建文件"),
-                                                QStringLiteral("在 %1 下新建：").arg(dirPath), QLineEdit::Normal,
+    const QString name = QInputDialog::getText(this, folder ? tr("新建文件夹") : tr("新建文件"),
+                                                tr("在 %1 下新建：").arg(dirPath), QLineEdit::Normal,
                                                 QString(), &ok);
     if (!ok || name.trimmed().isEmpty())
         return;
     // 名字里带 "/" 就不是"新建一项"而是"顺手建一串目录"了，含义不清楚，
     // 直接挡掉比猜用户想干什么好。
     if (name.contains(QLatin1Char('/'))) {
-        QMessageBox::warning(this, QStringLiteral("名字不合法"), QStringLiteral("名字里不能带 /。"));
+        QMessageBox::warning(this, tr("名字不合法"), tr("名字里不能带 /。"));
         return;
     }
     const QString target = joinPath(dirPath, name.trimmed());
@@ -630,12 +630,12 @@ void SftpPanel::promptRename(const QString &path)
 {
     const QString oldName = path.section(QLatin1Char('/'), -1);
     bool ok = false;
-    const QString name = QInputDialog::getText(this, QStringLiteral("重命名"), QStringLiteral("新名字："),
+    const QString name = QInputDialog::getText(this, tr("重命名"), tr("新名字："),
                                                 QLineEdit::Normal, oldName, &ok);
     if (!ok || name.trimmed().isEmpty() || name == oldName)
         return;
     if (name.contains(QLatin1Char('/'))) {
-        QMessageBox::warning(this, QStringLiteral("名字不合法"), QStringLiteral("名字里不能带 /。"));
+        QMessageBox::warning(this, tr("名字不合法"), tr("名字里不能带 /。"));
         return;
     }
     m_worker->requestSftpRename(path, joinPath(parentOf(path), name.trimmed()));
@@ -646,12 +646,11 @@ void SftpPanel::promptDelete(const QString &path, bool isDir)
     // 删除不可逆，二次确认，**默认按钮是"取消"**——设计稿明确要求这一项要
     // 二次确认。目录还要额外说清"连里面的东西一起删"，因为树里看到的可能只是
     // 折叠着的一个节点。
-    const QString text = isDir
-                             ? QStringLiteral("要删除目录 %1 以及它里面的**全部内容**吗？\n\n这个操作不可撤销，"
-                                              "远端没有回收站。")
-                                   .arg(path)
-                             : QStringLiteral("要删除 %1 吗？\n\n这个操作不可撤销，远端没有回收站。").arg(path);
-    const auto reply = QMessageBox::warning(this, QStringLiteral("确认删除"), text,
+    const QString text =
+        isDir ? tr("要删除目录 %1 以及它里面的**全部内容**吗？\n\n这个操作不可撤销，远端没有回收站。")
+                    .arg(path)
+              : tr("要删除 %1 吗？\n\n这个操作不可撤销，远端没有回收站。").arg(path);
+    const auto reply = QMessageBox::warning(this, tr("确认删除"), text,
                                              QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
     if (reply != QMessageBox::Yes)
         return;
@@ -661,28 +660,28 @@ void SftpPanel::promptDelete(const QString &path, bool isDir)
 void SftpPanel::promptUpload(const QString &dirPath, bool folder)
 {
     if (folder) {
-        const QString dir = QFileDialog::getExistingDirectory(this, QStringLiteral("选择要上传的文件夹"));
+        const QString dir = QFileDialog::getExistingDirectory(this, tr("选择要上传的文件夹"));
         if (dir.isEmpty())
             return;
         m_worker->requestSftpUpload(dir, dirPath, true);
         return;
     }
-    const QStringList files = QFileDialog::getOpenFileNames(this, QStringLiteral("选择要上传的文件"));
+    const QStringList files = QFileDialog::getOpenFileNames(this, tr("选择要上传的文件"));
     for (const QString &file : files)
         m_worker->requestSftpUpload(file, dirPath, false);
 }
 
 void SftpPanel::promptDownload(const QString &path, bool isDir)
 {
-    const QString dir = QFileDialog::getExistingDirectory(this, QStringLiteral("下载到哪个目录"));
+    const QString dir = QFileDialog::getExistingDirectory(this, tr("下载到哪个目录"));
     if (dir.isEmpty())
         return;
     // 目标已经存在就问一句。下载会截断覆盖，静默盖掉别人的文件不行。
     const QString target = QDir(dir).filePath(path.section(QLatin1Char('/'), -1));
     if (QFileInfo::exists(target)) {
         const auto reply = QMessageBox::question(
-            this, QStringLiteral("已经存在"),
-            QStringLiteral("%1 已经存在，要覆盖吗？").arg(target), QMessageBox::Yes | QMessageBox::Cancel,
+            this, tr("已经存在"),
+            tr("%1 已经存在，要覆盖吗？").arg(target), QMessageBox::Yes | QMessageBox::Cancel,
             QMessageBox::Cancel);
         if (reply != QMessageBox::Yes)
             return;

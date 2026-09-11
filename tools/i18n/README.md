@@ -54,6 +54,9 @@ XDG_CONFIG_HOME=/tmp/tt-check XDG_DATA_HOME=/tmp/tt-data ./build/tatoterm
 ## 几个已经踩过的坑（改脚本前先看这里）
 
 * **`QStringLiteral("x")` 换成 `tr("x")` 时要连它自己的右括号一起吃掉**，否则会多出一个 `)`。第一版脚本就漏了这一步，一次性改坏了 4 个文件。
+* **拼接字面量（`"第一段" "第二段"`）里只有某一段被包上 `tr()` 会编不过**：`QStringLiteral("a" tr("b"))`、`tr("a") tr("b")` 都不是合法 C++。脚本目前处理不了这种，触发后编译会在该行报 `expected primary-expression before '(' token`，处理办法是把整段拼接一次性提出来，只留一层 `tr(...)`：`tr("a" "b")`（相邻字面量由编译器合并，lupdate 也会当成同一条源文）。已出现在 `sftppanel.cpp`、`sshsession.cpp`。
+* **词典里的换行/制表写成转义**（`"…\n\n…"`、`"复制\t%1"`）：lupdate 在 `.ts` 里写的是**真实字符**，两边不一致会全部比对失败、`fill_all.py` 报"词典里缺 N 条英文"。`fill_all.py` 的 `_unescape()` 负责还原，写词典时照转义写就行。
+* **`--force` 之前可以先用差异验证安全性**：`cp translations/*.ts /tmp/tsbak/` → `fill_all.py --force` → `diff`。差异只应该是"译文升级"（例如历史遗留的 `关闭→Off` 被纠正成 `Close`）和 `type="vanished"` 标记被去掉（陈旧条目，无害）。如果冒出别的东西，说明 .ts 里有词典之外的人工改动，用备份还原。
 * **繁体必须逐条转换**：把一批源文按行喂给 opencc 再按行 zip 回来，多行文案（含真实换行）会把输出撑成多行，后面的条目整体错位。
 * **词典文件不要 `import` 执行**：早期版本顶层带副作用（重写 .ts、打印报告），import 进来会误伤。`fill_all.py` 用 `ast` 只取字典字面量。
 * **`settingswidgets.cpp` 那种 `QCoreApplication::translate("ctx", "中文")` 的两参形式**：`wrap_tr.py` 会跳过第二个参数（它前面是 `, ` 而不是 `translate(`），别手动再包一遍。

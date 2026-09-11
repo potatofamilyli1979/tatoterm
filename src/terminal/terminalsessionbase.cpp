@@ -59,14 +59,14 @@ void TerminalSessionBase::buildUi()
     auto *barLayout = new QHBoxLayout(m_endedBar);
     barLayout->setContentsMargins(theme::kSpace4(), theme::kSpace2(), theme::kSpace4(), theme::kSpace2());
     barLayout->setSpacing(theme::kSpace3());
-    m_endedLabel = new QLabel(QStringLiteral("会话已结束"), m_endedBar);
+    m_endedLabel = new QLabel(tr("会话已结束"), m_endedBar);
     barLayout->addWidget(m_endedLabel);
     barLayout->addStretch(1);
-    auto *reconnectButton = new QPushButton(QStringLiteral("重连"), m_endedBar);
+    auto *reconnectButton = new QPushButton(tr("重连"), m_endedBar);
     theme::styleButton(reconnectButton, theme::ButtonVariant::Primary);
     connect(reconnectButton, &QPushButton::clicked, this, &SessionView::reconnectRequested);
     barLayout->addWidget(reconnectButton);
-    auto *closeButton = new QPushButton(QStringLiteral("关闭"), m_endedBar);
+    auto *closeButton = new QPushButton(tr("关闭"), m_endedBar);
     theme::styleButton(closeButton, theme::ButtonVariant::Ghost);
     connect(closeButton, &QPushButton::clicked, this, &SessionView::closeRequested);
     barLayout->addWidget(closeButton);
@@ -225,11 +225,11 @@ void TerminalSessionBase::showContextMenu(const QPoint &pos)
     auto &registry = ShortcutRegistry::instance();
     QMenu menu(m_term);
     QAction *copyAction =
-        menu.addAction(QStringLiteral("复制\t%1").arg(registry.current(QStringLiteral("terminal.copy")).toString()));
+        menu.addAction(tr("复制\t%1").arg(registry.current(QStringLiteral("terminal.copy")).toString()));
     copyAction->setEnabled(hasSelection);
     connect(copyAction, &QAction::triggered, m_term, &TermWidget::copySelection);
     QAction *pasteAction =
-        menu.addAction(QStringLiteral("粘贴\t%1").arg(registry.current(QStringLiteral("terminal.paste")).toString()));
+        menu.addAction(tr("粘贴\t%1").arg(registry.current(QStringLiteral("terminal.paste")).toString()));
     connect(pasteAction, &QAction::triggered, m_term, &TermWidget::pasteFromClipboard);
 
     menu.addSeparator();
@@ -239,7 +239,7 @@ void TerminalSessionBase::showContextMenu(const QPoint &pos)
         // 这种形式，本地终端是 shell 标题，都不用另外去查 ConnectionProfile。
         // 顺手也复制一份到系统剪贴板，用户还想粘到别处用得上。
         const QString selectedText = m_term->selectedText();
-        connect(menu.addAction(QStringLiteral("保存到知识库")), &QAction::triggered, this, [this, selectedText]() {
+        connect(menu.addAction(tr("保存到知识库")), &QAction::triggered, this, [this, selectedText]() {
             m_term->copySelection();
             emit kbSaveNewRequested(m_title, selectedText);
         });

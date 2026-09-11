@@ -1,6 +1,7 @@
 #include "terminal/sshsession.h"
 
 #include <QAction>
+#include <QCoreApplication>
 #include <QLocale>
 #include <QSettings>
 #include <QMenu>
@@ -31,7 +32,7 @@ QString formatTransfer(bool upload, const QString &name, quint64 done, quint64 t
         text += QStringLiteral(" · %1/s").arg(locale.formattedDataSize(static_cast<qint64>(bytesPerSecond), 1,
                                                                         QLocale::DataSizeTraditionalFormat));
     if (queueRemaining > 0)
-        text += QStringLiteral(" · 还有 %1 项").arg(queueRemaining);
+        text += QCoreApplication::translate("SshSession", " · 还有 %1 项").arg(queueRemaining);
     return text;
 }
 
@@ -143,7 +144,7 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
         m_worker->sendData(QStringLiteral("cd '%1'\n").arg(quoted).toUtf8());
     });
     connect(m_worker, &SshWorker::sftpReady, this, [this](int version) {
-        m_sftpStatus = QStringLiteral("SFTP 已连接 · v%1").arg(version);
+        m_sftpStatus = tr("SFTP 已连接 · v%1").arg(version);
         emit extraStatusChanged(m_sftpStatus);
     });
     connect(m_worker, &SshWorker::sftpFailed, this, [this](const QString &operation, const QString &message) {
@@ -151,7 +152,7 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
         // 树里就地提示)，不该把状态栏那一段也变成红字。
         if (operation != QStringLiteral("init"))
             return;
-        m_sftpStatus = QStringLiteral("SFTP 不可用：%1").arg(message);
+        m_sftpStatus = tr("SFTP 不可用：%1").arg(message);
         emit extraStatusChanged(m_sftpStatus);
     });
     connect(m_worker, &SshWorker::disconnected, this, [this]() {
@@ -179,7 +180,7 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
             // 失败/取消如实说，但不弹对话框——交互规格要求状态只在 tab 标记、
             // 状态栏、会话内提示三处表达。挂到 SFTP 那一段上，用户下一次操作
             // 之前一直看得见。
-            m_sftpStatus = QStringLiteral("传输%1").arg(message);
+            m_sftpStatus = tr("传输%1").arg(message);
             emit extraStatusChanged(m_sftpStatus);
         }
     });
@@ -198,13 +199,13 @@ void SshSession::appendContextMenuActions(QMenu *menu)
     // 设计稿 9a "01 入口"：状态栏按钮、Ctrl+⇧+B、终端右键这三个入口指向同一个
     // 开关，所以这里是 checkable 而不是"打开面板"这种单向动作。
     menu->addSeparator();
-    QAction *action = menu->addAction(QStringLiteral("远程文件管理\tCtrl+⇧+B"));
+    QAction *action = menu->addAction(tr("远程文件管理\tCtrl+⇧+B"));
     action->setCheckable(true);
     action->setChecked(sidePanelVisible());
     connect(action, &QAction::triggered, this, [this](bool checked) { setSidePanelVisible(checked); });
 
-    QAction *sideAction = menu->addAction(sidePanelOnLeft() ? QStringLiteral("文件面板放到右侧")
-                                                            : QStringLiteral("文件面板放到左侧"));
+    QAction *sideAction = menu->addAction(sidePanelOnLeft() ? tr("文件面板放到右侧")
+                                                            : tr("文件面板放到左侧"));
     sideAction->setEnabled(sidePanelVisible());
     connect(sideAction, &QAction::triggered, this, [this]() { setSidePanelOnLeft(!sidePanelOnLeft()); });
 }
@@ -234,27 +235,27 @@ void SshSession::confirmHostKey(SshWorker::HostKeyStatus status, const QString &
     QMessageBox::StandardButton defaultButton = QMessageBox::No;
     switch (status) {
     case SshWorker::HostKeyStatus::Unknown:
-        text = QStringLiteral("第一次连接这台主机，无法验证它的身份。\n\n指纹：%1\n\n要信任并继续吗？")
+        text = tr("第一次连接这台主机，无法验证它的身份。\n\n指纹：%1\n\n要信任并继续吗？")
                    .arg(fingerprint);
         defaultButton = QMessageBox::Yes; // 首次连接是常规操作，默认可以继续
         break;
     case SshWorker::HostKeyStatus::Changed:
-        text = QStringLiteral("⚠ 这台主机的指纹**变了**。\n\n新指纹：%1\n\n"
-                               "这可能是服务器重装过，也可能是有人在中间冒充它。"
-                               "不确定的话请先跟管理员核对指纹，不要继续。")
+        text = tr("⚠ 这台主机的指纹**变了**。\n\n新指纹：%1\n\n"
+                  "这可能是服务器重装过，也可能是有人在中间冒充它。"
+                  "不确定的话请先跟管理员核对指纹，不要继续。")
                    .arg(fingerprint);
         break;
     case SshWorker::HostKeyStatus::Other:
-        text = QStringLiteral("这台主机换了一种密钥类型，本地记录的是另一种。\n\n指纹：%1\n\n"
-                               "同样可能是中间人。要继续吗？")
+        text = tr("这台主机换了一种密钥类型，本地记录的是另一种。\n\n指纹：%1\n\n"
+                  "同样可能是中间人。要继续吗？")
                    .arg(fingerprint);
         break;
     default:
-        text = QStringLiteral("无法校验主机指纹。要继续吗？");
+        text = tr("无法校验主机指纹。要继续吗？");
         break;
     }
 
-    const auto reply = QMessageBox::question(this, QStringLiteral("主机身份确认"), text,
+    const auto reply = QMessageBox::question(this, tr("主机身份确认"), text,
                                               QMessageBox::Yes | QMessageBox::No, defaultButton);
     const bool accepted = reply == QMessageBox::Yes;
     // 只有首次连接才写进 known_hosts。指纹**变化**的情况即使用户这次选择继续，

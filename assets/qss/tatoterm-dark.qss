@@ -184,7 +184,10 @@ QSplitter::handle:hover { background: #5980a6; }
    注意 #SftpPanel 自己必须设 WA_StyledBackground，否则滚动条这一条会直接
    露出下层终端的黑底（见 sftppanel.cpp 构造函数里的注释）。 */
 #SftpTree QScrollBar:vertical {
-  background: transparent; width: 10px; margin: 0;
+  /* **槽必须是不透明的**。写 transparent 的话这一条就要靠下面每一层都把底色
+     画出来，链条上任何一环没画（实测 #SftpPanel 那一层就没画）就会一路透到
+     窗口的半透明底，看起来是一条黑边。直接给个实底，不依赖别人。 */
+  background: #17191a; width: 10px; margin: 0;
 }
 #SftpTree QScrollBar::handle:vertical {
   background: rgba(233, 233, 234, 0.22); min-height: 24px; border-radius: 5px;

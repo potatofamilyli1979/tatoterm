@@ -171,15 +171,29 @@ void RdpWorker::applyUserSettings(freerdp *instance, rdpSettings *settings)
         freerdp_settings_set_bool(settings, FreeRDP_GfxSmallCache, TRUE);
     }
 
-    // ── 音频重定向 ──
-    // 光设 AudioPlayback 不够，还要把 rdpsnd 这个静态通道挂上去，并且在
-    // PreConnect 里调 freerdp_client_load_addins() 把通道真正加载起来。
-    const bool audio = prefs.value(QStringLiteral("remoteDesktop/rdpAudio"), false).toBool();
-    freerdp_settings_set_bool(settings, FreeRDP_AudioPlayback, audio);
-    if (audio) {
-        const char *params[] = {"rdpsnd"};
-        if (!freerdp_client_add_static_channel(settings, 1, params))
-            qWarning() << "[rdpworker] rdpsnd 通道挂载失败，音频重定向不会生效";
+    // ── 音频 ──
+    // 分两个方向，是两条完全不同的通道，不是一个开关：
+    //   远程音频  rdpsnd —— 远端电脑发出的声音，传回来在**本机**喇叭放。
+    //             这是"远程桌面有没有声音"这件事，默认开。
+    //   本地音频  audin —— 本机麦克风采到的声音，传给**远端**。默认关，
+    //             开着等于把麦克风交给远端机器，得是用户明确选的。
+    //
+    // **显式指定后端子系统**(sys:pulse)。不指定的话 rdpsnd 要自己按内建顺序
+    // 去猜一个能用的，实测那条路在这台机器上没出声。
+    const bool audioOut = prefs.value(QStringLiteral("remoteDesktop/rdpAudioOut"), true).toBool();
+    freerdp_settings_set_bool(settings, FreeRDP_AudioPlayback, audioOut);
+    if (audioOut) {
+        const char *params[] = {"rdpsnd", "sys:pulse"};
+        if (!freerdp_client_add_static_channel(settings, 2, params))
+            qWarning() << "[rdpworker] rdpsnd 通道挂载失败，远程音频不会生效";
+    }
+
+    const bool audioIn = prefs.value(QStringLiteral("remoteDesktop/rdpAudioIn"), false).toBool();
+    freerdp_settings_set_bool(settings, FreeRDP_AudioCapture, audioIn);
+    if (audioIn) {
+        const char *params[] = {"audin", "sys:pulse"};
+        if (!freerdp_client_add_dynamic_channel(settings, 2, params))
+            qWarning() << "[rdpworker] audin 通道挂载失败，本地音频不会生效";
     }
 
     // ── 驱动器重定向 ──

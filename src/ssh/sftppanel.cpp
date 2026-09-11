@@ -9,6 +9,7 @@
 #include <QKeyEvent>
 #include <QShowEvent>
 #include <QPainter>
+#include <QPalette>
 #include <QStyledItemDelegate>
 #include <QMessageBox>
 #include <QHBoxLayout>
@@ -102,6 +103,14 @@ void SftpPanel::buildUi()
     // 的地方（**垂直滚动条那一条**）会露出下面终端的黑底。项目多的目录有
     // 滚动条就露、项目少的没滚动条就不露，表现成"只在某些目录有黑边"。
     setAttribute(Qt::WA_StyledBackground, true);
+    // 再加一层保险：autoFillBackground + 调色板。QSS 那条 #SftpPanel 的
+    // background 依赖样式表真的匹配上这个 widget，而这块的表现说明光靠它不够
+    // （黑边一直在）。主窗口是无边框半透明的，任何一层没画底色都会一路透到
+    // 窗口底，看起来就是黑的。
+    setAutoFillBackground(true);
+    QPalette pal = palette();
+    pal.setColor(QPalette::Window, theme::bg());
+    setPalette(pal);
     auto *root = new QVBoxLayout(this);
     root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);

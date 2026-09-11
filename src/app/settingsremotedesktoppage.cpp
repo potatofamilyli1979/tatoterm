@@ -141,12 +141,19 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     });
     rdpGrid->addWidget(rdpNetworkCombo, 0, 3);
     // 真实接生效——rdpworker.cpp 的 applyUserSettings()，握手前设好那几个能力位。
-    auto *rdpAudioCheck = new QCheckBox(QStringLiteral("音频重定向"), this);
-    rdpAudioCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/rdpAudio"), false).toBool());
-    connect(rdpAudioCheck, &QCheckBox::toggled, this, [](bool checked) {
-        QSettings().setValue(QStringLiteral("remoteDesktop/rdpAudio"), checked);
+    auto *rdpAudioOutCheck = new QCheckBox(QStringLiteral("远程音频（远端声音在本机播放）"), this);
+    rdpAudioOutCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/rdpAudioOut"), true).toBool());
+    connect(rdpAudioOutCheck, &QCheckBox::toggled, this, [](bool checked) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/rdpAudioOut"), checked);
     });
-    rdpGrid->addWidget(rdpAudioCheck, 1, 0, 1, 2);
+    rdpGrid->addWidget(rdpAudioOutCheck, 1, 0, 1, 2);
+    // 本地音频默认关：开着等于把本机麦克风交给远端机器，得是用户明确选的。
+    auto *rdpAudioInCheck = new QCheckBox(QStringLiteral("本地音频（本机麦克风送到远端）"), this);
+    rdpAudioInCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/rdpAudioIn"), false).toBool());
+    connect(rdpAudioInCheck, &QCheckBox::toggled, this, [](bool checked) {
+        QSettings().setValue(QStringLiteral("remoteDesktop/rdpAudioIn"), checked);
+    });
+    rdpGrid->addWidget(rdpAudioInCheck, 4, 0, 1, 2);
     auto *rdpFontSmoothingCheck = new QCheckBox(QStringLiteral("字体平滑"), this);
     rdpFontSmoothingCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/rdpFontSmoothing"), false).toBool());
     connect(rdpFontSmoothingCheck, &QCheckBox::toggled, this, [](bool checked) {

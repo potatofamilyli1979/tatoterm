@@ -638,8 +638,8 @@ void TermWidget::pasteText(QString text)
     // 脚本片段直接被 shell 执行。中键粘贴同样要问——它比 Ctrl+V 更容易误触。
     if (lines.size() > 3) {
         const auto reply =
-            QMessageBox::question(this, QStringLiteral("粘贴确认"),
-                                   QStringLiteral("即将粘贴 %1 行内容，确定要粘贴吗？").arg(lines.size()),
+            QMessageBox::question(this, tr("粘贴确认"),
+                                   tr("即将粘贴 %1 行内容，确定要粘贴吗？").arg(lines.size()),
                                    QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
         if (reply != QMessageBox::Yes)
             return;

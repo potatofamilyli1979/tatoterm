@@ -48,7 +48,7 @@ FloatingToolbar::FloatingToolbar(QWidget *parent) : QWidget(parent)
     };
     addDivider();
 
-    auto *fullscreenButton = new QPushButton(QStringLiteral("全屏"), this);
+    auto *fullscreenButton = new QPushButton(tr("全屏"), this);
     theme::styleButton(fullscreenButton, theme::ButtonVariant::Ghost);
     connect(fullscreenButton, &QPushButton::clicked, this, &FloatingToolbar::fullscreenToggleRequested);
     layout->addWidget(fullscreenButton);
@@ -59,7 +59,7 @@ FloatingToolbar::FloatingToolbar(QWidget *parent) : QWidget(parent)
 
     addDivider();
 
-    auto *disconnectButton = new QPushButton(QStringLiteral("断开"), this);
+    auto *disconnectButton = new QPushButton(tr("断开"), this);
     theme::styleButton(disconnectButton, theme::ButtonVariant::Secondary);
     connect(disconnectButton, &QPushButton::clicked, this, &FloatingToolbar::disconnectRequested);
     layout->addWidget(disconnectButton);

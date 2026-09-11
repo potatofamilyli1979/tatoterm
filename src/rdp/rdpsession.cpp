@@ -193,13 +193,13 @@ void RdpSession::handleCertificateVerification(const QString &host, quint16 port
     // certificateVerificationRequested() 的注释)，可以安全地弹模态对话框。
     QMessageBox box(window());
     box.setIcon(QMessageBox::Warning);
-    box.setWindowTitle(QStringLiteral("主机指纹已变化"));
-    box.setText(QStringLiteral("“%1:%2”的证书指纹跟之前记录的不一样，可能是主机重装了系统，也可能存在中间人攻击。")
+    box.setWindowTitle(tr("主机指纹已变化"));
+    box.setText(tr("“%1:%2”的证书指纹跟之前记录的不一样，可能是主机重装了系统，也可能存在中间人攻击。")
                     .arg(host)
                     .arg(port));
-    box.setInformativeText(QStringLiteral("旧指纹：%1\n新指纹：%2").arg(trusted, fingerprint));
-    QPushButton *rejectButton = box.addButton(QStringLiteral("拒绝"), QMessageBox::RejectRole);
-    QPushButton *acceptButton = box.addButton(QStringLiteral("接受并更新"), QMessageBox::AcceptRole);
+    box.setInformativeText(tr("旧指纹：%1\n新指纹：%2").arg(trusted, fingerprint));
+    QPushButton *rejectButton = box.addButton(tr("拒绝"), QMessageBox::RejectRole);
+    QPushButton *acceptButton = box.addButton(tr("接受并更新"), QMessageBox::AcceptRole);
     box.setDefaultButton(rejectButton);
     box.exec();
 
@@ -208,8 +208,8 @@ void RdpSession::handleCertificateVerification(const QString &host, quint16 port
         // "接受需再次确认"——交互规格原文，这是有安全含义的操作，不能一次
         // 点击就生效。
         const auto confirm = QMessageBox::question(
-            window(), QStringLiteral("确认信任新指纹"),
-            QStringLiteral("确定要信任这个新指纹并继续连接吗？这次决定会被记录到本地审计日志。"),
+            window(), tr("确认信任新指纹"),
+            tr("确定要信任这个新指纹并继续连接吗？这次决定会被记录到本地审计日志。"),
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
         accepted = (confirm == QMessageBox::Yes);
     }

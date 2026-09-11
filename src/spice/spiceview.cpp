@@ -100,7 +100,7 @@ void SpiceView::paintOverlay(QPainter &painter)
     // 被第一次用的人猜到，加一个一直挂着的文字提示。
     painter.setPen(Qt::white);
     painter.setBrush(QColor(0, 0, 0, 160));
-    const QString hint = QStringLiteral("相对鼠标模式 · 按 Ctrl+Alt 退出");
+    const QString hint = tr("相对鼠标模式 · 按 Ctrl+Alt 退出");
     const QRect textRect = painter.fontMetrics().boundingRect(hint).adjusted(-8, -4, 8, 4);
     QRect badgeRect = textRect;
     badgeRect.moveTopLeft(QPoint(8, 8));

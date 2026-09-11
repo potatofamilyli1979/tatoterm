@@ -54,6 +54,7 @@ XDG_CONFIG_HOME=/tmp/tt-check XDG_DATA_HOME=/tmp/tt-data ./build/tatoterm
 ## 几个已经踩过的坑（改脚本前先看这里）
 
 * **`QStringLiteral("x")` 换成 `tr("x")` 时要连它自己的右括号一起吃掉**，否则会多出一个 `)`。第一版脚本就漏了这一步，一次性改坏了 4 个文件。
+* **三目表达式里的字面量别硬包**：`QString::fromUtf8(cond ? ptr : "中文")` 里那一支本来是 `const char*`，包成 `tr(...)` 之后三目两边都成了 `QString`，外面再套 `QString::fromUtf8()` 就编不过（spiceclient 里踩过一次，7 处）。脚本现在会把三目分支上的字面量列进 skipped，人工改成 `cond ? QString::fromUtf8(ptr) : tr("中文")`。顺带支持直接吃掉多余的 `QString::fromUtf8("中文")` 包装。
 * **拼接字面量要整段包成一个 `tr()`**：`QStringLiteral("a" tr("b"))`、`tr("a") tr("b")` 都不是合法 C++。脚本现在会自己认出相邻字面量、把整段当一条包（`tr("a" "b")`，编译器合并、lupdate 也当同一条源文），`QStringLiteral(\n    "a"\n    "b")` 这种换行写法也认。但**同一条拼接里混着表达式**（`QStringLiteral("a") "b"`）本身就不是合法 C++，得先合并成相邻字面量再跑脚本。
 * **判定 `QStringLiteral(` 前缀时别忘了补回被吃掉的空白长度**：先 rstrip 再按固定长度回退，会从前缀中间开始删（踩过一次：`QStringLiteral(` 被删成 `QStringLitr(`，编译报一片莫名其妙的错）。
 * **词典里的换行/制表写成转义**（`"…\n\n…"`、`"复制\t%1"`）：lupdate 在 `.ts` 里写的是**真实字符**，两边不一致会全部比对失败、`fill_all.py` 报"词典里缺 N 条英文"。`fill_all.py` 的 `_unescape()` 负责还原，写词典时照转义写就行。

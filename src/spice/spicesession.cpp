@@ -42,13 +42,13 @@ SpiceSession::SpiceSession(const SpiceConnectParams &params, CredentialStore *cr
         emit closeRequested();
     });
 
-    auto *usbButton = m_toolbar->addAction(QStringLiteral("USB 重定向"));
+    auto *usbButton = m_toolbar->addAction(tr("USB 重定向"));
     connect(usbButton, &QPushButton::clicked, this, [this]() {
         auto *dialog = new UsbRedirectDialog(m_client, this);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->show();
     });
-    auto *folderButton = m_toolbar->addAction(QStringLiteral("目录映射"));
+    auto *folderButton = m_toolbar->addAction(tr("目录映射"));
     connect(folderButton, &QPushButton::clicked, this, [this]() {
         auto *dialog = new SharedFolderDialog(m_client, this);
         dialog->setAttribute(Qt::WA_DeleteOnClose);

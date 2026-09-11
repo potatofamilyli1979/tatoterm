@@ -631,6 +631,19 @@
     </message>
 </context>
 <context>
+    <name>FloatingToolbar</name>
+    <message>
+        <location filename="../src/remotedisplay/floatingtoolbar.cpp" line="51" />
+        <source>全屏</source>
+        <translation>Full screen</translation>
+    </message>
+    <message>
+        <location filename="../src/remotedisplay/floatingtoolbar.cpp" line="62" />
+        <source>断开</source>
+        <translation>Disconnect</translation>
+    </message>
+</context>
+<context>
     <name>GroupPanel</name>
     <message>
         <location filename="../src/connectionmanager/grouppanel.cpp" line="49" />
@@ -1400,6 +1413,66 @@
         <location filename="../src/connectionmanager/quickconnectdialog.cpp" line="29" />
         <source>名称 / 地址 / group:xxx proto:ssh…</source>
         <translation>Name / address / group:xxx proto:ssh…</translation>
+    </message>
+</context>
+<context>
+    <name>RdpSession</name>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="196" />
+        <source>主机指纹已变化</source>
+        <translation>Host fingerprint changed</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="197" />
+        <source>“%1:%2”的证书指纹跟之前记录的不一样，可能是主机重装了系统，也可能存在中间人攻击。</source>
+        <translation>The certificate fingerprint of “%1:%2” differs from the one recorded earlier. The host may have been reinstalled, or there may be a man-in-the-middle attack.</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="200" />
+        <source>旧指纹：%1
+新指纹：%2</source>
+        <translation>Old fingerprint: %1
+New fingerprint: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="201" />
+        <source>拒绝</source>
+        <translation>Reject</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="202" />
+        <source>接受并更新</source>
+        <translation>Accept and update</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="211" />
+        <source>确认信任新指纹</source>
+        <translation>Confirm trusting the new fingerprint</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="212" />
+        <source>确定要信任这个新指纹并继续连接吗？这次决定会被记录到本地审计日志。</source>
+        <translation>Trust this new fingerprint and continue connecting? This decision will be recorded in the local audit log.</translation>
+    </message>
+</context>
+<context>
+    <name>RdpWorker</name>
+    <message>
+        <location filename="../src/rdp/rdpworker.cpp" line="430" />
+        <source>初始化 FreeRDP 连接上下文失败</source>
+        <translation>Cannot initialize the FreeRDP connection context</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpworker.cpp" line="499" />
+        <source>连接失败：%1</source>
+        <translation>Connection failed: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpworker.cpp" line="508" />
+        <source>
+（设置里把 RDP 安全层强制成了「%1」。这台服务器可能不接受，改回「自动协商」再试一次。）</source>
+        <translation>
+(The RDP security layer is forced to “%1” in settings. This server may not accept it; set it back to “Negotiate” and try again.)</translation>
     </message>
 </context>
 <context>
@@ -2268,15 +2341,15 @@ Continue?</translation>
     <name>SettingsShortcutPage</name>
     <message>
         <source>Backspace 清除绑定 · Esc 取消录入</source>
-        <translation>Backspace clears the binding · Esc cancels recording</translation>
+        <translation type="vanished">Backspace clears the binding · Esc cancels recording</translation>
     </message>
     <message>
         <source>切换到第 N 个会话 tab</source>
-        <translation>Switch to session tab N</translation>
+        <translation type="vanished">Switch to session tab N</translation>
     </message>
     <message>
         <source>窗口</source>
-        <translation>Window</translation>
+        <translation type="vanished">Window</translation>
     </message>
 </context>
 <context>
@@ -2806,6 +2879,88 @@ This cannot be undone; the remote side has no recycle bin.</translation>
     </message>
 </context>
 <context>
+    <name>SharedFolderDialog</name>
+    <message>
+        <location filename="../src/spice/sharedfolderdialog.cpp" line="18" />
+        <source>本地目录映射</source>
+        <translation>Local folder mapping</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/sharedfolderdialog.cpp" line="37" />
+        <source>选一个本地目录映射给云电脑——虚拟机那边要装了对应的 agent(Windows 是 spice-webdavd,Linux 客户机一般靠 gvfs 的 dav 后端)才能看到,具体挂载点/盘符由虚拟机系统自己决定。
+
+改了共享目录之后,虚拟机那边已经挂载好的网络驱动器不一定会自动刷新出新内容——先试试在虚拟机里断开再重新连接一下这个驱动器/挂载点。</source>
+        <translation>Choose a local folder to map to the cloud PC — the guest needs the matching agent (spice-webdavd on Windows; Linux guests usually rely on the gvfs dav backend) to see it, and the mount point or drive letter is decided by the guest OS itself.
+
+After you change the shared folder, a network drive that is already mounted in the guest may not pick up new content automatically — try disconnecting and reconnecting that drive/mount point inside the guest first.</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/sharedfolderdialog.cpp" line="49" />
+        <source>尚未选择目录</source>
+        <translation>No folder selected yet</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/sharedfolderdialog.cpp" line="51" />
+        <source>浏览...</source>
+        <translation>Browse...</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/sharedfolderdialog.cpp" line="56" />
+        <source>只读(推荐——避免虚拟机直接改宿主机文件)</source>
+        <translation>Read-only (recommended — keeps the guest from changing host files directly)</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/sharedfolderdialog.cpp" line="69" />
+        <source>停止共享</source>
+        <translation>Stop sharing</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/sharedfolderdialog.cpp" line="73" />
+        <source>开始共享</source>
+        <translation>Start sharing</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/sharedfolderdialog.cpp" line="77" />
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/sharedfolderdialog.cpp" line="103" />
+        <source>选择要映射的目录</source>
+        <translation>Choose the folder to map</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/sharedfolderdialog.cpp" line="116" />
+        <source>请先选一个目录。</source>
+        <translation>Please choose a folder first.</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/sharedfolderdialog.cpp" line="143" />
+        <source>目录映射通道还没建立(取决于虚拟机侧是否支持,不受这边控制;配置了目录之后仍然可以点"开始共享",通道建立后会自动生效)。</source>
+        <translation>The folder-mapping channel is not established yet (it depends on guest-side support and is not under our control; after configuring a folder you can still click "Start sharing" and it takes effect once the channel is up).</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/sharedfolderdialog.cpp" line="149" />
+        <source>当前没有共享任何目录。</source>
+        <translation>No folder is currently shared.</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/sharedfolderdialog.cpp" line="151" />
+        <source>正在共享: %1(%2)——具体虚拟机那边有没有真的挂载成功,需要到虚拟机里确认。</source>
+        <translation>Sharing: %1 (%2) — whether it is really mounted on the guest has to be confirmed inside the guest.</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/sharedfolderdialog.cpp" line="154" />
+        <source>只读</source>
+        <translation>Read-only</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/sharedfolderdialog.cpp" line="155" />
+        <source>可写</source>
+        <translation>Read-write</translation>
+    </message>
+</context>
+<context>
     <name>SharedKbView</name>
     <message>
         <location filename="../src/knowledgebase/sharedkbview.cpp" line="38" />
@@ -3029,6 +3184,63 @@ This cannot be undone; the remote side has no recycle bin.</translation>
         <location filename="../src/app/shortcutregistry.cpp" line="53" />
         <source>下划线</source>
         <translation>Underline</translation>
+    </message>
+</context>
+<context>
+    <name>SpiceClient</name>
+    <message>
+        <location filename="../src/spice/spiceclient.cpp" line="434" />
+        <location filename="../src/spice/spiceclient.cpp" line="994" />
+        <location filename="../src/spice/spiceclient.cpp" line="1003" />
+        <location filename="../src/spice/spiceclient.cpp" line="1023" />
+        <source>USB 设备</source>
+        <translation>USB device</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/spiceclient.cpp" line="436" />
+        <source>未知错误</source>
+        <translation>Unknown error</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/spiceclient.cpp" line="686" />
+        <source>未知原因</source>
+        <translation>Unknown reason</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/spiceclient.cpp" line="706" />
+        <source>spice_session_connect() 直接返回失败(参数不对或会话已在连接中)</source>
+        <translation>spice_session_connect() failed outright (bad parameters, or the session is already connecting)</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/spiceclient.cpp" line="957" />
+        <source>未知 USB 设备</source>
+        <translation>Unknown USB device</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/spiceclient.cpp" line="988" />
+        <source>虚拟机侧没有空闲的 USB 重定向通道</source>
+        <translation>No free USB redirection channel on the guest side</translation>
+    </message>
+</context>
+<context>
+    <name>SpiceSession</name>
+    <message>
+        <location filename="../src/spice/spicesession.cpp" line="45" />
+        <source>USB 重定向</source>
+        <translation>USB redirection</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/spicesession.cpp" line="51" />
+        <source>目录映射</source>
+        <translation>Folder mapping</translation>
+    </message>
+</context>
+<context>
+    <name>SpiceView</name>
+    <message>
+        <location filename="../src/spice/spiceview.cpp" line="103" />
+        <source>相对鼠标模式 · 按 Ctrl+Alt 退出</source>
+        <translation>Relative mouse mode · press Ctrl+Alt to exit</translation>
     </message>
 </context>
 <context>
@@ -3505,6 +3717,19 @@ This may also be a man-in-the-middle. Continue?</translation>
     </message>
 </context>
 <context>
+    <name>TermWidget</name>
+    <message>
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="641" />
+        <source>粘贴确认</source>
+        <translation>Confirm paste</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="642" />
+        <source>即将粘贴 %1 行内容，确定要粘贴吗？</source>
+        <translation>About to paste %1 lines. Paste anyway?</translation>
+    </message>
+</context>
+<context>
     <name>TerminalSessionBase</name>
     <message>
         <location filename="../src/terminal/terminalsessionbase.cpp" line="62" />
@@ -3866,6 +4091,80 @@ Download link: %1</translation>
 %1</source>
         <translation>Could not open the browser; copy the download link manually:
 %1</translation>
+    </message>
+</context>
+<context>
+    <name>UsbRedirectDialog</name>
+    <message>
+        <location filename="../src/spice/usbredirectdialog.cpp" line="24" />
+        <source>USB 设备重定向</source>
+        <translation>USB device redirection</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/usbredirectdialog.cpp" line="55" />
+        <source>刷新</source>
+        <translation>Refresh</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/usbredirectdialog.cpp" line="60" />
+        <location filename="../src/spice/usbredirectdialog.cpp" line="132" />
+        <location filename="../src/spice/usbredirectdialog.cpp" line="136" />
+        <source>连接</source>
+        <translation>Connect</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/usbredirectdialog.cpp" line="65" />
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/usbredirectdialog.cpp" line="90" />
+        <source>当前连接不支持 USB 重定向(未连接,或者这份客户端没有编译 usbredir 支持)。</source>
+        <translation>The current connection does not support USB redirection (not connected, or this client was built without usbredir support).</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/usbredirectdialog.cpp" line="103" />
+        <source>没有检测到可重定向的 USB 设备(键盘/鼠标等已经被系统占用的输入设备通常不会出现在这里)。</source>
+        <translation>No redirectable USB device was found (input devices such as keyboards and mice are usually claimed by the system and do not show up here).</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/usbredirectdialog.cpp" line="106" />
+        <source>双击设备,或选中后点下面的按钮,把它重定向给云电脑。</source>
+        <translation>Double-click a device, or select one and click the button below, to redirect it to the cloud PC.</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/usbredirectdialog.cpp" line="111" />
+        <source>[已连接] </source>
+        <translation>[connected] </translation>
+    </message>
+    <message>
+        <location filename="../src/spice/usbredirectdialog.cpp" line="112" />
+        <source>[暂不可用] </source>
+        <translation>[unavailable] </translation>
+    </message>
+    <message>
+        <location filename="../src/spice/usbredirectdialog.cpp" line="135" />
+        <location filename="../src/spice/usbredirectdialog.cpp" line="150" />
+        <source>[已连接]</source>
+        <translation>[connected]</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/usbredirectdialog.cpp" line="136" />
+        <source>断开</source>
+        <translation>Disconnect</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/usbredirectdialog.cpp" line="162" />
+        <source>USB 重定向失败</source>
+        <translation>USB redirection failed</translation>
+    </message>
+</context>
+<context>
+    <name>VncWorker</name>
+    <message>
+        <location filename="../src/vnc/vncworker.cpp" line="237" />
+        <source>连接失败(地址不可达、握手失败，或者密码被拒绝)</source>
+        <translation>Connection failed (address unreachable, handshake failed, or password rejected)</translation>
     </message>
 </context>
 <context>

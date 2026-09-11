@@ -23,6 +23,10 @@ BAD = re.compile(r'[:/;#{}\\<>|=]|\\n|\\t')
 SKIP_LINE = re.compile(r'qDebug|qInfo|qWarning|qCritical|qFatal|qCInfo|qCWarning|qCDebug'
                        r'|QSettings|setObjectName|setProperty|setStyleSheet|setStyleHint'
                        r'|QRegularExpression|\.value\(|setValue\(|itemData\(|findData\(|setData\(')
+# 三目分支里的字面量：包完会把 `cond ? char* : QString` 变成两边都 QString，
+# 外面又套着 QString::fromUtf8(...) 之类的转换就会编不过。这种一律留给人工
+# （列在 skipped 里），宁可漏也不生成坏代码。
+TERNARY = re.compile(r'[?:]\s*$')
 
 
 def scan(src):
@@ -115,18 +119,22 @@ def scan(src):
             inner = ''.join(fragments)
             wrap_start = lit_start
             wrap_end = run_end
-            if prefix.endswith('QStringLiteral('):
-                wrap_start = lit_start - gap - len('QStringLiteral(')
-                # QStringLiteral(X) 结尾那个 ')' 也要一起吃掉，否则替换完会多出一个 ')'
-                j = run_end
-                while j < n and src[j] in ' \t':
-                    j += 1
-                if j < n and src[j] == ')':
-                    wrap_end = j + 1
+            # 这两层包装包完就该去掉：QStringLiteral("…") 和
+            # QString::fromUtf8("…") 里面不能再包一个 QString 表达式。
+            for wrapper in ('QStringLiteral(', 'QString::fromUtf8('):
+                if prefix.endswith(wrapper):
+                    wrap_start = lit_start - gap - len(wrapper)
+                    # 结尾那个 ')' 也要一起吃掉，否则替换完会多出一个 ')'
+                    j = run_end
+                    while j < n and src[j] in ' \t':
+                        j += 1
+                    if j < n and src[j] == ')':
+                        wrap_end = j + 1
+                    break
             if CJK.search(inner):
                 if already:
                     pass  # 已包过
-                elif BAD.search(inner) or SKIP_LINE.search(line):
+                elif BAD.search(inner) or SKIP_LINE.search(line) or TERNARY.search(prefix):
                     skipped.append((lineno, inner))
                 else:
                     edits.append((wrap_start, wrap_end, 'tr(%s)' % run_text, lineno, inner))

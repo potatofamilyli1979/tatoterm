@@ -431,8 +431,9 @@ struct SpiceClient::Impl
         Q_UNUSED(manager);
         auto *impl = static_cast<Impl *>(userData);
         gchar *descC = spice_usb_device_get_description(device, nullptr);
-        const QString description = QString::fromUtf8(descC ? descC : "USB 设备");
-        const QString message = QString::fromUtf8(error != nullptr ? error->message : "未知错误");
+        const QString description = descC ? QString::fromUtf8(descC) : tr("USB 设备");
+        const QString message =
+            error != nullptr ? QString::fromUtf8(error->message) : tr("未知错误");
         g_free(descC);
 
         SpiceClient *pub = impl->self;
@@ -682,7 +683,7 @@ void SpiceClient::connectToHost(const ConnectParams &params)
         qDebug() << "[spiceclient] USB 重定向已按设置关闭";
     } else if (d->usbManager == nullptr) {
         qDebug() << "[spiceclient] USB 重定向不可用:"
-                  << (usbErr != nullptr ? usbErr->message : "未知原因");
+                  << (usbErr != nullptr ? usbErr->message : tr("未知原因"));
     } else {
         g_signal_connect(d->usbManager, "device-added", G_CALLBACK(Impl::onUsbDeviceAdded), d.get());
         g_signal_connect(d->usbManager, "device-removed", G_CALLBACK(Impl::onUsbDeviceRemoved),
@@ -702,7 +703,7 @@ void SpiceClient::connectToHost(const ConnectParams &params)
     d->tryConnectWebdavChannel();
 
     if (!spice_session_connect(d->session)) {
-        emit errorOccurred(QStringLiteral("spice_session_connect() 直接返回失败(参数不对或会话已在连接中)"));
+        emit errorOccurred(tr("spice_session_connect() 直接返回失败(参数不对或会话已在连接中)"));
     }
 }
 
@@ -952,7 +953,8 @@ QVector<SpiceClient::UsbDeviceInfo> SpiceClient::listUsbDevices() const
             UsbDeviceInfo info;
             info.handle = handle;
             gchar *descC = spice_usb_device_get_description(dev, nullptr);
-            info.description = QString::fromUtf8(descC != nullptr ? descC : "未知 USB 设备");
+            info.description =
+                descC != nullptr ? QString::fromUtf8(descC) : tr("未知 USB 设备");
             g_free(descC);
             info.isConnected = spice_usb_device_manager_is_device_connected(d->usbManager, dev);
             GError *canRedirectErr = nullptr;
@@ -981,21 +983,24 @@ void SpiceClient::connectUsbDevice(quintptr handle)
 
     GError *canRedirectErr = nullptr;
     if (!spice_usb_device_manager_can_redirect_device(d->usbManager, dev, &canRedirectErr)) {
-        const QString message = QString::fromUtf8(
-            canRedirectErr != nullptr ? canRedirectErr->message : "虚拟机侧没有空闲的 USB 重定向通道");
+        const QString message = canRedirectErr != nullptr
+                                    ? QString::fromUtf8(canRedirectErr->message)
+                                    : tr("虚拟机侧没有空闲的 USB 重定向通道");
         if (canRedirectErr != nullptr) {
             g_error_free(canRedirectErr);
         }
         gchar *descC = spice_usb_device_get_description(dev, nullptr);
-        const QString description = QString::fromUtf8(descC != nullptr ? descC : "USB 设备");
+        const QString description =
+            descC != nullptr ? QString::fromUtf8(descC) : tr("USB 设备");
         g_free(descC);
         emit usbDeviceError(description, message);
         return;
     }
 
     gchar *descC = spice_usb_device_get_description(dev, nullptr);
-    auto *ctx = new Impl::UsbAsyncCtx{QPointer<SpiceClient>(this),
-                                       QString::fromUtf8(descC != nullptr ? descC : "USB 设备")};
+    auto *ctx = new Impl::UsbAsyncCtx{
+        QPointer<SpiceClient>(this),
+        descC != nullptr ? QString::fromUtf8(descC) : tr("USB 设备")};
     g_free(descC);
     spice_usb_device_manager_connect_device_async(d->usbManager, dev, nullptr,
                                                    Impl::onUsbConnectFinished, ctx);
@@ -1013,8 +1018,9 @@ void SpiceClient::disconnectUsbDevice(quintptr handle)
     SpiceUsbDevice *dev = it.value();
 
     gchar *descC = spice_usb_device_get_description(dev, nullptr);
-    auto *ctx = new Impl::UsbAsyncCtx{QPointer<SpiceClient>(this),
-                                       QString::fromUtf8(descC != nullptr ? descC : "USB 设备")};
+    auto *ctx = new Impl::UsbAsyncCtx{
+        QPointer<SpiceClient>(this),
+        descC != nullptr ? QString::fromUtf8(descC) : tr("USB 设备")};
     g_free(descC);
     spice_usb_device_manager_disconnect_device_async(d->usbManager, dev, nullptr,
                                                       Impl::onUsbDisconnectFinished, ctx);

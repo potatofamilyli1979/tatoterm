@@ -427,7 +427,7 @@ void RdpWorker::run()
     entryPoints.ContextSize = sizeof(RdpClientContext);
     rdpContext *context = freerdp_client_context_new(&entryPoints);
     if (context == nullptr) {
-        emit errorOccurred(QStringLiteral("初始化 FreeRDP 连接上下文失败"));
+        emit errorOccurred(tr("初始化 FreeRDP 连接上下文失败"));
         emit disconnected();
         return;
     }
@@ -496,7 +496,7 @@ void RdpWorker::run()
 
     if (!freerdp_connect(instance)) {
         const UINT32 errorCode = freerdp_get_last_error(instance->context);
-        QString message = QStringLiteral("连接失败：%1")
+        QString message = tr("连接失败：%1")
                               .arg(QString::fromUtf8(freerdp_get_last_error_string(errorCode)));
         // 用户手动指定过安全层时，失败大概率就是那个选择造成的——直接点出来，
         // 别让人对着"协议协商失败"去猜。Windows 默认就是"仅允许 NLA 连接"，
@@ -505,8 +505,8 @@ void RdpWorker::run()
         const QString securityMode =
             QSettings().value(QStringLiteral("remoteDesktop/rdpSecurity"), QStringLiteral("auto")).toString();
         if (securityMode != QStringLiteral("auto")) {
-            message += QStringLiteral("\n（设置里把 RDP 安全层强制成了「%1」。这台服务器可能不接受，"
-                                       "改回「自动协商」再试一次。）")
+            message += tr("\n（设置里把 RDP 安全层强制成了「%1」。这台服务器可能不接受，"
+                          "改回「自动协商」再试一次。）")
                            .arg(securityMode.toUpper());
         }
         emit errorOccurred(message);

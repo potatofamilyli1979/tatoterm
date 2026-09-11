@@ -21,7 +21,7 @@ quintptr itemHandle(const QListWidgetItem *item)
 
 UsbRedirectDialog::UsbRedirectDialog(SpiceClient *client, QWidget *parent) : QDialog(parent), m_client(client)
 {
-    setWindowTitle(QStringLiteral("USB 设备重定向"));
+    setWindowTitle(tr("USB 设备重定向"));
     resize(420, 360);
     setAutoFillBackground(true);
     setStyleSheet(QStringLiteral(
@@ -52,17 +52,17 @@ UsbRedirectDialog::UsbRedirectDialog(SpiceClient *client, QWidget *parent) : QDi
     layout->addWidget(m_listWidget, 1);
 
     auto *buttonRow = new QHBoxLayout();
-    auto *refreshButton = new QPushButton(QStringLiteral("刷新"), this);
+    auto *refreshButton = new QPushButton(tr("刷新"), this);
     connect(refreshButton, &QPushButton::clicked, this, &UsbRedirectDialog::refreshList);
     buttonRow->addWidget(refreshButton);
     buttonRow->addStretch(1);
 
-    m_toggleButton = new QPushButton(QStringLiteral("连接"), this);
+    m_toggleButton = new QPushButton(tr("连接"), this);
     m_toggleButton->setEnabled(false);
     connect(m_toggleButton, &QPushButton::clicked, this, &UsbRedirectDialog::handleConnectToggle);
     buttonRow->addWidget(m_toggleButton);
 
-    auto *closeButton = new QPushButton(QStringLiteral("关闭"), this);
+    auto *closeButton = new QPushButton(tr("关闭"), this);
     connect(closeButton, &QPushButton::clicked, this, &QDialog::accept);
     buttonRow->addWidget(closeButton);
 
@@ -87,7 +87,7 @@ void UsbRedirectDialog::refreshList()
 {
     if (m_client == nullptr || !m_client->isUsbRedirectionAvailable()) {
         m_hintLabel->setText(
-            QStringLiteral("当前连接不支持 USB 重定向(未连接,或者这份客户端没有编译 usbredir 支持)。"));
+            tr("当前连接不支持 USB 重定向(未连接,或者这份客户端没有编译 usbredir 支持)。"));
         m_listWidget->clear();
         m_toggleButton->setEnabled(false);
         return;
@@ -100,16 +100,16 @@ void UsbRedirectDialog::refreshList()
 
     const QVector<SpiceClient::UsbDeviceInfo> devices = m_client->listUsbDevices();
     if (devices.isEmpty()) {
-        m_hintLabel->setText(QStringLiteral("没有检测到可重定向的 USB 设备(键盘/鼠标等已经被系统"
-                                             "占用的输入设备通常不会出现在这里)。"));
+        m_hintLabel->setText(tr("没有检测到可重定向的 USB 设备(键盘/鼠标等已经被系统"
+                                "占用的输入设备通常不会出现在这里)。"));
     } else {
-        m_hintLabel->setText(QStringLiteral("双击设备,或选中后点下面的按钮,把它重定向给云电脑。"));
+        m_hintLabel->setText(tr("双击设备,或选中后点下面的按钮,把它重定向给云电脑。"));
     }
 
     for (const SpiceClient::UsbDeviceInfo &info : devices) {
         const QString statusText = info.isConnected
-            ? QStringLiteral("[已连接] ")
-            : (info.canRedirect ? QString() : QStringLiteral("[暂不可用] "));
+            ? tr("[已连接] ")
+            : (info.canRedirect ? QString() : tr("[暂不可用] "));
         auto *item = new QListWidgetItem(statusText + info.description, m_listWidget);
         item->setData(Qt::UserRole, QVariant::fromValue<qulonglong>(static_cast<qulonglong>(info.handle)));
         if (!info.canRedirect && !info.isConnected) {
@@ -129,11 +129,11 @@ void UsbRedirectDialog::handleSelectionChanged()
     QListWidgetItem *item = m_listWidget->currentItem();
     if (item == nullptr) {
         m_toggleButton->setEnabled(false);
-        m_toggleButton->setText(QStringLiteral("连接"));
+        m_toggleButton->setText(tr("连接"));
         return;
     }
-    const bool isConnected = item->text().startsWith(QStringLiteral("[已连接]"));
-    m_toggleButton->setText(isConnected ? QStringLiteral("断开") : QStringLiteral("连接"));
+    const bool isConnected = item->text().startsWith(tr("[已连接]"));
+    m_toggleButton->setText(isConnected ? tr("断开") : tr("连接"));
     m_toggleButton->setEnabled(item->flags() & Qt::ItemIsEnabled);
 }
 
@@ -147,7 +147,7 @@ void UsbRedirectDialog::handleConnectToggle()
         return;
     }
     const quintptr handle = itemHandle(item);
-    const bool isConnected = item->text().startsWith(QStringLiteral("[已连接]"));
+    const bool isConnected = item->text().startsWith(tr("[已连接]"));
     if (isConnected) {
         m_client->disconnectUsbDevice(handle);
     } else {
@@ -159,6 +159,6 @@ void UsbRedirectDialog::handleConnectToggle()
 
 void UsbRedirectDialog::handleUsbError(const QString &description, const QString &message)
 {
-    QMessageBox::warning(this, QStringLiteral("USB 重定向失败"),
+    QMessageBox::warning(this, tr("USB 重定向失败"),
                           QStringLiteral("%1: %2").arg(description, message));
 }

@@ -234,7 +234,7 @@ void VncWorker::run()
         // 释放 client——这里绝不能再对 m_client 调 rfbClientCleanup()，
         // 会 double free。
         m_client = nullptr;
-        emit errorOccurred(QStringLiteral("连接失败(地址不可达、握手失败，或者密码被拒绝)"));
+        emit errorOccurred(tr("连接失败(地址不可达、握手失败，或者密码被拒绝)"));
         emit disconnected();
         return;
     }

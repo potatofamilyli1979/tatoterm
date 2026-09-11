@@ -15,7 +15,11 @@
  * 各自的 #objectName 规则已经显式声明了 background，不受影响。
  */
 QWidget {
-  font-family: "Barlow", "Noto Sans CJK SC", sans-serif;
+  /* 默认界面字体是 Barlow Condensed——随包分发、启动时注册（见
+     assets/fonts/README.md），不依赖系统装没装。"Barlow" 留作兜底。
+     中文字体由设置页"外观 · 中文字体"插在 Noto 前面，见
+     theme.cpp 的 applyFontFamilyOverride()。 */
+  font-family: "Barlow Condensed", "Barlow", "Noto Sans CJK SC", sans-serif;
   font-size: 14px;
 }
 /* 终端(#TerminalHost，即 QTermWidget)排除在上面这条全局字体规则外——

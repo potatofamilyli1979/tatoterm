@@ -4,6 +4,7 @@
 #include <QSettings>
 
 #include "app/sessionwindow.h"
+#include "core/logging.h"
 #include "app/trayicon.h"
 #include "core/credentialstore.h"
 #include "core/profilestore.h"
@@ -36,6 +37,9 @@ int main(int argc, char *argv[])
     // 这里的 "tatoterm" 要跟 assets/tatoterm.desktop 的文件名(不含扩展名)
     // 保持一致，否则桌面环境找不到匹配、退回通用图标。
     QApplication::setDesktopFileName(QStringLiteral("tatoterm"));
+    // 文件日志。必须排在 setOrganizationName/setApplicationName **之后**——
+    // 日志目录是按 AppDataLocation 算的，那个值依赖这两个名字。
+    logging::install();
     // 托盘常驻：关掉最后一个 SessionWindow 不应该退出整个程序，退出走托盘
     // 菜单的"退出 TatoTerm"——见设计稿"托盘左键：有窗口就激活置前，没有就
     // 新建窗口"这条,意味着窗口是可以被完全关闭再重新建出来的。
@@ -47,6 +51,9 @@ int main(int argc, char *argv[])
     // 顺序有讲究：watchColorScheme() 要最先调，它同步设好 darkModeFlag()
     // 的初始值，后面 applyBasePalette()/applyStyleSheet() 第一次跑的时候
     // 才能拿到正确的深浅色状态，见 theme.h 里 watchColorScheme() 的注释。
+    // 自带字体必须在任何 QSS/QFont 生效之前注册，否则 "Barlow Condensed"
+    // 这个族名此刻还不存在，第一次 applyStyleSheet() 就全落到候选族上。
+    theme::registerBundledFonts();
     theme::watchColorScheme(app);
     theme::applyBasePalette(app);
     theme::applyStyleSheet(app);

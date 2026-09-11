@@ -7,6 +7,7 @@
 #include <QPushButton>
 #include <QRect>
 #include <QRegularExpression>
+#include <QFontDatabase>
 #include <QSettings>
 #include <QStyle>
 #include <QWidget>
@@ -87,7 +88,32 @@ QString &uiHeadingFontFamilyFlag()
         QSettings().value(QStringLiteral("appearance/headingFontFamily")).toString().trimmed();
     return family;
 }
+
+QString &uiCjkFontFamilyFlag()
+{
+    static QString family =
+        QSettings().value(QStringLiteral("appearance/cjkFontFamily")).toString().trimmed();
+    return family;
+}
 } // namespace
+
+void registerBundledFonts()
+{
+    // Barlow Condensed 基本不会预装。不注册的话 headingFont()/QSS 里的
+    // "Barlow Condensed" 全都匹配不上，一路退到候选族——设计稿的字宽/字重
+    // 关系就没了。随包分发 + 启动注册，不依赖系统装没装。
+    static const char *kFiles[] = {
+        ":/fonts/BarlowCondensed-Regular.ttf",
+        ":/fonts/BarlowCondensed-Medium.ttf",
+        ":/fonts/BarlowCondensed-SemiBold.ttf",
+        ":/fonts/BarlowCondensed-Bold.ttf",
+    };
+    for (const char *file : kFiles) {
+        if (QFontDatabase::addApplicationFont(QString::fromLatin1(file)) < 0)
+            qWarning() << "[theme] 内置字体注册失败:" << file;
+    }
+}
+
 
 // kSpace1()-kSpace8()：曾经按"外观 · 信息密度"设置乘一个 densityFactor()，
 // 实测哪怕 ±35% 都感知不到差异，已经把那个功能整个撤掉，见 theme.h 里
@@ -157,6 +183,11 @@ QFont headingFont(int pointSize, int weight)
     if (!override.isEmpty())
         families << override;
     families << QStringLiteral("Barlow Condensed") << QStringLiteral("Barlow") << QStringLiteral("Arial Narrow");
+    // 中文族拼在拉丁族**后面**，让汉字按字符回退到它，拉丁字符仍然走
+    // Barlow Condensed。顺序反过来的话整段文字都会用中文字体里的拉丁字形。
+    const QString cjk = uiCjkFontFamilyFlag();
+    if (!cjk.isEmpty())
+        families << cjk;
     QFont f(families, qRound(pointSize * zoomFactor()));
     f.setWeight(QFont::Weight(weight));
     return f;
@@ -295,16 +326,23 @@ QString applyZoomToFontSizes(const QString &qss)
 // "界面字体"跟"缩放"是同一类问题的另一半：QSS 里硬编码了一批
 // font-family: "Barlow"... / "Barlow Condensed", "Barlow"... 声明(标题/
 // 正文用的无衬线字体族)，headingFont() 的候选字体列表改了不会波及这些
-// 规则。这里只替换以 "Barlow 开头的 font-family 声明——不碰
+// 规则。这里只改写以 "Barlow 开头的 font-family 声明——不碰
 // "IBM Plex Mono"/monospace 那几条(等宽字体是终端/地址端口这类技术性文本
-// 专用的，不受"界面字体"这个设置影响，读音见 headingFont() 头顶的注释)。
-// uiHeadingFontFamilyFlag() 为空(用户没选过)时原样返回，不做任何替换。
+// 专用的，不受"界面字体"这个设置影响)。
+//
+// 改写后的族顺序就是**按字符回退的顺序**，这是中西文分开选能成立的前提：
+//   [用户选的界面字体] + 原来那几个 Barlow 族 + [用户选的中文字体] + 其余(Noto Sans CJK SC、sans-serif)
+// 拉丁字符命中前面的 Barlow Condensed；汉字在 Barlow 里没有字形，往后找到
+// 用户选的中文字体。**中文族必须插在 "Noto Sans CJK SC" 前面**——原来全局
+// 那条规则里已经写了 Noto，如果把用户的选择追加到末尾，装了 Noto 的机器上
+// 汉字永远被 Noto 抢走，设置等于没生效。
 QString applyFontFamilyOverride(const QString &qss)
 {
-    const QString override = uiHeadingFontFamilyFlag();
-    if (override.isEmpty())
+    const QString heading = uiHeadingFontFamilyFlag();
+    const QString cjk = uiCjkFontFamilyFlag();
+    if (heading.isEmpty() && cjk.isEmpty())
         return qss;
-    static const QRegularExpression pattern(QStringLiteral("font-family:\\s*(\"Barlow[^;]*;)"));
+    static const QRegularExpression pattern(QStringLiteral("font-family:\\s*(\"Barlow[^;]*);"));
     QString result = qss;
     QRegularExpressionMatchIterator it = pattern.globalMatch(qss);
     QVector<QRegularExpressionMatch> matches;
@@ -312,9 +350,23 @@ QString applyFontFamilyOverride(const QString &qss)
         matches.append(it.next());
     for (auto matchIt = matches.rbegin(); matchIt != matches.rend(); ++matchIt) {
         const QRegularExpressionMatch &match = *matchIt;
-        const QString rest = match.captured(1);
+        QStringList latin;
+        QStringList rest;
+        for (const QString &raw : match.captured(1).split(QLatin1Char(','))) {
+            const QString family = raw.trimmed();
+            if (family.isEmpty())
+                continue;
+            (family.startsWith(QStringLiteral("\"Barlow")) ? latin : rest) << family;
+        }
+        QStringList families;
+        if (!heading.isEmpty())
+            families << QStringLiteral("\"%1\"").arg(heading);
+        families << latin;
+        if (!cjk.isEmpty())
+            families << QStringLiteral("\"%1\"").arg(cjk);
+        families << rest;
         result.replace(match.capturedStart(), match.capturedLength(),
-                       QStringLiteral("font-family: \"%1\", %2").arg(override, rest));
+                       QStringLiteral("font-family: %1;").arg(families.join(QStringLiteral(", "))));
     }
     return result;
 }
@@ -411,6 +463,18 @@ void setUiHeadingFontFamily(const QString &family)
 QString uiHeadingFontFamily()
 {
     return uiHeadingFontFamilyFlag();
+}
+
+void setUiCjkFontFamily(const QString &family)
+{
+    const QString normalized = family.trimmed();
+    QSettings().setValue(QStringLiteral("appearance/cjkFontFamily"), normalized);
+    uiCjkFontFamilyFlag() = normalized;
+}
+
+QString uiCjkFontFamily()
+{
+    return uiCjkFontFamilyFlag();
 }
 
 void styleDynamic(QWidget *widget, std::function<void()> apply)

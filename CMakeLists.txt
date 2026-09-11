@@ -60,6 +60,7 @@ target_include_directories(ptyqt PUBLIC src/terminal/experimental/ptyqt)
 target_link_libraries(ptyqt PUBLIC Qt6::Core)
 
 add_executable(tatoterm
+    assets/fonts.qrc
     assets/icons.qrc
     assets/qss.qrc
     src/main.cpp
@@ -67,6 +68,8 @@ add_executable(tatoterm
     src/style/theme.cpp
     src/style/colorschemewatcher.h
     src/style/colorschemewatcher.cpp
+    src/core/logging.h
+    src/core/logging.cpp
     src/core/connectionstate.h
     src/core/connectionstate.cpp
     src/core/sessionview.h

@@ -34,6 +34,8 @@
 #include <QLabel>
 #include <QPair>
 #include <QPushButton>
+#include <QFileInfo>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QUrl>
@@ -41,6 +43,7 @@
 #include <QtGlobal>
 
 #include "app/upgradedialog.h"
+#include "core/logging.h"
 #include "style/theme.h"
 
 namespace
@@ -188,15 +191,16 @@ SettingsAboutPage::SettingsAboutPage(QWidget *parent) : QWidget(parent)
     auto *dirRows = new QVBoxLayout();
     dirRows->setContentsMargins(0, 0, 0, 0);
     dirRows->setSpacing(0);
-    dirRows->addWidget(makeDirectoryRow(
-        this, QStringLiteral("配置"), QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)));
+    // **不要用 AppConfigLocation**：那个值是 ~/.config/<组织>/<应用>，比配置
+    // 文件真正所在的位置多一层——QSettings 用的是 ~/.config/TatoTerm/TatoTerm.conf，
+    // 也就是 ~/.config/TatoTerm。直接问 QSettings 自己的文件在哪，取它的目录，
+    // 这样不管以后换了格式/作用域都还是对的。
+    dirRows->addWidget(makeDirectoryRow(this, QStringLiteral("配置"),
+                                         QFileInfo(QSettings().fileName()).absolutePath()));
     dirRows->addWidget(makeDirectoryRow(
         this, QStringLiteral("知识库"),
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/knowledgebase")));
-    dirRows->addWidget(
-        makeDirectoryRow(this, QStringLiteral("日志"),
-                          QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/log"),
-                          /*last=*/true));
+    dirRows->addWidget(makeDirectoryRow(this, QStringLiteral("日志"), logging::logDirectory(), /*last=*/true));
     dirSection->addLayout(dirRows);
     root->addLayout(dirSection);
 

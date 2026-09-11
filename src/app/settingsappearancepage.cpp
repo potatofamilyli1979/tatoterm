@@ -3,6 +3,7 @@
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QFontComboBox>
+#include <QFontDatabase>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -143,11 +144,27 @@ SettingsAppearancePage::SettingsAppearancePage(QWidget *parent) : QWidget(parent
     auto *fontCombo = new QFontComboBox(this);
     settingswidgets::applyFontPreviewDelegate(fontCombo);
     const QString savedFamily = theme::uiHeadingFontFamily();
-    fontCombo->setCurrentFont(QFont(savedFamily.isEmpty() ? QStringLiteral("Barlow") : savedFamily));
+    fontCombo->setCurrentFont(QFont(savedFamily.isEmpty() ? QStringLiteral("Barlow Condensed") : savedFamily));
     connect(fontCombo, &QFontComboBox::currentFontChanged, this,
             [](const QFont &font) { theme::setUiHeadingFontFamily(font.family()); });
     uiRows->addWidget(settingswidgets::makeSettingsRow(this, QStringLiteral("界面字体"),
                                                         QStringLiteral("改动后需重启应用"), fontCombo));
+
+    // 中文字体。跟上面的界面字体**不是二选一**：两个族一起写进字体列表，
+    // 拉丁字符用界面字体（默认 Barlow Condensed），汉字按字符回退到这里选的
+    // 这一款（见 theme.cpp 的 applyFontFamilyOverride()）。
+    // setWritingSystem(SimplifiedChinese) 让下拉框只列本机真的带中文字形的
+    // 字体——列一个没有汉字的字体进来，选了等于没选。
+    auto *cjkCombo = new QFontComboBox(this);
+    cjkCombo->setWritingSystem(QFontDatabase::SimplifiedChinese);
+    settingswidgets::applyFontPreviewDelegate(cjkCombo);
+    const QString savedCjk = theme::uiCjkFontFamily();
+    cjkCombo->setCurrentFont(QFont(savedCjk.isEmpty() ? QStringLiteral("Noto Sans CJK SC") : savedCjk));
+    connect(cjkCombo, &QFontComboBox::currentFontChanged, this,
+            [](const QFont &font) { theme::setUiCjkFontFamily(font.family()); });
+    uiRows->addWidget(settingswidgets::makeSettingsRow(
+        this, QStringLiteral("中文字体"), QStringLiteral("与界面字体搭配使用，汉字走这一款；改动后需重启应用"),
+        cjkCombo));
 
     // 只缩放字体(theme::monoFont()/headingFont() 参数化函数 + QSS
     // font-size 一次性替换)，不碰面板宽度/窗口尺寸这类结构性常量——原因见

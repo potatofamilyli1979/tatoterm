@@ -168,6 +168,10 @@ QIcon appIcon();
 // 桌面客户端不适合联网拉字体，这里给等宽/无衬线候选族做兜底，字重/观感
 // 不完全一致，等打包阶段决定要不要随包分发这两款(OFL 协议，可以分发)字体
 // 再替换成精确版本。
+// 注册随包分发的字体（assets/fonts）。必须在任何 QFont/QSS 生效之前调一次，
+// 否则 "Barlow Condensed" 这个族名还不存在，全都会退到候选族。
+void registerBundledFonts();
+
 QFont monoFont(int pointSize = 9);
 QFont headingFont(int pointSize = 11, int weight = QFont::DemiBold);
 
@@ -178,6 +182,15 @@ QFont headingFont(int pointSize = 11, int weight = QFont::DemiBold);
 // 不做实时生效，理由同 zoomPercent() 的注释。
 void setUiHeadingFontFamily(const QString &family);
 QString uiHeadingFontFamily();
+
+// 设置页"外观 · 中文字体"。**拼在拉丁族后面**做按字符回退：拉丁字符用
+// Barlow Condensed（或用户选的界面字体），中文用这一款。Qt 的字体族列表本来
+// 就是按字符回退的，不需要另外做混排逻辑。
+//
+// 中文字体不随包分发（动辄十几 MB，授权也各不相同），这里列的是本机已装的。
+// 空 = 用兜底的 Noto Sans CJK SC / 系统默认。
+void setUiCjkFontFamily(const QString &family);
+QString uiCjkFontFamily();
 
 // 应用最基础的全局配色。跟 applyStyleSheet() 配合：新版 QSS 主题系统落地
 // 时(见那个函数)实测过，裸 QWidget 选择器上设 background/color 会顺着

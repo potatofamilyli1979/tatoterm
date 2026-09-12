@@ -50,7 +50,8 @@ public:
     UnixPtyProcess();
     virtual ~UnixPtyProcess();
 
-    virtual bool startProcess(const QString &shellPath, QStringList environment, qint16 cols, qint16 rows);
+    virtual bool startProcess(const QString &shellPath, QStringList environment, qint16 cols, qint16 rows,
+                              const QString &workingDirectory = QString());
     virtual bool resize(qint16 cols, qint16 rows);
     virtual bool kill();
     virtual PtyType type();

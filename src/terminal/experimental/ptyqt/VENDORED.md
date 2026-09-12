@@ -22,7 +22,13 @@ MIT 协议，见同目录 `LICENSE`(从原仓库原样拷贝，版权归原作�
 
 # 本地修改
 
-拷进来之后对 `unixptyprocess.cpp` 做过的改动(只有这一处,其余文件原样未动):
+拷进来之后对这些文件做过的改动(共两处,其余文件原样未动):
+
+- `startProcess()` 多了个 `workingDirectory` 参数(`iptyprocess.h`/`unixptyprocess.h`
+  的签名同步改),`TermWidget::start()` 把它一路透传下来。上游在这一行写死
+  `setWorkingDirectory(QCoreApplication::applicationDirPath())`,从 `.desktop`
+  启动时 shell 的起始目录就成了程序所在目录(打包安装后是 `/usr/bin`),而不是
+  用户家目录;现在空值退回家目录,调用方(本地终端)显式传 `QDir::homePath()`。
 
 - `startProcess()` 里 `QSocketNotifier::activated` 那个 lambda 的读取逻辑。上游是
   阻塞模式 fd 上的 `do { ::read(master, buf, 1024) } while (读到的字节数 == 1024)`,

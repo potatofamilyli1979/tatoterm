@@ -28,7 +28,9 @@ public:
     {  }
     virtual ~IPtyProcess() { }
 
-    virtual bool startProcess(const QString &shellPath, QStringList environment, qint16 cols, qint16 rows) = 0;
+    // workingDirectory 为空表示"用后端自己的默认值"（Unix 后端是用户家目录）。
+    virtual bool startProcess(const QString &shellPath, QStringList environment, qint16 cols, qint16 rows,
+                              const QString &workingDirectory = QString()) = 0;
     virtual bool resize(qint16 cols, qint16 rows) = 0;
     virtual bool kill() = 0;
     virtual PtyType type() = 0;

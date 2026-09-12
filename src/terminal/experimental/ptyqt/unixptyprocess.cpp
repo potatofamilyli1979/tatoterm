@@ -10,6 +10,7 @@
 #include <sys/ioctl.h>
 #include <unistd.h>
 #include <stdlib.h>
+#include <QDir>
 #include <QFileInfo>
 #include <QCoreApplication>
 
@@ -25,7 +26,8 @@ UnixPtyProcess::~UnixPtyProcess()
     kill();
 }
 
-bool UnixPtyProcess::startProcess(const QString &shellPath, QStringList environment, qint16 cols, qint16 rows)
+bool UnixPtyProcess::startProcess(const QString &shellPath, QStringList environment, qint16 cols, qint16 rows,
+                                 const QString &workingDirectory)
 {
     if (!isAvailable())
     {
@@ -242,7 +244,16 @@ bool UnixPtyProcess::startProcess(const QString &shellPath, QStringList environm
     {
         envFormat.insert(line.split("=").first(), line.split("=").last());
     }
-    m_shellProcess.setWorkingDirectory(QCoreApplication::applicationDirPath());
+    // 上游这里写死 QCoreApplication::applicationDirPath()，后果是从 .desktop 启动
+    // 时 shell 的起始目录变成程序所在目录(/usr/bin)，而不是用户家目录。改成
+    // 优先用调用方给的工作目录，没给(空)就退回家目录——这也是本文件构造函数里
+    // 那个默认值的语义。
+    QString cwd = workingDirectory;
+    if (cwd.isEmpty())
+        cwd = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
+    if (cwd.isEmpty())
+        cwd = QDir::homePath();
+    m_shellProcess.setWorkingDirectory(cwd);
     m_shellProcess.setProcessEnvironment(envFormat);
     m_shellProcess.setReadChannel(QProcess::StandardOutput);
     m_shellProcess.start(m_shellPath, QStringList());

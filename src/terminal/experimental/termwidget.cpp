@@ -247,7 +247,7 @@ void TermWidget::feedIncoming(const QByteArray &data)
     vterm_input_write(m_vterm, data.constData(), static_cast<size_t>(data.size()));
 }
 
-bool TermWidget::start(const QString &shellPath)
+bool TermWidget::start(const QString &shellPath, const QString &workingDirectory)
 {
     initVterm();
 
@@ -274,7 +274,8 @@ bool TermWidget::start(const QString &shellPath)
     if (!lang.isEmpty())
         env.append(QStringLiteral("LC_CTYPE=%1").arg(lang));
     env.append(QStringLiteral("LC_ALL="));
-    if (!m_pty->startProcess(shellPath, env, static_cast<qint16>(m_cols), static_cast<qint16>(m_rows))) {
+    if (!m_pty->startProcess(shellPath, env, static_cast<qint16>(m_cols), static_cast<qint16>(m_rows),
+                             workingDirectory)) {
         qWarning() << "TermWidget::start failed:" << m_pty->lastError();
         return false;
     }

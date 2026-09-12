@@ -46,10 +46,10 @@ protected:
     struct LaunchParams
     {
         QString program;
-        // 工作目录。ptyqt 的 UnixPtyProcess 目前固定在用户家目录起进程
-        // （见 experimental/ptyqt/VENDORED.md），本地终端本来也是家目录，
-        // 所以这个字段现在没有实际作用，保留是为了以后 ptyqt 支持了不用改
-        // 调用方签名。
+        // shell 的起始工作目录。空表示用 pty 后端的默认值——Unix 后端是用户
+        // 家目录。本地终端显式传 QDir::homePath()：以前 ptyqt 内部写死了
+        // applicationDirPath()，从 .desktop 启动时会停在 /usr/bin，见
+        // experimental/ptyqt/VENDORED.md 的本地修改一节。
         QString workingDirectory;
         QString initialTitle;
     };

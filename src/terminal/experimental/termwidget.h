@@ -38,7 +38,8 @@ public:
     // shellPath 必须是绝对路径(ptyqt 的 UnixPtyProcess::startProcess() 目前
     // 就是这么写的，见 third_party/ptyqt/VENDORED.md)。
     // 本地终端：自己起一个 pty 跑 shellPath。
-    bool start(const QString &shellPath);
+    // workingDirectory 是 shell 的起始工作目录，为空交给后端默认(家目录)。
+    bool start(const QString &shellPath, const QString &workingDirectory = QString());
 
     // 外部字节流模式：**不建 pty**，数据从外面喂进来、用户敲的键从信号发出去。
     //

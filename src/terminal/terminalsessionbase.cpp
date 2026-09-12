@@ -152,7 +152,7 @@ void TerminalSessionBase::configureAndStart(const LaunchParams &params)
     m_finishHandled = false;
     if (m_endedBar)
         m_endedBar->hide();
-    if (!m_term->start(params.program)) {
+    if (!m_term->start(params.program, params.workingDirectory)) {
         setState(ConnectionState::Failed);
         return;
     }

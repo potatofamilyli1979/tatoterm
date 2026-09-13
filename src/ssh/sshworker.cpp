@@ -8,6 +8,8 @@
 #include <QFileInfo>
 #include <QThread>
 
+#include "core/proxydialer.h"
+
 #include <libssh/callbacks.h>
 #include <libssh/libssh.h>
 #include <libssh/sftp.h>
@@ -225,7 +227,17 @@ bool SshWorker::doConnect(QString *error)
         const QByteArray key = m_params.privateKeyPath.toUtf8();
         ssh_options_set(m_session, SSH_OPTIONS_ADD_IDENTITY, key.constData());
     }
-    if (!m_params.jumpHost.isEmpty()) {
+    if (m_params.proxy.isEnabled()) {
+        // 代理与跳板机二选一。对话框那边已经做成互斥，这里再兜一层：账号同步
+        // 过来的存量数据、或者别的客户端写的数据里可能两条都有，这种情况
+        // **以代理为准并明确记一条日志**——静默不生效比报错更难查。
+        if (!m_params.jumpHost.isEmpty()) {
+            qWarning() << "[sshworker] 同时配置了代理和跳板机，跳板机被忽略（代理优先）:"
+                       << m_params.proxy.describe();
+        }
+        if (!dialProxyConnection(error))
+            return false;
+    } else if (!m_params.jumpHost.isEmpty()) {
         // 原生 ProxyJump，不是拿 ProxyCommand 凑出来的——libssh 0.11 起支持。
         const QByteArray jump = m_params.jumpHost.toUtf8();
         ssh_options_set(m_session, SSH_OPTIONS_PROXYJUMP, jump.constData());
@@ -246,6 +258,37 @@ bool SshWorker::doConnect(QString *error)
         *error = tr("连接失败：%1").arg(sshError(m_session));
         return false;
     }
+    return true;
+}
+
+bool SshWorker::dialProxyConnection(QString *error)
+{
+    const quint16 port = m_params.port != 0 ? m_params.port : 22;
+    qInfo() << "[sshworker] 经代理连接:" << m_params.proxy.describe() << "->" << m_params.host << port;
+    const ProxyDialResult dial =
+        dialThroughProxy(m_params.proxy, m_params.proxyPassword, m_params.host, port);
+    if (!dial.ok()) {
+        *error = tr("通过代理连接失败：%1").arg(dial.error);
+        return false;
+    }
+
+    // 把已经连好的 fd 交给 libssh——SSH_OPTIONS_FD 收的就是 socket_t*。
+    // **所有权从这一刻起归 libssh**（ssh_free() 会关掉它），后面无论成功
+    // 失败我们都不能再 close(),否则就是 double close。
+    //
+    // SSH_OPTIONS_HOST 仍然填真实主机（上面已经设过）：指纹校验、known_hosts
+    // 匹配靠的都是它，不是我们实际连上的那个代理地址。
+    socket_t fd = static_cast<socket_t>(dial.fd);
+    if (ssh_options_set(m_session, SSH_OPTIONS_FD, &fd) != SSH_OK) {
+        *error = tr("无法把代理连接交给 libssh：%1").arg(sshError(m_session));
+        return false;
+    }
+
+    // ~/.ssh/config 里可能写了 ProxyCommand（ssh_options_parse_config() 会读
+    // 进来）。那是"另起一个进程替我们连"的另一条路，与我们给的 fd 互斥；
+    // 用户既然在界面上明确选了代理，就把 config 里的 ProxyCommand 挡掉，
+    // 免得到时候连的方式跟界面上显示的不一致。
+    ssh_options_set(m_session, SSH_OPTIONS_PROXYCOMMAND, "none");
     return true;
 }
 

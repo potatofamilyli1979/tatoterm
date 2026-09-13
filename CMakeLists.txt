@@ -103,6 +103,10 @@ add_executable(tatoterm
     src/core/profilestore.cpp
     src/core/credentialstore.h
     src/core/credentialstore.cpp
+    src/core/proxyconfig.h
+    src/core/proxyconfig.cpp
+    src/core/proxydialer.h
+    src/core/proxydialer.cpp
     src/core/syncclient.h
     src/core/syncclient.cpp
     src/core/truststore.h

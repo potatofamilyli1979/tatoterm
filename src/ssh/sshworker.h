@@ -12,6 +12,7 @@
 
 #include <libssh/callbacks.h>
 
+#include "core/proxyconfig.h"
 #include "ssh/sftpentry.h"
 
 struct ssh_session_struct;
@@ -60,6 +61,12 @@ public:
         // 问题，其实是跳板机认证失败）。
         QString jumpPrivateKeyPath;
         QString jumpPassword;
+        // 代理（SOCKS5 / HTTP CONNECT）。与跳板机**二选一**，两个都填时以
+        // 代理为准并记一条日志，见 doConnect()。
+        ProxyConfig proxy;
+        // 代理密码的明文，由调用方从系统密钥链取出来传进来（ProxyConfig
+        // 里只有 credentialRef，不存密码）；代理不要求认证时为空。
+        QString proxyPassword;
         // 登录后先执行的命令，执行完 exec 一个登录 shell 接手（跟原来
         // `ssh -t "cmd; exec $SHELL -l"` 的语义一致，见 sshsession.cpp 里
         // 那段注释解释为什么必须再 exec 一个 shell）。
@@ -161,6 +168,9 @@ protected:
 
 private:
     bool doConnect(QString *error);
+    // 经代理拨一条到 m_params.host 的连接，把 fd 交给 libssh（SSH_OPTIONS_FD）。
+    // 只在配了代理时调，见 doConnect()。
+    bool dialProxyConnection(QString *error);
     bool verifyHostKey(QString *error);
     bool authenticate(QString *error);
     bool openShell(QString *error);

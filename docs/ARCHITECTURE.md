@@ -119,6 +119,7 @@ tatoterm/
 | `privateKeyPath` | |
 | `credentialRef` | 指向系统密钥链条目，不直接存明文 |
 | `jumpHost` | SSH 跳板机，落地为 `ssh -J <jumpHost> <host>`，不自己实现协议层多跳 |
+| `proxy` | 每连接各自的代理（SOCKS5 / HTTP CONNECT），存在 `protocolOptions["proxy"]`，密码单独进密钥链；**与跳板机二选一**，见第 9 节 |
 | `group / tags[] / favorite` | 对应分组树、标签云、收藏视图 |
 | `loginCommand` | "登录后执行"，SSH 场景典型值如 `tmux attach \|\| tmux new` |
 | `terminalColorScheme` | 仅本地/SSH 用 |
@@ -496,6 +497,41 @@ shell 敲一行设置，让它每次提示符都报一次（`src/ssh/shellintegr
 
 下面这段是当时的权衡记录，保留备查。结论是 C：`SshSession` 已经改成走
 `src/ssh/sshworker.{h,cpp}`，终端和 SFTP 共用一条连接。
+
+### 已实现：SSH 走代理（SOCKS5 / HTTP CONNECT，2026-09-12）
+
+**为什么需要**：有些目标服务器在境外，直连很慢甚至连不上，得先经一个代理出去。
+本地终端不需要代理，所以这是**每条连接各自设置**的属性，不是全局开关。两个协议
+都支持，都带用户名/密码认证。
+
+**与跳板机二选一**，界面里互斥：libssh 的 `SSH_OPTIONS_FD` 只能替掉"连目标那一
+跳"的 socket，它内部的 `ProxyJump` 是自己另开连接、不经过我们的代理。与其做成
+"跳板机自己直连、后面的目标走代理"这种半生效的语义，不如让用户明确选一个。账号
+同步过来的存量数据里两条都配着时以代理为准，并记一条日志（`sshworker.cpp` 的
+`doConnect()`）。
+
+**落地方式**（`src/core/proxydialer.{h,cpp}` + `ssh/sshworker.cpp`）：
+
+1. 自己写拨号器，不用 `QNetworkProxy`/`QTcpSocket`：调用方是阻塞式工作线程（没有
+   Qt 事件循环），而 libssh 要的是一条裸 fd（`SSH_OPTIONS_FD`），`QAbstractSocket`
+   不提供"把 fd 交出去"的接口。同步 socket 上每个阶段的超时都自己控，行为可预期。
+2. SOCKS5 走域名时用 `ATYP=0x03` 把**主机名原样交给代理**去解析（curl 的
+   `socks5h` 语义）：内网名字本地解析不了也没关系，也不会泄漏给本地 DNS。认证
+   按 RFC 1929。
+3. 代理密码**只存系统密钥链**（单独一个 `credentialRef`，跟主机密码分开），
+   地址/端口/用户名存 `ConnectionProfile::protocolOptions["proxy"]`——SQLite 表
+   结构、同步 payload、服务端 serializer 都不用改（见 `core/proxyconfig.h`）。
+4. 实测（Debian 13 / libssh 0.12.2）：SOCKS5 用户名密码认证 → 把 fd 交给
+   libssh → `ssh_connect()` 成功拿到对端 banner；密码错、目标主机不可达两类
+   错误码都能给出可读提示。
+
+**其它协议的接入方式**（同一个 `ProxyConfig`，以后逐个接）：RDP 用 FreeRDP 自带
+的 `FreeRDP_ProxyType`（HTTP/SOCKS 两种都实测过，它自己发 `CONNECT`/`05 01 00`，
+TLS 主机名校验不受影响）；SPICE 用 `spice_session_open_fd()` /
+`spice_channel_open_fd()`，注意它是多 TCP 连接协议、每个通道要单独拨一条隧道；
+VNC 最麻烦——libvncclient 没有代理 API 也**不接受外部注入 socket**（实测：预置
+`rfbClient::sock` 后 `rfbInitClient()` 照样自己重拨），只能在本机开临时监听口做
+中继。
 
 ### 实现前必须先定的事：SSH 要不要整体换成 libssh
 

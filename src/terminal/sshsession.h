@@ -2,6 +2,7 @@
 
 #include <QString>
 
+#include "core/proxyconfig.h"
 #include "ssh/sshworker.h"
 #include "terminal/terminalsessionbase.h"
 
@@ -34,6 +35,13 @@ struct SshConnectParams
     // session，不继承主连接的凭据，见 ssh/sshworker.h 里同名字段的注释。
     QString jumpPrivateKeyPath;
     QString jumpPassword;
+
+    // 代理（SOCKS5 / HTTP CONNECT）。**跟跳板机二选一**，理由见下面 SshSession
+    // 的说明和 sshworker.cpp 的 doConnect()。参数由调用方从
+    // profile.protocolOptions 里解出来（core/proxyconfig.h）。
+    ProxyConfig proxy;
+    // 代理密码明文，由调用方从系统密钥链取出（ProxyConfig 里只有 credentialRef）。
+    QString proxyPassword;
 };
 
 // SSH 会话——**走 libssh**，不再 spawn 系统 `ssh` 命令。

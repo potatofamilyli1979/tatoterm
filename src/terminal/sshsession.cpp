@@ -78,6 +78,8 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
     wp.privateKeyPath = params.privateKeyPath;
     wp.password = params.password;
     wp.loginCommand = params.loginCommand;
+    wp.proxy = params.proxy;
+    wp.proxyPassword = params.proxyPassword;
     if (params.hasJumpHost) {
         wp.jumpHost = formatJumpTarget(params.jumpUsername, params.jumpHost, params.jumpPort);
         wp.jumpPrivateKeyPath = params.jumpPrivateKeyPath;

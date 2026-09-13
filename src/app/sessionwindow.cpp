@@ -23,6 +23,7 @@
 #include "core/connectionstate.h"
 #include "core/credentialstore.h"
 #include "core/profilestore.h"
+#include "core/proxyconfig.h"
 #include "core/sessionview.h"
 #include "rdp/rdpsession.h"
 #include "spice/spicesession.h"
@@ -512,7 +513,16 @@ SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &pro
         }
         params.loginCommand = profile.loginCommand;
         params.displayName = profile.name;
-        if (profile.jumpHostId != 0) {
+        // 代理（SOCKS5 / HTTP CONNECT）——配置存在 protocol_options 里（见
+        // core/proxyconfig.h），密码单独进系统密钥链、不跟着账号同步走。
+        params.proxy = proxyConfigFromOptions(profile.protocolOptions);
+        if (params.proxy.isEnabled() && !params.proxy.credentialRef.isEmpty())
+            params.proxyPassword = m_credentials->loadSync(params.proxy.credentialRef);
+        // **代理与跳板机二选一**：libssh 的 SSH_OPTIONS_FD 只能替掉"连目标
+        // 那一跳"的 socket，它内部的 ProxyJump 是自己另开连接、不经过我们的
+        // 代理。两条都配着时以代理为准（sshworker.cpp 里还有一层兜底日志），
+        // 这里就不把跳板机参数传下去。
+        if (!params.proxy.isEnabled() && profile.jumpHostId != 0) {
             if (const auto jump = m_store->findProfile(profile.jumpHostId)) {
                 params.hasJumpHost = true;
                 params.jumpHost = jump->host;

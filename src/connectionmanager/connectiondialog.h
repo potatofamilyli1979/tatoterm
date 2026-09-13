@@ -36,6 +36,10 @@ public:
 private:
     void buildUi();
     void applyProtocolVisibility();
+    // 代理各行的显隐（仅 SSH、且真的配了代理时才展开地址/账号那几行）。
+    void applyProxyVisibility();
+    // 代理与跳板机二选一：选了代理就清掉并锁住跳板机，反之亦然。
+    void applyProxyJumpExclusivity();
     void loadJumpHostChoices();
     void loadGroupChoices();
     void fillFromProfile(const ConnectionProfile &profile);
@@ -62,6 +66,16 @@ private:
     QCheckBox *m_savePasswordCheck = nullptr;
     QLabel *m_sshPasswordHint = nullptr; // 只在"SSH+密码认证"且系统没装 sshpass 时显示，见 applyProtocolVisibility()
     QComboBox *m_jumpHostCombo = nullptr;
+    // 代理(仅 SSH，与跳板机二选一)。类型/地址/端口/账号写进
+    // protocol_options["proxy"]，密码进系统密钥链，见 core/proxyconfig.h。
+    QComboBox *m_proxyTypeCombo = nullptr;
+    QLineEdit *m_proxyHostEdit = nullptr;
+    QLineEdit *m_proxyPortEdit = nullptr;
+    QLineEdit *m_proxyUsernameEdit = nullptr;
+    QLineEdit *m_proxyPasswordEdit = nullptr;
+    QCheckBox *m_saveProxyPasswordCheck = nullptr;
+    // applyProxyJumpExclusivity() 会反过来改两个下拉的选中项，防重入用。
+    bool m_updatingProxyJump = false;
     QComboBox *m_groupCombo = nullptr;
     QLineEdit *m_tagsEdit = nullptr;
     QCheckBox *m_favoriteCheck = nullptr;
@@ -74,5 +88,8 @@ private:
     QWidget *m_privateKeyRow = nullptr;
     QWidget *m_passwordRow = nullptr;
     QWidget *m_jumpHostRow = nullptr;
+    QWidget *m_proxyRow = nullptr;
+    QWidget *m_proxyHostRow = nullptr;
+    QWidget *m_proxyAuthRow = nullptr;
     QWidget *m_loginCommandRow = nullptr;
 };

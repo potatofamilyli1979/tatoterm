@@ -277,148 +277,195 @@
 <context>
     <name>ConnectionDialog</name>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="41" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="42" />
         <source>本地</source>
         <translation>本機</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="77" />
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="408" />
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="412" />
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="458" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="78" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="529" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="533" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="587" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="617" />
         <source>新建连接</source>
         <translation>新增連線</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="142" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="143" />
         <source>名称</source>
         <translation>名稱</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="155" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="156" />
         <source>主机</source>
         <translation>主機</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="156" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="157" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="269" />
         <source>端口</source>
         <translation>連接埠</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="162" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="163" />
         <source>用户名</source>
         <translation>使用者名稱</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="170" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="171" />
         <source>私钥文件</source>
         <translation>私鑰檔案</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="171" />
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="200" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="172" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="201" />
         <source>密码</source>
         <translation>密碼</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="173" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="174" />
         <source>认证方式</source>
         <translation>認證方式</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="180" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="181" />
         <source>私钥</source>
         <translation>私鑰</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="186" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="187" />
         <source>浏览</source>
         <translation>瀏覽…</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="201" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="202" />
         <source>保存到系统密钥链（libsecret / Credential Manager）</source>
         <translation>儲存到系統鑰匙圈（libsecret / Credential Manager）</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="217" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="218" />
         <source>系统未安装 sshpass，保存的密码不会自动填入，仍需手动在终端里输入</source>
         <translation>系統未安裝 sshpass，儲存的密碼不會自動填入，仍需在終端機手動輸入</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="227" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="230" />
         <source>跳板机</source>
         <translation>跳板主機</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="234" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="239" />
+        <source>不使用代理</source>
+        <translation>不使用代理</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="244" />
+        <source>代理</source>
+        <translation>代理</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="250" />
+        <source>代理与跳板机二选一。目标服务器在境外、直连很慢或连不上时用代理；只有终端和文件面板走代理，不影响本机其它程序。</source>
+        <translation>代理與跳板機二選一。目標伺服器在境外、直連很慢或連不上時用代理；只有終端與檔案面板走代理，不影響本機其它程式。</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="268" />
+        <source>代理主机</source>
+        <translation>代理主機</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="278" />
+        <source>代理用户名</source>
+        <translation>代理使用者名稱</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="284" />
+        <source>留空则沿用已保存的密码</source>
+        <translation>留空則沿用已儲存的密碼</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="285" />
+        <source>代理密码</source>
+        <translation>代理密碼</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="286" />
+        <source>保存代理密码到系统密钥链</source>
+        <translation>儲存代理密碼到系統鑰匙圈</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="300" />
         <source>分组（可直接输入新名字）</source>
         <translation>群組（可直接輸入新名稱）</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="238" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="304" />
         <source>空格分隔，例如 k8s gpu idc-bj</source>
         <translation>以空格分隔，例如 k8s gpu idc-bj</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="239" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="305" />
         <source>标签</source>
         <translation>標籤</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="248" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="314" />
         <source>登录后执行</source>
         <translation>登入後執行</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="252" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="318" />
         <source>收藏</source>
         <translation>我的最愛</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="277" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="343" />
         <source>取消</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="283" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="349" />
         <source>保存</source>
         <translation>儲存</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="291" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="357" />
         <source>保存并连接</source>
         <translation>儲存並連線</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="346" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="457" />
         <source>不经跳板机</source>
         <translation>不使用跳板主機</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="364" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="475" />
         <source>选择私钥文件</source>
         <translation>選擇私鑰檔案</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="373" />
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="464" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="484" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="623" />
         <source>编辑连接</source>
         <translation>編輯連線</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="408" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="529" />
         <source>请填写名称。</source>
         <translation>請填寫名稱。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="412" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="533" />
         <source>请填写主机地址。</source>
         <translation>請填寫主機位址。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="459" />
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="465" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="588" />
+        <source>请填写代理主机和端口，或者把代理改成不使用。</source>
+        <translation>請填寫代理主機和連接埠，或把代理改成不使用。</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="618" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="624" />
         <source>保存失败：%1</source>
         <translation>儲存失敗：%1</translation>
     </message>
@@ -1423,6 +1470,210 @@
     </message>
 </context>
 <context>
+    <name>ProxyDialer</name>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="12" />
+        <source>Windows 上暂不支持通过代理连接</source>
+        <translation>Windows 上暫不支援透過代理連線</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="45" />
+        <source>连接被拒绝</source>
+        <translation>連線被拒絕</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="47" />
+        <source>连接超时</source>
+        <translation>連線逾時</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="49" />
+        <source>网络不可达</source>
+        <translation>網路不可達</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="51" />
+        <source>主机不可达</source>
+        <translation>主機不可達</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="55" />
+        <source>本机不允许连出</source>
+        <translation>本機不允許連出</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="129" />
+        <source>无法解析代理服务器地址：%1</source>
+        <translation>無法解析代理伺服器位址：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="131" />
+        <source>代理服务器地址没有可用的解析结果</source>
+        <translation>代理伺服器位址沒有可用的解析結果</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="184" />
+        <source>连不上代理服务器 %1:%2（%3）</source>
+        <translation>連不上代理伺服器 %1:%2（%3）</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="190" />
+        <source>无法设置代理握手的超时</source>
+        <translation>無法設定代理握手的逾時</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="217" />
+        <source>发 SOCKS5 问候给代理失败（网络中断或代理不应答）</source>
+        <translation>傳送 SOCKS5 問候給代理失敗（網路中斷或代理無回應）</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="221" />
+        <source>代理对 SOCKS5 问候的应答不合法（可能这个地址不是 SOCKS5 代理）</source>
+        <translation>代理對 SOCKS5 問候的回應不合法（可能這個位址不是 SOCKS5 代理）</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="226" />
+        <source>代理不接受任何可用的认证方式</source>
+        <translation>代理不接受任何可用的認證方式</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="229" />
+        <source>代理要求用户名/密码认证，请在这条连接里填写代理用户名和密码</source>
+        <translation>代理要求使用者名稱/密碼認證，請在這條連線裡填寫代理使用者名稱和密碼</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="239" />
+        <source>发代理认证信息失败</source>
+        <translation>傳送代理認證資訊失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="242" />
+        <source>代理没有回应认证结果</source>
+        <translation>代理沒有回應認證結果</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="244" />
+        <source>代理用户名或密码不正确</source>
+        <translation>代理使用者名稱或密碼不正確</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="246" />
+        <source>代理选择了不认识的认证方式（0x%1）</source>
+        <translation>代理選擇了不認識的認證方式（0x%1）</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="271" />
+        <source>目标主机名太长，SOCKS5 装不下</source>
+        <translation>目標主機名稱太長，SOCKS5 裝不下</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="279" />
+        <source>发 SOCKS5 连接请求失败</source>
+        <translation>傳送 SOCKS5 連線要求失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="284" />
+        <source>代理对 SOCKS5 连接请求的应答不合法</source>
+        <translation>代理對 SOCKS5 連線要求的回應不合法</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="295" />
+        <location filename="../src/core/proxydialer.cpp" line="303" />
+        <source>读取 SOCKS5 应答失败</source>
+        <translation>讀取 SOCKS5 回應失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="298" />
+        <source>代理返回了不认识的地址类型（0x%1）</source>
+        <translation>代理傳回了不認識的位址類型（0x%1）</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="309" />
+        <source>代理报告一般性失败</source>
+        <translation>代理回報一般性失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="311" />
+        <source>代理的规则不允许连到该目标</source>
+        <translation>代理的規則不允許連到該目標</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="313" />
+        <source>代理报告网络不可达</source>
+        <translation>代理回報網路不可達</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="315" />
+        <source>代理报告目标主机不可达</source>
+        <translation>代理回報目標主機不可達</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="317" />
+        <source>代理报告目标端口连接被拒绝</source>
+        <translation>代理回報目標連接埠連線被拒絕</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="319" />
+        <source>代理报告连接超时</source>
+        <translation>代理回報連線逾時</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="321" />
+        <source>代理不支持 CONNECT 命令</source>
+        <translation>代理不支援 CONNECT 指令</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="323" />
+        <source>代理不支持这种地址类型</source>
+        <translation>代理不支援這種位址類型</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="325" />
+        <source>代理返回了未知错误码（0x%1）</source>
+        <translation>代理傳回了未知錯誤碼（0x%1）</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="351" />
+        <source>发 HTTP CONNECT 请求给代理失败</source>
+        <translation>傳送 HTTP CONNECT 要求給代理失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="359" />
+        <source>代理的应答头过长，可能这个地址不是 HTTP 代理</source>
+        <translation>代理的回應標頭過長，可能這個位址不是 HTTP 代理</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="368" />
+        <source>代理没有在超时时间内回应 HTTP CONNECT 请求</source>
+        <translation>代理沒有在逾時時間內回應 HTTP CONNECT 要求</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="370" />
+        <source>代理在应答 HTTP CONNECT 请求时关闭了连接</source>
+        <translation>代理在回應 HTTP CONNECT 要求時關閉了連線</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="378" />
+        <source>代理的应答不是 HTTP：%1</source>
+        <translation>代理的回應不是 HTTP：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="385" />
+        <source>代理要求认证（407），请在这条连接里填写代理用户名和密码</source>
+        <translation>代理要求認證（407），請在這條連線裡填寫代理使用者名稱和密碼</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="387" />
+        <source>代理拒绝了 CONNECT 请求：%1</source>
+        <translation>代理拒絕了 CONNECT 要求：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/proxydialer.cpp" line="396" />
+        <source>代理配置不完整（缺少类型、地址或端口）</source>
+        <translation>代理設定不完整（缺少類型、位址或連接埠）</translation>
+    </message>
+</context>
+<context>
     <name>QObject</name>
     <message>
         <location filename="../src/knowledgebase/kbdoclistmodel.cpp" line="32" />
@@ -1542,17 +1793,17 @@
 <context>
     <name>SessionWindow</name>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="345" />
+        <location filename="../src/app/sessionwindow.cpp" line="346" />
         <source>已退出</source>
         <translation>已結束</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="419" />
+        <location filename="../src/app/sessionwindow.cpp" line="420" />
         <source>关闭连接</source>
         <translation>關閉連線</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="420" />
+        <location filename="../src/app/sessionwindow.cpp" line="421" />
         <source>“%1”当前仍处于活动状态，关闭这个 tab 会断开连接。确定要关闭吗？</source>
         <translation>「%1」目前仍在作用中，關閉這個頁籤會中斷連線。確定要關閉嗎？</translation>
     </message>
@@ -3279,37 +3530,37 @@
         <translation> · 還有 %1 項</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="147" />
+        <location filename="../src/terminal/sshsession.cpp" line="149" />
         <source>SFTP 已连接 · v%1</source>
         <translation>SFTP 已連線 · v%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="155" />
+        <location filename="../src/terminal/sshsession.cpp" line="157" />
         <source>SFTP 不可用：%1</source>
         <translation>SFTP 無法使用：%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="183" />
+        <location filename="../src/terminal/sshsession.cpp" line="185" />
         <source>传输%1</source>
         <translation>傳輸%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="202" />
+        <location filename="../src/terminal/sshsession.cpp" line="204" />
         <source>远程文件管理	Ctrl+⇧+B</source>
         <translation>遠端檔案管理	Ctrl+Shift+B</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="207" />
+        <location filename="../src/terminal/sshsession.cpp" line="209" />
         <source>文件面板放到右侧</source>
         <translation>檔案面板放到右側</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="208" />
+        <location filename="../src/terminal/sshsession.cpp" line="210" />
         <source>文件面板放到左侧</source>
         <translation>檔案面板放到左側</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="238" />
+        <location filename="../src/terminal/sshsession.cpp" line="240" />
         <source>第一次连接这台主机，无法验证它的身份。
 
 指纹：%1
@@ -3322,7 +3573,7 @@
 要信任並繼續嗎？</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="243" />
+        <location filename="../src/terminal/sshsession.cpp" line="245" />
         <source>⚠ 这台主机的指纹**变了**。
 
 新指纹：%1
@@ -3335,7 +3586,7 @@
 這可能是伺服器重裝過，也可能是有人在中間冒充它。不確定的話請先跟管理員核對指紋，不要繼續。</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="249" />
+        <location filename="../src/terminal/sshsession.cpp" line="251" />
         <source>这台主机换了一种密钥类型，本地记录的是另一种。
 
 指纹：%1
@@ -3348,12 +3599,12 @@
 同樣可能是中間人。要繼續嗎？</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="254" />
+        <location filename="../src/terminal/sshsession.cpp" line="256" />
         <source>无法校验主机指纹。要继续吗？</source>
         <translation>無法驗證主機指紋。要繼續嗎？</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="258" />
+        <location filename="../src/terminal/sshsession.cpp" line="260" />
         <source>主机身份确认</source>
         <translation>主機身分確認</translation>
     </message>
@@ -3361,154 +3612,164 @@
 <context>
     <name>SshWorker</name>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="54" />
+        <location filename="../src/ssh/sshworker.cpp" line="56" />
         <source>未知错误</source>
         <translation>未知錯誤</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="199" />
+        <location filename="../src/ssh/sshworker.cpp" line="201" />
         <source>无法创建 SSH 会话</source>
         <translation>無法建立 SSH 工作階段</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="246" />
+        <location filename="../src/ssh/sshworker.cpp" line="258" />
         <source>连接失败：%1</source>
         <translation>連線失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="313" />
+        <location filename="../src/ssh/sshworker.cpp" line="271" />
+        <source>通过代理连接失败：%1</source>
+        <translation>透過代理連線失敗：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="283" />
+        <source>无法把代理连接交给 libssh：%1</source>
+        <translation>無法把代理連線交給 libssh：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="356" />
         <source>主机指纹校验出错：%1</source>
         <translation>主機指紋驗證錯誤：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="320" />
+        <location filename="../src/ssh/sshworker.cpp" line="363" />
         <source>无法读取服务器公钥：%1</source>
         <translation>無法讀取伺服器公開金鑰：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="343" />
+        <location filename="../src/ssh/sshworker.cpp" line="386" />
         <source>用户拒绝了服务器指纹</source>
         <translation>使用者拒絕了伺服器指紋</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="378" />
+        <location filename="../src/ssh/sshworker.cpp" line="421" />
         <source>认证失败：%1</source>
         <translation>認證失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="386" />
+        <location filename="../src/ssh/sshworker.cpp" line="429" />
         <source>打开会话通道失败：%1</source>
         <translation>開啟工作階段通道失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="390" />
+        <location filename="../src/ssh/sshworker.cpp" line="433" />
         <source>申请 pty 失败：%1</source>
         <translation>要求 pty 失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="394" />
+        <location filename="../src/ssh/sshworker.cpp" line="437" />
         <source>启动 shell 失败：%1</source>
         <translation>啟動 shell 失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="474" />
+        <location filename="../src/ssh/sshworker.cpp" line="517" />
         <source>无法创建 SFTP 通道：%1</source>
         <translation>無法建立 SFTP 通道：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="479" />
+        <location filename="../src/ssh/sshworker.cpp" line="522" />
         <source>SFTP 初始化失败：%1</source>
         <translation>SFTP 初始化失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="501" />
-        <location filename="../src/ssh/sshworker.cpp" line="503" />
+        <location filename="../src/ssh/sshworker.cpp" line="544" />
+        <location filename="../src/ssh/sshworker.cpp" line="546" />
         <source>已取消</source>
         <translation>已取消</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="551" />
+        <location filename="../src/ssh/sshworker.cpp" line="594" />
         <source>新建目录 %1 失败：%2</source>
         <translation>新增目錄 %1 失敗：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="560" />
+        <location filename="../src/ssh/sshworker.cpp" line="603" />
         <source>新建文件 %1 失败：%2</source>
         <translation>新增檔案 %1 失敗：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="571" />
+        <location filename="../src/ssh/sshworker.cpp" line="614" />
         <source>重命名 %1 失败：%2</source>
         <translation>重新命名 %1 失敗：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="580" />
+        <location filename="../src/ssh/sshworker.cpp" line="623" />
         <source>删除 %1 失败：%2</source>
         <translation>刪除 %1 失敗：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="588" />
+        <location filename="../src/ssh/sshworker.cpp" line="631" />
         <source>删除目录 %1 失败：%2</source>
         <translation>刪除目錄 %1 失敗：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="609" />
+        <location filename="../src/ssh/sshworker.cpp" line="652" />
         <source>失败</source>
         <translation>失敗</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="643" />
+        <location filename="../src/ssh/sshworker.cpp" line="686" />
         <source>打不开目录 %1：%2</source>
         <translation>無法開啟目錄 %1：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="698" />
+        <location filename="../src/ssh/sshworker.cpp" line="741" />
         <source>建不了本地目录 %1</source>
         <translation>無法建立本機目錄 %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="720" />
+        <location filename="../src/ssh/sshworker.cpp" line="763" />
         <source>建不了远端目录 %1：%2</source>
         <translation>無法建立遠端目錄 %1：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="750" />
+        <location filename="../src/ssh/sshworker.cpp" line="793" />
         <source>打不开本地文件 %1：%2</source>
         <translation>無法開啟本機檔案 %1：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="761" />
-        <location filename="../src/ssh/sshworker.cpp" line="770" />
+        <location filename="../src/ssh/sshworker.cpp" line="804" />
+        <location filename="../src/ssh/sshworker.cpp" line="813" />
         <source>打不开远端文件 %1：%2</source>
         <translation>無法開啟遠端檔案 %1：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="782" />
+        <location filename="../src/ssh/sshworker.cpp" line="825" />
         <source>写不了本地文件 %1：%2</source>
         <translation>無法寫入本機檔案 %1：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="811" />
+        <location filename="../src/ssh/sshworker.cpp" line="854" />
         <source>读本地文件失败：%1</source>
         <translation>讀取本機檔案失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="822" />
+        <location filename="../src/ssh/sshworker.cpp" line="865" />
         <source>写远端文件失败：%1</source>
         <translation>寫入遠端檔案失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="829" />
+        <location filename="../src/ssh/sshworker.cpp" line="872" />
         <source>读远端文件失败：%1</source>
         <translation>讀取遠端檔案失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="837" />
+        <location filename="../src/ssh/sshworker.cpp" line="880" />
         <source>写本地文件失败：%1</source>
         <translation>寫入本機檔案失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="901" />
+        <location filename="../src/ssh/sshworker.cpp" line="944" />
         <source>已中断</source>
         <translation>已中斷</translation>
     </message>
@@ -3777,12 +4038,12 @@
 <context>
     <name>TermWidget</name>
     <message>
-        <location filename="../src/terminal/experimental/termwidget.cpp" line="641" />
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="642" />
         <source>粘贴确认</source>
         <translation>貼上確認</translation>
     </message>
     <message>
-        <location filename="../src/terminal/experimental/termwidget.cpp" line="642" />
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="643" />
         <source>即将粘贴 %1 行内容，确定要粘贴吗？</source>
         <translation>即將貼上 %1 行內容，確定要貼上嗎？</translation>
     </message>

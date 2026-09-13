@@ -22,6 +22,7 @@
 
 #include "core/credentialstore.h"
 #include "core/profilestore.h"
+#include "core/proxyconfig.h"
 #include "style/theme.h"
 
 namespace
@@ -224,8 +225,72 @@ void ConnectionDialog::buildUi()
     auto *jumpLayout = new QVBoxLayout(m_jumpHostRow);
     jumpLayout->setContentsMargins(0, 0, 0, 0);
     m_jumpHostCombo = new QComboBox(m_jumpHostRow);
+    connect(m_jumpHostCombo, &QComboBox::currentIndexChanged, this,
+            &ConnectionDialog::applyProxyJumpExclusivity);
     jumpLayout->addWidget(fieldRow(tr("跳板机"), m_jumpHostCombo, m_jumpHostRow));
     layout->addWidget(m_jumpHostRow);
+
+    // ---- 代理(仅 SSH；与跳板机二选一) ----
+    m_proxyRow = new QWidget(body);
+    auto *proxyLayout = new QVBoxLayout(m_proxyRow);
+    proxyLayout->setContentsMargins(0, 0, 0, 0);
+    proxyLayout->setSpacing(theme::kSpace2());
+    m_proxyTypeCombo = new QComboBox(m_proxyRow);
+    m_proxyTypeCombo->addItem(tr("不使用代理"), static_cast<int>(ProxyType::None));
+    m_proxyTypeCombo->addItem(QStringLiteral("SOCKS5"), static_cast<int>(ProxyType::Socks5));
+    m_proxyTypeCombo->addItem(QStringLiteral("HTTP"), static_cast<int>(ProxyType::Http));
+    connect(m_proxyTypeCombo, &QComboBox::currentIndexChanged, this,
+            &ConnectionDialog::applyProxyJumpExclusivity);
+    proxyLayout->addWidget(fieldRow(tr("代理"), m_proxyTypeCombo, m_proxyRow));
+    // 为什么要二选一：libssh 的 SSH_OPTIONS_FD 只能替掉"连目标那一跳"的
+    // socket，它内部的 ProxyJump 是自己另开连接、不经过我们的代理。与其做成
+    // "跳板机自己直连、后面的目标走代理"这种半生效的语义，不如在界面上就
+    // 锁住，见 ssh/sshworker.cpp 的 doConnect()。
+    auto *proxyHint = makeCaption(
+        tr("代理与跳板机二选一。目标服务器在境外、直连很慢或连不上时用代理；"
+           "只有终端和文件面板走代理，不影响本机其它程序。"),
+        m_proxyRow);
+    proxyHint->setWordWrap(true);
+    proxyLayout->addWidget(proxyHint);
+    layout->addWidget(m_proxyRow);
+
+    m_proxyHostRow = new QWidget(body);
+    auto *proxyHostGrid = new QHBoxLayout(m_proxyHostRow);
+    proxyHostGrid->setContentsMargins(0, 0, 0, 0);
+    proxyHostGrid->setSpacing(theme::kSpace3());
+    m_proxyHostEdit = new QLineEdit(m_proxyHostRow);
+    m_proxyHostEdit->setFont(theme::monoFont(10));
+    m_proxyPortEdit = new QLineEdit(m_proxyHostRow);
+    m_proxyPortEdit->setFont(theme::monoFont(10));
+    m_proxyPortEdit->setValidator(new QIntValidator(1, 65535, m_proxyPortEdit));
+    m_proxyPortEdit->setFixedWidth(92);
+    proxyHostGrid->addWidget(fieldRow(tr("代理主机"), m_proxyHostEdit, m_proxyHostRow), 1);
+    proxyHostGrid->addWidget(fieldRow(tr("端口"), m_proxyPortEdit, m_proxyHostRow));
+    layout->addWidget(m_proxyHostRow);
+
+    m_proxyAuthRow = new QWidget(body);
+    auto *proxyAuthLayout = new QVBoxLayout(m_proxyAuthRow);
+    proxyAuthLayout->setContentsMargins(0, 0, 0, 0);
+    proxyAuthLayout->setSpacing(theme::kSpace2());
+    m_proxyUsernameEdit = new QLineEdit(m_proxyAuthRow);
+    m_proxyUsernameEdit->setFont(theme::monoFont(10));
+    proxyAuthLayout->addWidget(fieldRow(tr("代理用户名"), m_proxyUsernameEdit, m_proxyAuthRow));
+    m_proxyPasswordEdit = new QLineEdit(m_proxyAuthRow);
+    m_proxyPasswordEdit->setEchoMode(QLineEdit::Password);
+    // 编辑已有连接时密码框总是空的，底下这行提示交代清楚，跟主密码框不同
+    // ——代理密码是后加的功能，老连接里肯定没有，不写一句很容易让人以为
+    // "已经保存过了所以不显示"。
+    m_proxyPasswordEdit->setPlaceholderText(tr("留空则沿用已保存的密码"));
+    proxyAuthLayout->addWidget(fieldRow(tr("代理密码"), m_proxyPasswordEdit, m_proxyAuthRow));
+    m_saveProxyPasswordCheck = new QCheckBox(tr("保存代理密码到系统密钥链"), m_proxyAuthRow);
+    m_saveProxyPasswordCheck->setChecked(true);
+    // 跟主密码那个复选框一样受全局开关管（设置页"安全与密钥链"）。
+    if (!QSettings().value(QStringLiteral("security/savePasswords"), true).toBool()) {
+        m_saveProxyPasswordCheck->setChecked(false);
+        m_saveProxyPasswordCheck->setEnabled(false);
+    }
+    proxyAuthLayout->addWidget(m_saveProxyPasswordCheck);
+    layout->addWidget(m_proxyAuthRow);
 
     // ---- 分组 ----
     m_groupCombo = new QComboBox(body);
@@ -338,6 +403,51 @@ void ConnectionDialog::applyProtocolVisibility()
                                    QStandardPaths::findExecutable(QStringLiteral("sshpass")).isEmpty());
     m_jumpHostRow->setVisible(isSsh);
     m_loginCommandRow->setVisible(isSsh || isLocal);
+    // 代理那几行的显隐 + 与跳板机的互斥都在这里统一算（applyProxyVisibility()
+    // 会顺带处理"配了代理才展开地址/账号行"）。
+    applyProxyJumpExclusivity();
+}
+
+void ConnectionDialog::applyProxyVisibility()
+{
+    const bool isSsh = selectedProtocol() == ConnectionProtocol::Ssh;
+    const bool proxyOn =
+        isSsh && m_proxyTypeCombo->currentData().toInt() != static_cast<int>(ProxyType::None);
+    m_proxyRow->setVisible(isSsh);
+    m_proxyHostRow->setVisible(proxyOn);
+    m_proxyAuthRow->setVisible(proxyOn);
+}
+
+void ConnectionDialog::applyProxyJumpExclusivity()
+{
+    // 两个下拉的选中项会在这里被程序改，改动又会发 currentIndexChanged
+    // 绕回来，用一个标志挡住重入（Qt 只在值真的变了的时候发信号，所以不
+    // 会无限递归，但重入一次会让刚设好的 enabled 状态被反过来覆盖）。
+    if (m_updatingProxyJump)
+        return;
+    m_updatingProxyJump = true;
+
+    if (selectedProtocol() != ConnectionProtocol::Ssh) {
+        // 其它协议暂不支持代理（见 core/proxyconfig.h 的说明），跳板机也
+        // 用不上，两个控件都恢复成可用，免得用户换回 SSH 时发现控件是灰的。
+        m_jumpHostCombo->setEnabled(true);
+        m_proxyTypeCombo->setEnabled(true);
+    } else if (m_proxyTypeCombo->currentData().toInt() != static_cast<int>(ProxyType::None)) {
+        m_jumpHostCombo->setCurrentIndex(0);
+        m_jumpHostCombo->setEnabled(false);
+        m_proxyTypeCombo->setEnabled(true);
+    } else {
+        m_jumpHostCombo->setEnabled(true);
+        if (m_jumpHostCombo->currentData().toLongLong() != 0) {
+            m_proxyTypeCombo->setCurrentIndex(0);
+            m_proxyTypeCombo->setEnabled(false);
+        } else {
+            m_proxyTypeCombo->setEnabled(true);
+        }
+    }
+
+    m_updatingProxyJump = false;
+    applyProxyVisibility();
 }
 
 void ConnectionDialog::loadJumpHostChoices()
@@ -392,6 +502,16 @@ void ConnectionDialog::fillFromProfile(const ConnectionProfile &profile)
     m_savePasswordCheck->setChecked(!profile.credentialRef.isEmpty());
     const int jumpIndex = m_jumpHostCombo->findData(profile.jumpHostId);
     m_jumpHostCombo->setCurrentIndex(jumpIndex >= 0 ? jumpIndex : 0);
+    // 代理：类型/地址/端口/用户名回填，**密码不回显**（跟主密码框一致，
+    // 想改就直接输新的，留空则沿用密钥链里那份）。
+    const ProxyConfig proxy = proxyConfigFromOptions(profile.protocolOptions);
+    const int proxyTypeIndex = m_proxyTypeCombo->findData(static_cast<int>(proxy.type));
+    m_proxyTypeCombo->setCurrentIndex(proxyTypeIndex >= 0 ? proxyTypeIndex : 0);
+    m_proxyHostEdit->setText(proxy.host);
+    m_proxyPortEdit->setText(proxy.port != 0 ? QString::number(proxy.port) : QString());
+    m_proxyUsernameEdit->setText(proxy.username);
+    m_proxyPasswordEdit->clear();
+    m_saveProxyPasswordCheck->setChecked(!proxy.credentialRef.isEmpty());
     const int groupIndex = m_groupCombo->findData(profile.groupId);
     m_groupCombo->setCurrentIndex(groupIndex >= 0 ? groupIndex : 0);
     m_tagsEdit->setText(profile.tags.join(QStringLiteral(" ")));
@@ -450,6 +570,44 @@ bool ConnectionDialog::trySave(bool alsoConnect)
         });
     } else if (!m_passwordRow->isVisible()) {
         profile.credentialRef.clear();
+    }
+
+    // 代理（仅 SSH）：类型/地址/端口/账号进 protocol_options["proxy"]，密码
+    // 进系统密钥链。其它协议这一轮还不支持代理，把这条键清掉——用户把一条
+    // SSH 连接改成 RDP 再改回来时，不该莫名其妙多出一份代理配置。
+    if (protocol == ConnectionProtocol::Ssh) {
+        ProxyConfig proxy = proxyConfigFromOptions(profile.protocolOptions);
+        proxy.type = static_cast<ProxyType>(m_proxyTypeCombo->currentData().toInt());
+        if (proxy.isEnabled()) {
+            proxy.host = m_proxyHostEdit->text().trimmed();
+            proxy.port = static_cast<quint16>(m_proxyPortEdit->text().toUInt());
+            proxy.username = m_proxyUsernameEdit->text().trimmed();
+            if (proxy.host.isEmpty() || proxy.port == 0) {
+                QMessageBox::warning(this, tr("新建连接"),
+                                      tr("请填写代理主机和端口，或者把代理改成不使用。"));
+                return false;
+            }
+            if (savePasswordsAllowed && m_saveProxyPasswordCheck->isChecked() &&
+                !m_proxyPasswordEdit->text().isEmpty()) {
+                if (proxy.credentialRef.isEmpty())
+                    proxy.credentialRef = CredentialStore::newCredentialRef();
+                m_credentials->store(proxy.credentialRef, m_proxyPasswordEdit->text(),
+                                      [](bool ok, QString err) {
+                                          if (!ok)
+                                              qWarning() << "[tatoterm] 代理密码写入系统密钥链失败:" << err;
+                                      });
+            } else if (!m_saveProxyPasswordCheck->isChecked()) {
+                // 取消保存：只断开引用，密钥链里那条留着（跟主密码同样的做法，
+                // 不动它——万一是别的连接也在用的 key 就麻烦了）。
+                proxy.credentialRef.clear();
+            }
+        } else {
+            // 关掉代理时一并清掉地址/账号/密码引用，不留隐性数据。
+            proxy = ProxyConfig();
+        }
+        setProxyConfigInOptions(&profile.protocolOptions, proxy);
+    } else {
+        profile.protocolOptions.remove(QStringLiteral("proxy"));
     }
 
     if (profile.id == 0) {

@@ -176,10 +176,9 @@ SettingsAboutPage::SettingsAboutPage(QWidget *parent) : QWidget(parent)
         if (!user)
             return;
         finish(tr("发现新版本 %1").arg(info.version));
-        auto *dialog = new UpgradeDialog(info, this);
-        dialog->setAttribute(Qt::WA_DeleteOnClose);
-        connect(dialog, &UpgradeDialog::skipRequested, UpdateService::instance(), &UpdateService::setSkippedVersion);
-        dialog->show();
+        // 跟左栏升级图标、消息中心那条入口共用一个单实例窗口：这里也新开一个的话，
+        // 用户已经开着升级窗口再点一次“检查更新”就会多出一个（见 UpgradeDialog::present）。
+        UpgradeDialog::present(info, this);
     });
 
     root->addLayout(headerRow);

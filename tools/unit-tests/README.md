@@ -1,8 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有七个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
-`bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`。
-后两个共用一个 `fakesyncserver.h`（假同步服务端，不是测试本体）。
+目前有八个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+`bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
+`upgrade_window.cpp`（另有 `autostart_entry.cpp`，只测文件读写）。
+`profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
+（假同步服务端，不是测试本体）。
 
 ## `rdp_desktop_size.cpp` —— RDP 请求的桌面尺寸
 
@@ -291,7 +293,7 @@ QT_QPA_PLATFORM=offscreen /tmp/sync_refresh
 
 ```bash
 cmake --build build -j8
-for t in settings_layout settings_search rdp_desktop_size bundled_font document_font profile_refresh sync_refresh; do
+for t in settings_layout settings_search rdp_desktop_size bundled_font document_font profile_refresh sync_refresh upgrade_window; do
   bash tools/build_against_app.sh tools/unit-tests/$t.cpp /tmp/$t
 done
 QT_QPA_PLATFORM=offscreen /tmp/settings_layout /tmp
@@ -303,4 +305,37 @@ QT_QPA_PLATFORM=offscreen /tmp/document_font
 QT_QPA_PLATFORM=offscreen /tmp/document_font chosen
 QT_QPA_PLATFORM=offscreen /tmp/profile_refresh
 QT_QPA_PLATFORM=offscreen /tmp/sync_refresh
+QT_QPA_PLATFORM=offscreen /tmp/upgrade_window
 ```
+
+## `upgrade_window.cpp` —— 左栏"升级"图标点一下会开出两个窗口
+
+用户反馈："点击左侧栏的升级按钮，弹出两个升级窗口"。取现场（临时探针：
+
+真 `ConnectionManagerView` + 假 releases 服务端，点一下数顶层窗口）之后发现：
+
+- 点**一次**只开一个；
+- **连点两下**（双击，或者第一下看着像没反应又点了一下）就开出**两个几何位置完全
+  相同**的窗口——第二个严丝合缝盖在第一个上面，用户看到的是"点了没反应"，任务栏/
+  窗口列表里却是两个，关掉上面那个后面还冒出一个。
+
+根因：升级窗口有三个入口，以前三处各自 `new UpgradeDialog`，谁也没做"已经开着就
+提到前面"：① 左栏图标（`ConnectionManagerView::openUpgradeDialog`）；② 设置 · 关于页
+的"检查更新"（收到 `updateAvailable(user=true)` 之后）；③ 消息中心系统消息上的
+"查看并升级"（最终转到 ①）。现在统一走 `UpgradeDialog::present()`，`static
+QPointer` 记着当前那一个：同一版本就 `raise()+activateWindow()`，不同版本就先删旧的
+再开新的。
+
+这个测试同时钉住两条容易在修"单实例"时踩坏的性质：
+
+1. **关掉之后还能再打开**——别写成"开过一次就永远打不开"（`WA_DeleteOnClose` 之后
+   `QPointer` 会自动置空，这条就是验证它真的置空了）；
+2. **开着窗口时服务端又发了一版**，要换成新的版本号，不能继续展示过期那一版。
+
+15 项断言。注意里面的窗口计数用的是 `QApplication::topLevelWidgets()`（真的有几个
+窗口），不是 `findChildren<UpgradeDialog*>()`（对象还在但没显示的也算）——用户说的
+"两个窗口"是前者。
+
+反过来验过这个测试真的钉得住：先把测试编出来、**不重编应用**（链接到的还是旧目标
+代码）跑一遍，正好重现用户的现象（第二下变 2 个窗口、关于页那条变 3 个）；重编应用
+之后再跑全过。

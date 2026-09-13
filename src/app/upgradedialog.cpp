@@ -6,6 +6,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLocale>
+#include <QPointer>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QScrollArea>
@@ -208,6 +209,34 @@ UpgradeDialog::UpgradeDialog(const ReleaseInfo &info, QWidget *parent) : Framele
     footerLayout->addWidget(buttonRow);
     root->addWidget(footer);
     refreshFooter();
+}
+
+UpgradeDialog *UpgradeDialog::present(const ReleaseInfo &info, QWidget *parent)
+{
+    // 单实例：已经开着就只提到前面。不这样的话，连点两下就是两个**几何位置完全
+    // 相同**的窗口——第二个盖着第一个，看起来像"点了没反应"，窗口列表里却有两个，
+    // 关掉上面那个后面还冒出一个。三个入口（左栏图标、关于页"检查更新"、消息中心
+    // 的"查看并升级"）走的是同一个函数，所以三处都一并解决。
+    static QPointer<UpgradeDialog> open;
+    if (open != nullptr && open->releaseVersion() == info.version) {
+        open->raise();
+        open->activateWindow();
+        return open;
+    }
+    if (open != nullptr) {
+        // 开着的那次是另一个版本（中途又发了一版）：换成新的，别让用户对着过期
+        // 版本点"升级"。delete 之后 QPointer 自己会置空。
+        delete open;
+    }
+
+    auto *dialog = new UpgradeDialog(info, parent);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    // "跳过此版本"只写 QSettings（经 UpdateService），三个入口的行为完全一样——
+    // 放在这里就不用在每个入口各接一遍。
+    connect(dialog, &UpgradeDialog::skipRequested, UpdateService::instance(), &UpdateService::setSkippedVersion);
+    open = dialog;
+    dialog->show();
+    return dialog;
 }
 
 void UpgradeDialog::refreshFooter()

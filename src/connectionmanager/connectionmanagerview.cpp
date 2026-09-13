@@ -409,10 +409,8 @@ void ConnectionManagerView::openUpgradeDialog()
         UpdateService::instance()->checkNow(true);
         return;
     }
-    auto *dialog = new UpgradeDialog(info, this);
-    dialog->setAttribute(Qt::WA_DeleteOnClose);
-    connect(dialog, &UpgradeDialog::skipRequested, UpdateService::instance(), &UpdateService::setSkippedVersion);
-    dialog->show();
+    // 单实例：已经开着就提到前面，不新开一个（见 UpgradeDialog::present 的注释）。
+    UpgradeDialog::present(info, this);
 }
 
 void ConnectionManagerView::openSettingsDialog()

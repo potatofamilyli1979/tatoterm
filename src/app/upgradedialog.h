@@ -24,6 +24,18 @@ class UpgradeDialog : public FramelessDialog
 public:
     explicit UpgradeDialog(const ReleaseInfo &info, QWidget *parent = nullptr);
 
+    // 展示升级窗口。**全应用最多一个**：已经开着就只把它提到前面，不另开一个。
+    //
+    // 升级窗口有三个入口——左栏升级图标(ConnectionManagerView::openUpgradeDialog)、
+    // 设置·关于页的"检查更新"、消息中心系统消息上的"查看并升级"——以前三处各自
+    // new 一个，同一处连点两下就是两个**几何位置完全相同**的窗口：第二个盖在第一个
+    // 上面，用户看到的是"点了没反应"，窗口列表/任务栏里却有两个，关掉一个还剩一个
+    // (实测确认，见 tools/unit-tests/upgrade_window.cpp)。
+    static UpgradeDialog *present(const ReleaseInfo &info, QWidget *parent);
+
+    // 当前窗口展示的是哪个版本——present() 用它判"已经开着的是不是同一版"。
+    QString releaseVersion() const { return m_info.version; }
+
 signals:
     // 点了"跳过此版本"（强制升级时没有这个按钮）。
     void skipRequested(const QString &version);

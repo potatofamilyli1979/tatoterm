@@ -78,6 +78,8 @@ QString categoryLabel(MessageCategory category)
         return QCoreApplication::translate("MessageRowWidget", "申请");
     case MessageCategory::Share:
         return QCoreApplication::translate("MessageRowWidget", "共享");
+    case MessageCategory::Assist:
+        return QCoreApplication::translate("MessageRowWidget", "协助");
     case MessageCategory::System:
         return QCoreApplication::translate("MessageRowWidget", "系统");
     }
@@ -210,6 +212,28 @@ void MessageRowWidget::rebuild()
         actionLayout->addWidget(rejectButton);
         actionLayout->addWidget(acceptButton);
         root->addWidget(actionRow);
+    } else if (m_message.category == MessageCategory::Assist) {
+        // 协助消息：服务端在发起邀请时建的那条，推给协助方的消息中心。
+        //
+        // 消息里**没有会话 id**（服务端建 Message 时只写了标题/正文），所以这里
+        // 不能直接调 accept——点那个入口是去拉"现在待我处理的邀请"再弹接受框
+        // （见 SessionWindow::openPendingAssistInvites()）。这样也对：一条旧消息
+        // 点进去时邀请可能早过期了，以服务端当下那份为准才不会拿一条僵尸邀请
+        // 去 accept。
+        if (!m_message.body.isEmpty()) {
+            auto *bodyLabel = new QLabel(m_message.body, this);
+            bodyLabel->setWordWrap(true);
+            root->addWidget(bodyLabel);
+        }
+        auto *bodyRow = new QWidget(this);
+        auto *bodyLayout = new QHBoxLayout(bodyRow);
+        bodyLayout->setContentsMargins(0, 0, 0, 0);
+        bodyLayout->setSpacing(4);
+        auto *openLink = new ClickableLabel(tr("接受并加入"), bodyRow);
+        openLink->onClick = [this]() { emit openAssistRequested(); };
+        bodyLayout->addWidget(openLink);
+        bodyLayout->addStretch(1);
+        root->addWidget(bodyRow);
     } else if (m_message.category == MessageCategory::Share) {
         auto *bodyRow = new QWidget(this);
         auto *bodyLayout = new QHBoxLayout(bodyRow);

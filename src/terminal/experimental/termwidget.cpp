@@ -90,6 +90,72 @@ QColor toQColor(VTermScreenCell cell, const VTermScreen *screen, bool foreground
     return QColor(col.rgb.red, col.rgb.green, col.rgb.blue);
 }
 
+// ── snapshotAnsi() 用的 SGR 拼装（见 termwidget.h 里那个方法的说明）──────────
+//
+// 一个格子的颜色 → SGR 的参数片段（带前导分号）；默认色返回空——每条 SGR 都以
+// `\x1b[0` 开头统一归零过了，默认色不需要再显式写 39/49。
+QByteArray colorSgrParams(const VTermColor &col, bool foreground)
+{
+    if (foreground) {
+        if (VTERM_COLOR_IS_DEFAULT_FG(&col))
+            return QByteArray();
+    } else if (VTERM_COLOR_IS_DEFAULT_BG(&col)) {
+        return QByteArray();
+    }
+    if (VTERM_COLOR_IS_INDEXED(&col)) {
+        const int idx = col.indexed.idx;
+        // 0-7 → 30-37/40-47，8-15 → 90-97/100-107，其余(256 色/真彩调色板)
+        // 走 38;5;n。**写索引不写 RGB**，理由见 snapshotAnsi() 的注释。
+        if (idx < 8)
+            return QByteArray(";") + QByteArray::number((foreground ? 30 : 40) + idx);
+        if (idx < 16)
+            return QByteArray(";") + QByteArray::number((foreground ? 90 : 100) + idx - 8);
+        return QByteArray(foreground ? ";38;5;" : ";48;5;") + QByteArray::number(idx);
+    }
+    QByteArray out(foreground ? ";38;2;" : ";48;2;");
+    out += QByteArray::number(static_cast<int>(col.rgb.red));
+    out += ';';
+    out += QByteArray::number(static_cast<int>(col.rgb.green));
+    out += ';';
+    out += QByteArray::number(static_cast<int>(col.rgb.blue));
+    return out;
+}
+
+// 一个格子完整的样子 → 一条 SGR（以 `\x1b[0` 开头，即先归零再设置）。快照那边
+// 是"样式跟上一个格子不同才写一条"，所以这里不吝惜字节：每条自己带归零，不会
+// 出现"上一条的属性漏进这一段"这种要靠推演才能确认的事。
+//
+// 只写渲染器真的会画的那几项：粗体/斜体/反显/前景背景色。下划线、删除线、闪烁、
+// 隐藏 paintEvent() 都不画——快照里照带会让协助方看到比主人**多**的东西，反而
+// 变成"你那边有下划线？我这儿没有啊"这种对不上的对话。渲染器哪天开始画了，
+// 这里补上即可（两个地方必须一起改）。
+QByteArray cellSgr(const VTermScreenCell &cell)
+{
+    QByteArray sgr = "\x1b[0";
+    if (cell.attrs.bold)
+        sgr += ";1";
+    if (cell.attrs.italic)
+        sgr += ";3";
+    if (cell.attrs.reverse)
+        sgr += ";7";
+    sgr += colorSgrParams(cell.fg, true);
+    sgr += colorSgrParams(cell.bg, false);
+    sgr += 'm';
+    return sgr;
+}
+
+// 这个格子在快照里要不要画出来。空格只有在"背景不是默认色"或"反显"时才算内容
+// ——vim/htop 的状态栏、ls 的整行高亮、选中一行都靠背景色铺满，把这种空格当
+// 空白裁掉会直接丢掉一整条状态栏。
+bool cellHasVisibleContent(const VTermScreenCell &cell)
+{
+    if (isContinuationCell(cell))
+        return false; // 宽字符的第二格，由它左边那一格代表（宽一格，占两格）
+    if (cell.chars[0] != 0 && cell.chars[0] != static_cast<uint32_t>(' '))
+        return true;
+    return !VTERM_COLOR_IS_DEFAULT_BG(&cell.bg) || cell.attrs.reverse;
+}
+
 // 竖直滚动条固定宽度——只是个视觉细节，不需要为它单独加设置项。
 constexpr int kScrollBarWidth = 14;
 
@@ -244,6 +310,9 @@ void TermWidget::feedIncoming(const QByteArray &data)
 {
     if (m_vterm == nullptr || data.isEmpty())
         return;
+    // 先旁路发一份给远程协助（如果有）；放在 vterm_input_write 之前，保证转发
+    // 的就是"原样收到的字节"，不受解析副作用影响。
+    emit incomingData(data);
     vterm_input_write(m_vterm, data.constData(), static_cast<size_t>(data.size()));
 }
 
@@ -466,8 +535,59 @@ void TermWidget::recalcGrid()
     // 有回滚内容可看时才有实际意义，跟内容重叠在最后一两个字符宽度上是可以
     // 接受的取舍。
     // 可用宽高要扣掉四周的文字边距(左右各一份、上下各一份)，见 kTextMargin。
+    //
+    // 远程协助时会先 setFixedGrid()：协助方那个控件按**主人的**网格渲染，
+    // 不能再按自己窗口大小算——否则同一条字节流在两边换行位置不同，协助方看到
+    // 的屏跟主人不一样，指点交流时就对不上了。
+    if (m_fixedCols > 0 && m_fixedRows > 0) {
+        m_cols = m_fixedCols;
+        m_rows = m_fixedRows;
+        return;
+    }
     m_cols = qMax(1, (width() - 2 * kTextMargin) / m_cellWidth);
     m_rows = qMax(1, (height() - 2 * kTextMargin) / m_cellHeight);
+}
+
+void TermWidget::sendInput(const QByteArray &bytes)
+{
+    // 远程协助正在协助方手里时，主人的输入整个丢弃（互斥控制权，见
+    // setLocalInputEnabled() 的说明）。丢弃点放在这里而不是各个 keyPressEvent
+    // 分支里：粘贴、输入法、按键三条路都汇到这里。
+    if (!m_localInputEnabled)
+        return;
+    writeToTarget(bytes);
+}
+
+void TermWidget::sendRemoteInput(const QByteArray &bytes)
+{
+    writeToTarget(bytes);
+}
+
+void TermWidget::setLocalInputEnabled(bool enabled)
+{
+    m_localInputEnabled = enabled;
+}
+
+void TermWidget::writeToTarget(const QByteArray &bytes)
+{
+    if (bytes.isEmpty())
+        return;
+    if (m_externalMode)
+        emit outgoingData(bytes);
+    else if (m_pty)
+        m_pty->write(bytes);
+}
+
+void TermWidget::setFixedGrid(int cols, int rows)
+{
+    m_fixedCols = cols > 0 ? cols : 0;
+    m_fixedRows = rows > 0 ? rows : 0;
+    recalcGrid();
+    if (m_vterm != nullptr) {
+        vterm_set_size(m_vterm, m_rows, m_cols);
+        updateScrollBarRange();
+        update();
+    }
 }
 
 void TermWidget::onPtyReadyRead()
@@ -475,27 +595,25 @@ void TermWidget::onPtyReadyRead()
     const QByteArray data = m_pty->readAll();
     if (data.isEmpty())
         return;
-    // 不在这里再调一次不带参数的 update()——vterm_input_write() 解析过程中
-    // libvterm 会通过 cbDamage() 精确告诉我们哪些格子真的变了，cbDamage()
-    // 自己会拿着这个范围调 update(QRect)。这里如果再无脑调一次全局
-    // update()，等于把 cbDamage() 精心算出来的"只有这一小块变了"直接作废，
-    // Qt 每次都要重画整个可视区域——这正是实测 history 这类命令每次都要
-    // 300-400ms、而且不会像真实终端那样"重复执行时明显变快"的根因(见
-    // cbDamage() 的注释)。
-    vterm_input_write(m_vterm, data.constData(), static_cast<size_t>(data.size()));
+    // 走 feedIncoming()：pty 输出与 SSH 外部流从此**共用一个入口**，远程协助
+    // 只要在那个入口上接一次就能覆盖两种会话（不用在两处各接一遍）。
+    //
+    // 这里**不要**再调一次不带参数的 update()：vterm_input_write() 解析过程中
+    // libvterm 会通过 cbDamage() 精确告诉我们哪些格子真的变了，cbDamage() 自己
+    // 会拿着这个范围调 update(QRect)。再无脑调一次全局 update()，等于把
+    // cbDamage() 精心算出来的"只有这一小块变了"直接作废，Qt 每次都要重画整个
+    // 可视区域——这正是实测 history 这类命令每次都要 300-400ms、而且不会像
+    // 真实终端那样"重复执行时明显变快"的根因。feedIncoming() 里没有 update()，
+    // 所以改成转调它不会把这个问题带回来。
+    feedIncoming(data);
 }
 
 void TermWidget::flushVtermOutput()
 {
     char buf[4096];
     size_t len;
-    while ((len = vterm_output_read(m_vterm, buf, sizeof(buf))) > 0) {
-        const QByteArray chunk(buf, static_cast<int>(len));
-        if (m_externalMode)
-            emit outgoingData(chunk);
-        else if (m_pty)
-            m_pty->write(chunk);
-    }
+    while ((len = vterm_output_read(m_vterm, buf, sizeof(buf))) > 0)
+        sendInput(QByteArray(buf, static_cast<int>(len)));
 }
 
 bool TermWidget::getCellAt(int viewRow, int col, VTermScreenCell &out) const
@@ -564,6 +682,77 @@ QString TermWidget::debugScreenText() const
         result += QLatin1Char('\n');
     }
     return result;
+}
+
+QByteArray TermWidget::snapshotAnsi() const
+{
+    if (m_vtermScreen == nullptr || m_rows <= 0 || m_cols <= 0)
+        return QByteArray();
+
+    QByteArray out;
+    out.reserve(m_rows * (m_cols + 16) + 64);
+
+    // 1) 归零属性 → 对齐备用屏幕状态 → 清屏。
+    //
+    // 清屏是给"重新补一屏"（重连后、对端重新上线）用的：协助方手里可能还留着
+    // 上一次的画面，不擦掉就会跟这一份叠在一起。备用屏幕状态一起带过去，是为了
+    // 让主人正在 vim 里时那份画面落在协助方的备用屏幕上——不带的话，协助方的
+    // 普通屏幕会被 vim 的画面涂满，等主人退出 vim 就成了一眼看不懂的东西。
+    // 1049 关闭在本来就是普通屏时是空操作（libvterm 只在切到备用屏时才清屏）。
+    out += "\x1b[0m";
+    out += m_altScreen ? "\x1b[?1049h" : "\x1b[?1049l";
+    out += m_cursorVisible ? "\x1b[?25h" : "\x1b[?25l";
+    out += "\x1b[H\x1b[2J";
+
+    // 2) 逐行重画。每行只画到"最后一个有内容的格子"，右边的空白不画——画了不
+    //    带任何信息，还会让末尾的自动换行与光标位置变复杂。
+    //
+    // 用的是 vterm_screen_get_cell() 而不是 getCellAt()：后者会跟着主人的
+    // m_scrollOffset 走，主人往上翻历史时协助方就会拿到一屏"主人正在看的旧
+    // 内容"，而他的输入进的却是实时屏幕，对不上。快照要的始终是实时屏幕。
+    QVector<VTermScreenCell> cells(m_cols);
+    for (int row = 0; row < m_rows; ++row) {
+        int lastCol = -1;
+        for (int col = 0; col < m_cols; ++col) {
+            VTermScreenCell &cell = cells[col];
+            cell = VTermScreenCell{};
+            if (vterm_screen_get_cell(m_vtermScreen, VTermPos{row, col}, &cell) == 0)
+                continue; // 取不到就当空白（越界才会发生）
+            if (isContinuationCell(cell) || cellHasVisibleContent(cell))
+                lastCol = col;
+        }
+
+        if (lastCol >= 0) {
+            QByteArray lastSgr;
+            for (int col = 0; col <= lastCol; ++col) {
+                const VTermScreenCell &cell = cells.at(col);
+                if (isContinuationCell(cell))
+                    continue; // 宽字符的第二格不写字形，它左边那格已经占了两位
+                const QByteArray sgr = cellSgr(cell);
+                if (sgr != lastSgr) {
+                    out += sgr;
+                    lastSgr = sgr;
+                }
+                out += cellText(cell).toUtf8();
+            }
+        }
+        // 行尾：**最后一行不写换行**——在最后一行写 "\n" 会让终端滚屏，整屏
+        // 就整体上移一行、光标位置也跟着错。前面每行都要写，空行也得写（空行
+        // 不写换行，后面那一行的内容就跑到这一行上来了）。
+        if (row + 1 < m_rows)
+            out += "\x1b[0m\r\n";
+    }
+
+    // 3) 把光标放到主人那边的位置。越界值夹回范围内：libvterm 理论上不会给出
+    //    超出网格的位置，但这里不该因为一个越界值产出一段坏字节流。
+    const int cursorRow = qBound(0, m_cursorPos.row, m_rows - 1);
+    const int cursorCol = qBound(0, m_cursorPos.col, m_cols - 1);
+    out += "\x1b[0m\x1b[";
+    out += QByteArray::number(cursorRow + 1);
+    out += ';';
+    out += QByteArray::number(cursorCol + 1);
+    out += 'H';
+    return out;
 }
 
 QString TermWidget::selectedText() const
@@ -863,9 +1052,13 @@ void TermWidget::resizeEvent(QResizeEvent *event)
         m_scrollBar->setGeometry(width() - kScrollBarWidth, 0, kScrollBarWidth, height());
     if (m_vterm) {
         vterm_set_size(m_vterm, m_rows, m_cols);
-        if (m_externalMode)
-            emit resizeRequested(m_cols, m_rows);
-        else if (m_pty)
+        // **两种模式都发**。外部字节流模式（SSH）是拿它去改远端 pty 尺寸；
+        // 本地 pty 模式是给远程协助用的——主人的窗口尺寸一变，这个网格就不再
+        // 是协助方手里那个了，得让他跟着换（AssistHost 接这个信号重发 meta），
+        // 不然两端换行位置对不上，协助方看到的是一屏错位的东西。本地 pty 那边
+        // 照旧自己 resize（下面），不依赖这个信号。
+        emit resizeRequested(m_cols, m_rows);
+        if (!m_externalMode && m_pty)
             m_pty->resize(static_cast<qint16>(m_cols), static_cast<qint16>(m_rows));
     }
     updateScrollBarRange();

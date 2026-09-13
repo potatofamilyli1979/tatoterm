@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QJsonObject>
 #include <QPoint>
 #include <QRect>
 #include <QVector>
@@ -12,6 +13,9 @@ class ProfileStore;
 class CredentialStore;
 class TrustStore;
 class SyncClient;
+class AssistHost;
+class AssistInviteController;
+class AssistInviteDialog;
 class TopBar;
 class ShortcutRouter;
 class ConnectionManagerView;
@@ -105,6 +109,10 @@ private:
         // 到头上。但重连需要知道原始 profile，那两种 tab 都该能重连，所以
         // 单独记一份。0 = 临时本地终端，没有可重建的来源，不显示重连入口。
         qint64 sourceProfileId = 0;
+        // tab 上那个文字标记（"连接中"/"已退出"）该显示什么。存下来而不是每次
+        // 重新算，是因为它现在有两个来源（会话状态 + 远程协助），需要有个地方
+        // 把两者合起来决定到底显示哪一条——见 refreshTabStatusText()。
+        QString stateText;
     };
 
     Qt::Edges edgeAt(const QPoint &pos) const;
@@ -119,6 +127,30 @@ private:
     void broadcastConnectedProfiles();
 
     void handleActiveTabChanged(int tabId);
+    // tab 上显示哪行文字：协助中优先于连接状态（正在被别人看着/操作是更要紧的
+    // 信息）。两个来源都调这一个函数，不要在各自那里直接 setTabStatusText()
+    // ——两边各写一次就会互相覆盖。
+    void refreshTabStatusText(int tabId);
+
+    // ── 远程协助（docs/REMOTE_ASSIST.md）────────────────────────────────
+    // 用户从会话右键菜单点了"共享给团队成员"。前置条件（登录、有团队、是不是
+    // 终端、是不是已经在共享）全部在这一处判断并如实告知原因。
+    void startSharingTab(int tabId);
+    void handleAssistInviteReceived(const QJsonObject &session);
+    // 从消息中心那条协助消息点"接受并加入"进来：拉一次待处理邀请，把最新那条
+    // 交给 handleAssistInviteReceived()（跟推送到达走同一条路）。
+    void openPendingAssistInvites();
+    void handleAssistInviteAccepted(const QJsonObject &session);
+    void handleAssistInviteDeclined(const QString &sessionId);
+    // 协助方接受之后真正开始共享：建 AssistHost、挂终端、更新标记。
+    void beginAssistSharing(int tabId, const QString &sessionId);
+    // 共享结束（对方离开/主人停止/出错）统一收口：解绑终端、清标记、关掉
+    // 还在等的那个邀请窗口。幂等。
+    void endAssistSharing(const QString &reason);
+    // 把"正在共享/正在被协助"写到状态栏与 tab 上。切 tab 与状态变化都调它。
+    void refreshAssistMarkers();
+    // 打开一个协助方视角的会话 tab（收到邀请并接受之后）。
+    void openAssistViewerTab(const QString &sessionId, const QJsonObject &session);
     // tab 悬浮预览(标题+当前画面缩略图)——TabBar::tabPreviewRequested()
     // 只给 tabId，这里反查 SessionEntry、grab() 一份当前画面丢给
     // TabPreviewPopup。见 app/tabpreviewpopup.h 顶部注释。
@@ -162,6 +194,26 @@ private:
     SessionStatusBar *m_statusBar = nullptr;
     ShortcutRouter *m_shortcuts = nullptr;
     TabPreviewPopup *m_tabPreviewPopup = nullptr;
+
+    // ── 远程协助 ──
+    // 通知口（有人请我协助 / 我发起的被接受）。登录期间常连着。
+    AssistInviteController *m_assistController = nullptr;
+    // 主人侧：正在共享出去的那一条会话。nullptr = 没在共享。
+    AssistHost *m_assistHost = nullptr;
+    // 正在等的邀请窗口（非模态——等对方接受可能要一会儿，不该把整个窗口锁住）。
+    AssistInviteDialog *m_inviteDialog = nullptr;
+    // 收到邀请时弹出来的那个窗口，按会话 id 索引，防止同一条邀请弹两次
+    // （通知口推一次 + 消息中心手动进来一次）。
+    QHash<QString, QWidget *> m_incomingDialogs;
+    // 正在共享的那个 tab（-1 = 没在共享）与它对应的服务端会话 id。
+    int m_sharedTabId = -1;
+    QString m_assistSessionId;
+    // 已经发出邀请、正在等对方接受的那个 tab（-1 = 没在等）。跟
+    // m_sharedTabId 分开：接受之前还没有"正在共享"这回事。
+    int m_pendingShareTabId = -1;
+    // 协助方视角：正在看的那些会话（会话 id → 已开的 tabId），用来保证同一条
+    // 会话只开一个 tab。
+    QHash<QString, int> m_viewerTabs;
     QVector<SessionEntry> m_sessions;
     // handleActiveTabChanged() 用来找"切走之前是哪个 tab"——释放抓取
     // (releaseCapture())和状态栏更新都得知道旧 tab 是谁，参数里只给了新

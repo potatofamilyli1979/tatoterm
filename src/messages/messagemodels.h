@@ -2,7 +2,7 @@
 
 #include <QString>
 
-// 消息中心的数据形状——对应设计稿(7a "04 消息中心")的四类消息。Phase 8c
+// 消息中心的数据形状——对应设计稿(7a "04 消息中心")的消息类别。Phase 8c
 // 接了真实服务端同步(server/teams/models.py 的 Message)，但服务端把
 // recipient 永远强制成当前登录用户(见 server/teams/serializers.py 的注释：
 // MessageSerializer 压根不暴露这个字段)——也就是说客户端只能创建/编辑"发给
@@ -10,9 +10,15 @@
 // 跨用户通知因此没有真实的投递通道，MessageStore 用"从同步下来的
 // TeamMembership 状态里合成"这个办法兜底，见 messagestore.h/.cpp 的注释和
 // core/syncclient.cpp 里更详细的说明。
-enum class MessageCategory { Invite, Apply, Share, System };
+//
+// **Assist(远程协助)是第五类，追加在枚举末尾**：消息中心那排分类筛选按钮的 id 是
+// "枚举值 + 1"(见 messagecenterdialog.cpp)，把新值插在中间会让已有的 id 全部错位。
+// 它跟邀请/申请不一样：那条消息是**服务端**在发起协助时创建的
+// (server/assist/api.py 的 AssistRequestView)，不需要客户端合成，客户端只负责
+// 显示 + 给一个"接受并加入"的入口。
+enum class MessageCategory { Invite, Apply, Share, System, Assist };
 
-QString messageCategoryCode(MessageCategory category); // "invite"/"apply"/"share"/"system"
+QString messageCategoryCode(MessageCategory category); // "invite"/"apply"/"share"/"system"/"assist"
 MessageCategory messageCategoryFromCode(const QString &code);
 
 struct Message

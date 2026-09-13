@@ -29,6 +29,9 @@ signals:
     void openUpgradeRequested();
     void switchToTeamRequested(const QString &teamId);
     void openKbDocumentRequested();
+    // 协助消息上的"接受并加入"（转发自各行 MessageRowWidget）——这个弹窗不认识
+    // SyncClient/SessionWindow，由持有它的 ConnectionManagerView 接上去。
+    void assistAcceptRequested();
 
 private:
     void rebuildRows();

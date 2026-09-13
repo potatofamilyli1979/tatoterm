@@ -13,7 +13,10 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Network DBus LinguistTools)
+# WebSockets：团队远程协助的实时通道（docs/REMOTE_ASSIST.md）。Debian 上是
+# qt6-websockets-dev，跟其它 Qt 模块一样是必需依赖——不加这个的话协助那一块
+# 整个编不了，与其搞成可选特性，不如现在就要求上。
+find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Network DBus WebSockets LinguistTools)
 find_package(Qt6Keychain REQUIRED)
 # libssh——SSH 会话和 SFTP 面板共用一条连接，见 src/ssh/sshworker.h 顶部说明。
 # 需要 0.11+：SSH_OPTIONS_PROXYJUMP(原生跳板机)是那一版加的。
@@ -103,6 +106,22 @@ add_executable(tatoterm
     src/core/profilestore.cpp
     src/core/credentialstore.h
     src/core/credentialstore.cpp
+    src/assist/assistprotocol.h
+    src/assist/assistprotocol.cpp
+    src/assist/assistapi.h
+    src/assist/assistapi.cpp
+    src/assist/assistclient.h
+    src/assist/assistclient.cpp
+    src/assist/assisthost.h
+    src/assist/assisthost.cpp
+    src/assist/assistviewersession.h
+    src/assist/assistviewersession.cpp
+    src/assist/assistinvitecontroller.h
+    src/assist/assistinvitecontroller.cpp
+    src/assist/assistinvitedialog.h
+    src/assist/assistinvitedialog.cpp
+    src/assist/assistincomingdialog.h
+    src/assist/assistincomingdialog.cpp
     src/core/proxyconfig.h
     src/core/proxyconfig.cpp
     src/core/proxydialer.h
@@ -315,6 +334,7 @@ target_link_libraries(tatoterm
         Qt6::Widgets
         Qt6::Sql
         Qt6::Network
+        Qt6::WebSockets
         Qt6::DBus
         Qt6Keychain::Qt6Keychain
         PkgConfig::LIBSSH

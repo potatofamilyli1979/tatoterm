@@ -13,6 +13,8 @@ QString SessionView::protocolCode(Protocol protocol)
         return QStringLiteral("SPICE");
     case Protocol::Vnc:
         return QStringLiteral("VNC");
+    case Protocol::Assist:
+        return QStringLiteral("ASSIST");
     }
     return QString();
 }

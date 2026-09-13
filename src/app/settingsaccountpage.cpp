@@ -12,6 +12,7 @@
 #include "app/accountsyncpanel.h"
 #include "app/settingsswitch.h"
 #include "app/settingswidgets.h"
+#include "assist/assistapi.h"
 #include "core/profilestore.h"
 #include "core/syncclient.h"
 #include "knowledgebase/kbdocumentstore.h"
@@ -142,14 +143,71 @@ SettingsAccountPage::SettingsAccountPage(SyncClient *syncClient, ProfileStore *s
     conflictSection->addWidget(policyRow);
     sectionLayout->addLayout(conflictSection);
 
+    // ── 远程协助（设计 §9.6 的"三个开关"，这一轮先做前两个）──
+    //
+    // **放在账号页而不是安全页**：这两个是**账号级、存在服务端的**偏好
+    // （写的是 /api/assist/preferences/，跟本机设置不是一回事），账号页才是
+    // "跟服务器有关的东西"的地方。
+    //
+    // 第三个开关"默认录制"没做：录制本身是 P3（见设计 §10）——放一个勾上
+    // 去什么都不会发生的开关是骗人。
+    m_assistApi = new AssistApi(m_syncClient, this);
+    auto *assistSection = new QVBoxLayout();
+    assistSection->setSpacing(theme::kSpace2());
+    assistSection->addWidget(settingswidgets::makeSectionHeading(m_syncContentSection, tr("远程协助")));
+    auto *assistRows = new QVBoxLayout();
+    assistRows->setContentsMargins(0, 0, 0, 0);
+    assistRows->setSpacing(0);
+
+    m_allowBeingAssistedSwitch = new SettingsSwitch(m_syncContentSection);
+    connect(m_allowBeingAssistedSwitch, &SettingsSwitch::toggled, this, [this](bool checked) {
+        if (m_applyingAssistPreferences)
+            return;
+        QJsonObject body;
+        body[QStringLiteral("allow_being_assisted")] = checked;
+        m_assistApi->updatePreferences(body, [](bool, const QJsonObject &, const QString &) {});
+    });
+    assistRows->addWidget(settingswidgets::makeSettingsRow(
+        m_syncContentSection, tr("允许团队成员协助我"),
+        tr("关闭时任何人都不能请你协助（包括已经拿到邀请链接的人）"), m_allowBeingAssistedSwitch));
+
+    m_allowAssistingOthersSwitch = new SettingsSwitch(m_syncContentSection);
+    connect(m_allowAssistingOthersSwitch, &SettingsSwitch::toggled, this, [this](bool checked) {
+        if (m_applyingAssistPreferences)
+            return;
+        QJsonObject body;
+        body[QStringLiteral("allow_assisting_others")] = checked;
+        m_assistApi->updatePreferences(body, [](bool, const QJsonObject &, const QString &) {});
+    });
+    auto *allowOthersRow = settingswidgets::makeSettingsRow(
+        m_syncContentSection, tr("允许我协助其他成员"),
+        tr("关闭后别人也邀请不到你（服务端会在发起邀请那一刻就拒掉）"),
+        m_allowAssistingOthersSwitch);
+    settingswidgets::markLastRow(allowOthersRow);
+    assistRows->addWidget(allowOthersRow);
+
+    assistSection->addLayout(assistRows);
+    sectionLayout->addLayout(assistSection);
+
     root->addWidget(m_syncContentSection);
     root->addStretch(1);
 
     refreshCategoryLabels();
     refreshVisibility();
+    // 登录成功后（或者构造时已经登录）才拉一次服务端偏好——未登录时这个请求
+    // 本来也会 401，没必要发。登出后回到默认（都关着），下次登录再拉。
+    refreshAssistPreferences();
     connect(m_syncClient, &SyncClient::syncFinished, this,
             [this](bool, const QString &) { refreshCategoryLabels(); });
     connect(panel, &AccountSyncPanel::modeChanged, this, &SettingsAccountPage::refreshVisibility);
+    // 登录/登出之后这两个开关要跟着换：登录了显示的是这个账号在服务端的偏好，
+    // 登出了回到默认（见 refreshVisibility()）。
+    connect(m_syncClient, &SyncClient::loginFinished, this,
+            [this](bool ok, const QString &) {
+                if (ok)
+                    refreshAssistPreferences();
+            });
+    connect(m_syncClient, &SyncClient::logoutFinished, this, &SettingsAccountPage::refreshVisibility);
 }
 
 void SettingsAccountPage::applyServerUrl()
@@ -210,4 +268,30 @@ void SettingsAccountPage::refreshCategoryLabels()
 void SettingsAccountPage::refreshVisibility()
 {
     m_syncContentSection->setVisible(m_syncClient->isLoggedIn());
+    // 登出之后这两个开关显示的是上一个账号的值，容易被误解成"改过了但没生效"。
+    // 归回默认（都关着）——下次登录 refreshAssistPreferences() 会重新拉。
+    if (!m_syncClient->isLoggedIn() && m_allowBeingAssistedSwitch != nullptr) {
+        m_applyingAssistPreferences = true;
+        m_allowBeingAssistedSwitch->setChecked(false);
+        m_allowAssistingOthersSwitch->setChecked(false);
+        m_applyingAssistPreferences = false;
+    }
+}
+
+void SettingsAccountPage::refreshAssistPreferences()
+{
+    if (!m_syncClient->isLoggedIn()) {
+        refreshVisibility();
+        return;
+    }
+    m_assistApi->fetchPreferences([this](bool ok, const QJsonObject &payload, const QString &) {
+        if (!ok)
+            return; // 拉不到就维持现状：这是两个开关，不是关键路径，不弹错
+        m_applyingAssistPreferences = true;
+        m_allowBeingAssistedSwitch->setChecked(
+            payload.value(QStringLiteral("allow_being_assisted")).toBool());
+        m_allowAssistingOthersSwitch->setChecked(
+            payload.value(QStringLiteral("allow_assisting_others")).toBool());
+        m_applyingAssistPreferences = false;
+    });
 }

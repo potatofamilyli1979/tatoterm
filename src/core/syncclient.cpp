@@ -475,6 +475,38 @@ void SyncClient::refreshAccessToken(const std::function<void(RefreshOutcome outc
     });
 }
 
+void SyncClient::withAccessToken(AccessTokenCallback onReady,
+                                 std::function<void(const QString &error)> onFailure, bool forceRefresh)
+{
+    if (m_refreshToken.isEmpty()) {
+        if (onFailure)
+            onFailure(tr("尚未登录"));
+        return;
+    }
+    if (!forceRefresh && !m_accessToken.isEmpty()) {
+        onReady(m_accessToken);
+        return;
+    }
+    refreshAccessToken([this, onReady, onFailure](RefreshOutcome outcome) {
+        if (outcome == RefreshOutcome::Success && !m_accessToken.isEmpty()) {
+            onReady(m_accessToken);
+            return;
+        }
+        if (outcome == RefreshOutcome::AuthRejected) {
+            // refresh token 被服务端明确拒绝：登录态确实作废了，跟其它调用点
+            // 一样走 handleAuthFailure()，行为保持一致。
+            handleAuthFailure();
+            if (onFailure)
+                onFailure(tr("登录状态已失效，请重新登录"));
+            return;
+        }
+        // NetworkError：只是暂时连不上，**不清登录态**（见 RefreshOutcome 的
+        // 注释），下一次调用还有机会自己恢复。
+        if (onFailure)
+            onFailure(tr("连不上服务器"));
+    });
+}
+
 void SyncClient::syncNow()
 {
     if (m_syncInProgress)
@@ -560,6 +592,23 @@ void SyncClient::copySharedDocument(const QString &id, JsonCallback callback)
 
 void SyncClient::sharedRequest(const QString &path, bool isPost, JsonCallback callback, bool isRetryAfterRefresh)
 {
+    apiRequest(path, isPost, QJsonObject(), std::move(callback), isRetryAfterRefresh,
+               tr("这篇文档已经不可见了（可能已被删除，或你已退出对应团队）"));
+}
+
+void SyncClient::apiPost(const QString &path, const QJsonObject &body, JsonCallback callback)
+{
+    apiRequest(path, true, body, std::move(callback), false, tr("会话不存在或已结束"));
+}
+
+void SyncClient::apiGet(const QString &path, JsonCallback callback)
+{
+    apiRequest(path, false, QJsonObject(), std::move(callback), false, tr("会话不存在或已结束"));
+}
+
+void SyncClient::apiRequest(const QString &path, bool isPost, const QJsonObject &body, JsonCallback callback,
+                            bool isRetryAfterRefresh, const QString &notFoundMessage)
+{
     if (!isLoggedIn()) {
         callback(false, {}, tr("请先登录账号"));
         return;
@@ -567,9 +616,9 @@ void SyncClient::sharedRequest(const QString &path, bool isPost, JsonCallback ca
     if (m_accessToken.isEmpty()) {
         // 会话刚恢复、还没换到 access token 的时候会走到这里。先换一次再重试，
         // 不要直接报错——用户看到的会是"明明登录着却说没登录"。
-        refreshAccessToken([this, path, isPost, callback](RefreshOutcome outcome) mutable {
+        refreshAccessToken([this, path, isPost, body, callback, notFoundMessage](RefreshOutcome outcome) mutable {
             if (outcome == RefreshOutcome::Success) {
-                sharedRequest(path, isPost, std::move(callback), true);
+                apiRequest(path, isPost, body, std::move(callback), true, notFoundMessage);
                 return;
             }
             if (outcome == RefreshOutcome::AuthRejected)
@@ -581,17 +630,20 @@ void SyncClient::sharedRequest(const QString &path, bool isPost, JsonCallback ca
     }
 
     QNetworkRequest request = jsonRequest(path, m_accessToken);
-    QNetworkReply *reply = isPost ? m_network->post(request, QByteArray("{}")) : m_network->get(request);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, path, isPost, callback, isRetryAfterRefresh]() {
+    // GET 不带 body；POST 用调用方给的 JSON（没给就发空对象，跟以前一样）。
+    const QByteArray postData = QJsonDocument(body).toJson(QJsonDocument::Compact);
+    QNetworkReply *reply = isPost ? m_network->post(request, postData) : m_network->get(request);
+    connect(reply, &QNetworkReply::finished, this,
+            [this, reply, path, isPost, body, callback, isRetryAfterRefresh, notFoundMessage]() {
         reply->deleteLater();
         const int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 
         // access token 过期——换一次再重试一遍，跟 performPull() 那边同样的
         // 处理，只重试一次避免死循环。
         if (statusCode == 401 && !isRetryAfterRefresh) {
-            refreshAccessToken([this, path, isPost, callback](RefreshOutcome outcome) mutable {
+            refreshAccessToken([this, path, isPost, body, callback, notFoundMessage](RefreshOutcome outcome) mutable {
                 if (outcome == RefreshOutcome::Success) {
-                    sharedRequest(path, isPost, std::move(callback), true);
+                    apiRequest(path, isPost, body, std::move(callback), true, notFoundMessage);
                     return;
                 }
                 if (outcome == RefreshOutcome::AuthRejected)
@@ -607,9 +659,8 @@ void SyncClient::sharedRequest(const QString &path, bool isPost, JsonCallback ca
         }
         if (statusCode == 404) {
             // 服务端对"不存在"和"没权限"是同一个 404(故意的，见
-            // knowledgebase/shared.py)，这里照样不区分。最常见的实际原因是
-            // 用户已经退出了那个团队。
-            callback(false, {}, tr("这篇文档已经不可见了（可能已被删除，或你已退出对应团队）"));
+            // knowledgebase/shared.py)，这里照样不区分。
+            callback(false, {}, notFoundMessage);
             return;
         }
         if (reply->error() != QNetworkReply::NoError) {
@@ -1503,22 +1554,20 @@ void SyncClient::applyTeamsPayload(const QJsonObject &payload)
         remote.joinedAt = joinedAtVal.isNull() ? 0 : isoToEpochMs(joinedAtVal.toString());
         remote.updatedAt = isoToEpochMs(o.value(QStringLiteral("updated_at")).toString());
 
-        // 服务端的 TeamMembership 没有邮箱/昵称快照，只有 user 数字 id 和
-        // (可能已经被清空的)invite_email——见 accounts/views.py
-        // _claim_pending_team_invites()：对方一旦被解析成真实用户，
-        // invite_email 就会被服务端清空，不能拿它来判断"这一行是不是我"。
-        // 只有 userId 跟当前登录用户的 id 比对是可靠的。是我自己的话，直接
-        // 用登录时已经知道的邮箱/昵称补上，好让 myTeams()(按邮箱找"我自己
-        // 那一行 Active")在纯靠 pull 落地的新设备上也能正常工作；不是我的
-        // 话就只有 invite_email 能展示(对方一旦注册成功这个字段会变空)，
-        // 这是服务端数据模型本身的展示局限，不是这里漏接。
+        // 服务端的 TeamMembership 同时给了 "user 的数字 id" 与 (新增的)
+        // user_email/user_nickname——后面这两个才是能显示给用户看的东西。
+        // 优先级：user_email/user_nickname > invite_email（对方还没注册时
+        // 服务端存的那个邮箱）。**不要拿 invite_email 当唯一来源**：对方一旦
+        // 被解析成真实用户，服务端会把它清空，那时这一行就彻底没名字了。
         const bool isMe = (m_userId != 0 && remote.userId == m_userId);
+        const QString remoteEmail = o.value(QStringLiteral("user_email")).toString();
+        const QString remoteNickname = o.value(QStringLiteral("user_nickname")).toString();
         if (isMe) {
             remote.email = m_email;
             remote.name = m_nickname.isEmpty() ? m_email : m_nickname;
         } else {
-            remote.email = remote.inviteEmail;
-            remote.name = QString();
+            remote.email = remoteEmail.isEmpty() ? remote.inviteEmail : remoteEmail;
+            remote.name = remoteNickname;
         }
 
         const bool applied = m_teamStore->applyRemoteMembership(teamId, remote, deleted);

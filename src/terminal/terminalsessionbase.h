@@ -38,6 +38,12 @@ public:
     QString tabTitle() const override { return m_title; }
     ConnectionState state() const override { return m_state; }
 
+    // 远程协助：终端是 v1 唯一可共享的内容（见 core/sessionview.h 里那两个
+    // 方法的说明）。本地终端与 SSH 都算——SSH 那个字节流在本地就是一个
+    // TermWidget，共享它跟共享本地终端是同一条路。
+    TermWidget *shareableTerminal() const override { return m_term; }
+    bool canBeShared() const override { return m_term != nullptr; }
+
     bool hasSidePanel() const override { return m_sidePanel != nullptr; }
     bool sidePanelVisible() const override;
     void setSidePanelVisible(bool visible) override;
@@ -89,6 +95,18 @@ protected:
     // finished 信号自动触发）。
     void notifySessionFinished();
 
+    // 会话结束提示条（贴着终端下方那条窄条，默认隐藏）上的文案与「重连」按钮。
+    // 默认就是原来那一套（"会话已结束" + 显示重连按钮），SSH 不用管它。
+    // 远程协助的查看会话拿它改成"协助已结束：<原因>"并隐藏重连按钮——那条会话
+    // 是主人发起的，协助方"重连"没有意义（服务端那边已经结束了，重新取凭据只会
+    // 被拒一次），留一个按不动的按钮比没有按钮更糟。
+    void setEndedBar(const QString &text, bool showReconnect);
+    // 把结束提示条收回（重连开始时调）：藏起来，并允许下一次
+    // notifySessionFinished() 再把它显示出来（那条路只处理第一次触发，
+    // 不复位的话第二次结束时它就不出现了）。startExternalStream() 与
+    // configureAndStart() 开头也走它，三处行为一致。
+    void resetEndedBar();
+
 private slots:
     void handleTitleChanged(const QString &title);
     void showContextMenu(const QPoint &pos);
@@ -110,6 +128,9 @@ private:
 
     QWidget *m_endedBar = nullptr;
     QLabel *m_endedLabel = nullptr;
+    // 结束提示条上的「重连」。存成员是为了让 setEndedBar() 能把它藏起来
+    // （远程协助的查看会话用），不是每次都去找 child。
+    class QPushButton *m_reconnectButton = nullptr;
 
     TermWidget *m_term = nullptr;
     ConnectionState m_state = ConnectionState::Connecting;

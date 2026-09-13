@@ -155,51 +155,494 @@
     </message>
 </context>
 <context>
+    <name>AssistClient</name>
+    <message>
+        <location filename="../src/assist/assistclient.cpp" line="84" />
+        <source>收到格式不对的协助数据帧</source>
+        <translation>Received a malformed assist data frame</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistclient.cpp" line="94" />
+        <source>连接已断开</source>
+        <translation>Disconnected</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistclient.cpp" line="115" />
+        <source>长时间没有收到协助服务的消息</source>
+        <translation>No message from the assist service for a long time</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistclient.cpp" line="185" />
+        <source>协助功能没有配置凭据获取方式</source>
+        <translation>The assist feature has no credential provider configured</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistclient.cpp" line="193" />
+        <source>服务器地址无效，无法连接协助服务</source>
+        <translation>The server address is invalid; cannot connect to the assist service</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistclient.cpp" line="230" />
+        <source>连不上协助服务，正在重试…</source>
+        <translation>Cannot reach the assist service, retrying…</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistclient.cpp" line="254" />
+        <source>协助连接已断开</source>
+        <translation>The assist connection was closed</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistclient.cpp" line="261" />
+        <source>协助数据积压过多（对端长时间没响应），已中断本次协助</source>
+        <translation>Too much assist data backed up (the peer has not responded for a long time); this assist session was aborted</translation>
+    </message>
+</context>
+<context>
+    <name>AssistHost</name>
+    <message>
+        <location filename="../src/assist/assisthost.cpp" line="21" />
+        <source>协助会话已结束</source>
+        <translation>The assist session has ended</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assisthost.cpp" line="32" />
+        <source>服务端没有返回协助凭据</source>
+        <translation>The server did not return an assist credential</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assisthost.cpp" line="104" />
+        <source>协助已结束</source>
+        <translation>The assist session ended</translation>
+    </message>
+</context>
+<context>
+    <name>AssistIncomingDialog</name>
+    <message>
+        <location filename="../src/assist/assistincomingdialog.cpp" line="56" />
+        <source>有人请你协助</source>
+        <translation>Someone is asking for your help</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistincomingdialog.cpp" line="69" />
+        <source>%1（%2）</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistincomingdialog.cpp" line="73" />
+        <source>%1 请求你远程协助</source>
+        <translation>%1 is asking you to assist remotely</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistincomingdialog.cpp" line="82" />
+        <source>想共享</source>
+        <translation>Wants to share</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistincomingdialog.cpp" line="85" />
+        <source>你能做什么</source>
+        <translation>What you can do</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistincomingdialog.cpp" line="89" />
+        <source>看对方的屏幕，并且**可以操作**（键盘输入会真的进对方机器）。同一时刻只有一方能操作，控制权默认在对方手里。</source>
+        <translation>You can see the other side's screen **and operate it** (your keystrokes really do reach their machine). Only one side can operate at a time; control starts with them.</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistincomingdialog.cpp" line="91" />
+        <source>只能看对方的屏幕，无法输入。</source>
+        <translation>You can only watch the other side's screen; you cannot type.</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistincomingdialog.cpp" line="93" />
+        <source>对方随时可以结束共享，也可以收回操作权限。</source>
+        <translation>The other side can stop sharing or take back control at any time.</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistincomingdialog.cpp" line="100" />
+        <source>拒绝</source>
+        <translation>Decline</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistincomingdialog.cpp" line="102" />
+        <source>接受并加入</source>
+        <translation>Accept and join</translation>
+    </message>
+</context>
+<context>
+    <name>AssistInviteController</name>
+    <message>
+        <location filename="../src/assist/assistinvitecontroller.cpp" line="22" />
+        <source>协助功能没有配置凭据获取方式</source>
+        <translation>The assist feature has no credential provider configured</translation>
+    </message>
+</context>
+<context>
+    <name>AssistInviteDialog</name>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="45" />
+        <source>邀请远程协助</source>
+        <translation>Invite someone to assist</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="65" />
+        <source>团队</source>
+        <translation>Team</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="67" />
+        <source>请谁协助</source>
+        <translation>Who should help</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="70" />
+        <source>对方可以做什么</source>
+        <translation>What they can do</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="75" />
+        <source>只能看</source>
+        <translation>View only</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="75" />
+        <source>可以操作</source>
+        <translation>Can operate</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="80" />
+        <source>共享内容</source>
+        <translation>Shared content</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="81" />
+        <location filename="../src/assist/assistinvitedialog.cpp" line="177" />
+        <source>当前会话</source>
+        <translation>The current session</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="82" />
+        <source>%1（只共享这一个会话）</source>
+        <translation>%1 (only this session is shared)</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="92" />
+        <source>发送邀请</source>
+        <translation>Send invite</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="116" />
+        <source>你还没有加入任何团队。远程协助只在同一个团队的成员之间进行——先去「团队」里建一个团队、把对方加进来。</source>
+        <translation>You are not in any team yet. Remote assist only works between members of the same team — create a team under "Team" first and add the other person to it.</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="120" />
+        <source>这些团队里还没有别的成员（或者成员还没接受邀请）。协助只能在同一个团队的成员之间进行。</source>
+        <translation>These teams have no other members yet (or the members have not accepted their invite). Assist only works between members of the same team.</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="144" />
+        <source>%1（%2）</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="150" />
+        <source>团队成员 #%1</source>
+        <translation>Team member #%1</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="152" />
+        <source>（未命名的成员）</source>
+        <translation>(unnamed member)</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="157" />
+        <source>（这个团队里没有其他成员）</source>
+        <translation>(this team has no other members)</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="169" />
+        <source>请先选择团队与协助人。</source>
+        <translation>Pick a team and a helper first.</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="195" />
+        <source>邀请已发出，正在等对方接受……对方接受之后，这个会话就会开始共享（tab 上会显示正在协助）。</source>
+        <translation>Invite sent, waiting for them to accept… once they accept, this session starts being shared (the tab will show that assistance is in progress).</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="200" />
+        <source>取消邀请</source>
+        <translation>Cancel invite</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="224" />
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistinvitedialog.cpp" line="225" />
+        <source>对方拒绝了这次协助请求。</source>
+        <translation>They declined this assist request.</translation>
+    </message>
+</context>
+<context>
+    <name>AssistProtocol</name>
+    <message>
+        <location filename="../src/assist/assistprotocol.cpp" line="154" />
+        <source>主人结束了协助</source>
+        <translation>The owner ended the assist session</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistprotocol.cpp" line="156" />
+        <source>协助方结束了协助</source>
+        <translation>The helper ended the assist session</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistprotocol.cpp" line="158" />
+        <source>对方离开了协助会话</source>
+        <translation>The other side left the assist session</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistprotocol.cpp" line="160" />
+        <source>主人断开了连接</source>
+        <translation>The owner disconnected</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistprotocol.cpp" line="162" />
+        <source>协助请求被拒绝</source>
+        <translation>The assist request was declined</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistprotocol.cpp" line="164" />
+        <source>协助会话已超时</source>
+        <translation>The assist session timed out</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistprotocol.cpp" line="166" />
+        <source>协助会话已结束</source>
+        <translation>The assist session has ended</translation>
+    </message>
+</context>
+<context>
+    <name>AssistViewerSession</name>
+    <message>
+        <location filename="../src/assist/assistviewersession.cpp" line="36" />
+        <source>协助会话已结束</source>
+        <translation>The assist session has ended</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistviewersession.cpp" line="48" />
+        <source>服务端没有返回协助凭据</source>
+        <translation>The server did not return an assist credential</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistviewersession.cpp" line="55" />
+        <source>远程协助</source>
+        <translation>Remote assist</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistviewersession.cpp" line="55" />
+        <source>协助 · %1</source>
+        <translation>Assist · %1</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistviewersession.cpp" line="149" />
+        <source>当前只读 · 请让主人开放操作权限</source>
+        <translation>View only right now · ask the owner to allow operating</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistviewersession.cpp" line="150" />
+        <source>控制权在主人手里 · 请让主人移交控制权</source>
+        <translation>The owner has control · ask them to hand it over</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistviewersession.cpp" line="218" />
+        <source>输入被服务端驳回 · 控制权不在你手里</source>
+        <translation>Input rejected by the server · you do not have control</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistviewersession.cpp" line="259" />
+        <source>等待主人连上来</source>
+        <translation>Waiting for the owner to connect</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistviewersession.cpp" line="261" />
+        <source>可操作 · 控制权在你</source>
+        <translation>Can operate · you have control</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistviewersession.cpp" line="263" />
+        <source>只读</source>
+        <translation>View only</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistviewersession.cpp" line="265" />
+        <source>可操作 · 控制权在主人</source>
+        <translation>Can operate · the owner has control</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistviewersession.cpp" line="268" />
+        <source> · %1</source>
+        <translation> · %1</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistviewersession.cpp" line="270" />
+        <source> · 正在录制</source>
+        <translation> · Recording</translation>
+    </message>
+    <message>
+        <location filename="../src/assist/assistviewersession.cpp" line="288" />
+        <source>协助已结束：%1</source>
+        <translation>The assist session ended: %1</translation>
+    </message>
+</context>
+<context>
     <name>AuditLogDialog</name>
     <message>
-        <location filename="../src/app/auditlogdialog.cpp" line="15" />
+        <location filename="../src/app/auditlogdialog.cpp" line="50" />
         <source>审计日志</source>
         <translation>Audit log</translation>
     </message>
     <message>
-        <location filename="../src/app/auditlogdialog.cpp" line="26" />
+        <location filename="../src/app/auditlogdialog.cpp" line="57" />
+        <source>主机指纹</source>
+        <translation>Host fingerprints</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="57" />
+        <source>远程协助</source>
+        <translation>Remote assist</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="74" />
+        <location filename="../src/app/auditlogdialog.cpp" line="118" />
         <source>时间</source>
         <translation>Time</translation>
     </message>
     <message>
-        <location filename="../src/app/auditlogdialog.cpp" line="26" />
+        <location filename="../src/app/auditlogdialog.cpp" line="74" />
         <source>主机</source>
         <translation>Host</translation>
     </message>
     <message>
-        <location filename="../src/app/auditlogdialog.cpp" line="26" />
+        <location filename="../src/app/auditlogdialog.cpp" line="74" />
         <source>协议</source>
         <translation>Protocol</translation>
     </message>
     <message>
-        <location filename="../src/app/auditlogdialog.cpp" line="27" />
+        <location filename="../src/app/auditlogdialog.cpp" line="74" />
         <source>旧指纹</source>
         <translation>Old fingerprint</translation>
     </message>
     <message>
-        <location filename="../src/app/auditlogdialog.cpp" line="27" />
+        <location filename="../src/app/auditlogdialog.cpp" line="74" />
         <source>新指纹</source>
         <translation>New fingerprint</translation>
     </message>
     <message>
-        <location filename="../src/app/auditlogdialog.cpp" line="27" />
+        <location filename="../src/app/auditlogdialog.cpp" line="74" />
         <source>结果</source>
         <translation>Result</translation>
     </message>
     <message>
-        <location filename="../src/app/auditlogdialog.cpp" line="55" />
+        <location filename="../src/app/auditlogdialog.cpp" line="102" />
         <source>接受</source>
         <translation>Accepted</translation>
     </message>
     <message>
-        <location filename="../src/app/auditlogdialog.cpp" line="55" />
+        <location filename="../src/app/auditlogdialog.cpp" line="102" />
         <source>拒绝</source>
         <translation>Rejected</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="118" />
+        <source>对方</source>
+        <translation>Peer</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="118" />
+        <source>方向</source>
+        <translation>Direction</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="118" />
+        <source>共享内容</source>
+        <translation>Shared content</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="118" />
+        <source>权限</source>
+        <translation>Permission</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="118" />
+        <source>结束</source>
+        <translation>Ended</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="139" />
+        <source>筛选：对方 / 共享内容 / 结束原因</source>
+        <translation>Filter: peer / shared content / end reason</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="162" />
+        <source>远程协助记录保存在服务端，登录账号后这里才有内容。</source>
+        <translation>Remote assist records are kept on the server; sign in to see them here.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="166" />
+        <source>正在读取…</source>
+        <translation>Loading…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="171" />
+        <source>读取失败：%1</source>
+        <translation>Failed to load: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="210" />
+        <source>未接受</source>
+        <translation>Not accepted</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="217" />
+        <source>我协助他人</source>
+        <translation>I assisted someone</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="217" />
+        <source>他人协助我</source>
+        <translation>Someone assisted me</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="218" />
+        <source>（未标注）</source>
+        <translation>(not labelled)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="220" />
+        <source>可操作</source>
+        <translation>Can operate</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="220" />
+        <source>只读</source>
+        <translation>View only</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="254" />
+        <source>还没有远程协助记录。</source>
+        <translation>No remote assist records yet.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="258" />
+        <source>共 %1 条记录。</source>
+        <translation>%1 record(s).</translation>
+    </message>
+    <message>
+        <location filename="../src/app/auditlogdialog.cpp" line="259" />
+        <source>共 %1 条记录，当前筛选出 %2 条。</source>
+        <translation>%1 record(s), %2 matching the current filter.</translation>
     </message>
 </context>
 <context>
@@ -1308,22 +1751,27 @@
         <translation>System</translation>
     </message>
     <message>
-        <location filename="../src/messages/messagecenterdialog.cpp" line="151" />
+        <location filename="../src/messages/messagecenterdialog.cpp" line="104" />
+        <source>协助</source>
+        <translation>Assist</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagecenterdialog.cpp" line="153" />
         <source>保留 90 天</source>
         <translation>Kept for 90 days</translation>
     </message>
     <message>
-        <location filename="../src/messages/messagecenterdialog.cpp" line="156" />
+        <location filename="../src/messages/messagecenterdialog.cpp" line="158" />
         <source>清空已读</source>
         <translation>Clear read messages</translation>
     </message>
     <message>
-        <location filename="../src/messages/messagecenterdialog.cpp" line="180" />
+        <location filename="../src/messages/messagecenterdialog.cpp" line="182" />
         <source>%1 条未读</source>
         <translation>%1 unread</translation>
     </message>
     <message>
-        <location filename="../src/messages/messagecenterdialog.cpp" line="181" />
+        <location filename="../src/messages/messagecenterdialog.cpp" line="183" />
         <source>%1 条</source>
         <translation>%1</translation>
     </message>
@@ -1357,41 +1805,51 @@
     </message>
     <message>
         <location filename="../src/messages/messagerowwidget.cpp" line="82" />
+        <source>协助</source>
+        <translation>Assist</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagerowwidget.cpp" line="84" />
         <source>系统</source>
         <translation>System</translation>
     </message>
     <message>
-        <location filename="../src/messages/messagerowwidget.cpp" line="178" />
+        <location filename="../src/messages/messagerowwidget.cpp" line="180" />
         <source>拒绝理由（可选）</source>
         <translation>Reason for declining (optional)</translation>
     </message>
     <message>
-        <location filename="../src/messages/messagerowwidget.cpp" line="184" />
+        <location filename="../src/messages/messagerowwidget.cpp" line="186" />
         <source>拒绝</source>
         <translation>Decline</translation>
     </message>
     <message>
-        <location filename="../src/messages/messagerowwidget.cpp" line="187" />
+        <location filename="../src/messages/messagerowwidget.cpp" line="189" />
         <source>同意</source>
         <translation>Approve</translation>
     </message>
     <message>
-        <location filename="../src/messages/messagerowwidget.cpp" line="187" />
+        <location filename="../src/messages/messagerowwidget.cpp" line="189" />
         <source>接受</source>
         <translation>Accept</translation>
     </message>
     <message>
-        <location filename="../src/messages/messagerowwidget.cpp" line="219" />
+        <location filename="../src/messages/messagerowwidget.cpp" line="232" />
+        <source>接受并加入</source>
+        <translation>Accept and join</translation>
+    </message>
+    <message>
+        <location filename="../src/messages/messagerowwidget.cpp" line="243" />
         <source>在知识库中打开</source>
         <translation>Open in the knowledge base</translation>
     </message>
     <message>
-        <location filename="../src/messages/messagerowwidget.cpp" line="229" />
+        <location filename="../src/messages/messagerowwidget.cpp" line="253" />
         <source>版本</source>
         <translation>Version</translation>
     </message>
     <message>
-        <location filename="../src/messages/messagerowwidget.cpp" line="232" />
+        <location filename="../src/messages/messagerowwidget.cpp" line="256" />
         <source>查看并升级</source>
         <translation>View and upgrade</translation>
     </message>
@@ -1695,6 +2153,11 @@
         <source>未命名文档</source>
         <translation>Untitled document</translation>
     </message>
+    <message>
+        <location filename="../src/assist/assistincomingdialog.cpp" line="46" />
+        <source>一个会话（对方没有标注是哪个）</source>
+        <translation>a session (the other side did not say which one)</translation>
+    </message>
 </context>
 <context>
     <name>QuickConnectDialog</name>
@@ -1795,12 +2258,12 @@ New fingerprint: %2</translation>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="118" />
+        <location filename="../src/app/sessionstatusbar.cpp" line="136" />
         <source>已抓取 · Ctrl+Alt+Enter 释放 · Ctrl+Alt+End 发送 Ctrl+Alt+Del</source>
         <translation>Grabbed · Ctrl+Alt+Enter releases · Ctrl+Alt+End sends Ctrl+Alt+Del</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="119" />
+        <location filename="../src/app/sessionstatusbar.cpp" line="137" />
         <source>已抓取 · Ctrl+Alt+Enter 释放</source>
         <translation>Grabbed · Ctrl+Alt+Enter releases</translation>
     </message>
@@ -1808,19 +2271,114 @@ New fingerprint: %2</translation>
 <context>
     <name>SessionWindow</name>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="346" />
+        <location filename="../src/app/sessionwindow.cpp" line="377" />
         <source>已退出</source>
         <translation>Disconnected</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="420" />
+        <location filename="../src/app/sessionwindow.cpp" line="456" />
+        <source>协助中</source>
+        <translation>Assisting</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="469" />
+        <location filename="../src/app/sessionwindow.cpp" line="475" />
+        <location filename="../src/app/sessionwindow.cpp" line="481" />
+        <source>共享会话</source>
+        <translation>Share session</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="470" />
+        <source>目前只有本地终端与 SSH 会话可以共享。远程桌面的共享（转播画面）还没做。</source>
+        <translation>For now only local terminals and SSH sessions can be shared. Sharing remote desktops (relaying the picture) is not implemented yet.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="476" />
+        <source>远程协助需要登录账号：对方的身份与团队关系都由服务端校验。请先在「账号与同步」里登录。</source>
+        <translation>Remote assist needs a signed-in account: identities and team membership are verified by the server. Sign in under "Account &amp; sync" first.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="482" />
+        <source>已经有一个会话正在共享中。同时只能共享一个会话，先停止那一个。</source>
+        <translation>A session is already being shared. Only one at a time — stop that one first.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="558" />
+        <source>共享出错：%1</source>
+        <translation>Sharing failed: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="590" />
+        <source>协助已结束：%1</source>
+        <translation>The assist session ended: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="600" />
+        <source>正在被协助 · 对方操作中</source>
+        <translation>Being assisted · they are operating</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="600" />
+        <source>正在被协助 · 只读</source>
+        <translation>Being assisted · view only</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="601" />
+        <source>正在被协助 · 对方未连接</source>
+        <translation>Being assisted · they are offline</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="613" />
+        <location filename="../src/app/sessionwindow.cpp" line="620" />
+        <location filename="../src/app/sessionwindow.cpp" line="628" />
+        <location filename="../src/app/sessionwindow.cpp" line="638" />
+        <source>远程协助</source>
+        <translation>Remote assist</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="614" />
+        <source>协助邀请保存在服务端，需要先登录账号。</source>
+        <translation>Assist invites are kept on the server; sign in first.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="620" />
+        <source>读取邀请失败：%1</source>
+        <translation>Failed to load invites: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="629" />
+        <source>现在没有待处理的协助邀请（可能已经过期，或者对方已经撤回了）。</source>
+        <translation>There is no pending assist invite right now (it may have expired, or the other side withdrew it).</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="639" />
+        <source>还有 %1 条更早的协助邀请。这个版本同时只能处理一条协助会话，处理完这一条再看下一张。</source>
+        <translation>There are %1 older assist invites. This version handles one assist session at a time — deal with this one first.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="659" />
+        <source>有人请你协助</source>
+        <translation>Someone is asking for your help</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="660" />
+        <source>你正在共享自己的会话，先停止共享再来协助别人。</source>
+        <translation>You are already sharing your own session; stop sharing before assisting someone else.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="718" />
         <source>关闭连接</source>
         <translation>Close connection</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="421" />
+        <location filename="../src/app/sessionwindow.cpp" line="719" />
         <source>“%1”当前仍处于活动状态，关闭这个 tab 会断开连接。确定要关闭吗？</source>
         <translation>"%1" is still active; closing this tab disconnects it. Close anyway?</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="738" />
+        <source>共享的会话已关闭</source>
+        <translation>The shared session was closed</translation>
     </message>
 </context>
 <context>
@@ -1899,112 +2457,137 @@ New fingerprint: %2</translation>
 <context>
     <name>SettingsAccountPage</name>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="41" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="42" />
         <source>服务器</source>
         <translation>Server</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="43" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="44" />
         <source>http://主机:端口</source>
         <translation>http://host:port</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="49" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="50" />
         <source>服务器地址</source>
         <translation>Server address</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="50" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="51" />
         <source>改动后会退出当前登录——访问令牌由原服务器签发，对新服务器无效</source>
         <translation>Changing this signs you out: the access token was issued by the old server and is not valid for the new one</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="59" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="60" />
         <source>已同步设备</source>
         <translation>Synced devices</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="65" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="66" />
         <source>管理后台</source>
         <translation>Admin console</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="86" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="87" />
         <source>同步内容</source>
         <translation>What to sync</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="95" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="96" />
         <source>连接与分组</source>
         <translation>Connections and groups</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="103" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="104" />
         <source>知识库</source>
         <translation>Knowledge base</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="111" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="112" />
         <source>团队与消息</source>
         <translation>Teams and messages</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="116" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="117" />
         <source>密码与私钥口令</source>
         <translation>Passwords and key passphrases</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="117" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="118" />
         <source>仅本机密钥链，永不上传</source>
         <translation>Local keychain only, never uploaded</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="127" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="128" />
         <source>冲突处理</source>
         <translation>Conflict handling</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="136" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="137" />
         <source>每次询问</source>
         <translation>Ask every time</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="136" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="137" />
         <source>以云端为准</source>
         <translation>Prefer the server</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="136" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="137" />
         <source>以本机为准</source>
         <translation>Prefer this machine</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="139" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="140" />
         <source>同步冲突时</source>
         <translation>When a sync conflict occurs</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="140" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="141" />
         <source>同步链本身不会暂停，冲突条目会在同步完成后按这里的选择处理</source>
         <translation>Syncing never pauses; conflicting items are handled with this choice once the sync finishes</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="167" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="157" />
+        <source>远程协助</source>
+        <translation>Remote assist</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="171" />
+        <source>允许团队成员协助我</source>
+        <translation>Let team members assist me</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="172" />
+        <source>关闭时任何人都不能请你协助（包括已经拿到邀请链接的人）</source>
+        <translation>When off, nobody can ask you to assist (including invites that are already waiting for your answer)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="183" />
+        <source>允许我协助其他成员</source>
+        <translation>Let me assist other members</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="184" />
+        <source>关闭后别人也邀请不到你（服务端会在发起邀请那一刻就拒掉）</source>
+        <translation>When off, others cannot invite you either (the server rejects it the moment the invite is sent)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaccountpage.cpp" line="225" />
         <source>地址格式不对</source>
         <translation>Invalid address</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="168" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="226" />
         <source>服务器地址要以 http:// 或 https:// 开头。</source>
         <translation>The server address must start with http:// or https://.</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="175" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="233" />
         <source>更换服务器</source>
         <translation>Change server</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="176" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="234" />
         <source>更换服务器地址会退出当前登录（%1）。
 本地数据不会删除，重新登录后按新服务器的内容同步。
 
@@ -2015,17 +2598,17 @@ Local data is not deleted; after signing in again, it syncs with the new server.
 Continue?</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="196" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="254" />
         <source>连接与分组 · %1 台 · %2 组</source>
         <translation>Connections and groups · %1 hosts · %2 groups</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="202" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="260" />
         <source>知识库 · %1 篇</source>
         <translation>Knowledge base · %1 documents</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="206" />
+        <location filename="../src/app/settingsaccountpage.cpp" line="264" />
         <source>团队与消息 · %1 个团队</source>
         <translation>Teams and messages · %1 teams</translation>
     </message>
@@ -2519,114 +3102,114 @@ Continue?</translation>
 <context>
     <name>SettingsSecurityPage</name>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="70" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="73" />
         <source>系统密钥链（%1，通过 qtkeychain 接入，具体后端取决于当前系统）</source>
         <translation>System keychain (%1 via qtkeychain; the backend depends on your system)</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="72" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="75" />
         <source>系统凭据管理器</source>
         <translation>System credential manager</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="81" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="84" />
         <source>凭据</source>
         <translation>Credentials</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="99" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="102" />
         <source>保存密码与私钥口令</source>
         <translation>Save passwords and key passphrases</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="99" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="102" />
         <source>只进系统密钥链，永不上传服务器</source>
         <translation>Stored in the system keychain only, never uploaded</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="106" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="109" />
         <source>15 分钟</source>
         <translation>15 minutes</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="106" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="109" />
         <source>1 小时</source>
         <translation>1 hour</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="106" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="109" />
         <source>不要求</source>
         <translation>Not required</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="108" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="111" />
         <source>空闲多久后要求重新解锁</source>
         <translation>Ask for unlock after this much idle time</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="122" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="125" />
         <source>SSH agent 转发</source>
         <translation>SSH agent forwarding</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="122" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="125" />
         <source>对全部 SSH 连接生效，默认关闭</source>
         <translation>Applies to all SSH connections, off by default</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="131" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="134" />
         <source>主机指纹</source>
         <translation>Host fingerprints</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="147" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="150" />
         <source>主机</source>
         <translation>Host</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="147" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="150" />
         <source>协议</source>
         <translation>Protocol</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="147" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="150" />
         <source>指纹</source>
         <translation>Fingerprint</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="166" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="169" />
         <source>审计日志只记录主机指纹变更事件</source>
         <translation>The audit log only records host fingerprint changes</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="173" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="176" />
         <source>打开审计日志</source>
         <translation>Open audit log</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="181" />
-        <location filename="../src/app/settingssecuritypage.cpp" line="240" />
-        <location filename="../src/app/settingssecuritypage.cpp" line="244" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="184" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="243" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="247" />
         <source>清除全部凭据</source>
         <translation>Clear all credentials</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="195" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="198" />
         <source>%1 条已知主机</source>
         <translation>%1 known hosts</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="202" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="205" />
         <source>删除</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="240" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="243" />
         <source>没有已保存的凭据。</source>
         <translation>No saved credentials.</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="245" />
+        <location filename="../src/app/settingssecuritypage.cpp" line="248" />
         <source>将删除系统密钥链里保存的 %1 条连接密码/私钥口令，下次连接需要重新输入。此操作不可撤销，确定继续吗？</source>
         <translation>This deletes %1 saved connection password(s)/key passphrase(s) from the system keychain; you will be asked again on the next connection. This cannot be undone. Continue?</translation>
     </message>
@@ -3813,65 +4396,78 @@ This may also be a man-in-the-middle. Continue?</translation>
     </message>
     <message>
         <location filename="../src/core/syncclient.cpp" line="371" />
-        <location filename="../src/core/syncclient.cpp" line="577" />
-        <location filename="../src/core/syncclient.cpp" line="599" />
+        <location filename="../src/core/syncclient.cpp" line="500" />
+        <location filename="../src/core/syncclient.cpp" line="626" />
+        <location filename="../src/core/syncclient.cpp" line="651" />
         <source>登录状态已失效，请重新登录</source>
         <translation>Your session has expired, please sign in again</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="500" />
-        <location filename="../src/core/syncclient.cpp" line="578" />
-        <location filename="../src/core/syncclient.cpp" line="600" />
-        <location filename="../src/core/syncclient.cpp" line="773" />
-        <location filename="../src/core/syncclient.cpp" line="1119" />
-        <location filename="../src/core/syncclient.cpp" line="1448" />
+        <location filename="../src/core/syncclient.cpp" line="506" />
+        <location filename="../src/core/syncclient.cpp" line="532" />
+        <location filename="../src/core/syncclient.cpp" line="627" />
+        <location filename="../src/core/syncclient.cpp" line="652" />
+        <location filename="../src/core/syncclient.cpp" line="824" />
+        <location filename="../src/core/syncclient.cpp" line="1170" />
+        <location filename="../src/core/syncclient.cpp" line="1499" />
         <source>连不上服务器</source>
         <translation>Cannot reach the server</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="532" />
-        <location filename="../src/core/syncclient.cpp" line="605" />
-        <location filename="../src/core/syncclient.cpp" line="709" />
+        <location filename="../src/core/syncclient.cpp" line="564" />
+        <location filename="../src/core/syncclient.cpp" line="657" />
+        <location filename="../src/core/syncclient.cpp" line="760" />
         <source>这台设备已在账号管理页被撤销，请重新登录</source>
         <translation>This device was revoked from the account page, please sign in again</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="564" />
+        <location filename="../src/core/syncclient.cpp" line="613" />
         <source>请先登录账号</source>
         <translation>Please sign in first</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="612" />
+        <location filename="../src/core/syncclient.cpp" line="596" />
         <source>这篇文档已经不可见了（可能已被删除，或你已退出对应团队）</source>
         <translation>This document is no longer visible (it may have been deleted, or you left the team)</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="1062" />
+        <location filename="../src/core/syncclient.cpp" line="483" />
+        <source>尚未登录</source>
+        <translation>Not signed in yet</translation>
+    </message>
+    <message>
+        <location filename="../src/core/syncclient.cpp" line="601" />
+        <location filename="../src/core/syncclient.cpp" line="606" />
+        <source>会话不存在或已结束</source>
+        <translation>The session does not exist or has already ended</translation>
+    </message>
+    <message>
+        <location filename="../src/core/syncclient.cpp" line="1113" />
         <source>连接</source>
         <translation>Connection</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="1247" />
+        <location filename="../src/core/syncclient.cpp" line="1298" />
         <source>知识库文档</source>
         <translation>Knowledge base document</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="1248" />
+        <location filename="../src/core/syncclient.cpp" line="1299" />
         <source>%1 字</source>
         <translation>%1 characters</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="1249" />
+        <location filename="../src/core/syncclient.cpp" line="1300" />
         <source>云端已更新</source>
         <translation>Updated in the cloud</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="1736" />
+        <location filename="../src/core/syncclient.cpp" line="1785" />
         <source>团队</source>
         <translation>Team</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="1737" />
+        <location filename="../src/core/syncclient.cpp" line="1786" />
         <source>%1 人</source>
         <translation>%1 members</translation>
     </message>
@@ -4063,12 +4659,12 @@ This may also be a man-in-the-middle. Continue?</translation>
 <context>
     <name>TermWidget</name>
     <message>
-        <location filename="../src/terminal/experimental/termwidget.cpp" line="642" />
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="831" />
         <source>粘贴确认</source>
         <translation>Confirm paste</translation>
     </message>
     <message>
-        <location filename="../src/terminal/experimental/termwidget.cpp" line="643" />
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="832" />
         <source>即将粘贴 %1 行内容，确定要粘贴吗？</source>
         <translation>About to paste %1 lines. Paste anyway?</translation>
     </message>
@@ -4091,19 +4687,24 @@ This may also be a man-in-the-middle. Continue?</translation>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="228" />
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="239" />
         <source>复制	%1</source>
         <translation>Copy	%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="232" />
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="243" />
         <source>粘贴	%1</source>
         <translation>Paste	%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="242" />
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="253" />
         <source>保存到知识库</source>
         <translation>Save to the knowledge base</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="266" />
+        <source>共享给团队成员…</source>
+        <translation>Share with team members…</translation>
     </message>
 </context>
 <context>

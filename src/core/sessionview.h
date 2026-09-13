@@ -4,6 +4,8 @@
 
 #include "core/connectionstate.h"
 
+class TermWidget;
+
 // 所有协议会话(本地终端/SSH/RDP/SPICE/VNC)的公共接口——SessionWindow 和
 // TabBar 只认这个基类，不关心具体协议怎么实现。Phase 0 只有
 // LocalTerminalSession 一个实现；RDP/SPICE/VNC 见 docs/ARCHITECTURE.md
@@ -13,7 +15,10 @@ class SessionView : public QWidget
     Q_OBJECT
 
 public:
-    enum class Protocol { Local, Ssh, Rdp, Spice, Vnc };
+    // Assist = "我作为协助方在看别人的会话"（AssistViewerSession），不是一种
+    // 可以新建连接的协议，只是为了让 tab 条/状态栏能如实标出这一格是协助会话
+    // ——标成 SSH 或 LOCAL 都是骗人。
+    enum class Protocol { Local, Ssh, Rdp, Spice, Vnc, Assist };
 
     explicit SessionView(QWidget *parent = nullptr) : QWidget(parent) {}
 
@@ -42,6 +47,18 @@ public:
     }
 
     static QString protocolCode(Protocol protocol);
+
+    // 远程协助要共享出去的内容（docs/REMOTE_ASSIST.md §7）。
+    //
+    // 返回**终端控件**而不是泛型 QWidget：v1 只共享终端，主人侧 AssistHost
+    // 吃的就是 TermWidget 的字节流；远程桌面的画面转播（P2）会另开一个返回值，
+    // 那时再抽公共基类也来得及，现在提前抽象反而看不出该抽什么。不支持的会话
+    // 返回 nullptr，调用方据此把入口藏掉/说清楚。
+    virtual TermWidget *shareableTerminal() const { return nullptr; }
+    // 这个会话是不是有东西可以共享（SessionWindow 用它决定右键菜单里那个入口
+    // 出不出现）。跟 shareableTerminal() 分开是为了将来"能共享但还没准备好"
+    // （比如远程桌面还没开始收帧）这类情况不用临时返回 nullptr 骗人。
+    virtual bool canBeShared() const { return false; }
 
     // 主动释放"键鼠抓取"——只有远程桌面协议需要真正做点什么(转发给内部
     // RemoteDisplayView::releaseCapture())，本地终端/SSH 没有这个概念，
@@ -156,10 +173,16 @@ signals:
     // 入口没有意义。
     void kbSaveNewRequested(const QString &sourceHost, const QString &content);
 
+    // 用户在会话自己的右键菜单里点了"共享给团队成员"（远程协助）。同样只有
+    // TerminalSessionBase 会真的 emit。入口放在会话自己的菜单而不是窗口工具栏：
+    // 共享的对象就是**这个会话**，在它身上点比"先去工具栏点共享、再挑共享哪个
+    // tab"少一步，也不会选错 tab。能不能真共享（登录了没、有没有团队、有没在
+    // 共享中）由 SessionWindow 判断，信号本身只表达"用户想共享这一个"。
+    void shareRequested();
+
     // 侧面板显隐变了(用户从终端右键菜单里开关的时候)——状态栏那个按钮要跟着
     // 同步勾选状态，三个入口指向同一个开关。
-    void sidePanelVisibilityChanged(bool visible);
-    // extraStatus() 的内容变了，状态栏该刷新了。
+    void sidePanelVisibilityChanged(bool visible);    // extraStatus() 的内容变了，状态栏该刷新了。
     void extraStatusChanged(const QString &text);
     // transferText()/transferPercent() 变了。
     void transferStatusChanged();

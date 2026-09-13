@@ -62,6 +62,14 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
     m_extraLabel->hide();
     layout->addWidget(m_extraLabel);
 
+    // 协助标记放在"附加信息"与"协议/目标"之间，靠强调色突出。选这个位置是
+    // 因为它属于"当前这个会话正在发生什么"，跟右边的协议/目标是同一类信息，
+    // 而左边那半边是侧面板/抓取/传输这些操作入口。
+    m_assistLabel = new QLabel(this);
+    m_assistLabel->setObjectName(QStringLiteral("StatusPrimary"));
+    m_assistLabel->hide();
+    layout->addWidget(m_assistLabel);
+
     m_infoLabel = new QLabel(this);
     layout->addWidget(m_infoLabel);
 
@@ -74,6 +82,10 @@ void SessionStatusBar::clear()
     m_sidePanelButton->hide();
     m_extraLabel->hide();
     m_extraLabel->clear();
+    // 协助标记也一起清：切到连接 tab 之后状态栏整条隐藏，留着文字下次显示时
+    // 会闪一下上一个会话的旧内容。
+    m_assistLabel->hide();
+    m_assistLabel->clear();
     setTransfer(QString(), -1);
     m_infoLabel->clear();
     hide();
@@ -99,6 +111,12 @@ void SessionStatusBar::setExtraStatus(const QString &text)
 {
     m_extraLabel->setText(text);
     m_extraLabel->setVisible(!text.isEmpty());
+}
+
+void SessionStatusBar::setAssistStatus(const QString &text)
+{
+    m_assistLabel->setText(text);
+    m_assistLabel->setVisible(!text.isEmpty());
 }
 
 void SessionStatusBar::setTransfer(const QString &text, int percent)

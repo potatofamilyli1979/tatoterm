@@ -5,6 +5,7 @@
 class TrustStore;
 class ProfileStore;
 class CredentialStore;
+class SyncClient;
 class QLabel;
 class QTableWidget;
 
@@ -25,7 +26,8 @@ class SettingsSecurityPage : public QWidget
 
 public:
     explicit SettingsSecurityPage(TrustStore *trustStore, ProfileStore *profileStore,
-                                   CredentialStore *credentialStore, QWidget *parent = nullptr);
+                                   CredentialStore *credentialStore, SyncClient *syncClient,
+                                   QWidget *parent = nullptr);
 
 private:
     void reloadFingerprints();
@@ -35,6 +37,8 @@ private:
     TrustStore *m_trustStore = nullptr;
     ProfileStore *m_profileStore = nullptr;
     CredentialStore *m_credentialStore = nullptr;
+    // 只为审计对话框里"远程协助"那一类：那份记录在服务端，要用它去拉。
+    SyncClient *m_syncClient = nullptr;
     QTableWidget *m_table = nullptr;
     QLabel *m_countLabel = nullptr;
 };

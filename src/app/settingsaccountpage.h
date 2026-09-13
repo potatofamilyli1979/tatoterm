@@ -6,6 +6,8 @@ class SyncClient;
 class ProfileStore;
 class KbDocumentStore;
 class TeamStore;
+class AssistApi;
+class SettingsSwitch;
 class QWidget;
 class QLineEdit;
 
@@ -35,15 +37,24 @@ private:
     void refreshCategoryLabels();
     void refreshVisibility();
     void applyServerUrl();
+    // 把服务端的协助偏好拉下来填进两个开关（只在已登录时）。
+    void refreshAssistPreferences();
 
     SyncClient *m_syncClient = nullptr;
     ProfileStore *m_store = nullptr;
     KbDocumentStore *m_kbStore = nullptr;
     TeamStore *m_teamStore = nullptr;
+    AssistApi *m_assistApi = nullptr;
 
     QWidget *m_syncContentSection = nullptr;
     QWidget *m_connectionsCard = nullptr;
     QWidget *m_kbCard = nullptr;
     QWidget *m_teamsCard = nullptr;
     QLineEdit *m_serverEdit = nullptr;
+    // 远程协助的两个开关（见 .cpp 里"远程协助"那一节的说明）。
+    SettingsSwitch *m_allowBeingAssistedSwitch = nullptr;
+    SettingsSwitch *m_allowAssistingOthersSwitch = nullptr;
+    // 正在把服务端拉下来的值写进开关时置真，避免那次 setChecked() 又触发
+    // toggled 把它原样写回去（多余的一轮 REST，而且会在按钮上闪一下）。
+    bool m_applyingAssistPreferences = false;
 };

@@ -106,7 +106,7 @@ SettingsDialog::SettingsDialog(ProfileStore *store, CredentialStore *credentials
     m_stack->addWidget(new SettingsRemoteDesktopPage(m_stack));
     m_stack->addWidget(new SettingsShortcutsPage(m_stack));
     m_stack->addWidget(new SettingsAccountPage(syncClient, store, kbStore, teamStore, m_stack));
-    m_stack->addWidget(new SettingsSecurityPage(trustStore, store, credentials, m_stack));
+    m_stack->addWidget(new SettingsSecurityPage(trustStore, store, credentials, syncClient, m_stack));
     m_stack->addWidget(new SettingsAboutPage(m_stack));
     splitLayout->addWidget(m_stack, 1);
 

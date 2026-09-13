@@ -20,6 +20,7 @@
 #include "app/settingswidgets.h"
 #include "core/credentialstore.h"
 #include "core/profilestore.h"
+#include "core/syncclient.h"
 #include "core/truststore.h"
 #include "style/theme.h"
 
@@ -48,8 +49,10 @@ protected:
 } // namespace
 
 SettingsSecurityPage::SettingsSecurityPage(TrustStore *trustStore, ProfileStore *profileStore,
-                                            CredentialStore *credentialStore, QWidget *parent)
-    : QWidget(parent), m_trustStore(trustStore), m_profileStore(profileStore), m_credentialStore(credentialStore)
+                                            CredentialStore *credentialStore, SyncClient *syncClient,
+                                            QWidget *parent)
+    : QWidget(parent), m_trustStore(trustStore), m_profileStore(profileStore),
+      m_credentialStore(credentialStore), m_syncClient(syncClient)
 {
     auto *root = new QVBoxLayout(this);
     root->setContentsMargins(theme::kSpace6(), theme::kSpace6(), theme::kSpace6(), theme::kSpace6());
@@ -173,7 +176,7 @@ SettingsSecurityPage::SettingsSecurityPage(TrustStore *trustStore, ProfileStore 
     auto *auditButton = new QPushButton(tr("打开审计日志"), this);
     theme::styleButton(auditButton, theme::ButtonVariant::Ghost);
     connect(auditButton, &QPushButton::clicked, this, [this]() {
-        auto *dialog = new AuditLogDialog(m_trustStore, this);
+        auto *dialog = new AuditLogDialog(m_trustStore, m_syncClient, this);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->show();
     });

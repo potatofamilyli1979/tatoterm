@@ -62,10 +62,10 @@ void TerminalSessionBase::buildUi()
     m_endedLabel = new QLabel(tr("会话已结束"), m_endedBar);
     barLayout->addWidget(m_endedLabel);
     barLayout->addStretch(1);
-    auto *reconnectButton = new QPushButton(tr("重连"), m_endedBar);
-    theme::styleButton(reconnectButton, theme::ButtonVariant::Primary);
-    connect(reconnectButton, &QPushButton::clicked, this, &SessionView::reconnectRequested);
-    barLayout->addWidget(reconnectButton);
+    m_reconnectButton = new QPushButton(tr("重连"), m_endedBar);
+    theme::styleButton(m_reconnectButton, theme::ButtonVariant::Primary);
+    connect(m_reconnectButton, &QPushButton::clicked, this, &SessionView::reconnectRequested);
+    barLayout->addWidget(m_reconnectButton);
     auto *closeButton = new QPushButton(tr("关闭"), m_endedBar);
     theme::styleButton(closeButton, theme::ButtonVariant::Ghost);
     connect(closeButton, &QPushButton::clicked, this, &SessionView::closeRequested);
@@ -149,9 +149,7 @@ bool TerminalSessionBase::sidePanelVisible() const
 void TerminalSessionBase::configureAndStart(const LaunchParams &params)
 {
     setTitleInternal(params.initialTitle);
-    m_finishHandled = false;
-    if (m_endedBar)
-        m_endedBar->hide();
+    resetEndedBar();
     if (!m_term->start(params.program, params.workingDirectory)) {
         setState(ConnectionState::Failed);
         return;
@@ -163,9 +161,7 @@ void TerminalSessionBase::configureAndStart(const LaunchParams &params)
 void TerminalSessionBase::startExternalStream(const QString &initialTitle)
 {
     setTitleInternal(initialTitle);
-    m_finishHandled = false;
-    if (m_endedBar)
-        m_endedBar->hide();
+    resetEndedBar();
     m_term->startExternal();
     // 状态由子类按传输层的真实进展来推（SSH 有握手、认证这些真实阶段），
     // 这里不替它标 Connected。
@@ -187,6 +183,21 @@ void TerminalSessionBase::notifySessionFinished()
         return;
     m_finishHandled = true;
     handleFinished();
+}
+
+void TerminalSessionBase::setEndedBar(const QString &text, bool showReconnect)
+{
+    if (m_endedLabel != nullptr)
+        m_endedLabel->setText(text);
+    if (m_reconnectButton != nullptr)
+        m_reconnectButton->setVisible(showReconnect);
+}
+
+void TerminalSessionBase::resetEndedBar()
+{
+    m_finishHandled = false;
+    if (m_endedBar)
+        m_endedBar->hide();
 }
 
 void TerminalSessionBase::handleFinished()
@@ -246,6 +257,15 @@ void TerminalSessionBase::showContextMenu(const QPoint &pos)
     }
 
     appendContextMenuActions(&menu);
+
+    // 远程协助入口。放在最后、且跟上面几项隔一条分隔线：它改变的是"别的东西"
+    // （把这一屏分享给别人、乃至让别人能操作），跟复制/粘贴/存到知识库不是一
+    // 类动作，不该混在一串里。canBeShared() 为假时整项不出现（不是灰着）。
+    if (canBeShared()) {
+        menu.addSeparator();
+        QAction *shareAction = menu.addAction(tr("共享给团队成员…"));
+        connect(shareAction, &QAction::triggered, this, &SessionView::shareRequested);
+    }
 
     menu.exec(m_term->mapToGlobal(pos));
 }

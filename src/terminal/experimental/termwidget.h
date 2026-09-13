@@ -56,12 +56,42 @@ public:
     // 把从对端收到的字节喂给终端解析器。
     void feedIncoming(const QByteArray &data);
 
+    // ── 远程协助（docs/REMOTE_ASSIST.md）用的三个入口 ──────────────────
+    //
+    // sendInput()：把一段"用户输入字节"交给终端。pty 模式写 pty、外部流模式
+    // 发 outgoingData()——keyPressEvent/flushVtermOutput() 走的就是这条。协助方
+    // 注入的输入与本人敲键**完全同一个路径**，不需要第二套按键编码逻辑。
+    void sendInput(const QByteArray &bytes);
+    // setRemoteInput()：协助方注入的输入。与 sendInput() 的区别是**不受本地输入
+    // 门控影响**（见 setLocalInputEnabled()）——主人锁住本地输入时，协助方仍然
+    // 要能操作。谁该调用它是 AssistHost 的事（只在控制权归协助方时调）。
+    void sendRemoteInput(const QByteArray &bytes);
+    // 远程协助的互斥控制权：控制权在协助方时把本地输入锁掉（主人敲键不再写进
+    // pty/流，也不会被转发出去）。锁住期间本地键鼠看起来"没反应"——界面上必须
+    // 有明确提示，不能让主人以为是程序卡了。
+    void setLocalInputEnabled(bool enabled);
+    bool localInputEnabled() const { return m_localInputEnabled; }
+    // setFixedGrid()：把网格固定成对端（主人）的尺寸。设了之后本控件不再按
+    // 自己的大小算 cols/rows，两端看的是同一屏（否则同一个字节流在两边换行
+    // 位置不同，协助方看到的跟主人不一样）。传 0/0 恢复跟随控件尺寸。
+    // 注：v1 不做"控件比网格小时自动缩放"——控件小了就是裁切，请把窗口拉大，
+    // 详见设计文档里的待办。
+    void setFixedGrid(int cols, int rows);
+    // 当前网格尺寸（列/行）。终端共享时它就是两端统一的那份网格。
+    int gridColumns() const { return m_cols; }
+    int gridRows() const { return m_rows; }
+
 signals:
     // 外部流模式下用户敲的键(已经按终端语义编码成字节)，调用方负责发给对端。
     // pty 模式下不会发这个信号——那时候直接写进 pty 了。
     void outgoingData(const QByteArray &data);
-    // 终端网格尺寸变了，外部流模式下调用方要把新尺寸告诉对端(SSH 是
-    // ssh_channel_change_pty_size)。pty 模式下同样不会发。
+    // 收到对端字节时发一次（pty 输出或 SSH 外部流，两条路都经过 feedIncoming()）。
+    // **只给远程协助转发用**：不要在这个槽里改终端状态，它就是个旁路。
+    void incomingData(const QByteArray &data);
+    // 终端网格尺寸变了，调用方要把新尺寸告诉对端(SSH 是
+    // ssh_channel_change_pty_size，远程协助是重发网格尺寸给协助方)。
+    // **本地 pty 模式也会发**——协助方渲染用的网格就是从这里拿的；本地 pty
+    // 自己的尺寸不靠这个信号，resizeEvent 里直接调了。
     void resizeRequested(int cols, int rows);
     // 远端/本地 shell 上报的当前工作目录（OSC 7 或 systemd 的 OSC 3008）。
     // **这是"跟随 cd"唯一的信息来源**：不解析用户敲的 cd 命令——那样
@@ -76,6 +106,25 @@ public:
     // 不带颜色/属性信息。用来在没有真人盯着屏幕看的情况下，程序化断言
     // "某段输出真的被正确解析并出现在了正确的位置"。
     QString debugScreenText() const;
+    // 把当前**可见屏幕**导出成一段等价的 ANSI 字节流(清屏 + 逐行重画 + 定位
+    // 光标)，喂给另一个 TermWidget 就能得到同一屏内容。远程协助用它补"协助方
+    // 中途加入时的那一屏"：协助方只能在连接之后看到新产生的字节，主人之前
+    // 已经打在屏幕上的内容(提示符、"我刚才敲了什么"、那段报错)他看不到——而
+    // 那些恰恰是"帮我看下这个报错"里最要紧的部分。
+    //
+    // 边界，如实说明：
+    //   * 颜色写的是**格子里的原始标记**(默认色/调色板索引/RGB)，不是解析后的
+    //     RGB——这样协助方用它自己那份配色渲染，跟"协助方本地自己跑同一个
+    //     程序"看到的一致；写死 RGB 会让快照里的旧内容与随后流过来的新内容
+    //     颜色不一样(同一个提示符一半是主人的绿、一半是协助方的绿)。
+    //   * 只带"当前可见屏幕"：主人往上翻回滚缓冲区时看到的历史不会跟过去，
+    //     协助方拿到的是**实时屏幕**那一屏。
+    //   * 只带备用屏幕开关与光标可见性，**带不了**光标键应用模式、鼠标上报、
+    //     bracketed paste 这些"终端模式"——libvterm 没有公开的读接口。后果：
+    //     协助方中途加入时若主人正在 vim 里，方向键编码可能对不上(见
+    //     docs/REMOTE_ASSIST.md §13)。要彻底解决得重放历史字节流，不在这一版。
+    //   * 滚动条位置、选区、鼠标上报模式都不复制。
+    QByteArray snapshotAnsi() const;
 
     // 配色方案的搜索路径（用户目录优先于系统目录），以及枚举出来的可用方案名。
     // 设置页那个下拉框和这里的渲染必须用**同一份**路径定义，否则会出现
@@ -195,6 +244,14 @@ private:
     int m_cellAscent = 1;
     int m_cols = 80;
     int m_rows = 24;
+    // 远程协助：对端（主人）的网格尺寸。非 0 时 recalcGrid() 固定用这两个值，
+    // 不再按本控件大小算（见 setFixedGrid() 的说明）。0 = 跟随控件尺寸。
+    int m_fixedCols = 0;
+    int m_fixedRows = 0;
+    // 本地输入是否放行。只有远程协助把控制权交给对方时才会置 false。
+    bool m_localInputEnabled = true;
+    // sendInput()/sendRemoteInput() 共同的落点。
+    void writeToTarget(const QByteArray &bytes);
 
     // applyColorScheme() 里设成配色方案的默认背景/前景色——paintEvent() 用
     // 来填充网格没有正好整除窗口尺寸时留下的边角空隙，以及判断要不要跳过

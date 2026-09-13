@@ -97,6 +97,22 @@ public:
     // 登录按钮)。结果通过 serverReachabilityChecked 信号回报，不阻塞调用。
     void checkServerReachable();
 
+    // ── 协助功能用的登录态出口（见 docs/REMOTE_ASSIST.md）────────────────
+    //
+    // 协助发的是自己的 REST（/api/assist/...）与 WebSocket，不属于同步链，
+    // 但同样需要一条有效的 access token——而它是 SyncClient 私有的。
+    //
+    // forceRefresh=true 是"调用方拿到 401 之后重试"用的（access token 只有
+    // 30 分钟寿命，而协助会话可能活几小时）。
+    //
+    // 未登录 / 刷新失败时走 onFailure（带中文原因），**不会给出空 token**；
+    // 回调可能是同步触发的（本地已有 token 时），调用方不要假设"回调一定在
+    // 下一轮事件循环才来"。
+    using AccessTokenCallback = std::function<void(const QString &accessToken)>;
+    void withAccessToken(AccessTokenCallback onReady,
+                          std::function<void(const QString &error)> onFailure = nullptr,
+                          bool forceRefresh = false);
+
     // 手动触发；登录成功后内部的自动定时器也调这个。重入调用(上一次还没
     // 跑完又被点了一次/定时器撞上手动点击)会被直接忽略，不排队。
     void syncNow();
@@ -114,6 +130,14 @@ public:
     // 回调统一是 (ok, payload, error)：ok 为假时 payload 无意义、error 是给
     // 用户看的中文提示。没登录时立刻回调失败，不发请求。
     using JsonCallback = std::function<void(bool ok, const QJsonObject &payload, const QString &error)>;
+
+    // 协助的 REST 出口（/api/assist/...）。这类接口跟上面这些是同一类：一问一答、
+    // 不落本地，所以直接复用同一条请求路径——自动带 Authorization + 设备头、
+    // access token 过期自动换一次再重试、设备被撤销时走统一处理并给出中文原因。
+    //
+    // **不要把同步链的接口接到这里**（那套要管水位线/冲突/重入）。
+    void apiPost(const QString &path, const QJsonObject &body, JsonCallback callback);
+    void apiGet(const QString &path, JsonCallback callback);
     // scope 传 "team"/"public"，空字符串表示两者都要。
     void fetchSharedDocuments(const QString &scope, const QString &query, int page, JsonCallback callback);
     void fetchSharedDocument(const QString &id, JsonCallback callback);
@@ -177,7 +201,13 @@ private:
     // "这台设备已被撤销"，见实现处的注释。
     // 上面那三个共享知识库方法共用的一条请求路径——统一处理"没登录"、
     // access token 过期后换一次再重试、设备被撤销、404 这几种情况。
+    // 实现就是调 apiRequest()（见 public 区的说明），只是把"资源不可见"那句
+    // 提示固定成知识库语境。
     void sharedRequest(const QString &path, bool isPost, JsonCallback callback, bool isRetryAfterRefresh = false);
+    // 通用的一问一答请求。notFoundMessage 是 404 时给用户看的中文提示（不同
+    // 接口语境不一样：知识库是"文档不可见"，协助是"会话不存在或已结束"）。
+    void apiRequest(const QString &path, bool isPost, const QJsonObject &body, JsonCallback callback,
+                     bool isRetryAfterRefresh, const QString &notFoundMessage);
     // 清掉三条同步链的增量水位线，强制下一次全量同步。退登录和换服务器地址
     // 都要调，见实现处的注释。
     void resetSyncWatermarks();

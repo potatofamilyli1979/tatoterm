@@ -43,6 +43,13 @@ public:
     void setSidePanelToggle(bool available, bool checked);
     // 协议/目标之外的一段附加信息(SSH 的"SFTP 已连接")。空字符串 = 隐藏。
     void setExtraStatus(const QString &text);
+    // 远程协助的常驻标记："正在被 张三 协助 · 只读" / "正在协助 某某 · 可操作"。
+    // 空字符串 = 隐藏。
+    //
+    // **单独一个控件，不挤进 setExtraStatus()**：那里是会话自己推上来的（SSH
+    // 的 SFTP 状态之类），两边都往同一个 label 里写就会互相覆盖，而设计 §9.3
+    // 要求协助中必须有一个常驻、不可被忽略的标记——被别的状态盖掉就不叫常驻了。
+    void setAssistStatus(const QString &text);
     // 文件传输进度。percent < 0 = 没有传输，整组控件隐藏。
     void setTransfer(const QString &text, int percent);
 
@@ -55,6 +62,9 @@ signals:
 private:
     QToolButton *m_sidePanelButton = nullptr;
     QLabel *m_extraLabel = nullptr;
+    // 协助标记（见 setAssistStatus()）。用 #StatusPrimary 那套强调色，在状态栏
+    // 里一眼能看见。
+    QLabel *m_assistLabel = nullptr;
     QLabel *m_transferLabel = nullptr;
     QProgressBar *m_transferBar = nullptr;
     QToolButton *m_transferCancel = nullptr;

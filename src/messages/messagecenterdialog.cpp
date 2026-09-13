@@ -100,6 +100,8 @@ MessageCenterDialog::MessageCenterDialog(MessageStore *messageStore, TeamStore *
         {tr("申请"), 2},
         {tr("共享"), 3},
         {tr("系统"), 4},
+        // 协助排最后：id = 枚举值 + 1（MessageCategory::Assist 追加在枚举末尾）。
+        {tr("协助"), 5},
     };
     for (const FilterOption &opt : options) {
         auto *button = new QToolButton(segmented);
@@ -198,6 +200,7 @@ void MessageCenterDialog::rebuildRows()
         auto *row = new MessageRowWidget(message, m_messageStore, this);
         connect(row, &MessageRowWidget::openUpgradeRequested, this, &MessageCenterDialog::openUpgradeRequested);
         connect(row, &MessageRowWidget::openKbDocumentRequested, this, &MessageCenterDialog::openKbDocumentRequested);
+        connect(row, &MessageRowWidget::openAssistRequested, this, &MessageCenterDialog::assistAcceptRequested);
         connect(row, &MessageRowWidget::openTeamRequested, this,
                 [this](const QString &id) { emit switchToTeamRequested(id); });
         m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, row);

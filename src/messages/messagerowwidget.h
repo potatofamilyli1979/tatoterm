@@ -23,6 +23,10 @@ signals:
     void openUpgradeRequested();
     void openTeamRequested(const QString &teamId);
     void openKbDocumentRequested();
+    // 协助消息上那个"接受并加入"。**不在这里直接调 REST**：这个 widget 只认得
+    // MessageStore，而"拉待处理邀请 + 开接受对话框 + 开查看 tab"需要 SyncClient
+    // 与 SessionWindow，一路信号传到那一层去做（跟上面几个跳转类请求同一个套路）。
+    void openAssistRequested();
 
 protected:
     void paintEvent(QPaintEvent *event) override;

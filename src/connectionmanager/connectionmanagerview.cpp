@@ -380,6 +380,10 @@ void ConnectionManagerView::openMessageCenter()
             [this](const QString &) { switchToTeamView(); });
     connect(dialog, &MessageCenterDialog::openKbDocumentRequested, this,
             &ConnectionManagerView::switchToKnowledgeBaseView);
+    // 协助消息上的"接受并加入"：具体动作（拉待处理邀请、开接受对话框、开协助 tab）
+    // 要 SyncClient 与 SessionWindow 一起才做得成，这里只往上转一道。
+    connect(dialog, &MessageCenterDialog::assistAcceptRequested, this,
+            &ConnectionManagerView::assistAcceptRequested);
     dialog->show();
 }
 

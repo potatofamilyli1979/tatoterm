@@ -56,11 +56,20 @@ public:
     // 的 kbSaveNewRequested 信号)。
     void openKnowledgeBaseWithNewDocument(const QString &sourceHost, const QString &content);
 
+    // 团队/成员数据的真源（团队页在那里读，远程协助的"邀请谁"也从这里取）。
+    // 公开出来是因为 SessionWindow 要拿它填协助邀请对话框，而团队数据实际在
+    // SyncClient 手里、不属于任何一个业务页面——再开一份 TeamStore 会让同步
+    // 推送分叉（两份 store 各自被 push/pull 一遍）。
+    TeamStore *teamStore() const { return m_teamStore; }
+
 signals:
     void newLocalTerminalRequested();
     void connectProfileRequested(qint64 profileId); // 新连接：没有已开的 tab
     void switchToTabRequested(qint64 profileId);     // 已经连接：切过去而不是再连一次
     void connectAgainRequested(qint64 profileId);    // 已经连接：仍然要求再开一个新的
+    // 消息中心的协助消息上那个"接受并加入"（见 messagecenterdialog.h 的同名信号）。
+    // 真正的动作在 SessionWindow 那边：它才拿得到"往哪个窗口开 tab"。
+    void assistAcceptRequested();
 
 private:
     void handleNewConnection();
@@ -78,7 +87,6 @@ private:
     void refreshAccountIcon();
     // 消息图标的未读数角标——跟着 MessageStore::messagesChanged() 刷新。
     void refreshMessageIcon();
-    // 知识库图标的"待同步"dot 角标——跟着 KbDocumentStore::documentsChanged() 刷新。
     void refreshKbIcon();
 
     void openMessageCenter();

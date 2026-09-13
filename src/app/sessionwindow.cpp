@@ -3,6 +3,9 @@
 #include <QApplication>
 #include <QCloseEvent>
 #include <QGraphicsDropShadowEffect>
+#include <QHash>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QSet>
@@ -17,6 +20,13 @@
 #include "app/tabbar.h"
 #include "app/tabpreviewpopup.h"
 #include "app/topbar.h"
+#include "assist/assisthost.h"
+#include "assist/assistapi.h"
+#include "assist/assistincomingdialog.h"
+#include "assist/assistinvitecontroller.h"
+#include "assist/assistinvitedialog.h"
+#include "assist/assistprotocol.h"
+#include "assist/assistviewersession.h"
 #include "connectionmanager/connectionmanagerview.h"
 #include "connectionmanager/quickconnectdialog.h"
 #include "core/connectionprofile.h"
@@ -25,6 +35,7 @@
 #include "core/profilestore.h"
 #include "core/proxyconfig.h"
 #include "core/sessionview.h"
+#include "core/syncclient.h"
 #include "rdp/rdpsession.h"
 #include "spice/spicesession.h"
 #include "vnc/vncsession.h"
@@ -147,6 +158,9 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
             &SessionWindow::switchToProfileTab);
     connect(m_connectionManager, &ConnectionManagerView::connectAgainRequested, this,
             &SessionWindow::connectAgain);
+    // 消息中心里的协助消息 → "接受并加入"。
+    connect(m_connectionManager, &ConnectionManagerView::assistAcceptRequested, this,
+            &SessionWindow::openPendingAssistInvites);
 
     connect(m_topBar, &TopBar::minimizeRequested, this, &SessionWindow::showMinimized);
     connect(m_topBar, &TopBar::maximizeRestoreRequested, this, [this]() {
@@ -191,6 +205,22 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
     });
     connect(m_shortcuts, &ShortcutRouter::fullscreenToggleRequested, this,
             &SessionWindow::handleFullscreenToggleRequested);
+
+    // ── 远程协助的通知口 ──
+    // 只在登录状态下连（它要 JWT）。登录状态由 SyncClient 的信号驱动，不在这里
+    // 主动查一次就完事——用户完全可能先启窗口再登录。
+    m_assistController = new AssistInviteController(m_syncClient, this);
+    connect(m_assistController, &AssistInviteController::inviteReceived, this,
+            &SessionWindow::handleAssistInviteReceived);
+    connect(m_assistController, &AssistInviteController::inviteAccepted, this,
+            &SessionWindow::handleAssistInviteAccepted);
+    connect(m_assistController, &AssistInviteController::inviteDeclined, this,
+            &SessionWindow::handleAssistInviteDeclined);
+    connect(m_syncClient, &SyncClient::loginFinished, this,
+            [this](bool ok, const QString &) { m_assistController->setEnabled(ok); });
+    connect(m_syncClient, &SyncClient::logoutFinished, this,
+            [this]() { m_assistController->setEnabled(false); });
+    m_assistController->setEnabled(m_syncClient->isLoggedIn());
 
     // 原来这里有个 Ctrl+Alt+Shift+T 打开"实验性终端"的临时快捷键。去掉了：
     // 实验性引擎(TermWidget)现在就是**唯一**的终端实现，普通的"新建本地终端"
@@ -311,7 +341,8 @@ void SessionWindow::addSession(SessionView *view, qint64 profileId, qint64 sourc
     // stateChanged 之前那次转换已经错过了)，不然新开的 tab 要等到第一次
     // 真正的状态变化(连上/失败)才会显示"连接中"。
     if (view->state() != ConnectionState::Connected)
-        m_topBar->tabBar()->setTabStatusText(tabId, connectionStateLabel(view->state()));
+        m_sessions.last().stateText = connectionStateLabel(view->state());
+    refreshTabStatusText(tabId);
 
     wireSession(view, tabId, profileId);
 
@@ -355,11 +386,15 @@ void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId)
             }
             break;
         }
-        m_topBar->tabBar()->setTabStatusText(tabId, statusText);
+        // tab 上那行字现在有两个来源（连接状态 + 远程协助），所以不在这里直接
+        // 写 tab，而是先存进 entry 再统一刷新——两边各写一次就会互相覆盖，
+        // 见 refreshTabStatusText()。
+        if (SessionEntry *entry = findSession(tabId))
+            entry->stateText = statusText;
+        refreshTabStatusText(tabId);
         if (tabId == m_activeTabId)
             m_statusBar->setSessionInfo(SessionView::protocolCode(view->protocol()), view->tabTitle(), state);
     };
-    connect(view, &SessionView::stateChanged, this, handleStateChange);
     // 本地终端/SSH(TerminalSessionBase::configureAndStart())在构造函数里就
     // 同步把状态设成 Connected 了——发生在 createSessionForProfile() 里的
     // `new SshSession(...)`，早于这个函数把 stateChanged 接上监听，那次
@@ -404,7 +439,270 @@ void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId)
         if (tabId == m_activeTabId)
             m_statusBar->setTransfer(view->transferText(), view->transferPercent());
     });
+    // 远程协助：用户从会话右键菜单里点了"共享给团队成员"。前置条件判断都在
+    // startSharingTab() 里（只有终端能共享、必须登录、同时只共享一个）。
+    connect(view, &SessionView::shareRequested, this, [this, tabId]() { startSharingTab(tabId); });
 
+}
+
+void SessionWindow::refreshTabStatusText(int tabId)
+{
+    SessionEntry *entry = findSession(tabId);
+    if (entry == nullptr)
+        return;
+    // **协助中优先于连接状态**：正被别人看着/操作，比"已连接"要紧得多，
+    // 而且这正是设计 §9.3 要求的"不可被忽略的标记"。
+    if (tabId == m_sharedTabId && m_assistHost != nullptr)
+        m_topBar->tabBar()->setTabStatusText(tabId, tr("协助中"));
+    else
+        m_topBar->tabBar()->setTabStatusText(tabId, entry->stateText);
+}
+
+void SessionWindow::startSharingTab(int tabId)
+{
+    SessionEntry *entry = findSession(tabId);
+    if (entry == nullptr)
+        return;
+    // 每种"不能共享"都给出具体原因。一个点不动的入口比一个能解释清楚的弹窗
+    // 糟糕得多——用户只会以为程序坏了。
+    if (!entry->view->canBeShared() || entry->view->shareableTerminal() == nullptr) {
+        QMessageBox::information(this, tr("共享会话"),
+                                 tr("目前只有本地终端与 SSH 会话可以共享。远程桌面的共享"
+                                    "（转播画面）还没做。"));
+        return;
+    }
+    if (!m_syncClient->isLoggedIn()) {
+        QMessageBox::information(this, tr("共享会话"),
+                                 tr("远程协助需要登录账号：对方的身份与团队关系都由服务端"
+                                    "校验。请先在「账号与同步」里登录。"));
+        return;
+    }
+    if (m_assistHost != nullptr && m_assistHost->isActive()) {
+        QMessageBox::information(this, tr("共享会话"),
+                                 tr("已经有一个会话正在共享中。同时只能共享一个会话，"
+                                    "先停止那一个。"));
+        return;
+    }
+    if (m_inviteDialog != nullptr) {
+        // 已经开着"等对方接受"那个窗口：把它提到前面，不要开第二个（开第二个
+        // 会发出第二条邀请，对方界面上就会有两个框）。
+        m_inviteDialog->raise();
+        m_inviteDialog->activateWindow();
+        return;
+    }
+
+    auto *dialog = new AssistInviteDialog(m_connectionManager->teamStore(), m_syncClient,
+                                          entry->view->tabTitle(), this);
+    // 非模态：等对方接受可能要一会儿（对方可能正在开会），不该把整个窗口锁住
+    // ——用户完全可能等不及了去干点别的。
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    m_inviteDialog = dialog;
+    connect(dialog, &AssistInviteDialog::inviteSent, this, [this, tabId](const QString &sessionId,
+                                                                        const QString &) {
+        m_pendingShareTabId = tabId;
+        m_assistSessionId = sessionId;
+    });
+    connect(dialog, &AssistInviteDialog::cancelled, this, [this](const QString &) {
+        // 用户自己撤销了还没被接受的邀请：本地也要跟着回退，不然那个 tab 会
+        // 一直停在"等待接受"的状态里。
+        m_pendingShareTabId = -1;
+        m_assistSessionId.clear();
+    });
+    connect(dialog, &QObject::destroyed, this, [this]() {
+        m_inviteDialog = nullptr;
+        if (m_assistHost == nullptr) {
+            // 窗口关了但共享没起来（对方拒绝、或者用户撤销了）——清掉等待状态。
+            if (m_pendingShareTabId >= 0) {
+                m_pendingShareTabId = -1;
+                m_assistSessionId.clear();
+            }
+            refreshAssistMarkers();
+        }
+    });
+    dialog->show();
+}
+
+void SessionWindow::handleAssistInviteAccepted(const QJsonObject &session)
+{
+    const QString sessionId = AssistApi::sessionIdOf(session);
+    if (sessionId.isEmpty() || m_pendingShareTabId < 0)
+        return;
+    SessionEntry *entry = findSession(m_pendingShareTabId);
+    // 对方接受时那个 tab 可能已经被关了——那就把这条会话结束掉，不能让它挂在
+    // 服务端（对方界面上会显示"正在协助"，而他其实什么也看不到）。
+    if (entry == nullptr) {
+        AssistApi api(m_syncClient, this);
+        api.end(sessionId, QStringLiteral("owner_ended"),
+                [](bool, const QJsonObject &, const QString &) {});
+        m_pendingShareTabId = -1;
+        m_assistSessionId.clear();
+        return;
+    }
+    if (m_inviteDialog != nullptr)
+        m_inviteDialog->markAccepted(); // 关掉"等待接受"那个窗口（accept() → deleteLater）
+    beginAssistSharing(m_pendingShareTabId, sessionId);
+    m_pendingShareTabId = -1;
+}
+
+void SessionWindow::beginAssistSharing(int tabId, const QString &sessionId)
+{
+    SessionEntry *entry = findSession(tabId);
+    if (entry == nullptr)
+        return;
+    auto *host = new AssistHost(m_syncClient, this);
+    host->setTerminal(entry->view->shareableTerminal());
+    connect(host, &AssistHost::finished, this, [this](const QString &reason) { endAssistSharing(reason); });
+    connect(host, &AssistHost::errorOccurred, this, [this](const QString &message) {
+        // 共享期间的错误（终端字节积压、连接断了）先写到状态栏那句标记上，
+        // 不弹窗打断——共享是持续动作，弹窗会一直挡着用户干活。
+        m_statusBar->setAssistStatus(tr("共享出错：%1").arg(message));
+    });
+    connect(host, &AssistHost::peerOnlineChanged, this, [this]() { refreshAssistMarkers(); });
+    connect(host, &AssistHost::controlChanged, this, [this]() { refreshAssistMarkers(); });
+    connect(host, &AssistHost::scopeChanged, this, [this]() { refreshAssistMarkers(); });
+    connect(host, &AssistHost::inputRejected, this, [this](const QString &) { refreshAssistMarkers(); });
+    m_assistHost = host;
+    m_sharedTabId = tabId;
+    m_assistSessionId = sessionId;
+    host->start(sessionId, QStringList{entry->view->tabTitle()});
+    refreshTabStatusText(tabId);
+    refreshAssistMarkers();
+}
+
+void SessionWindow::endAssistSharing(const QString &reason)
+{
+    if (m_assistHost == nullptr && m_sharedTabId < 0)
+        return;
+    if (m_assistHost != nullptr) {
+        // stop() 会把主人的本地输入门控解开（见 AssistHost::finishSession()）——
+        // 这一步不能省，共享期间主人可能一直敲不了字。
+        m_assistHost->deleteLater();
+        m_assistHost = nullptr;
+    }
+    const int tabId = m_sharedTabId;
+    m_sharedTabId = -1;
+    m_assistSessionId.clear();
+    m_pendingShareTabId = -1;
+    if (tabId >= 0)
+        refreshTabStatusText(tabId);
+    refreshAssistMarkers();
+    if (!reason.isEmpty() && tabId == m_activeTabId)
+        m_statusBar->setAssistStatus(tr("协助已结束：%1").arg(reason));
+}
+
+void SessionWindow::refreshAssistMarkers()
+{
+    // ── 状态栏 ──
+    QString text;
+    if (m_assistHost != nullptr && m_assistHost->isActive()) {
+        const bool helperControls = m_assistHost->controlHolder() == QStringLiteral("helper");
+        text = m_assistHost->peerOnline()
+                   ? (helperControls ? tr("正在被协助 · 对方操作中") : tr("正在被协助 · 只读"))
+                   : tr("正在被协助 · 对方未连接");
+    }
+    // 协助方视角：显示的是 AssistViewerSession 自己的 extraStatus()（只读/可操作/
+    // 正在录制），不在这里重复一遍——同一句话写两个地方迟早不一致。
+    if (m_activeTabId != m_sharedTabId)
+        text.clear();
+    m_statusBar->setAssistStatus(text);
+}
+
+void SessionWindow::openPendingAssistInvites()
+{
+    if (!m_syncClient->isLoggedIn()) {
+        QMessageBox::information(this, tr("远程协助"),
+                                 tr("协助邀请保存在服务端，需要先登录账号。"));
+        return;
+    }
+    AssistApi api(m_syncClient, this);
+    api.fetchIncoming([this](bool ok, const QJsonObject &payload, const QString &error) {
+        if (!ok) {
+            QMessageBox::warning(this, tr("远程协助"), tr("读取邀请失败：%1").arg(error));
+            return;
+        }
+        // 那条消息里**没有会话 id**（服务端建 Message 时只写了标题/正文），所以
+        // 不以消息为准，而以"服务端此刻还挂着哪些待处理邀请"为准：旧消息点进来
+        // 时邀请可能早就过期或撤回了，那样弹出来的接受框是没法接受成功的。
+        const QJsonArray sessions = payload.value(QStringLiteral("sessions")).toArray();
+        if (sessions.isEmpty()) {
+            QMessageBox::information(this, tr("远程协助"),
+                                     tr("现在没有待处理的协助邀请（可能已经过期，或者对方"
+                                        "已经撤回了）。"));
+            return;
+        }
+        // 服务端按 requested_at 倒序返回。v1 同时只支持一条协助会话，所以取最新
+        // 那条就行，不做选择器；但多于一条时要说一声，不能让用户以为只有一条。
+        handleAssistInviteReceived(sessions.first().toObject());
+        if (sessions.size() > 1) {
+            QMessageBox::information(
+                this, tr("远程协助"),
+                tr("还有 %1 条更早的协助邀请。这个版本同时只能处理一条协助会话，"
+                   "处理完这一条再看下一张。").arg(sessions.size() - 1));
+        }
+    });
+}
+
+void SessionWindow::handleAssistInviteReceived(const QJsonObject &session)
+{
+    const QString sessionId = AssistApi::sessionIdOf(session);
+    if (sessionId.isEmpty())
+        return;
+    // 同一条邀请可能从两条路来（通知口推送 + 消息中心里手动点进来），别弹两次。
+    if (m_incomingDialogs.contains(sessionId)) {
+        m_incomingDialogs.value(sessionId)->raise();
+        m_incomingDialogs.value(sessionId)->activateWindow();
+        return;
+    }
+    // 已经在协助别人（或正在被别人协助）时先说清楚：v1 同时只支持一条协助会话。
+    // 不拦的话两边会各连一条 WS、各自门控，行为很难解释。
+    if (m_assistHost != nullptr && m_assistHost->isActive()) {
+        QMessageBox::information(this, tr("有人请你协助"),
+                                 tr("你正在共享自己的会话，先停止共享再来协助别人。"));
+        return;
+    }
+    auto *dialog = new AssistIncomingDialog(m_syncClient, session, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    m_incomingDialogs.insert(sessionId, dialog);
+    connect(dialog, &AssistIncomingDialog::accepted, this,
+            [this](const QString &id, const QJsonObject &accepted) { openAssistViewerTab(id, accepted); });
+    connect(dialog, &QObject::destroyed, this, [this, sessionId]() { m_incomingDialogs.remove(sessionId); });
+    dialog->show();
+}
+
+void SessionWindow::openAssistViewerTab(const QString &sessionId, const QJsonObject &session)
+{
+    // 同一条会话只开一个 tab：接受之后的通知可能重复到达（重连、手动刷新），
+    // 开两个 tab 会变成两条 WS 各自渲染同一个终端，输入也会发两遍。
+    const auto existing = m_viewerTabs.constFind(sessionId);
+    if (existing != m_viewerTabs.constEnd()) {
+        m_topBar->tabBar()->setActiveTab(existing.value());
+        return;
+    }
+    AssistViewerSession::Info info;
+    info.sessionId = sessionId;
+    const QString nickname = session.value(QStringLiteral("owner_nickname")).toString();
+    const QString email = session.value(QStringLiteral("owner_email")).toString();
+    info.ownerName = nickname.isEmpty() ? email : nickname;
+    info.scope = session.value(QStringLiteral("granted_scope")).toString(QStringLiteral("view"));
+    info.holder = session.value(QStringLiteral("control_holder")).toString(QStringLiteral("owner"));
+    info.recording = session.value(QStringLiteral("recording")).toBool();
+    const QJsonArray labels = session.value(QStringLiteral("target_labels")).toArray();
+    for (const QJsonValue &value : labels) {
+        const QString label = value.toString().trimmed();
+        if (!label.isEmpty())
+            info.targetLabels << label;
+    }
+    auto *viewer = new AssistViewerSession(m_syncClient, info, this);
+    // profileId=0：这条会话不关联任何 profile，不参与"已连接复用"与"启动时恢复"
+    // （见 restorableSessionProfileIds()，它只收 Local/Ssh）。
+    addSession(viewer);
+    m_viewerTabs.insert(sessionId, m_topBar->tabBar()->activeTab());
+}
+
+void SessionWindow::handleAssistInviteDeclined(const QString &sessionId)
+{
+    if (m_inviteDialog != nullptr && m_inviteDialog->sessionId() == sessionId)
+        m_inviteDialog->markDeclined();
 }
 
 void SessionWindow::closeSessionTab(int tabId)
@@ -431,6 +729,27 @@ void SessionWindow::closeSessionTab(int tabId)
     // chrome 能操作)。
     if (m_fullscreenSessionActive && tabId == m_topBar->tabBar()->activeTab())
         exitFullscreenSession();
+
+    // 关掉的正好是正在共享出去的会话 → 共享必须跟着结束：那个 TermWidget
+    // 马上就要被销毁了，AssistHost 还挂着它的话，协助方那边会看到一屏冻住的
+    // 画面，而主人以为"我关掉 tab 就没人看了"。反过来也一样：这是"停止共享"
+    // 最自然的一个入口。
+    if (tabId == m_sharedTabId)
+        endAssistSharing(tr("共享的会话已关闭"));
+    if (tabId == m_pendingShareTabId) {
+        // 邀请还没被接受，tab 就关了：交给 handleAssistInviteAccepted() 那条
+        // "tab 没了 → 结束这条会话"的路去收尾（那边会调服务端的 end）。
+        // 这里只把等待状态清掉，别让标记一直挂着。
+        m_pendingShareTabId = -1;
+    }
+    // 协助方视角：关掉的是某个正在看的会话，从索引里摘掉（否则以后同一条会话
+    // 再邀请过来会被认为"已经开着"而不开新 tab，用户会以为没反应）。
+    for (auto it = m_viewerTabs.begin(); it != m_viewerTabs.end();) {
+        if (it.value() == tabId)
+            it = m_viewerTabs.erase(it);
+        else
+            ++it;
+    }
 
     // 必须在这里主动断开，不能指望 deleteLater() 之后协议客户端析构函数
     // 里那次自动触发的断开兜底——那条路径实测会崩(gdb 抓到过真实堆栈)，
@@ -636,8 +955,7 @@ void SessionWindow::handleActiveTabChanged(int tabId)
         m_stack->setCurrentWidget(m_connectionManager);
         m_statusBar->clear();
         return;
-    }
-    if (SessionEntry *entry = findSession(tabId)) {
+    }    if (SessionEntry *entry = findSession(tabId)) {
         entry->view->setRenderingPaused(false);
         m_stack->setCurrentWidget(entry->view);
         m_statusBar->setSessionInfo(SessionView::protocolCode(entry->view->protocol()), entry->view->tabTitle(),
@@ -659,6 +977,9 @@ void SessionWindow::handleActiveTabChanged(int tabId)
         // TabBar::activeTabChanged 这一个信号。
         entry->view->setFocus();
     }
+    // 协助标记只在共享的那个 tab 上显示（见 refreshAssistMarkers()）：切到别的
+    // tab 就该收起来——那句"正在被协助"说的是这个会话，不是整个窗口。
+    refreshAssistMarkers();
 }
 
 void SessionWindow::handleTabPreviewRequested(int tabId, const QPoint &globalPos)

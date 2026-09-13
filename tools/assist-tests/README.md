@@ -19,7 +19,7 @@
 保留列位置 / CR LF 回到行首）。
 
 ```bash
-tools/assist-tests/build_against_app.sh tools/assist-tests/snapshot_test.cpp /tmp/snapshot_test
+tools/build_against_app.sh tools/assist-tests/snapshot_test.cpp /tmp/snapshot_test
 QT_QPA_PLATFORM=offscreen /tmp/snapshot_test
 ```
 
@@ -37,7 +37,7 @@ server/.venv/bin/python server/manage.py runserver 127.0.0.1:8811 --settings=con
 cd server && ./.venv/bin/python manage.py shell --settings=config.settings.dev < ../tools/assist-tests/e2e_setup.py
 
 # 3) 跑（参数用上一步打印出来的 team/邮箱，密码固定是 e2e-assist-2026）
-tools/assist-tests/build_against_app.sh tools/assist-tests/share_e2e.cpp /tmp/share_e2e
+tools/build_against_app.sh tools/assist-tests/share_e2e.cpp /tmp/share_e2e
 tools/assist-tests/run_e2e.sh http://127.0.0.1:8811 <teamId> e2e-owner@tatoterm.test e2e-helper@tatoterm.test e2e-assist-2026
 ```
 
@@ -67,7 +67,7 @@ tools/assist-tests/run_e2e.sh http://127.0.0.1:8811 <teamId> e2e-owner@tatoterm.
 "发起/接受"都压在它上面，而它以前**从没被跑过**——第一次跑就抓到一个真 bug（见下表）。
 
 ```bash
-tools/assist-tests/build_against_app.sh tools/assist-tests/notify_e2e.cpp /tmp/notify_e2e
+tools/build_against_app.sh tools/assist-tests/notify_e2e.cpp /tmp/notify_e2e
 BIN=/tmp/notify_e2e tools/assist-tests/run_e2e.sh <同样的五个参数>
 ```
 
@@ -85,7 +85,7 @@ BIN=/tmp/notify_e2e tools/assist-tests/run_e2e.sh <同样的五个参数>
 进程就是一个人，测试也照这个来。
 
 ```bash
-tools/assist-tests/build_against_app.sh tools/assist-tests/dialogs_e2e.cpp /tmp/dialogs_e2e
+tools/build_against_app.sh tools/assist-tests/dialogs_e2e.cpp /tmp/dialogs_e2e
 bash tools/assist-tests/run_dialogs.sh <同样的五个参数>   # 它拉起两个进程并收拢输出
 ```
 

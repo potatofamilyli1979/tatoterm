@@ -10,7 +10,7 @@ cd "$REPO"
 export QT_QPA_PLATFORM=offscreen
 BIN=${BIN:-/tmp/share_e2e}
 if [ ! -x "$BIN" ]; then
-    echo "找不到 $BIN ——先跑 tools/assist-tests/build_against_app.sh tools/assist-tests/share_e2e.cpp $BIN" >&2
+    echo "找不到 $BIN ——先跑 tools/build_against_app.sh tools/assist-tests/share_e2e.cpp $BIN" >&2
     exit 2
 fi
 echo "二进制: $BIN ($(stat -c %y "$BIN" | cut -d. -f1), md5 $(md5sum "$BIN" | cut -c1-8))"

@@ -6,11 +6,13 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QScreen>
+#include <QSettings>
 #include <QVBoxLayout>
 
 #include "core/credentialstore.h"
 #include "core/truststore.h"
 #include "rdp/rdpclient.h"
+#include "rdp/rdpdesktopsize.h"
 #include "rdp/rdpview.h"
 #include "remotedisplay/floatingtoolbar.h"
 
@@ -84,17 +86,34 @@ void RdpSession::startConnect(const QString &password)
     connectParams.proxy = m_params.proxy;
     connectParams.proxyPassword = m_params.proxyPassword;
 
-    // 请求服务端按本机主屏幕的物理像素分辨率渲染桌面，而不是用一个固定的
-    // 猜测值(之前写死 1280x800)——RdpView 的画面是"拉伸铺满整个 widget，
-    // 不保持宽高比"(见 RemoteDisplayView::paintEvent() 的注释)，desktop
-    // 尺寸跟本机分辨率差太多就会显得糊/变形，这也是用户反馈"分辨率不对"
-    // 最直接的原因。乘 devicePixelRatio 是因为 QScreen::size() 返回的是
-    // 逻辑像素(HiDPI 缩放前)，RDP 协议要的是物理像素数。
+    // 请求服务端按哪个尺寸渲染桌面——**这一项决定了远程文字看起来多大**，
+    // 详细取舍见 rdp/rdpdesktopsize.h。
+    //
+    // 以前恒按主屏**物理**像素请求（逻辑尺寸 × 缩放比），而本机是 1:1 按物理
+    // 像素画的，于是在 2 倍缩放的屏幕上远程文字只有正常大小的一半（用户实测：
+    // Win7 + HiDPI，分辨率过高、字看不清）。现在默认改成请求**逻辑**尺寸，
+    // 画面由本机放大（略糊，但大小正常）；想要 1:1 的清晰度可以在设置页切回
+    // 物理分辨率，或者指定一个固定尺寸。
+    //
+    // 注：能让服务端自己按 DPI 缩放的 DesktopScaleFactor/DeviceScaleFactor 是
+    // Win8.1/Server 2012 R2 起才有的能力，Win7 服务端不认；连上之后动态改
+    // 分辨率（Display Control 通道）同样要 Win8+。所以对 Win7 目标，只能靠
+    // "请求小一点 + 本机放大"这一条路。
+    QSize logicalScreen(1280, 800);
+    qreal devicePixelRatio = 1.0;
     if (QScreen *screen = QGuiApplication::primaryScreen()) {
-        const QSize physicalSize = screen->size() * screen->devicePixelRatio();
-        connectParams.desktopWidth = physicalSize.width();
-        connectParams.desktopHeight = physicalSize.height();
+        // QScreen::size() 是**逻辑**像素（HiDPI 缩放前），正是这里要的那个值。
+        logicalScreen = screen->size();
+        devicePixelRatio = screen->devicePixelRatio();
     }
+    const QString resolutionMode =
+        QSettings().value(QLatin1String(rdpdesktopsize::kSettingsKey),
+                          QLatin1String(rdpdesktopsize::kModeFollowLogical))
+            .toString();
+    const QSize desktopSize =
+        rdpdesktopsize::requestedSize(resolutionMode, logicalScreen, devicePixelRatio);
+    connectParams.desktopWidth = desktopSize.width();
+    connectParams.desktopHeight = desktopSize.height();
 
     // 支持"DOMAIN\用户名"写法——ConnectionProfile 目前没有单独的 domain
     // 字段(见 core/connectionprofile.h)，RDP 又天然需要账号信息，这是最

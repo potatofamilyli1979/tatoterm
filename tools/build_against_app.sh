@@ -5,11 +5,17 @@
 # 与 link.txt（对象与库列表），把 main.cpp.o 换成测试自己的 main——这样链接的是
 # **同一份**目标代码，不存在"测试里编的是另一份源码"这种假通过。
 #
+# **这是通用脚本**（不专属于某一套测试）：tools/assist-tests/ 与 tools/unit-tests/
+# 都用它。脚本挪过位置（原来在 tools/assist-tests/ 下），所以仓库根目录按脚本自己
+# 的位置推，别写死层级——挪一次就得改一处的那种写法正是这里踩过的（刚挪完就报
+# "找不到 build/CMakeFiles/tatoterm.dir/link.txt"）。
+#
 # 前提：先跑过一次 cmake --build build（要那份 link.txt）。
 #
-# 用法：build_against_app.sh <src.cpp> <输出可执行文件>
+# 用法：tools/build_against_app.sh <src.cpp> <输出可执行文件>
 set -e
-BUILD=${BUILD:-$(cd "$(dirname "$0")/../.." && pwd)/build}
+REPO_ROOT=$(cd "$(dirname "$0")/.." && pwd)
+BUILD=${BUILD:-$REPO_ROOT/build}
 DIR=$BUILD/CMakeFiles/tatoterm.dir
 SRC=$1
 OUT=$2

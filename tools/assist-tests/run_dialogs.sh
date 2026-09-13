@@ -13,7 +13,7 @@ cd "$REPO"
 export QT_QPA_PLATFORM=offscreen
 BIN=${BIN:-/tmp/dialogs_e2e}
 if [ ! -x "$BIN" ]; then
-    echo "找不到 $BIN ——先跑 tools/assist-tests/build_against_app.sh tools/assist-tests/dialogs_e2e.cpp $BIN" >&2
+    echo "找不到 $BIN ——先跑 tools/build_against_app.sh tools/assist-tests/dialogs_e2e.cpp $BIN" >&2
     exit 2
 fi
 

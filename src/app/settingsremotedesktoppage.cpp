@@ -12,6 +12,7 @@
 
 #include "app/settingsswitch.h"
 #include "remotedisplay/clipboardpolicy.h"
+#include "rdp/rdpdesktopsize.h"
 #include "app/settingswidgets.h"
 #include "style/theme.h"
 
@@ -234,6 +235,40 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
         QSettings().setValue(QStringLiteral("remoteDesktop/rdpSecurity"), secKeys.value(index));
     });
     rdpGrid->addWidget(rdpSecCombo, 3, 3);
+
+    // 分辨率。**这一项决定了远程桌面的文字看起来多大**，取舍见
+    // rdp/rdpdesktopsize.h：以前恒按主屏物理像素请求，而本机是 1:1 按物理像素
+    // 画的，所以 2 倍缩放的屏幕上远程文字只有正常大小的一半（Win7 目标上尤其
+    // 明显——Win7 服务端不支持 DesktopScaleFactor 那套 DPI 缩放，只能靠"请求
+    // 小一点 + 本机放大"）。默认给的是**大小正确**那一档，想要 1:1 清晰度是一次
+    // 显式选择。
+    rdpGrid->addWidget(new QLabel(tr("分辨率"), this), 4, 0);
+    QStringList resolutionKeys{QString::fromLatin1(rdpdesktopsize::kModeFollowLogical),
+                               QString::fromLatin1(rdpdesktopsize::kModeFollowPhysical)};
+    resolutionKeys += rdpdesktopsize::fixedSizeOptions();
+    auto *rdpResolutionCombo =
+        makeDropdownField(this, {tr("跟随本机 · 文字大小正常"), tr("本机物理分辨率 · 最清晰"),
+                                  QStringLiteral("1280 × 800"), QStringLiteral("1600 × 900"),
+                                  QStringLiteral("1920 × 1080")});
+    rdpResolutionCombo->setCurrentIndex(qMax(
+        0, resolutionKeys.indexOf(settings
+                                      .value(QString::fromLatin1(rdpdesktopsize::kSettingsKey),
+                                             QString::fromLatin1(rdpdesktopsize::kModeFollowLogical))
+                                      .toString())));
+    connect(rdpResolutionCombo, &QComboBox::currentIndexChanged, this, [resolutionKeys](int index) {
+        QSettings().setValue(QString::fromLatin1(rdpdesktopsize::kSettingsKey),
+                             resolutionKeys.value(index));
+    });
+    rdpGrid->addWidget(rdpResolutionCombo, 4, 1);
+    auto *rdpResolutionHint = new QLabel(
+        tr("本机开了 HiDPI 缩放时（比如 200%），选“跟随本机”远程文字才是正常大小，"
+           "画面由本机放大、会略糊；选“物理分辨率”则 1:1 最清晰但文字偏小。"
+           "Win7 服务端不支持按 DPI 缩放，只有这两种取舍。下次连接生效。"),
+        this);
+    rdpResolutionHint->setWordWrap(true);
+    // 跟这一页其它"说明文字"同一个样式来源（见这一页顶部 makeOptionsGrid 的注释）。
+    rdpResolutionHint->setProperty("muted", true);
+    rdpGrid->addWidget(rdpResolutionHint, 5, 0, 1, 4);
 
     rdpSection->addLayout(rdpGrid);
     root->addLayout(rdpSection);

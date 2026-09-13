@@ -2175,39 +2175,39 @@
 <context>
     <name>RdpSession</name>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="198" />
+        <location filename="../src/rdp/rdpsession.cpp" line="217" />
         <source>主机指纹已变化</source>
         <translation>Host fingerprint changed</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="199" />
+        <location filename="../src/rdp/rdpsession.cpp" line="218" />
         <source>“%1:%2”的证书指纹跟之前记录的不一样，可能是主机重装了系统，也可能存在中间人攻击。</source>
         <translation>The certificate fingerprint of “%1:%2” differs from the one recorded earlier. The host may have been reinstalled, or there may be a man-in-the-middle attack.</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="202" />
+        <location filename="../src/rdp/rdpsession.cpp" line="221" />
         <source>旧指纹：%1
 新指纹：%2</source>
         <translation>Old fingerprint: %1
 New fingerprint: %2</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="203" />
+        <location filename="../src/rdp/rdpsession.cpp" line="222" />
         <source>拒绝</source>
         <translation>Reject</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="204" />
+        <location filename="../src/rdp/rdpsession.cpp" line="223" />
         <source>接受并更新</source>
         <translation>Accept and update</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="213" />
+        <location filename="../src/rdp/rdpsession.cpp" line="232" />
         <source>确认信任新指纹</source>
         <translation>Confirm trusting the new fingerprint</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="214" />
+        <location filename="../src/rdp/rdpsession.cpp" line="233" />
         <source>确定要信任这个新指纹并继续连接吗？这次决定会被记录到本地审计日志。</source>
         <translation>Trust this new fingerprint and continue connecting? This decision will be recorded in the local audit log.</translation>
     </message>
@@ -2891,210 +2891,230 @@ Continue?</translation>
 <context>
     <name>SettingsRemoteDesktopPage</name>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="52" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="53" />
         <source>通用</source>
         <translation>General</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="62" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="63" />
         <source>自适应窗口</source>
         <translation>Fit to window</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="62" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="63" />
         <source>保持比例</source>
         <translation>Keep aspect ratio</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="69" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="70" />
         <source>默认缩放</source>
         <translation>Default scaling</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="69" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="70" />
         <source>对新建的会话生效</source>
         <translation>Applies to new sessions</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="80" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="81" />
         <source>双向</source>
         <translation>Both ways</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="80" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="81" />
         <source>仅本机→远端</source>
         <translation>Local to remote only</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="80" />
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="216" />
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="266" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="81" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="217" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="301" />
         <source>关闭</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="85" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="86" />
         <source>剪贴板</source>
         <translation>Clipboard</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="85" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="86" />
         <source>SPICE 与 VNC 生效；RDP 还没有剪贴板通道</source>
         <translation>Works for SPICE and VNC; RDP has no clipboard channel yet</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="96" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="97" />
         <source>切走 tab 时暂停渲染</source>
         <translation>Pause rendering when the tab is not active</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="96" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="97" />
         <source>保持连接，只停画面，省 CPU</source>
         <translation>Keeps the connection, stops drawing to save CPU</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="102" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="103" />
         <source>获得焦点即抓取</source>
         <translation>Grab on focus</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="102" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="103" />
         <source>仅全屏时</source>
         <translation>Fullscreen only</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="109" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="110" />
         <source>键鼠抓取</source>
         <translation>Keyboard and mouse grab</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="109" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="110" />
         <source>释放键固定为 Ctrl+Alt+Enter，不可改</source>
         <translation>The release shortcut is fixed at Ctrl+Alt+Enter</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="121" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="122" />
         <source>色深</source>
         <translation>Color depth</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="131" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="132" />
         <source>网络质量</source>
         <translation>Network quality</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="136" />
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="266" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="137" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="301" />
         <source>自动</source>
         <translation>Automatic</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="136" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="137" />
         <source>局域网</source>
         <translation>LAN</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="136" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="137" />
         <source>广域网</source>
         <translation>WAN</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="144" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="145" />
         <source>远程音频（远端声音在本机播放）</source>
         <translation>Remote audio (play the remote side's sound here)</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="151" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="152" />
         <source>本地音频（本机麦克风送到远端）</source>
         <translation>Local audio (send this machine's microphone to the remote side)</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="157" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="158" />
         <source>字体平滑</source>
         <translation>Font smoothing</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="163" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="164" />
         <source>桌面合成</source>
         <translation>Desktop composition</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="173" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="174" />
         <source>驱动器重定向</source>
         <translation>Drive redirection</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="185" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="186" />
         <source>选择目录…</source>
         <translation>Choose folder…</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="189" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="190" />
         <source>（未选择共享目录）</source>
         <translation>(No shared folder selected)</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="197" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="198" />
         <source>选择要共享给远端的目录</source>
         <translation>Choose a folder to share with the remote side</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="210" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="211" />
         <source>图形管线</source>
         <translation>Graphics pipeline</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="226" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="227" />
         <source>安全层</source>
         <translation>Security layer</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="229" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="230" />
         <source>自动协商</source>
         <translation>Negotiate automatically</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="229" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="230" />
         <source>仅 NLA</source>
         <translation>NLA only</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="230" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="231" />
         <source>仅 TLS</source>
         <translation>TLS only</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="230" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="231" />
         <source>仅 RDP</source>
         <translation>RDP only</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="246" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="245" />
+        <source>分辨率</source>
+        <translation>Resolution</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="250" />
+        <source>跟随本机 · 文字大小正常</source>
+        <translation>Follow this machine · normal text size</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="250" />
+        <source>本机物理分辨率 · 最清晰</source>
+        <translation>This machine's physical resolution · sharpest</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="264" />
+        <source>本机开了 HiDPI 缩放时（比如 200%），选“跟随本机”远程文字才是正常大小，画面由本机放大、会略糊；选“物理分辨率”则 1:1 最清晰但文字偏小。Win7 服务端不支持按 DPI 缩放，只有这两种取舍。下次连接生效。</source>
+        <translation>When this machine uses HiDPI scaling (say 200%), choose "Follow this machine" so the remote text is at its normal size — the picture is then scaled up locally and looks slightly soft. Choosing "physical resolution" gives a 1:1, sharpest picture but smaller text. A Windows 7 host cannot scale by DPI, so these are the only two options. Takes effect on the next connection.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="281" />
         <source>视频编码</source>
         <translation>Video codec</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="261" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="296" />
         <source>USB 重定向</source>
         <translation>USB redirection</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="266" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="301" />
         <source>询问</source>
         <translation>Ask</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="285" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="320" />
         <source>动态分辨率（agent）</source>
         <translation>Dynamic resolution (agent)</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="295" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="330" />
         <source>压缩</source>
         <translation>Compression</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="310" />
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="345" />
         <source>仅查看模式</source>
         <translation>View-only mode</translation>
     </message>

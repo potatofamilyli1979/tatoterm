@@ -177,6 +177,8 @@ add_executable(tatoterm
     src/rdp/rdpworker.cpp
     src/rdp/rdpclient.h
     src/rdp/rdpclient.cpp
+    src/rdp/rdpdesktopsize.h
+    src/rdp/rdpdesktopsize.cpp
     src/rdp/rdpview.h
     src/rdp/rdpview.cpp
     src/rdp/rdpsession.h

@@ -27,6 +27,67 @@
 // 完全看不到这些类型。inputs/usbredir/webdav/clipboard 这几块从
 // cmcc-spice-poc 原样迁移;display/cursor channel 是新增的。
 // ---------------------------------------------------------------------
+// ---------------------------------------------------------------------
+// 代理（只支持 HTTP）
+// ---------------------------------------------------------------------
+//
+// SPICE 这条走的是 **spice-gtk 自带的代理支持**（SpiceSession 的 "proxy" 属性，
+// 一个 "[protocol://]host[:port]" 形式的字符串），不是我们 core/proxydialer 那
+// 套自己拨 socket 的做法。理由是代价差很多：内置代理在传输层完成，TLS/证书
+// 校验用的还是真实 host，每个通道的连接也都会自己走代理；自己拨就要替每个
+// 通道维护 fd + 后台线程 + 生命周期，收益只是多支持一种代理协议。
+//
+// 两个实测出来的硬限制（Debian 13 / spice-client-glib 0.42）：
+//   1. **只认 http**。设成 socks5:// 时库直接报
+//      "Invalid uri scheme for proxy: socks5" 然后照旧直连。
+//   2. userinfo 是**原样**塞进 `Proxy-Authorization: Basic` 的，不做百分号
+//      解码：把密码里的 @ 写成 %40 发出去的凭据就是错的。所以只能拼原样的
+//      `user:pass@`，密码里带 @ : / ? # 空格 这些会破坏 URI 结构的字符时
+//      根本无法表达。
+//
+// 这两种情况都**明确报错，不静默直连**——用户设了代理就是要走代理，静默绕
+// 过去比连不上更糟。文本用 QCoreApplication::translate() 而不是本地 helper，
+// 因为这是自由函数（lupdate 只提取字面量，见 tools/i18n/README.md）。
+namespace
+{
+// 返回空字符串 = 可以用；否则是给用户看的原因。
+QString spiceProxyProblem(const ProxyConfig &proxy, const QString &password)
+{
+    if (proxy.type != ProxyType::Http) {
+        return QCoreApplication::translate(
+            "SpiceClient",
+            "SPICE 只支持 HTTP 代理，不支持 SOCKS5。请把这条连接的代理改成 HTTP，或者改成不使用代理。");
+    }
+    // 这些字符会破坏 URI 结构（@ 分隔 userinfo/host，: 分隔用户和密码，
+    // / ? # 是 URI 分隔符，空格要转义但我们发出去的凭据不会转义）。
+    static const QString badChars = QStringLiteral("@:/?# ");
+    for (QChar c : proxy.username + password) {
+        if (badChars.contains(c)) {
+            return QCoreApplication::translate(
+                "SpiceClient",
+                "SPICE 的 HTTP 代理不能使用带 @ : / ? # 或空格的代理用户名/密码。请改用不含这些字符的代理账号，或者不用代理。");
+        }
+    }
+    return QString();
+}
+
+// 拼给 SpiceSession::proxy 的 URI。密码只在有用户名时才带上。
+QString spiceProxyUri(const ProxyConfig &proxy, const QString &password)
+{
+    QString uri = QStringLiteral("http://");
+    if (!proxy.username.isEmpty()) {
+        uri += proxy.username;
+        uri += QLatin1Char(':');
+        uri += password;
+        uri += QLatin1Char('@');
+    }
+    uri += proxy.host;
+    uri += QLatin1Char(':');
+    uri += QString::number(proxy.port);
+    return uri;
+}
+} // namespace
+
 struct SpiceClient::Impl
 {
     SpiceClient *self = nullptr;
@@ -638,6 +699,16 @@ void SpiceClient::connectToHost(const ConnectParams &params)
         disconnectFromHost();
     }
 
+    // 代理不可用的情况在**建 session 之前**就拦下来——报错信息直接发出去，
+    // 不留下一个半成品 session。
+    if (params.proxy.isEnabled()) {
+        const QString problem = spiceProxyProblem(params.proxy, params.proxyPassword);
+        if (!problem.isEmpty()) {
+            emit errorOccurred(problem);
+            return;
+        }
+    }
+
     d->session = spice_session_new();
 
     g_object_set(d->session,
@@ -657,6 +728,14 @@ void SpiceClient::connectToHost(const ConnectParams &params)
     }
     if (!params.caFile.isEmpty()) {
         g_object_set(d->session, "ca-file", params.caFile.toUtf8().constData(), NULL);
+    }
+
+    // 代理：spice-gtk 在传输层完成，每个通道的连接都会自己走代理，不需要
+    // 我们逐通道处理（见文件开头那一段注释）。
+    if (params.proxy.isEnabled()) {
+        const QByteArray uri = spiceProxyUri(params.proxy, params.proxyPassword).toUtf8();
+        g_object_set(d->session, "proxy", uri.constData(), NULL);
+        qInfo() << "[spiceclient] 经 HTTP 代理连接:" << params.proxy.describe();
     }
 
     g_signal_connect(d->session, "channel-new", G_CALLBACK(Impl::onChannelNew), d.get());

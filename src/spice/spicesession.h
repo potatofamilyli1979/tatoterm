@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/proxyconfig.h"
 #include "core/sessionview.h"
 
 class SpiceClient;
@@ -18,6 +19,11 @@ struct SpiceConnectParams
     // 用的 disable-ticketing 测试端口)。
     QString credentialRef;
     QString displayName; // tab 标题；空则用 host
+    // 代理。**SPICE 只支持 HTTP 代理**（走 spice-gtk 自带的 SpiceSession:proxy，
+    // 见 spice/spiceclient.cpp 里 spiceProxyProblem() 的实测说明）。
+    ProxyConfig proxy;
+    // 代理密码明文，由调用方从系统密钥链取出（ProxyConfig 里只有 credentialRef）。
+    QString proxyPassword;
 };
 
 // SPICE 会话——把 SpiceClient(协议) + SpiceView(渲染/输入) + FloatingToolbar

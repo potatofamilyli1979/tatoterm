@@ -37,6 +37,9 @@ VncWorker::~VncWorker()
 void VncWorker::requestStop()
 {
     m_stopRequested.store(true);
+    // 中继也要停：它可能正卡在"等 libvncclient 连进来"或者搬运字节的循环里，
+    // 那个循环不归 run() 管。
+    m_relay.stop();
 }
 
 void VncWorker::queuePointerEvent(int x, int y, int buttonMask)
@@ -225,16 +228,43 @@ void VncWorker::run()
     m_client->format.trueColour = TRUE;
     m_client->format.bigEndian = FALSE;
 
-    const QByteArray hostUtf8 = m_params.host.toUtf8();
-    m_client->serverHost = strdup(hostUtf8.constData());
-    m_client->serverPort = m_params.port;
+    // 代理模式：libvncclient 只会连 client->serverHost:serverPort（它没有代理
+    // API，也不接受外部注入 socket，见 vnc/vncrelay.h 里的实测记录），所以把
+    // 这两个指向本机中继，真实目标由中继经代理去连。
+    //
+    // **serverHost 只能填 127.0.0.1**，这也是这个方案唯一的代价：TLS 服务端
+    // 要做证书主机名校验时（VeNCrypt/X509）会对不上，明文/AnonTLS 的 VNC
+    // 不受影响。
+    QString connectHost = m_params.host;
+    quint16 connectPort = m_params.port;
+    if (m_params.proxy.isEnabled()) {
+        const quint16 relayPort =
+            m_relay.start(m_params.proxy, m_params.proxyPassword, m_params.host, m_params.port);
+        if (relayPort == 0) {
+            emit errorOccurred(tr("无法启动本机代理中继：%1").arg(m_relay.lastError()));
+            emit disconnected();
+            return;
+        }
+        qInfo() << "[vncworker] 经代理连接:" << m_params.proxy.describe() << "->" << m_params.host
+                << m_params.port << "（本机中继端口" << relayPort << "）";
+        connectHost = QStringLiteral("127.0.0.1");
+        connectPort = relayPort;
+    }
+
+    const QByteArray connectHostUtf8 = connectHost.toUtf8();
+    m_client->serverHost = strdup(connectHostUtf8.constData());
+    m_client->serverPort = connectPort;
 
     if (!rfbInitClient(m_client, nullptr, nullptr)) {
         // rfbInitClient() 失败时库文档明确说了它会自己调 rfbClientCleanup()
         // 释放 client——这里绝不能再对 m_client 调 rfbClientCleanup()，
         // 会 double free。
         m_client = nullptr;
-        emit errorOccurred(tr("连接失败(地址不可达、握手失败，或者密码被拒绝)"));
+        // 中继那边拨号失败的真实原因（代理认证错、目标不可达）比 libvncclient
+        // 那句笼统的"连接失败"有用得多，优先报它。
+        const QString relayError = m_relay.lastError();
+        emit errorOccurred(relayError.isEmpty() ? tr("连接失败(地址不可达、握手失败，或者密码被拒绝)")
+                                                : tr("通过代理连接失败：%1").arg(relayError));
         emit disconnected();
         return;
     }
@@ -258,5 +288,7 @@ void VncWorker::run()
         rfbClientCleanup(m_client);
         m_client = nullptr;
     }
+    // 中继这时已经没用了（连接都结束了），停掉它——它可能还在等连接/搬运。
+    m_relay.stop();
     emit disconnected();
 }

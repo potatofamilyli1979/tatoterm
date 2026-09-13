@@ -5,6 +5,8 @@
 #include <QString>
 #include <memory>
 
+#include "core/proxyconfig.h"
+
 // GUI 线程侧的门面——真正的 FreeRDP 操作全部在独立线程(RdpWorker，见
 // rdpworker.h 顶部注释：FreeRDP 的连接/消息循环是阻塞式 API，不能直接在
 // GUI 线程跑)上进行。用法跟 SpiceClient/VncClient 完全一致，调用方
@@ -23,6 +25,9 @@ public:
         QString password;
         int desktopWidth = 1280;
         int desktopHeight = 800;
+        // 代理（SOCKS5 / HTTP CONNECT），见 rdpworker.h 里同名字段的注释。
+        ProxyConfig proxy;
+        QString proxyPassword;
     };
 
     explicit RdpClient(QObject *parent = nullptr);

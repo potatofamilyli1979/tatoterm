@@ -74,6 +74,9 @@ private:
     QLineEdit *m_proxyUsernameEdit = nullptr;
     QLineEdit *m_proxyPasswordEdit = nullptr;
     QCheckBox *m_saveProxyPasswordCheck = nullptr;
+    // SPICE 专属说明（spice-gtk 只支持 http 代理，且不接受带特殊字符的账号
+    // 密码），只在选中的协议是 SPICE 时显示。
+    QLabel *m_proxyHintSpice = nullptr;
     // applyProxyJumpExclusivity() 会反过来改两个下拉的选中项，防重入用。
     bool m_updatingProxyJump = false;
     QComboBox *m_groupCombo = nullptr;

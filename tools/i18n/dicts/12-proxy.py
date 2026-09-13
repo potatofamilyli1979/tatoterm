@@ -10,11 +10,20 @@ EN = {
     # ---------- ConnectionDialog：代理分段 ----------
     "不使用代理": "No proxy",
     "代理": "Proxy",
-    "代理与跳板机二选一。目标服务器在境外、直连很慢或连不上时用代理；"
-    "只有终端和文件面板走代理，不影响本机其它程序。":
-        "Proxy and jump host are mutually exclusive. Use a proxy when the target server is overseas and a "
-        "direct connection is slow or impossible; only the terminal and the file panel go through the proxy, "
-        "other programs on this machine are unaffected.",
+    "目标服务器在境外、直连很慢或连不上时用代理；只有这条连接走代理，"
+    "不影响本机其它程序。SSH 的代理与跳板机二选一。":
+        "Use a proxy when the target server is overseas and a direct connection is slow or impossible; "
+        "only this connection goes through the proxy, other programs on this machine are unaffected. "
+        "For SSH, proxy and jump host are mutually exclusive.",
+    "SPICE 只支持 HTTP 代理，且代理用户名/密码不能包含 @ : / ? # 或空格。":
+        "SPICE supports HTTP proxies only, and the proxy username/password must not contain "
+        "@ : / ? # or spaces.",
+    "SPICE 只支持 HTTP 代理，请把代理改成 HTTP。": "SPICE supports HTTP proxies only; set the proxy to HTTP.",
+    "SPICE 只支持 HTTP 代理，不支持 SOCKS5。请把这条连接的代理改成 HTTP，或者改成不使用代理。":
+        "SPICE supports HTTP proxies only, not SOCKS5. Change this connection's proxy to HTTP, or to No proxy.",
+    "SPICE 的 HTTP 代理不能使用带 @ : / ? # 或空格的代理用户名/密码。请改用不含这些字符的代理账号，或者不用代理。":
+        "The SPICE HTTP proxy cannot be used with a proxy username/password containing "
+        "@ : / ? # or spaces. Use an account without those characters, or no proxy.",
     "代理主机": "Proxy host",
     "代理用户名": "Proxy username",
     "代理密码": "Proxy password",
@@ -77,16 +86,32 @@ EN = {
     # ---------- SshWorker ----------
     "通过代理连接失败：%1": "Connecting through the proxy failed: %1",
     "无法把代理连接交给 libssh：%1": "Cannot hand the proxied connection to libssh: %1",
+
+    # ---------- VNC 本机中继（vncrelay.cpp / vncworker.cpp）----------
+    "无法启动本机代理中继：%1": "Cannot start the local proxy relay: %1",
+    "本机中继在 30 秒内没有等到 VNC 客户端连接":
+        "The local relay did not get a VNC client connection within 30 seconds",
+    "无法创建本机中继的监听 socket": "Cannot create the local relay listening socket",
+    "无法绑定本机中继的监听地址（%1）": "Cannot bind the local relay listening address (%1)",
+    "本机中继 listen 失败": "The local relay failed to listen",
+    "无法取得本机中继的端口": "Cannot get the local relay's port",
 }
 
 TW = {
     # ---------- ConnectionDialog：代理分段 ----------
     "不使用代理": "不使用代理",
     "代理": "代理",
-    "代理与跳板机二选一。目标服务器在境外、直连很慢或连不上时用代理；"
-    "只有终端和文件面板走代理，不影响本机其它程序。":
-        "代理與跳板機二選一。目標伺服器在境外、直連很慢或連不上時用代理；"
-        "只有終端與檔案面板走代理，不影響本機其它程式。",
+    "目标服务器在境外、直连很慢或连不上时用代理；只有这条连接走代理，"
+    "不影响本机其它程序。SSH 的代理与跳板机二选一。":
+        "目標伺服器在境外、直連很慢或連不上時用代理；只有這條連線走代理，"
+        "不影響本機其它程式。SSH 的代理與跳板機二選一。",
+    "SPICE 只支持 HTTP 代理，且代理用户名/密码不能包含 @ : / ? # 或空格。":
+        "SPICE 只支援 HTTP 代理，且代理使用者名稱/密碼不能包含 @ : / ? # 或空格。",
+    "SPICE 只支持 HTTP 代理，请把代理改成 HTTP。": "SPICE 只支援 HTTP 代理，請把代理改成 HTTP。",
+    "SPICE 只支持 HTTP 代理，不支持 SOCKS5。请把这条连接的代理改成 HTTP，或者改成不使用代理。":
+        "SPICE 只支援 HTTP 代理，不支援 SOCKS5。請把這條連線的代理改成 HTTP，或改成不使用代理。",
+    "SPICE 的 HTTP 代理不能使用带 @ : / ? # 或空格的代理用户名/密码。请改用不含这些字符的代理账号，或者不用代理。":
+        "SPICE 的 HTTP 代理不能使用帶 @ : / ? # 或空格的代理使用者名稱/密碼。請改用不含這些字元的代理帳號，或不用代理。",
     "代理主机": "代理主機",
     "代理用户名": "代理使用者名稱",
     "代理密码": "代理密碼",
@@ -145,4 +170,13 @@ TW = {
     # ---------- SshWorker ----------
     "通过代理连接失败：%1": "透過代理連線失敗：%1",
     "无法把代理连接交给 libssh：%1": "無法把代理連線交給 libssh：%1",
+
+    # ---------- VNC 本机中继 ----------
+    "无法启动本机代理中继：%1": "無法啟動本機代理中繼：%1",
+    "本机中继在 30 秒内没有等到 VNC 客户端连接":
+        "本機中繼在 30 秒內沒有等到 VNC 用戶端連線",
+    "无法创建本机中继的监听 socket": "無法建立本機中繼的監聽 socket",
+    "无法绑定本机中继的监听地址（%1）": "無法綁定本機中繼的監聽位址（%1）",
+    "本机中继 listen 失败": "本機中繼 listen 失敗",
+    "无法取得本机中继的端口": "無法取得本機中繼的連接埠",
 }

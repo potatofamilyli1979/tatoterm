@@ -247,11 +247,15 @@ void ConnectionDialog::buildUi()
     // "跳板机自己直连、后面的目标走代理"这种半生效的语义，不如在界面上就
     // 锁住，见 ssh/sshworker.cpp 的 doConnect()。
     auto *proxyHint = makeCaption(
-        tr("代理与跳板机二选一。目标服务器在境外、直连很慢或连不上时用代理；"
-           "只有终端和文件面板走代理，不影响本机其它程序。"),
+        tr("目标服务器在境外、直连很慢或连不上时用代理；只有这条连接走代理，"
+           "不影响本机其它程序。SSH 的代理与跳板机二选一。"),
         m_proxyRow);
     proxyHint->setWordWrap(true);
     proxyLayout->addWidget(proxyHint);
+    m_proxyHintSpice = makeCaption(
+        tr("SPICE 只支持 HTTP 代理，且代理用户名/密码不能包含 @ : / ? # 或空格。"), m_proxyRow);
+    m_proxyHintSpice->setWordWrap(true);
+    proxyLayout->addWidget(m_proxyHintSpice);
     layout->addWidget(m_proxyRow);
 
     m_proxyHostRow = new QWidget(body);
@@ -410,12 +414,18 @@ void ConnectionDialog::applyProtocolVisibility()
 
 void ConnectionDialog::applyProxyVisibility()
 {
-    const bool isSsh = selectedProtocol() == ConnectionProtocol::Ssh;
+    // 全部五个协议里，本地终端不需要代理（没有网络连接），其余四个都支持：
+    // SSH（自己拨 socket，SOCKS5/HTTP 都行）、RDP（FreeRDP 自带传输层代理，
+    // 两种都行）、SPICE（spice-gtk 自带的 http 代理，只支持 http）、VNC
+    // （libvncclient 没有代理 API，走本机中继，见 vnc/vncrelay.h）。
+    const ConnectionProtocol proto = selectedProtocol();
+    const bool supported = proto != ConnectionProtocol::Local;
     const bool proxyOn =
-        isSsh && m_proxyTypeCombo->currentData().toInt() != static_cast<int>(ProxyType::None);
-    m_proxyRow->setVisible(isSsh);
+        supported && m_proxyTypeCombo->currentData().toInt() != static_cast<int>(ProxyType::None);
+    m_proxyRow->setVisible(supported);
     m_proxyHostRow->setVisible(proxyOn);
     m_proxyAuthRow->setVisible(proxyOn);
+    m_proxyHintSpice->setVisible(proto == ConnectionProtocol::Spice);
 }
 
 void ConnectionDialog::applyProxyJumpExclusivity()
@@ -572,13 +582,22 @@ bool ConnectionDialog::trySave(bool alsoConnect)
         profile.credentialRef.clear();
     }
 
-    // 代理（仅 SSH）：类型/地址/端口/账号进 protocol_options["proxy"]，密码
-    // 进系统密钥链。其它协议这一轮还不支持代理，把这条键清掉——用户把一条
-    // SSH 连接改成 RDP 再改回来时，不该莫名其妙多出一份代理配置。
-    if (protocol == ConnectionProtocol::Ssh) {
+    // 代理：类型/地址/端口/用户名进 protocol_options["proxy"]，密码进系统
+    // 密钥链。本地终端这一轮不支持代理，把这条键清掉——用户把一条 SSH 连接
+    // 改成本地终端再改回来时，不该莫名其妙多出一份代理配置。
+    const bool proxySupported = protocol != ConnectionProtocol::Local;
+    if (proxySupported) {
         ProxyConfig proxy = proxyConfigFromOptions(profile.protocolOptions);
         proxy.type = static_cast<ProxyType>(m_proxyTypeCombo->currentData().toInt());
         if (proxy.isEnabled()) {
+            // SPICE 只认 http：spice-gtk 对 socks5:// 会直接报
+            // "Invalid uri scheme for proxy" 然后照旧直连，绝不能让它静默地
+            // 绕过用户设的代理，所以在保存这一步就拦住。
+            if (protocol == ConnectionProtocol::Spice && proxy.type == ProxyType::Socks5) {
+                QMessageBox::warning(this, tr("新建连接"),
+                                      tr("SPICE 只支持 HTTP 代理，请把代理改成 HTTP。"));
+                return false;
+            }
             proxy.host = m_proxyHostEdit->text().trimmed();
             proxy.port = static_cast<quint16>(m_proxyPortEdit->text().toUInt());
             proxy.username = m_proxyUsernameEdit->text().trimmed();

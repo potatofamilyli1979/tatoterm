@@ -68,6 +68,8 @@ void VncSession::startConnect(const QString &password)
     connectParams.host = m_params.host;
     connectParams.port = m_params.port;
     connectParams.password = password;
+    connectParams.proxy = m_params.proxy;
+    connectParams.proxyPassword = m_params.proxyPassword;
     m_client->connectToHost(connectParams);
 }
 

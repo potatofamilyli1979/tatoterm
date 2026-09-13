@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/proxyconfig.h"
 #include "core/sessionview.h"
 
 class VncClient;
@@ -15,6 +16,10 @@ struct VncConnectParams
     quint16 port = 5900;
     QString credentialRef; // 系统密钥链里保存的密码条目 key，空 = 不需要密码
     QString displayName;   // tab 标题；空则用 host
+    // 代理（SOCKS5 / HTTP CONNECT）。VNC 走本机中继，见 vnc/vncrelay.h。
+    ProxyConfig proxy;
+    // 代理密码明文，由调用方从系统密钥链取出（ProxyConfig 里只有 credentialRef）。
+    QString proxyPassword;
 };
 
 // VNC 会话——把 VncClient(协议) + VncView(渲染/输入) + FloatingToolbar

@@ -146,6 +146,8 @@ add_executable(tatoterm
     src/spice/sharedfolderdialog.cpp
     src/vnc/vncworker.h
     src/vnc/vncworker.cpp
+    src/vnc/vncrelay.h
+    src/vnc/vncrelay.cpp
     src/vnc/vncclient.h
     src/vnc/vncclient.cpp
     src/vnc/vncview.h

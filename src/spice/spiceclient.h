@@ -6,6 +6,8 @@
 #include <QVector>
 #include <memory>
 
+#include "core/proxyconfig.h"
+
 // 重要:这个头文件绝不能 #include 任何 glib/gobject/spice-client-glib 的头文件。
 // GObject 的类型/宏和 Qt 的 moc 混在同一个被 moc 处理的头文件里容易出各种诡异的
 // 编译问题,所以这里用 pimpl(Impl 定义在 .cpp 里)把 SpiceSession/SpiceChannel
@@ -40,6 +42,13 @@ public:
         QString sharedDirectory;
         // 默认只读——更安全,用户要明确选择才允许虚拟机写入本地目录。
         bool sharedDirectoryReadOnly = true;
+
+        // 代理。**SPICE 只支持 HTTP 代理**（不用我们的 proxydialer，用
+        // spice-gtk 自带的 SpiceSession:proxy 属性，见 spiceclient.cpp 的
+        // spiceProxyProblem()）。
+        ProxyConfig proxy;
+        // 代理密码明文，由调用方从系统密钥链取出（ProxyConfig 里只有 credentialRef）。
+        QString proxyPassword;
     };
 
     explicit SpiceClient(QObject *parent = nullptr);

@@ -25,6 +25,8 @@ void RdpClient::connectToHost(const ConnectParams &params)
     workerParams.password = params.password;
     workerParams.desktopWidth = params.desktopWidth;
     workerParams.desktopHeight = params.desktopHeight;
+    workerParams.proxy = params.proxy;
+    workerParams.proxyPassword = params.proxyPassword;
 
     // 不给 QThread 传 parent——跟 VncClient::connectToHost() 同一个理由，
     // 生命周期完全由 disconnectFromHost() 自己的 requestStop()+wait()+

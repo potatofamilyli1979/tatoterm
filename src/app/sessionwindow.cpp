@@ -547,6 +547,9 @@ SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &pro
         params.port = profile.port != 0 ? profile.port : 5900;
         params.credentialRef = profile.credentialRef;
         params.displayName = profile.name;
+        params.proxy = proxyConfigFromOptions(profile.protocolOptions);
+        if (params.proxy.isEnabled() && !params.proxy.credentialRef.isEmpty())
+            params.proxyPassword = m_credentials->loadSync(params.proxy.credentialRef);
         return new SpiceSession(params, m_credentials, this);
     }
     case ConnectionProtocol::Vnc: {
@@ -555,6 +558,9 @@ SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &pro
         params.port = profile.port != 0 ? profile.port : 5900;
         params.credentialRef = profile.credentialRef;
         params.displayName = profile.name;
+        params.proxy = proxyConfigFromOptions(profile.protocolOptions);
+        if (params.proxy.isEnabled() && !params.proxy.credentialRef.isEmpty())
+            params.proxyPassword = m_credentials->loadSync(params.proxy.credentialRef);
         return new VncSession(params, m_credentials, this);
     }
     case ConnectionProtocol::Rdp: {
@@ -564,6 +570,9 @@ SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &pro
         params.username = profile.username;
         params.credentialRef = profile.credentialRef;
         params.displayName = profile.name;
+        params.proxy = proxyConfigFromOptions(profile.protocolOptions);
+        if (params.proxy.isEnabled() && !params.proxy.credentialRef.isEmpty())
+            params.proxyPassword = m_credentials->loadSync(params.proxy.credentialRef);
         return new RdpSession(params, m_credentials, m_trustStore, this);
     }
     }

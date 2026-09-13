@@ -81,6 +81,8 @@ void RdpSession::startConnect(const QString &password)
     connectParams.host = m_params.host;
     connectParams.port = m_params.port;
     connectParams.password = password;
+    connectParams.proxy = m_params.proxy;
+    connectParams.proxyPassword = m_params.proxyPassword;
 
     // 请求服务端按本机主屏幕的物理像素分辨率渲染桌面，而不是用一个固定的
     // 猜测值(之前写死 1280x800)——RdpView 的画面是"拉伸铺满整个 widget，

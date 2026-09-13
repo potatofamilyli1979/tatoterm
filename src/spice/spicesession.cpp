@@ -102,6 +102,8 @@ void SpiceSession::startConnect(const QString &password)
     connectParams.port = m_params.port;
     connectParams.tlsPort = m_params.tlsPort;
     connectParams.password = password;
+    connectParams.proxy = m_params.proxy;
+    connectParams.proxyPassword = m_params.proxyPassword;
     m_client->connectToHost(connectParams);
 }
 

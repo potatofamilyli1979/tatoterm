@@ -15,6 +15,7 @@ ProxyDialResult dialThroughProxy(const ProxyConfig &, const QString &, const QSt
 
 #include <cerrno>
 #include <cstring>
+#include <arpa/inet.h>
 #include <fcntl.h>
 #include <netdb.h>
 #include <poll.h>
@@ -257,9 +258,12 @@ ProxyDialResult dialSocks5(int fd, const ProxyConfig &proxy, const QString &pass
     request.append(char(0x00)); // 保留位
     if (literal.protocol() == QAbstractSocket::IPv4Protocol) {
         request.append(char(0x01));
-        // toIPv4Address() 是按值返回的，先接住再取地址（直接 &literal.toIPv4Address()
-        // 编不过：不能取临时量地址）。字节序已经是网络序，照抄即可。
-        const quint32 v4 = literal.toIPv4Address();
+        // **QHostAddress::toIPv4Address() 返回的是主机字节序**：127.0.0.1 得到
+        // 0x7f000001，在小端机器内存里是 `01 00 00 7f`，直接 memcpy 进报文会把
+        // 地址写反（实测过：假代理收到 "CONNECT 1.0.0.127"——目标是 IP 字面量时
+        // 会连错地方）。必须转成网络序。下面 IPv6 那条不用转，Q_IPV6ADDR 本来
+        // 就是按网络序存的（实测 ::1 得到 00...01）。
+        const quint32 v4 = htonl(literal.toIPv4Address());
         request.append(QByteArray(reinterpret_cast<const char *>(&v4), 4));
     } else if (literal.protocol() == QAbstractSocket::IPv6Protocol) {
         request.append(char(0x04));

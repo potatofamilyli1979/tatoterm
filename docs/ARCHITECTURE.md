@@ -498,40 +498,54 @@ shell 敲一行设置，让它每次提示符都报一次（`src/ssh/shellintegr
 下面这段是当时的权衡记录，保留备查。结论是 C：`SshSession` 已经改成走
 `src/ssh/sshworker.{h,cpp}`，终端和 SFTP 共用一条连接。
 
-### 已实现：SSH 走代理（SOCKS5 / HTTP CONNECT，2026-09-12）
+### 已实现：SSH / RDP / SPICE 走代理（2026-09-12 / 09-13）
 
 **为什么需要**：有些目标服务器在境外，直连很慢甚至连不上，得先经一个代理出去。
-本地终端不需要代理，所以这是**每条连接各自设置**的属性，不是全局开关。两个协议
-都支持，都带用户名/密码认证。
+本地终端不需要代理，所以这是**每条连接各自设置**的属性，不是全局开关；配置存在
+`ConnectionProfile::protocolOptions["proxy"]`（SQLite 表结构/同步 payload/服务端
+serializer 都不用改），密码单独进系统密钥链，见 `core/proxyconfig.h`。
 
-**与跳板机二选一**，界面里互斥：libssh 的 `SSH_OPTIONS_FD` 只能替掉"连目标那一
-跳"的 socket，它内部的 `ProxyJump` 是自己另开连接、不经过我们的代理。与其做成
-"跳板机自己直连、后面的目标走代理"这种半生效的语义，不如让用户明确选一个。账号
-同步过来的存量数据里两条都配着时以代理为准，并记一条日志（`sshworker.cpp` 的
-`doConnect()`）。
+**各协议怎么接的**：
 
-**落地方式**（`src/core/proxydialer.{h,cpp}` + `ssh/sshworker.cpp`）：
+| 协议 | 接入方式 | 代理类型 |
+|---|---|---|
+| SSH | 自己经代理拨 socket，用 `SSH_OPTIONS_FD` 交给 libssh | SOCKS5 / HTTP，带认证 |
+| RDP | FreeRDP 自带的传输层代理设置（`FreeRDP_ProxyType` 等） | SOCKS5 / HTTP，带认证 |
+| SPICE | spice-gtk 自带的 `SpiceSession:proxy` 属性 | **只支持 HTTP** |
+| VNC | 本机中继（`vnc/vncrelay.{h,cpp}`）：libvncclient 没有代理 API、也不接受注入 socket | SOCKS5 / HTTP，带认证 |
 
-1. 自己写拨号器，不用 `QNetworkProxy`/`QTcpSocket`：调用方是阻塞式工作线程（没有
-   Qt 事件循环），而 libssh 要的是一条裸 fd（`SSH_OPTIONS_FD`），`QAbstractSocket`
-   不提供"把 fd 交出去"的接口。同步 socket 上每个阶段的超时都自己控，行为可预期。
-2. SOCKS5 走域名时用 `ATYP=0x03` 把**主机名原样交给代理**去解析（curl 的
-   `socks5h` 语义）：内网名字本地解析不了也没关系，也不会泄漏给本地 DNS。认证
-   按 RFC 1929。
-3. 代理密码**只存系统密钥链**（单独一个 `credentialRef`，跟主机密码分开），
-   地址/端口/用户名存 `ConnectionProfile::protocolOptions["proxy"]`——SQLite 表
-   结构、同步 payload、服务端 serializer 都不用改（见 `core/proxyconfig.h`）。
-4. 实测（Debian 13 / libssh 0.12.2）：SOCKS5 用户名密码认证 → 把 fd 交给
-   libssh → `ssh_connect()` 成功拿到对端 banner；密码错、目标主机不可达两类
-   错误码都能给出可读提示。
-
-**其它协议的接入方式**（同一个 `ProxyConfig`，以后逐个接）：RDP 用 FreeRDP 自带
-的 `FreeRDP_ProxyType`（HTTP/SOCKS 两种都实测过，它自己发 `CONNECT`/`05 01 00`，
-TLS 主机名校验不受影响）；SPICE 用 `spice_session_open_fd()` /
-`spice_channel_open_fd()`，注意它是多 TCP 连接协议、每个通道要单独拨一条隧道；
-VNC 最麻烦——libvncclient 没有代理 API 也**不接受外部注入 socket**（实测：预置
-`rfbClient::sock` 后 `rfbInitClient()` 照样自己重拨），只能在本机开临时监听口做
-中继。
+- **SSH（与跳板机二选一）**：界面里互斥——libssh 的 `SSH_OPTIONS_FD` 只能替掉"连
+  目标那一跳"的 socket，它内部的 `ProxyJump` 是自己另开连接、不经过我们的代理。
+  与其做成"跳板机自己直连、后面的目标走代理"这种半生效的语义，不如让用户明确
+  选一个。账号同步过来的存量数据里两条都配着时以代理为准，并记一条日志
+  （`sshworker.cpp` 的 `doConnect()`）。拨号器是 `src/core/proxydialer.{h,cpp}`：
+  自己写而不用 `QNetworkProxy`/`QTcpSocket`，因为调用方是阻塞式工作线程（没有
+  Qt 事件循环），而 libssh 要的是一条裸 fd，`QAbstractSocket` 不提供"把 fd 交
+  出去"的接口。SOCKS5 走域名时用 `ATYP=0x03` 把**主机名原样交给代理**去解析
+  （curl 的 `socks5h` 语义），内网名字本地解析不了也没关系、不泄漏给本地 DNS。
+- **RDP**：用库自带的代理，不是"本机开个中继端口"——TLS/证书校验用的还是真实
+  `ServerHostname`，不会出现中继那种证书主机名对不上的问题。实测它自己发
+  `CONNECT host:port HTTP/1.1`（HTTP 档）或 SOCKS5 问候 `05 02 00 02`（SOCKS 档，
+  配了账号密码时会同时提出 no-auth 和 user/pass 两种），两种都真的走代理。
+  注意这几个设置项在 FreeRDP 3.x 里标了 deprecated，升大版本时要回归一次。
+- **SPICE**：同样用库自带的能力，**没有**走 `spice_session_open_fd()` 自己给每个
+  通道拨 fd——后者为了多支持一种代理协议，要替 N 个通道维护 fd + 后台线程 +
+  生命周期，不划算。代价是 spice-gtk 只认 `http://`：设 `socks5://` 会报
+  "Invalid uri scheme for proxy" 然后**照旧直连**，所以这种组合在连接前就被拦下
+  并明确报错；另外它的 userinfo 是**原样**塞进 `Proxy-Authorization: Basic` 的、
+  不做百分号解码（`%40` 不会被还原成 `@`），所以代理账号密码含 `@ : / ? # 空格`
+  时也直接拒绝。两种情况都**绝不静默直连**——绕过用户设的代理比连不上更糟。
+- **VNC（本机中继）**：libvncclient 0.9.15 没有代理 API，也**不接受外部注入
+  socket**（实测：预置 `rfbClient::sock` 后 `rfbInitClient()` 照样自己重拨），
+  它唯一肯接受的目标就是 `client->serverHost:serverPort`。所以只能这么做：
+  `vnc/vncrelay.{h,cpp}` 在 **127.0.0.1 上开一个临时监听口**（端口交给内核随机
+  分配、`listen(1)`、**只接受一条连接**，接通后立即关监听），把 libvncclient 的
+  serverHost/Port 指到它，中继再经代理拨真正的目标、双向搬字节。
+  拨号失败的真实原因（代理认证错、目标不可达）会经 `lastError()` 报给用户，
+  而不是 libvncclient 那句笼统的“连接失败”。
+  **代价**：TLS 场景（VeNCrypt/X509）下 libvncclient 会拿 `serverHost` 核对
+  证书主机名，而这里只能是 127.0.0.1，所以那种服务器配上代理会因主机名不匹配
+  而失败；明文 / AnonTLS 的 VNC（绝大多数部署）不受影响。
 
 ### 实现前必须先定的事：SSH 要不要整体换成 libssh
 

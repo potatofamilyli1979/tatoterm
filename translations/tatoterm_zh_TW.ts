@@ -283,10 +283,11 @@
     </message>
     <message>
         <location filename="../src/connectionmanager/connectiondialog.cpp" line="78" />
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="529" />
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="533" />
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="587" />
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="617" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="538" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="542" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="597" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="605" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="635" />
         <source>新建连接</source>
         <translation>新增連線</translation>
     </message>
@@ -302,7 +303,7 @@
     </message>
     <message>
         <location filename="../src/connectionmanager/connectiondialog.cpp" line="157" />
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="269" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="272" />
         <source>端口</source>
         <translation>連接埠</translation>
     </message>
@@ -363,109 +364,123 @@
         <translation>代理</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="250" />
         <source>代理与跳板机二选一。目标服务器在境外、直连很慢或连不上时用代理；只有终端和文件面板走代理，不影响本机其它程序。</source>
-        <translation>代理與跳板機二選一。目標伺服器在境外、直連很慢或連不上時用代理；只有終端與檔案面板走代理，不影響本機其它程式。</translation>
+        <translation type="vanished">代理與跳板機二選一。目標伺服器在境外、直連很慢或連不上時用代理；只有終端與檔案面板走代理，不影響本機其它程式。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="268" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="250" />
+        <source>目标服务器在境外、直连很慢或连不上时用代理；只有这条连接走代理，不影响本机其它程序。SSH 的代理与跳板机二选一。</source>
+        <translation>目標伺服器在境外、直連很慢或連不上時用代理；只有這條連線走代理，不影響本機其它程式。SSH 的代理與跳板機二選一。</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="256" />
+        <source>SPICE 只支持 HTTP 代理，且代理用户名/密码不能包含 @ : / ? # 或空格。</source>
+        <translation>SPICE 只支援 HTTP 代理，且代理使用者名稱/密碼不能包含 @ : / ? # 或空格。</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="271" />
         <source>代理主机</source>
         <translation>代理主機</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="278" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="281" />
         <source>代理用户名</source>
         <translation>代理使用者名稱</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="284" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="287" />
         <source>留空则沿用已保存的密码</source>
         <translation>留空則沿用已儲存的密碼</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="285" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="288" />
         <source>代理密码</source>
         <translation>代理密碼</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="286" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="289" />
         <source>保存代理密码到系统密钥链</source>
         <translation>儲存代理密碼到系統鑰匙圈</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="300" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="303" />
         <source>分组（可直接输入新名字）</source>
         <translation>群組（可直接輸入新名稱）</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="304" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="307" />
         <source>空格分隔，例如 k8s gpu idc-bj</source>
         <translation>以空格分隔，例如 k8s gpu idc-bj</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="305" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="308" />
         <source>标签</source>
         <translation>標籤</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="314" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="317" />
         <source>登录后执行</source>
         <translation>登入後執行</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="318" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="321" />
         <source>收藏</source>
         <translation>我的最愛</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="343" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="346" />
         <source>取消</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="349" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="352" />
         <source>保存</source>
         <translation>儲存</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="357" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="360" />
         <source>保存并连接</source>
         <translation>儲存並連線</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="457" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="466" />
         <source>不经跳板机</source>
         <translation>不使用跳板主機</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="475" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="484" />
         <source>选择私钥文件</source>
         <translation>選擇私鑰檔案</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="484" />
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="623" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="493" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="641" />
         <source>编辑连接</source>
         <translation>編輯連線</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="529" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="538" />
         <source>请填写名称。</source>
         <translation>請填寫名稱。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="533" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="542" />
         <source>请填写主机地址。</source>
         <translation>請填寫主機位址。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="588" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="598" />
+        <source>SPICE 只支持 HTTP 代理，请把代理改成 HTTP。</source>
+        <translation>SPICE 只支援 HTTP 代理，請把代理改成 HTTP。</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="606" />
         <source>请填写代理主机和端口，或者把代理改成不使用。</source>
         <translation>請填寫代理主機和連接埠，或把代理改成不使用。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="618" />
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="624" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="636" />
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="642" />
         <source>保存失败：%1</source>
         <translation>儲存失敗：%1</translation>
     </message>
@@ -1477,198 +1492,198 @@
         <translation>Windows 上暫不支援透過代理連線</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="45" />
+        <location filename="../src/core/proxydialer.cpp" line="46" />
         <source>连接被拒绝</source>
         <translation>連線被拒絕</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="47" />
+        <location filename="../src/core/proxydialer.cpp" line="48" />
         <source>连接超时</source>
         <translation>連線逾時</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="49" />
+        <location filename="../src/core/proxydialer.cpp" line="50" />
         <source>网络不可达</source>
         <translation>網路不可達</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="51" />
+        <location filename="../src/core/proxydialer.cpp" line="52" />
         <source>主机不可达</source>
         <translation>主機不可達</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="55" />
+        <location filename="../src/core/proxydialer.cpp" line="56" />
         <source>本机不允许连出</source>
         <translation>本機不允許連出</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="129" />
+        <location filename="../src/core/proxydialer.cpp" line="130" />
         <source>无法解析代理服务器地址：%1</source>
         <translation>無法解析代理伺服器位址：%1</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="131" />
+        <location filename="../src/core/proxydialer.cpp" line="132" />
         <source>代理服务器地址没有可用的解析结果</source>
         <translation>代理伺服器位址沒有可用的解析結果</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="184" />
+        <location filename="../src/core/proxydialer.cpp" line="185" />
         <source>连不上代理服务器 %1:%2（%3）</source>
         <translation>連不上代理伺服器 %1:%2（%3）</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="190" />
+        <location filename="../src/core/proxydialer.cpp" line="191" />
         <source>无法设置代理握手的超时</source>
         <translation>無法設定代理握手的逾時</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="217" />
+        <location filename="../src/core/proxydialer.cpp" line="218" />
         <source>发 SOCKS5 问候给代理失败（网络中断或代理不应答）</source>
         <translation>傳送 SOCKS5 問候給代理失敗（網路中斷或代理無回應）</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="221" />
+        <location filename="../src/core/proxydialer.cpp" line="222" />
         <source>代理对 SOCKS5 问候的应答不合法（可能这个地址不是 SOCKS5 代理）</source>
         <translation>代理對 SOCKS5 問候的回應不合法（可能這個位址不是 SOCKS5 代理）</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="226" />
+        <location filename="../src/core/proxydialer.cpp" line="227" />
         <source>代理不接受任何可用的认证方式</source>
         <translation>代理不接受任何可用的認證方式</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="229" />
+        <location filename="../src/core/proxydialer.cpp" line="230" />
         <source>代理要求用户名/密码认证，请在这条连接里填写代理用户名和密码</source>
         <translation>代理要求使用者名稱/密碼認證，請在這條連線裡填寫代理使用者名稱和密碼</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="239" />
+        <location filename="../src/core/proxydialer.cpp" line="240" />
         <source>发代理认证信息失败</source>
         <translation>傳送代理認證資訊失敗</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="242" />
+        <location filename="../src/core/proxydialer.cpp" line="243" />
         <source>代理没有回应认证结果</source>
         <translation>代理沒有回應認證結果</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="244" />
+        <location filename="../src/core/proxydialer.cpp" line="245" />
         <source>代理用户名或密码不正确</source>
         <translation>代理使用者名稱或密碼不正確</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="246" />
+        <location filename="../src/core/proxydialer.cpp" line="247" />
         <source>代理选择了不认识的认证方式（0x%1）</source>
         <translation>代理選擇了不認識的認證方式（0x%1）</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="271" />
+        <location filename="../src/core/proxydialer.cpp" line="275" />
         <source>目标主机名太长，SOCKS5 装不下</source>
         <translation>目標主機名稱太長，SOCKS5 裝不下</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="279" />
+        <location filename="../src/core/proxydialer.cpp" line="283" />
         <source>发 SOCKS5 连接请求失败</source>
         <translation>傳送 SOCKS5 連線要求失敗</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="284" />
+        <location filename="../src/core/proxydialer.cpp" line="288" />
         <source>代理对 SOCKS5 连接请求的应答不合法</source>
         <translation>代理對 SOCKS5 連線要求的回應不合法</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="295" />
-        <location filename="../src/core/proxydialer.cpp" line="303" />
+        <location filename="../src/core/proxydialer.cpp" line="299" />
+        <location filename="../src/core/proxydialer.cpp" line="307" />
         <source>读取 SOCKS5 应答失败</source>
         <translation>讀取 SOCKS5 回應失敗</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="298" />
+        <location filename="../src/core/proxydialer.cpp" line="302" />
         <source>代理返回了不认识的地址类型（0x%1）</source>
         <translation>代理傳回了不認識的位址類型（0x%1）</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="309" />
+        <location filename="../src/core/proxydialer.cpp" line="313" />
         <source>代理报告一般性失败</source>
         <translation>代理回報一般性失敗</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="311" />
+        <location filename="../src/core/proxydialer.cpp" line="315" />
         <source>代理的规则不允许连到该目标</source>
         <translation>代理的規則不允許連到該目標</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="313" />
+        <location filename="../src/core/proxydialer.cpp" line="317" />
         <source>代理报告网络不可达</source>
         <translation>代理回報網路不可達</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="315" />
+        <location filename="../src/core/proxydialer.cpp" line="319" />
         <source>代理报告目标主机不可达</source>
         <translation>代理回報目標主機不可達</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="317" />
+        <location filename="../src/core/proxydialer.cpp" line="321" />
         <source>代理报告目标端口连接被拒绝</source>
         <translation>代理回報目標連接埠連線被拒絕</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="319" />
+        <location filename="../src/core/proxydialer.cpp" line="323" />
         <source>代理报告连接超时</source>
         <translation>代理回報連線逾時</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="321" />
+        <location filename="../src/core/proxydialer.cpp" line="325" />
         <source>代理不支持 CONNECT 命令</source>
         <translation>代理不支援 CONNECT 指令</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="323" />
+        <location filename="../src/core/proxydialer.cpp" line="327" />
         <source>代理不支持这种地址类型</source>
         <translation>代理不支援這種位址類型</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="325" />
+        <location filename="../src/core/proxydialer.cpp" line="329" />
         <source>代理返回了未知错误码（0x%1）</source>
         <translation>代理傳回了未知錯誤碼（0x%1）</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="351" />
+        <location filename="../src/core/proxydialer.cpp" line="355" />
         <source>发 HTTP CONNECT 请求给代理失败</source>
         <translation>傳送 HTTP CONNECT 要求給代理失敗</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="359" />
+        <location filename="../src/core/proxydialer.cpp" line="363" />
         <source>代理的应答头过长，可能这个地址不是 HTTP 代理</source>
         <translation>代理的回應標頭過長，可能這個位址不是 HTTP 代理</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="368" />
+        <location filename="../src/core/proxydialer.cpp" line="372" />
         <source>代理没有在超时时间内回应 HTTP CONNECT 请求</source>
         <translation>代理沒有在逾時時間內回應 HTTP CONNECT 要求</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="370" />
+        <location filename="../src/core/proxydialer.cpp" line="374" />
         <source>代理在应答 HTTP CONNECT 请求时关闭了连接</source>
         <translation>代理在回應 HTTP CONNECT 要求時關閉了連線</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="378" />
+        <location filename="../src/core/proxydialer.cpp" line="382" />
         <source>代理的应答不是 HTTP：%1</source>
         <translation>代理的回應不是 HTTP：%1</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="385" />
+        <location filename="../src/core/proxydialer.cpp" line="389" />
         <source>代理要求认证（407），请在这条连接里填写代理用户名和密码</source>
         <translation>代理要求認證（407），請在這條連線裡填寫代理使用者名稱和密碼</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="387" />
+        <location filename="../src/core/proxydialer.cpp" line="391" />
         <source>代理拒绝了 CONNECT 请求：%1</source>
         <translation>代理拒絕了 CONNECT 要求：%1</translation>
     </message>
     <message>
-        <location filename="../src/core/proxydialer.cpp" line="396" />
+        <location filename="../src/core/proxydialer.cpp" line="400" />
         <source>代理配置不完整（缺少类型、地址或端口）</source>
         <translation>代理設定不完整（缺少類型、位址或連接埠）</translation>
     </message>
@@ -1697,39 +1712,39 @@
 <context>
     <name>RdpSession</name>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="196" />
+        <location filename="../src/rdp/rdpsession.cpp" line="198" />
         <source>主机指纹已变化</source>
         <translation>主機指紋已變更</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="197" />
+        <location filename="../src/rdp/rdpsession.cpp" line="199" />
         <source>“%1:%2”的证书指纹跟之前记录的不一样，可能是主机重装了系统，也可能存在中间人攻击。</source>
         <translation>「%1:%2」的憑證指紋跟之前記錄的不一樣，可能是主機重裝了系統，也可能存在中間人攻擊。</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="200" />
+        <location filename="../src/rdp/rdpsession.cpp" line="202" />
         <source>旧指纹：%1
 新指纹：%2</source>
         <translation>舊指紋：%1
 新指紋：%2</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="201" />
+        <location filename="../src/rdp/rdpsession.cpp" line="203" />
         <source>拒绝</source>
         <translation>拒絕</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="202" />
+        <location filename="../src/rdp/rdpsession.cpp" line="204" />
         <source>接受并更新</source>
         <translation>接受並更新</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="211" />
+        <location filename="../src/rdp/rdpsession.cpp" line="213" />
         <source>确认信任新指纹</source>
         <translation>確認信任新指紋</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="212" />
+        <location filename="../src/rdp/rdpsession.cpp" line="214" />
         <source>确定要信任这个新指纹并继续连接吗？这次决定会被记录到本地审计日志。</source>
         <translation>確定要信任這個新指紋並繼續連線嗎？這次決定會被記錄到本機稽核日誌。</translation>
     </message>
@@ -1737,17 +1752,17 @@
 <context>
     <name>RdpWorker</name>
     <message>
-        <location filename="../src/rdp/rdpworker.cpp" line="430" />
+        <location filename="../src/rdp/rdpworker.cpp" line="461" />
         <source>初始化 FreeRDP 连接上下文失败</source>
         <translation>無法初始化 FreeRDP 連線內容</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpworker.cpp" line="499" />
+        <location filename="../src/rdp/rdpworker.cpp" line="531" />
         <source>连接失败：%1</source>
         <translation>連線失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpworker.cpp" line="508" />
+        <location filename="../src/rdp/rdpworker.cpp" line="540" />
         <source>
 （设置里把 RDP 安全层强制成了「%1」。这台服务器可能不接受，改回「自动协商」再试一次。）</source>
         <translation>
@@ -3468,35 +3483,45 @@
 <context>
     <name>SpiceClient</name>
     <message>
-        <location filename="../src/spice/spiceclient.cpp" line="434" />
-        <location filename="../src/spice/spiceclient.cpp" line="994" />
-        <location filename="../src/spice/spiceclient.cpp" line="1003" />
-        <location filename="../src/spice/spiceclient.cpp" line="1023" />
+        <location filename="../src/spice/spiceclient.cpp" line="57" />
+        <source>SPICE 只支持 HTTP 代理，不支持 SOCKS5。请把这条连接的代理改成 HTTP，或者改成不使用代理。</source>
+        <translation>SPICE 只支援 HTTP 代理，不支援 SOCKS5。請把這條連線的代理改成 HTTP，或改成不使用代理。</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/spiceclient.cpp" line="66" />
+        <source>SPICE 的 HTTP 代理不能使用带 @ : / ? # 或空格的代理用户名/密码。请改用不含这些字符的代理账号，或者不用代理。</source>
+        <translation>SPICE 的 HTTP 代理不能使用帶 @ : / ? # 或空格的代理使用者名稱/密碼。請改用不含這些字元的代理帳號，或不用代理。</translation>
+    </message>
+    <message>
+        <location filename="../src/spice/spiceclient.cpp" line="495" />
+        <location filename="../src/spice/spiceclient.cpp" line="1073" />
+        <location filename="../src/spice/spiceclient.cpp" line="1082" />
+        <location filename="../src/spice/spiceclient.cpp" line="1102" />
         <source>USB 设备</source>
         <translation>USB 裝置</translation>
     </message>
     <message>
-        <location filename="../src/spice/spiceclient.cpp" line="436" />
+        <location filename="../src/spice/spiceclient.cpp" line="497" />
         <source>未知错误</source>
         <translation>未知錯誤</translation>
     </message>
     <message>
-        <location filename="../src/spice/spiceclient.cpp" line="686" />
+        <location filename="../src/spice/spiceclient.cpp" line="765" />
         <source>未知原因</source>
         <translation>未知原因</translation>
     </message>
     <message>
-        <location filename="../src/spice/spiceclient.cpp" line="706" />
+        <location filename="../src/spice/spiceclient.cpp" line="785" />
         <source>spice_session_connect() 直接返回失败(参数不对或会话已在连接中)</source>
         <translation>spice_session_connect() 直接傳回失敗（參數不對，或工作階段已在連線中）</translation>
     </message>
     <message>
-        <location filename="../src/spice/spiceclient.cpp" line="957" />
+        <location filename="../src/spice/spiceclient.cpp" line="1036" />
         <source>未知 USB 设备</source>
         <translation>未知 USB 裝置</translation>
     </message>
     <message>
-        <location filename="../src/spice/spiceclient.cpp" line="988" />
+        <location filename="../src/spice/spiceclient.cpp" line="1067" />
         <source>虚拟机侧没有空闲的 USB 重定向通道</source>
         <translation>虛擬機端沒有空閒的 USB 重新導向通道</translation>
     </message>
@@ -4479,11 +4504,59 @@
     </message>
 </context>
 <context>
+    <name>VncRelay</name>
+    <message>
+        <location filename="../src/vnc/vncrelay.cpp" line="23" />
+        <source>Windows 上暂不支持通过代理连接</source>
+        <translation>Windows 上暫不支援透過代理連線</translation>
+    </message>
+    <message>
+        <location filename="../src/vnc/vncrelay.cpp" line="105" />
+        <source>本机中继在 30 秒内没有等到 VNC 客户端连接</source>
+        <translation>本機中繼在 30 秒內沒有等到 VNC 用戶端連線</translation>
+    </message>
+    <message>
+        <location filename="../src/vnc/vncrelay.cpp" line="172" />
+        <source>代理配置不完整（缺少类型、地址或端口）</source>
+        <translation>代理設定不完整（缺少類型、位址或連接埠）</translation>
+    </message>
+    <message>
+        <location filename="../src/vnc/vncrelay.cpp" line="178" />
+        <source>无法创建本机中继的监听 socket</source>
+        <translation>無法建立本機中繼的監聽 socket</translation>
+    </message>
+    <message>
+        <location filename="../src/vnc/vncrelay.cpp" line="191" />
+        <source>无法绑定本机中继的监听地址（%1）</source>
+        <translation>無法綁定本機中繼的監聽位址（%1）</translation>
+    </message>
+    <message>
+        <location filename="../src/vnc/vncrelay.cpp" line="197" />
+        <source>本机中继 listen 失败</source>
+        <translation>本機中繼 listen 失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/vnc/vncrelay.cpp" line="203" />
+        <source>无法取得本机中继的端口</source>
+        <translation>無法取得本機中繼的連接埠</translation>
+    </message>
+</context>
+<context>
     <name>VncWorker</name>
     <message>
-        <location filename="../src/vnc/vncworker.cpp" line="237" />
+        <location filename="../src/vnc/vncworker.cpp" line="244" />
+        <source>无法启动本机代理中继：%1</source>
+        <translation>無法啟動本機代理中繼：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/vnc/vncworker.cpp" line="266" />
         <source>连接失败(地址不可达、握手失败，或者密码被拒绝)</source>
         <translation>連線失敗（位址無法連線、握手失敗，或密碼被拒絕）</translation>
+    </message>
+    <message>
+        <location filename="../src/vnc/vncworker.cpp" line="267" />
+        <source>通过代理连接失败：%1</source>
+        <translation>透過代理連線失敗：%1</translation>
     </message>
 </context>
 <context>

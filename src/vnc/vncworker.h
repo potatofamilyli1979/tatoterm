@@ -10,6 +10,9 @@
 
 #include <rfb/rfbclient.h>
 
+#include "core/proxyconfig.h"
+#include "vnc/vncrelay.h"
+
 // libvncclient 是纯 C 库，没有 GObject 那种"signals"/"slots"/"emit" 会跟
 // Qt 宏冲突的字段名(不是 spice/spiceclient.h 需要严格 pimpl 隔离的那个
 // 原因)，这个头文件可以直接包含 <rfb/rfbclient.h>。但这个类仍然是纯内部
@@ -43,6 +46,11 @@ public:
         QString host;
         quint16 port = 5900;
         QString password; // 空 = 不发送密码；服务端要求了但传空会认证失败
+        // 代理（SOCKS5 / HTTP CONNECT）。**VNC 走本机中继**，见 vnc/vncrelay.h
+        // ——libvncclient 没有代理 API 也不接受注入 socket。
+        ProxyConfig proxy;
+        // 代理密码明文，由调用方从系统密钥链取出（ProxyConfig 里只有 credentialRef）。
+        QString proxyPassword;
     };
 
     explicit VncWorker(ConnectParams params, QObject *parent = nullptr);
@@ -99,6 +107,10 @@ private:
 
     ConnectParams m_params;
     rfbClient *m_client = nullptr;
+    // 代理模式下的本机中继。即使不在代理模式也一直存在（没启动就是空转，
+    // 没有任何监听口）——requestStop() 里也要停它，做成成员比在 run() 里
+    // 临时构造更好推。
+    VncRelay m_relay;
     std::atomic<bool> m_stopRequested{false};
 
     QMutex m_inputMutex;

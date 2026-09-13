@@ -224,6 +224,37 @@ void RdpWorker::applyUserSettings(freerdp *instance, rdpSettings *settings)
     }
 }
 
+// 代理（SOCKS5 / HTTP CONNECT）——**每条连接单独配**，跟上面那些从设置页读
+// 全局默认的项不同，参数由 RdpConnectParams 一路传进来（见 core/proxyconfig.h）。
+//
+// 用的是 FreeRDP 自带的传输层代理支持，不是"本机开个中继端口"。两点好处：
+//   1. 没有证书主机名对不上的问题——TLS 用的还是真实 ServerHostname，代理只
+//      在更底下的 socket 层把连接接过去；
+//   2. 不用自己维护中继线程/端口生命周期。
+// 实测（Debian 13 / FreeRDP 3.31.1）：HTTP 档会向代理发
+// `CONNECT host:port HTTP/1.1`，SOCKS 档发 SOCKS5 问候（`05 01 00`），两种都
+// 真的生效；ProxyUsername/ProxyPassword 也认。
+//
+// **必须在 freerdp_connect() 之前调**：这几个值决定传输层怎么建连接。
+void RdpWorker::applyProxySettings(rdpSettings *settings)
+{
+    if (!m_params.proxy.isEnabled())
+        return;
+
+    const UINT32 proxyType = m_params.proxy.type == ProxyType::Http ? PROXY_TYPE_HTTP : PROXY_TYPE_SOCKS;
+    freerdp_settings_set_uint32(settings, FreeRDP_ProxyType, proxyType);
+    freerdp_settings_set_string(settings, FreeRDP_ProxyHostname, m_params.proxy.host.toUtf8().constData());
+    freerdp_settings_set_uint16(settings, FreeRDP_ProxyPort, m_params.proxy.port);
+    if (!m_params.proxy.username.isEmpty()) {
+        freerdp_settings_set_string(settings, FreeRDP_ProxyUsername,
+                                     m_params.proxy.username.toUtf8().constData());
+        freerdp_settings_set_string(settings, FreeRDP_ProxyPassword,
+                                     m_params.proxyPassword.toUtf8().constData());
+    }
+    qInfo() << "[rdpworker] 经代理连接:" << m_params.proxy.describe() << "->" << m_params.host
+            << m_params.port;
+}
+
 // 设置页"远程桌面 · RDP · 安全层"。对应 xfreerdp 的 /sec:。
 //
 // **默认是自动协商**：三种全开，库按 NLA → TLS → RDP 的顺序跟服务端谈。绝大
@@ -478,6 +509,7 @@ void RdpWorker::run()
     applySecuritySettings(settings);
 
     applyUserSettings(instance, settings);
+    applyProxySettings(settings);
     m_settingsHandle.store(settings);
 
     // GFX/音频/剪贴板这些通道连上时要做各自的初始化。FreeRDP 自带的这对

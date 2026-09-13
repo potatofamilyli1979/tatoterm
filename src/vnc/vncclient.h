@@ -5,6 +5,8 @@
 #include <QString>
 #include <memory>
 
+#include "core/proxyconfig.h"
+
 // GUI 线程侧的门面——真正的 libvncclient 操作全部在独立线程(VncWorker，
 // 见 vncworker.h 顶部注释：libvncclient 的连接/消息循环是阻塞式 API，
 // 不能直接在 GUI 线程跑)上进行。这个类只负责把 GUI 线程发起的操作转发
@@ -20,6 +22,11 @@ public:
         QString host;
         quint16 port = 5900;
         QString password; // 空 = 不发送密码
+        // 代理（SOCKS5 / HTTP CONNECT）。VNC 走本机中继，见 vnc/vncrelay.h 的
+        // 说明（libvncclient 没有代理 API 也不接受注入 socket）。
+        ProxyConfig proxy;
+        // 代理密码明文，由调用方从系统密钥链取出（ProxyConfig 里只有 credentialRef）。
+        QString proxyPassword;
     };
 
     explicit VncClient(QObject *parent = nullptr);

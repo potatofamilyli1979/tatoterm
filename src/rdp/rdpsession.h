@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/proxyconfig.h"
 #include "core/sessionview.h"
 
 class RdpClient;
@@ -19,6 +20,11 @@ struct RdpConnectParams
     QString username;      // 可以是"用户名"或"DOMAIN\用户名"
     QString credentialRef; // 系统密钥链里保存的密码条目 key，空 = 不需要密码
     QString displayName;   // tab 标题；空则用 host
+    // 代理（SOCKS5 / HTTP CONNECT）。用的是 FreeRDP 自带的传输层代理支持，
+    // 见 rdpworker.cpp 的 applyProxySettings()。
+    ProxyConfig proxy;
+    // 代理密码明文，由调用方从系统密钥链取出（ProxyConfig 里只有 credentialRef）。
+    QString proxyPassword;
 };
 
 // RDP 会话——把 RdpClient(协议) + RdpView(渲染/输入) + FloatingToolbar

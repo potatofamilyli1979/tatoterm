@@ -9,6 +9,8 @@
 
 #include <freerdp/freerdp.h>
 
+#include "core/proxyconfig.h"
+
 #include <freerdp/event.h>
 #include <freerdp/gdi/gdi.h>
 #include <freerdp/graphics.h>
@@ -44,6 +46,12 @@ public:
         QString password;
         int desktopWidth = 1280;
         int desktopHeight = 800;
+        // 代理（SOCKS5 / HTTP CONNECT）。交给 FreeRDP 自带的传输层代理支持，
+        // 见 rdpworker.cpp 里 applyProxySettings() 的注释。
+        ProxyConfig proxy;
+        // 代理密码明文，由调用方从系统密钥链取出（ProxyConfig 里只有
+        // credentialRef）；代理不要求认证时为空。
+        QString proxyPassword;
     };
 
     explicit RdpWorker(ConnectParams params, QObject *parent = nullptr);
@@ -95,6 +103,8 @@ public:
 private:
     static BOOL handlePreConnect(freerdp *instance);
     void applyUserSettings(freerdp *instance, rdpSettings *settings);
+    // 代理设置。**必须在 freerdp_connect() 之前调**，它决定传输层怎么建连接。
+    void applyProxySettings(rdpSettings *settings);
     void applySecuritySettings(rdpSettings *settings);
     static BOOL handlePostConnect(freerdp *instance);
     static BOOL handleEndPaint(rdpContext *context);

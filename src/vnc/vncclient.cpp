@@ -43,6 +43,8 @@ void VncClient::connectToHost(const ConnectParams &params)
     workerParams.host = params.host;
     workerParams.port = params.port;
     workerParams.password = params.password;
+    workerParams.proxy = params.proxy;
+    workerParams.proxyPassword = params.proxyPassword;
     // 全局默认，不是每条连接单独配——每条连接单独配需要 ConnectionProfile
     // 的 protocolOptions 真的被读取，那是另一件事。
     {

@@ -383,10 +383,19 @@ QSplitter::handle:hover { background: #5980a6; }
   border-bottom: 1px solid rgba(29, 31, 32, 0.16);
   padding: 7px 10px; font-size: 12px;
 }
-#EditorSource {                            /* 源码模式 */
-  background: #e9e9ea; border: none;
-  font-family: "IBM Plex Mono", monospace; font-size: 12px;
+/* 文档字体——**知识库里的文档正文**共用下面这一条声明：编辑器普通(预览)模式
+   (#EditorPreview)、源码模式(#EditorSource)，以及团队共享那一边的只读正文
+   (#KbSharedBody)。改动之前它们不是一个东西：普通模式自己没有 font-family，
+   顺着上面那条 QWidget 规则用了界面字体(Barlow Condensed 14px)，源码模式是
+   等宽族 12px，同一个文档切一下模式、或者换个入口看，就换一副面孔。现在统一
+   走"设置 · 外观 · 文档字体"(默认就是原来源码模式那套)，theme.cpp 的
+   applyDocumentFontOverride() 按用户选择把这一条整体改写；那个函数的正则
+   锚定 #EditorSource 这个选择器，往这一组里增删选择器时记得回去看一眼它。 */
+#EditorSource, #EditorPreview, #KbSharedBody {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
 }
+#EditorSource { background: #e9e9ea; border: none; }   /* 源码模式 */
 #EditorPreview { background: #f2f2f3; border: none; }
 
 /* ── 设置窗口 ───────────────────────────────────── */

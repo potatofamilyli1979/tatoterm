@@ -73,6 +73,11 @@ SharedKbView::SharedKbView(SyncClient *syncClient, QWidget *parent) : QWidget(pa
     detailLayout->addLayout(headRow);
 
     m_body = new QTextBrowser(detailSide);
+    // 正文走"设置 · 外观 · 文档字体"——跟知识库编辑器两个模式共用 QSS 里那一条
+    // font-family 声明(#EditorSource, #EditorPreview, #KbSharedBody，见
+    // assets/qss/tatoterm-light.qss)。不给 objectName 的话它会顺着裸 QWidget 规则
+    // 用界面字体，同一个文档在"自己编辑"和"别人共享给我"两处长得不一样。
+    m_body->setObjectName(QStringLiteral("KbSharedBody"));
     // 只读，但要能选中复制；外链交给系统浏览器，不在这个控件里导航。
     m_body->setOpenExternalLinks(true);
     m_body->setFrameShape(QFrame::NoFrame);

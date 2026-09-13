@@ -1,7 +1,7 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有四个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
-`bundled_font.cpp`。
+目前有五个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+`bundled_font.cpp`、`document_font.cpp`。
 
 ## `rdp_desktop_size.cpp` —— RDP 请求的桌面尺寸
 
@@ -57,7 +57,7 @@ rdp->分辨率和其他的挤在一起"。
 | 分页 | 最小高度 | 结果 |
 |---|---|---|
 | 通用 | 648 | 超出 27px |
-| 外观 | 408 | 放得下 |
+| 外观 | 453 | 放得下 |
 | 终端 | 479 | 放得下 |
 | 远程桌面 | 720 | 超出 117px |
 | 快捷键 | 194 | 放得下 |
@@ -151,6 +151,36 @@ Noto Sans CJK SC），于是旧代码会把一款**无关字体**的副本改掉
 的选择后面紧跟着内置那款、它在 Noto 前面，而且控件上的汉字宽度等于内置字体单族
 （36px，而 Noto 是 45px——不是它才算过）。
 
+## `document_font.cpp` —— 知识库文档正文的字体必须是同一个
+
+用户反馈：同一个文档在"普通"和"源码"两个模式下字体不一样。原因是普通模式自己
+没有 `font-family`，顺着 QSS 顶部那条 `QWidget` 规则用了界面字体（Barlow Condensed
+14px）；源码模式写死 `"IBM Plex Mono", monospace 12px`；团队共享那边的只读正文也是
+`QTextBrowser` 默认走界面字体。修法是把三者收敛到 QSS 里**同一条**声明
+（`#EditorSource, #EditorPreview, #KbSharedBody { … }`），再让
+`theme::applyDocumentFontOverride()` 按新增的"设置 · 外观 · 文档字体"改写它。
+
+这条链子断在哪一环都不报错、不崩，只会表现为"看起来还是两个字体"或"设置点了没
+反应"，所以固定了这几条：
+
+1. 样式表里确实有一条几个 objectName **共用**的 `font-family` 声明，选择器列表里
+   三处都列全了，而且它们各自**没有**再单独声明一份（又写一份就是"改一条漏一条"
+   ——这条提醒自己别写错：共用规则里的 `#EditorPreview {` 只是子串，不算独立规则）；
+2. `theme::defaultDocumentFontFamily()`（设置页下拉框的初始值）是本机真实存在的
+   族名；
+3. 落到**真控件**（`QPlainTextEdit#EditorSource` + `QTextEdit#EditorPreview` +
+   `QTextBrowser#KbSharedBody`）上：三处拿到的字体族、字号完全一致；
+4. 设过一款文档字体后三处**一起**变（不是只改一个），且界面字体那条
+   `Barlow Condensed` 声明没被带偏。
+
+跟 `bundled_font.cpp` 一样在 `/tmp/tatoterm-document-font-test` 建沙箱（必须在任何
+QSettings 读取之前指向它），并且必须在两个进程里跑：
+
+```bash
+QT_QPA_PLATFORM=offscreen /tmp/document_font          # default：什么都没设过
+QT_QPA_PLATFORM=offscreen /tmp/document_font chosen   # 设过一款文档字体（DejaVu Sans Mono）
+```
+
 ## 用哪个脚本编
 
 `tools/build_against_app.sh`（**通用**，不是 assist 专属）：它复用
@@ -164,7 +194,7 @@ Noto Sans CJK SC），于是旧代码会把一款**无关字体**的副本改掉
 
 ```bash
 cmake --build build -j8
-for t in settings_layout settings_search rdp_desktop_size bundled_font; do
+for t in settings_layout settings_search rdp_desktop_size bundled_font document_font; do
   bash tools/build_against_app.sh tools/unit-tests/$t.cpp /tmp/$t
 done
 QT_QPA_PLATFORM=offscreen /tmp/settings_layout /tmp
@@ -172,4 +202,6 @@ QT_QPA_PLATFORM=offscreen /tmp/settings_search
 QT_QPA_PLATFORM=offscreen /tmp/rdp_desktop_size
 QT_QPA_PLATFORM=offscreen /tmp/bundled_font
 QT_QPA_PLATFORM=offscreen /tmp/bundled_font gone
+QT_QPA_PLATFORM=offscreen /tmp/document_font
+QT_QPA_PLATFORM=offscreen /tmp/document_font chosen
 ```

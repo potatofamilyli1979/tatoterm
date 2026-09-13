@@ -204,6 +204,27 @@ QString uiHeadingFontFamily();
 void setUiCjkFontFamily(const QString &family);
 QString uiCjkFontFamily();
 
+// 设置页"外观 · 字体"里的"文档字体"——**知识库里的文档正文共用**的字体：
+// 编辑器的普通(预览)模式和源码模式，以及团队共享那一边的只读正文。改动之前
+// 它们不是一个东西：普通模式跟着全局界面字体(QSS 里那条 QWidget 规则，Barlow
+// Condensed)，源码模式写死等宽族，同一个文档切一下模式、或者换个入口看，就换
+// 一副面孔。现在它们都走 QSS 里同一条声明(#EditorSource, #EditorPreview,
+// #KbSharedBody)，由 applyDocumentFontOverride() 按用户选择改写。
+// 用户没设过时就是源码模式原来那套候选族(QSS 里写的 "IBM Plex Mono",
+// monospace——本机没装 IBM Plex Mono 就由 Qt 回退到系统等宽字体，也就是用户
+// 看到的"系统默认字体")。
+// 跟界面字体/中文字体一样是"改动后需重启应用"，理由也相同：改的是 QSS 里的
+// font-family 声明，而全局样式表的字体声明优先级高于 QWidget::setFont()，
+// 只给编辑控件设 QFont 会被样式表盖掉。
+void setUiDocumentFontFamily(const QString &family);
+QString uiDocumentFontFamily();
+
+// 文档字体"当前真正生效的那一款"(用户没在设置里选过时用它)：即 QSS 里那条
+// 候选族的首选 "IBM Plex Mono" 经 Qt 解析后实际命中的字体族。设置页的
+// QFontComboBox 拿它当初始选中项——直接塞 "IBM Plex Mono" 的话，本机没装
+// 这款字体时下拉框会显示成一个并不存在的族名。调用时需要已有 QGuiApplication。
+QString defaultDocumentFontFamily();
+
 // 内置中文字体（未来荧黑 / Glow Sans SC 压缩体）的资源路径。registerBundledFonts()
 // 注册它，cjkfontnormalizer 直接从 qrc 读字节做宽度规范化。
 inline constexpr const char *kCjkFontResource = ":/fonts/GlowSansSC-Compressed-Regular.otf";

@@ -126,7 +126,7 @@ SettingsAppearancePage::SettingsAppearancePage(QWidget *parent) : QWidget(parent
     themeSection->addLayout(cardsGrid);
     root->addLayout(themeSection);
 
-    // ── 界面(缩放/界面字体真接生效，见头文件注释) ──
+    // ── 界面(缩放/界面字体/中文字体/文档字体真接生效，见头文件注释) ──
     auto *uiSection = new QVBoxLayout();
     uiSection->setSpacing(theme::kSpace2());
     uiSection->addWidget(settingswidgets::makeSectionHeading(this, tr("界面")));
@@ -170,6 +170,32 @@ SettingsAppearancePage::SettingsAppearancePage(QWidget *parent) : QWidget(parent
         this, tr("中文字体"), tr("与界面字体搭配使用，汉字走这一款；改动后需重启应用"),
         cjkCombo));
 
+    // 文档字体——知识库里的文档正文都用这一款：编辑器普通(预览)模式、源码
+    // 模式，以及团队共享那一边的只读正文(sharedkbview.cpp 的 #KbSharedBody)。
+    // 以前这几处不是一个东西：普通模式跟着上面那个界面字体走、源码模式是
+    // 写死的等宽族，同一个文档切一下模式、或者换个入口看，字体就变了；现在
+    // 它们都读 QSS 里那条共用的 font-family 声明，由
+    // theme::setUiDocumentFontFamily() 决定(见 theme.cpp 的
+    // applyDocumentFontOverride())。
+    // 这个下拉框**不加** setWritingSystem()/setFontFilters(MonospacedFonts)
+    // 之类的过滤：普通模式编辑的是 markdown 正文，用户完全可能想用一款比例
+    // 字体，限制成等宽反而把选择变少。
+    // 没设过时显示"当前真正生效的那一款"——QSS 里那条候选族的首选 IBM Plex
+    // Mono 是设计稿走 Google Fonts CDN 引入的、没随包分发，装没装看发行版，
+    // 所以直接用 QFontInfo 解析后的族名，不然下拉框可能指着一个本机并不存在
+    // 的族名。
+    auto *docCombo = new QFontComboBox(this);
+    settingswidgets::applyFontPreviewDelegate(docCombo);
+    const QString savedDoc = theme::uiDocumentFontFamily();
+    docCombo->setCurrentFont(
+        QFont(savedDoc.isEmpty() ? theme::defaultDocumentFontFamily() : savedDoc));
+    connect(docCombo, &QFontComboBox::currentFontChanged, this,
+            [](const QFont &font) { theme::setUiDocumentFontFamily(font.family()); });
+    uiRows->addWidget(settingswidgets::makeSettingsRow(
+        this, tr("文档字体"),
+        tr("知识库文档的正文都用这一款（编辑器两个模式与共享浏览）；改动后需重启应用"),
+        docCombo));
+
     // 只缩放字体(theme::monoFont()/headingFont() 参数化函数 + QSS
     // font-size 一次性替换)，不碰面板宽度/窗口尺寸这类结构性常量——原因见
     // docs/ARCHITECTURE.md 外观这一轮的取舍说明。不做实时生效，跟"改动后
@@ -199,13 +225,14 @@ SettingsAppearancePage::SettingsAppearancePage(QWidget *parent) : QWidget(parent
     uiSection->addLayout(uiRows);
     root->addLayout(uiSection);
 
-    // "缩放/界面字体"是"改动后需重启应用"——这个应用默认"关闭窗口时"是最小化到
-    // 托盘(见 sessionwindow.cpp)，光关窗口再打开根本不会重新构造任何 widget，
-    // 更谈不上重读一遍 QSettings，必须整个进程退出重启才会生效。光靠文字提示不
-    // 够直观，配一个"立即重启应用"按钮直接帮用户做这一步。这一行是跟通用页的
-    // "界面语言"共用的，逻辑见 settingswidgets.h 里 makeRestartRow() 的说明。
+    // "缩放/界面字体/中文字体/文档字体"都是"改动后需重启应用"——这个应用
+    // 默认"关闭窗口时"是最小化到托盘(见 sessionwindow.cpp)，光关窗口再打开
+    // 根本不会重新构造任何 widget，更谈不上重读一遍 QSettings，必须整个进程
+    // 退出重启才会生效。光靠文字提示不够直观，配一个"立即重启应用"按钮直接
+    // 帮用户做这一步。这一行是跟通用页的"界面语言"共用的，逻辑见
+    // settingswidgets.h 里 makeRestartRow() 的说明。
     root->addWidget(settingswidgets::makeRestartRow(
-        this, tr("缩放/界面字体改完不会立刻生效，需要重启应用")));
+        this, tr("缩放/字体改完不会立刻生效，需要重启应用")));
 
     root->addStretch(1);
 }

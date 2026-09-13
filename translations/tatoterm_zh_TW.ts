@@ -2647,29 +2647,39 @@
     </message>
     <message>
         <location filename="../src/app/settingsappearancepage.cpp" line="149" />
-        <location filename="../src/app/settingsappearancepage.cpp" line="181" />
+        <location filename="../src/app/settingsappearancepage.cpp" line="213" />
         <source>改动后需重启应用</source>
         <translation>變更後需重新啟動</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsappearancepage.cpp" line="164" />
+        <location filename="../src/app/settingsappearancepage.cpp" line="170" />
         <source>中文字体</source>
         <translation>中文字型</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsappearancepage.cpp" line="164" />
+        <location filename="../src/app/settingsappearancepage.cpp" line="170" />
         <source>与界面字体搭配使用，汉字走这一款；改动后需重启应用</source>
         <translation>與介面字型搭配使用，漢字使用這一款；變更後需重新啟動</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsappearancepage.cpp" line="180" />
+        <location filename="../src/app/settingsappearancepage.cpp" line="195" />
+        <source>文档字体</source>
+        <translation>文件字型</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsappearancepage.cpp" line="196" />
+        <source>知识库文档的正文都用这一款（编辑器两个模式与共享浏览）；改动后需重启应用</source>
+        <translation>知識庫文件的內文都用這一款（編輯器兩個模式與分享瀏覽）；變更後需重新啟動</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsappearancepage.cpp" line="211" />
         <source>缩放</source>
         <translation>縮放</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsappearancepage.cpp" line="202" />
-        <source>缩放/界面字体改完不会立刻生效，需要重启应用</source>
-        <translation>縮放／介面字型變更後不會立即生效，需要重新啟動</translation>
+        <location filename="../src/app/settingsappearancepage.cpp" line="235" />
+        <source>缩放/字体改完不会立刻生效，需要重启应用</source>
+        <translation>縮放／字型變更後不會立即生效，需要重新啟動</translation>
     </message>
 </context>
 <context>

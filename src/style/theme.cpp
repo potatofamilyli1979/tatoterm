@@ -2,6 +2,7 @@
 
 #include <QApplication>
 #include <QFile>
+#include <QFontInfo>
 #include <QPainter>
 #include <QPalette>
 #include <QPushButton>
@@ -93,6 +94,14 @@ QString &uiCjkFontFamilyFlag()
 {
     static QString family =
         QSettings().value(QStringLiteral("appearance/cjkFontFamily")).toString().trimmed();
+    return family;
+}
+
+// 同上，设置页"外观 · 文档字体"(知识库文档普通模式/源码模式共用的字体)。
+QString &uiDocumentFontFamilyFlag()
+{
+    static QString family =
+        QSettings().value(QStringLiteral("appearance/documentFontFamily")).toString().trimmed();
     return family;
 }
 
@@ -425,6 +434,44 @@ QString applyFontFamilyOverride(const QString &qss)
     }
     return result;
 }
+
+// 设置页"外观 · 文档字体"——知识库里的文档正文共用同一条 font-family 声明
+// (assets/qss/tatoterm-light.qss 里 #EditorSource, #EditorPreview, #KbSharedBody
+// 那条规则：编辑器两个模式 + 团队共享那一边的只读正文)。跟
+// applyFontFamilyOverride() 是同一类改写，但只改**锚定在 #EditorSource 上的
+// 那一条**：QSS 里另外十几条 font-family: "IBM Plex Mono" 是标签/说明文字用的，
+// 跟文档字体无关，不能碰。
+// 另外这一条不需要按字符回退拼中文族——它本来就是等宽族(用户没选时行为跟改动
+// 之前源码模式完全一致)，用户在下拉框里选了哪款就用哪款，仍以 monospace 兜底。
+//
+// 注意顺序：必须排在 applyFontFamilyOverride() 之后——那个函数只认以 "Barlow
+// 开头的声明，不会误改这一条；反过来这里也不会碰 Barlow 那批。
+QString applyDocumentFontOverride(const QString &qss)
+{
+    const QString chosen = uiDocumentFontFamilyFlag();
+    QStringList families;
+    if (!chosen.isEmpty())
+        families << QStringLiteral("\"%1\"").arg(chosen);
+    families << QStringLiteral("\"IBM Plex Mono\"") << QStringLiteral("monospace");
+
+    // 选择器列表里后面的选择器不写死（以后再加一个共用这条声明的 objectName 时
+    // 不用改这个正则）：只锚定开头的 #EditorSource,，中间怎么换行/加选择器都行。
+    static const QRegularExpression pattern(
+        QStringLiteral("(#EditorSource,\\s*[^{}]*\\{[^{}]*?font-family:\\s*)([^;]+)(;)"));
+    QString result = qss;
+    const QRegularExpressionMatch match = pattern.match(result);
+    if (!match.hasMatch()) {
+        // 只在用户真的选了字体时才吭一声：这时静默不改写等于"设置点了没反应"，
+        // 大概率是有人改了 QSS 里那个选择器的写法，得回来同步这个正则。
+        if (!chosen.isEmpty())
+            qWarning() << "[theme] 样式表里找不到文档正文(#EditorSource…)的字体声明，"
+                          "文档字体设置没有生效(选择器写法变了？)";
+        return result;
+    }
+    result.replace(match.capturedStart(2), match.capturedLength(2),
+                   families.join(QStringLiteral(", ")));
+    return result;
+}
 } // namespace
 
 void applyStyleSheet(QApplication &app)
@@ -443,7 +490,7 @@ void applyStyleSheet(QApplication &app)
         QString qss = readResourceFile(QStringLiteral(":/qss/tatoterm-light.qss"));
         if (darkModeFlag())
             qss += readResourceFile(QStringLiteral(":/qss/tatoterm-dark.qss"));
-        app.setStyleSheet(applyFontFamilyOverride(applyZoomToFontSizes(qss)));
+        app.setStyleSheet(applyDocumentFontOverride(applyFontFamilyOverride(applyZoomToFontSizes(qss))));
     };
     rebuild();
     QObject::connect(&watcher, &ColorSchemeWatcher::darkChanged, &app, [rebuild](bool) { rebuild(); });
@@ -530,6 +577,26 @@ void setUiCjkFontFamily(const QString &family)
 QString uiCjkFontFamily()
 {
     return uiCjkFontFamilyFlag();
+}
+
+void setUiDocumentFontFamily(const QString &family)
+{
+    const QString normalized = family.trimmed();
+    QSettings().setValue(QStringLiteral("appearance/documentFontFamily"), normalized);
+    uiDocumentFontFamilyFlag() = normalized;
+}
+
+QString uiDocumentFontFamily()
+{
+    return uiDocumentFontFamilyFlag();
+}
+
+QString defaultDocumentFontFamily()
+{
+    // QSS 里那条候选族的首选是 "IBM Plex Mono"(设计稿走 Google Fonts CDN 引入
+    // 的，没随包分发)，本机没装的话 Qt 会回退到系统等宽字体——QFontInfo 问出
+    // 的就是真正命中的那一款，设置页下拉框显示它才不会指着一个不存在的族名。
+    return QFontInfo(QFont(QStringLiteral("IBM Plex Mono"))).family();
 }
 
 void styleDynamic(QWidget *widget, std::function<void()> apply)

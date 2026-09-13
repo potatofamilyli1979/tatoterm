@@ -1,6 +1,7 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有三个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`。
+目前有四个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+`bundled_font.cpp`。
 
 ## `rdp_desktop_size.cpp` —— RDP 请求的桌面尺寸
 
@@ -107,6 +108,49 @@ layout 里只有视口，推不出"这一页有哪些小节"，于是每条结�
 QT_QPA_PLATFORM=offscreen /tmp/settings_search
 ```
 
+## `bundled_font.cpp` —— 随包分发的字体真的生效、且没被拉伸
+
+背景见 `assets/fonts/README.md`：界面字体（Barlow Condensed）和中文字体（未来荧黑
+压缩体 / Glow Sans SC）都是随包分发的，因为发行版基本不会预装。中文字体还有个
+陷阱：它是**压缩字形**（OS/2 `usWidthClass` = 2 = 62.5%），Qt 当它是**回退字体**
+时会做合成横向拉伸（×1.55），汉字会被撑宽。
+
+所以这个测试查两头：
+
+1. 字体真的编进了 qrc（`:/fonts/GlowSansSC-Compressed-Regular.otf`，字节数对得上）；
+2. `theme::defaultCjkFontFamily()` 拿到族名、`QFontDatabase` 里查得到；
+3. **规范化前确实是拉伸的**（1.5~1.7 倍）—— 这条不是在夸现状，是证明"测试量得
+   出拉伸"，不然下面那条就没意义；
+4. 调 `theme::normalizeCjkFontWidth()` 之后，回退链与单族宽度一致（1.00 倍）；
+5. 默认样式表里内置中文字体排在 `"Noto Sans CJK SC"` **前面**（排后面就白搭：
+   装了 Noto 的机器上汉字永远被 Noto 抢走）；
+6. `headingFont()` 的候选族里它在 `Barlow Condensed` **后面**（反了的话拉丁字符
+   会走中文字体里的拉丁字形）；
+7. 落到真控件上：QLabel 经 QSS 解析出的字体链里有它，且汉字宽度与单族一致。
+
+**它会在 `/tmp/tatoterm-bundled-font-test` 建一个沙箱并把
+`XDG_CONFIG_HOME`/`XDG_DATA_HOME`/`XDG_CACHE_HOME` 指过去**——必须在任何
+QSettings 读取之前（`theme.cpp` 那些是函数内 static，第一次读就缓存住了）。这样
+测的是"全新安装、什么都没设过"的**默认行为**，不受开发机上
+`[appearance] cjkFontFamily` 的影响。
+
+两个模式，**必须在两个进程里跑**（同上的 static 缓存原因）：
+
+```bash
+QT_QPA_PLATFORM=offscreen /tmp/bundled_font          # default：什么都没设过
+QT_QPA_PLATFORM=offscreen /tmp/bundled_font gone     # 选过一款本机现在没了的字体
+```
+
+`gone` 模式是写完测试才发现的**真问题**，值得记下来：拿 fontconfig 问一个不存在
+的族名，它**不返回空**，而是给你"最接近的"那款（实测请求一个随便编的名字，拿到
+Noto Sans CJK SC），于是旧代码会把一款**无关字体**的副本改掉宽度再注册进去，而
+真正要被修复的内置字体仍是没改过的 → 回退链里的汉字依旧被拉伸（实测 79px）。
+修完两处：① 定位字体时要比对匹配结果的 `FC_FAMILY` 是否真的含这个族名；② 内置
+那款**无论用户选没选都要规范化**（它固定接在回退链里当兜底），且排在用户选的那
+款**前面**注册（同族名时晚注册的赢，让用户的选择优先）。gone 模式现在断言：失效
+的选择后面紧跟着内置那款、它在 Noto 前面，而且控件上的汉字宽度等于内置字体单族
+（36px，而 Noto 是 45px——不是它才算过）。
+
 ## 用哪个脚本编
 
 `tools/build_against_app.sh`（**通用**，不是 assist 专属）：它复用
@@ -120,10 +164,12 @@ QT_QPA_PLATFORM=offscreen /tmp/settings_search
 
 ```bash
 cmake --build build -j8
-for t in settings_layout settings_search rdp_desktop_size; do
+for t in settings_layout settings_search rdp_desktop_size bundled_font; do
   bash tools/build_against_app.sh tools/unit-tests/$t.cpp /tmp/$t
 done
 QT_QPA_PLATFORM=offscreen /tmp/settings_layout /tmp
 QT_QPA_PLATFORM=offscreen /tmp/settings_search
 QT_QPA_PLATFORM=offscreen /tmp/rdp_desktop_size
+QT_QPA_PLATFORM=offscreen /tmp/bundled_font
+QT_QPA_PLATFORM=offscreen /tmp/bundled_font gone
 ```

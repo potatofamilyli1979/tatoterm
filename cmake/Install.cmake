@@ -22,6 +22,12 @@ install(TARGETS tatoterm RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES ${CMAKE_SOURCE_DIR}/assets/tatoterm.desktop
         DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 
+# 随包分发的两份字体许可（Barlow Condensed、未来荧黑/Glow Sans）。SIL OFL 1.1
+# 明确要求"分发时带上版权声明和许可全文"，装在 doc 目录下是标准做法。
+install(FILES ${CMAKE_SOURCE_DIR}/assets/fonts/OFL.txt
+              ${CMAKE_SOURCE_DIR}/assets/fonts/OFL-GlowSans.txt
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/tatoterm)
+
 # hicolor 图标——按标准 freedesktop 目录布局逐个装，不用 glob 整个目录搬，
 # 保证只装真正会用到的几个尺寸 + 可缩放 SVG。实际存在的尺寸用
 # `ls assets/icons/hicolor/` 核实过，是 16/22/24/32/48/64/128/256 这 8 档。

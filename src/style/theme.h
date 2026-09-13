@@ -198,10 +198,22 @@ QString uiHeadingFontFamily();
 // Barlow Condensed（或用户选的界面字体），中文用这一款。Qt 的字体族列表本来
 // 就是按字符回退的，不需要另外做混排逻辑。
 //
-// 中文字体不随包分发（动辄十几 MB，授权也各不相同），这里列的是本机已装的。
-// 空 = 用兜底的 Noto Sans CJK SC / 系统默认。
+// 中文字体现在**随包分发**（未来荧黑 / Glow Sans SC 压缩体，8.9MB，见
+// assets/fonts/README.md），所以这里的值空着也不会退到 Noto 去：走
+// defaultCjkFontFamily()，即内置那一款。列出的仍然是本机已装的字体。
 void setUiCjkFontFamily(const QString &family);
 QString uiCjkFontFamily();
+
+// 内置中文字体（未来荧黑 / Glow Sans SC 压缩体）的资源路径。registerBundledFonts()
+// 注册它，cjkfontnormalizer 直接从 qrc 读字节做宽度规范化。
+inline constexpr const char *kCjkFontResource = ":/fonts/GlowSansSC-Compressed-Regular.otf";
+
+// 默认的中文字体族名——用户没在"设置 · 外观 · 中文字体"里选时用它（内置那款）。
+// 由 registerBundledFonts() 按"Qt 实际认出来的族名"填（不写死：这款字体的
+// family(1) 是 "Glow Sans SC Compressed"、typographic family(16) 是
+// "Glow Sans SC"，Qt 用后者）；注册失败时返回空，调用方那时不插入这个族，
+// 退回 QSS 里写死的 "Noto Sans CJK SC"。
+QString defaultCjkFontFamily();
 
 // 应用最基础的全局配色。跟 applyStyleSheet() 配合：新版 QSS 主题系统落地
 // 时(见那个函数)实测过，裸 QWidget 选择器上设 background/color 会顺着

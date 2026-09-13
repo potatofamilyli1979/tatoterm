@@ -95,6 +95,15 @@ QString &uiCjkFontFamilyFlag()
         QSettings().value(QStringLiteral("appearance/cjkFontFamily")).toString().trimmed();
     return family;
 }
+
+// 内置中文字体的族名——registerBundledFonts() 里按“Qt 实际认出来的族名”填。
+// 不写死字符串：这款字体的 name 表里 family(1) 是 "Glow Sans SC Compressed"、
+// typographic family(16) 是 "Glow Sans SC"，Qt 用的是后者（实测），写死容易写错。
+QString &bundledCjkFamilyFlag()
+{
+    static QString family;
+    return family;
+}
 } // namespace
 
 void registerBundledFonts()
@@ -112,6 +121,37 @@ void registerBundledFonts()
         if (QFontDatabase::addApplicationFont(QString::fromLatin1(file)) < 0)
             qWarning() << "[theme] 内置字体注册失败:" << file;
     }
+
+    // 中文字体（未来荧黑 / Glow Sans SC 压缩体）同样随包分发：发行版基本都不会
+    // 预装它，而它决定了**整个界面的汉字观感**——中文在 QSS 里是当回退族用
+    // 的，用户没在“外观 · 中文字体”里选的时候就走这一款（见
+    // applyFontFamilyOverride() 与 defaultCjkFontFamily()）。
+    // 注意这里用 fromLatin1 不是 QStringLiteral：QStringLiteral 只吃字面量，
+    // 吃不下 kCjkFontResource 这种常量名。
+    const int cjkId = QFontDatabase::addApplicationFont(QString::fromLatin1(kCjkFontResource));
+    if (cjkId < 0) {
+        qWarning() << "[theme] 内置中文字体注册失败:" << kCjkFontResource;
+    } else {
+        const QStringList families = QFontDatabase::applicationFontFamilies(cjkId);
+        bundledCjkFamilyFlag() = families.value(0);
+        if (families.size() > 1) {
+            // 这款字体同时带 "Glow Sans SC" 和 "未来荧黑" 两套族名（中文平台/英文
+            // 平台各认一个）。Qt 只会报第一个，剩下的在 QFontComboBox 里也能看到，
+            // 不影响使用，但日志里记一笔方便对不上时排查。
+            qInfo() << "[theme] 内置中文字体额外族名:" << families.mid(1);
+        }
+        if (bundledCjkFamilyFlag().isEmpty()) {
+            qWarning() << "[theme] 内置中文字体没有族名（注册成功但 families() 为空？）:"
+                       << kCjkFontResource;
+        } else {
+            qInfo() << "[theme] 内置中文字体已注册:" << bundledCjkFamilyFlag();
+        }
+    }
+}
+
+QString defaultCjkFontFamily()
+{
+    return bundledCjkFamilyFlag();
 }
 
 
@@ -185,9 +225,14 @@ QFont headingFont(int pointSize, int weight)
     families << QStringLiteral("Barlow Condensed") << QStringLiteral("Barlow") << QStringLiteral("Arial Narrow");
     // 中文族拼在拉丁族**后面**，让汉字按字符回退到它，拉丁字符仍然走
     // Barlow Condensed。顺序反过来的话整段文字都会用中文字体里的拉丁字形。
+    // 内置那款**始终接在后面**（即使已经选了别的）：用户选过的字体后来被卸载、
+    // 或者换了台机器只带走了配置没带走字体时，有它在就不至于悄悄退到 Noto。
     const QString cjk = uiCjkFontFamilyFlag();
+    const QString bundledCjk = defaultCjkFontFamily();
     if (!cjk.isEmpty())
         families << cjk;
+    if (!bundledCjk.isEmpty() && bundledCjk != cjk)
+        families << bundledCjk;
     QFont f(families, qRound((pointSize + kFontSizeStep) * zoomFactor()));
     f.setWeight(QFont::Weight(weight));
     return f;
@@ -338,11 +383,17 @@ QString applyZoomToFontSizes(const QString &qss)
 // 用户选的中文字体。**中文族必须插在 "Noto Sans CJK SC" 前面**——原来全局
 // 那条规则里已经写了 Noto，如果把用户的选择追加到末尾，装了 Noto 的机器上
 // 汉字永远被 Noto 抢走，设置等于没生效。
+//
+// 注意这个函数**总是**会改写：中文字体"用户选了"和"内置默认"是两件事，
+// 即使两个都没设也还有内置那款要插（内置字体没注册成功时才会原样返回）。
 QString applyFontFamilyOverride(const QString &qss)
 {
     const QString heading = uiHeadingFontFamilyFlag();
-    const QString cjk = uiCjkFontFamilyFlag();
-    if (heading.isEmpty() && cjk.isEmpty())
+    // 中文部分：用户选的那款排前面，**内置那款始终接在后面**当兜底（用户选的
+    // 字体后来被卸载、或者换机器只带走了配置时，不至于悄悄退到 Noto）。
+    const QString chosen = uiCjkFontFamilyFlag();
+    const QString bundled = defaultCjkFontFamily();
+    if (heading.isEmpty() && chosen.isEmpty() && bundled.isEmpty())
         return qss;
     static const QRegularExpression pattern(QStringLiteral("font-family:\\s*(\"Barlow[^;]*);"));
     QString result = qss;
@@ -364,8 +415,10 @@ QString applyFontFamilyOverride(const QString &qss)
         if (!heading.isEmpty())
             families << QStringLiteral("\"%1\"").arg(heading);
         families << latin;
-        if (!cjk.isEmpty())
-            families << QStringLiteral("\"%1\"").arg(cjk);
+        if (!chosen.isEmpty())
+            families << QStringLiteral("\"%1\"").arg(chosen);
+        if (!bundled.isEmpty() && bundled != chosen)
+            families << QStringLiteral("\"%1\"").arg(bundled);
         families << rest;
         result.replace(match.capturedStart(), match.capturedLength(),
                        QStringLiteral("font-family: %1;").arg(families.join(QStringLiteral(", "))));

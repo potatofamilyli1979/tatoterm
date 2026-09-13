@@ -7,7 +7,7 @@
 // 原因(这台机器上逐像素量出来的，不是猜的)：
 //   * Qt 渲染文字时某个字符在当前字体里没有字形，就走"回退字体"。回退字体的
 //     font engine 是按**请求里的 stretch(100%)** 建的，而字体文件自己在 OS/2
-//     表里声明的 usWidthClass 是 2(UltraCondensed=62.5%)，两者对不上时 Qt 会按
+//     表里声明的 usWidthClass 是 2(ExtraCondensed=62.5%)，两者对不上时 Qt 会按
 //     100/62.5≈1.6 倍做**合成横向拉伸**，把字形"撑"到请求的宽度上——字形轮廓
 //     没换，只是 X 方向被拉宽了。
 //     实测：未来荧黑单族渲染 "汉字宽" 墨迹宽 49px；放在 Barlow Condensed 后面
@@ -20,26 +20,25 @@
 //     都试过，fc-match -v 显示 width 已经变成 100)Qt 照样拉伸：它认的是字体
 //     文件里的 OS/2.usWidthClass，不是 fontconfig 的 FC_WIDTH。
 //
-// 做法：把用户选中的中文字体**复制一份**到应用缓存目录，只改 OS/2 表里
-// usWidthClass 这一个字段(改成 5=Normal)，再用 addApplicationFont() 注册进本
-// 进程。同族名的应用字体优先于系统字体，所以 QSS/headingFont() 里那个字体族
-// 列表一个字都不用改，字形轮廓(真正的"瘦")也一个字节没动，只是让 Qt 不再自作
-// 主张去"补宽度"。字体是用户自己装的、不能改原文件，所以走副本。
+// 做法：把**当前生效的**中文字体复制一份、只改 OS/2 表里 usWidthClass 这一个
+// 字段(改成 5=Normal)，再用 addApplicationFontFromData() 注册进本进程。同族名的
+// 应用字体优先于系统字体，所以 QSS/headingFont() 里那个字体族列表一个字都不用改，
+// 字形轮廓(真正的"瘦")也一个字节没动，只是让 Qt 不再自作主张去"补宽度"。
 //
-// 只在需要时做(字体本来就声明 Normal 就直接返回)，副本按"源文件路径+大小+修改
-// 时间"缓存，同一款字体只生成一次。
+// 字体文件本身（不管是用户装的还是随包带的那款）都不改，只改内存里这份副本：
+// 用户装的字体本来就不该动；随包那款的授权(OFL 1.1)虽然允许修改后分发，但改过的
+// 字体不该当"原版"发出去，所以也只改内存。
 
 #include "style/cjkfontnormalizer.h"
 
 #include <QDebug>
-#include <QDir>
 #include <QFile>
-#include <QFileInfo>
 #include <QFont>
 #include <QFontDatabase>
 #include <QRawFont>
 #include <QSettings>
-#include <QStandardPaths>
+
+#include "style/theme.h"
 
 #ifdef TATOTERM_HAVE_FONTCONFIG
 #include <fontconfig/fontconfig.h>
@@ -105,8 +104,17 @@ QByteArray readAll(const QString &path)
     return file.readAll();
 }
 
-// 按族名问 fontconfig 要字体文件路径。Qt 在 Linux 上本来就依赖 fontconfig，
-// 但开发包不一定装了(见 CMakeLists.txt 里那段说明)，没编进来就返回空 => 跳过。
+// 按族名问 fontconfig 要**已安装**字体的文件路径。Qt 在 Linux 上本来就依赖
+// fontconfig，但开发包不一定装了(见 CMakeLists.txt 里那段说明)，没编进来就返回空。
+//
+// **必须确认匹配到的真的是这个族**：FcFontMatch() 对不存在的族名不会返回空，
+// 而是给你"最接近的"那款（实测请求"TatoTerm 测试用不存在的字体"会拿到
+// /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc）。不判断的话我们会
+// 把一款**无关字体**的副本改掉宽度再注册进去，日志里还写着"已规范化: ← 那个
+// 并不存在的名字"——比不做还槽。所以拿匹配结果身上声明的 FC_FAMILY 跟请求比
+// 一次：真实安装的字体那儿会列全它所有的名字（同一款字体往往同时有中文名和
+// 英文名，实测请求"未来荧黑"命中的文件声明着 [未来荧黑][Glow Sans SC][未来荧黑
+// Compressed][Glow Sans SC Compressed]），比得上就算命中。
 QString locateFontFile(const QString &family)
 {
 #ifdef TATOTERM_HAVE_FONTCONFIG
@@ -120,8 +128,17 @@ QString locateFontFile(const QString &family)
     FcPattern *match = FcFontMatch(nullptr, pattern, &result);
     QString file;
     if (match) {
+        bool sameFamily = false;
+        for (int i = 0; !sameFamily; ++i) {
+            FcChar8 *name = nullptr;
+            if (FcPatternGetString(match, FC_FAMILY, i, &name) != FcResultMatch)
+                break;
+            sameFamily = family.compare(QString::fromUtf8(reinterpret_cast<const char *>(name)),
+                                        Qt::CaseInsensitive)
+                == 0;
+        }
         FcChar8 *value = nullptr;
-        if (FcPatternGetString(match, FC_FILE, 0, &value) == FcResultMatch && value)
+        if (sameFamily && FcPatternGetString(match, FC_FILE, 0, &value) == FcResultMatch && value)
             file = QString::fromUtf8(reinterpret_cast<const char *>(value));
         FcPatternDestroy(match);
     }
@@ -133,6 +150,65 @@ QString locateFontFile(const QString &family)
 #endif
 }
 
+// 一份待规范化的字体数据。description 只用于日志。
+struct FontSource
+{
+    QString description;
+    QByteArray data;
+};
+
+FontSource bundledCjkSource()
+{
+    const QString resource = QString::fromLatin1(theme::kCjkFontResource);
+    return {resource, readAll(resource)};
+}
+
+// 把一份字体数据的 OS/2.usWidthClass 改成 Normal 并注册进本进程。
+// reportFamily 是自检时拿来问"现在这个族名解析到的是什么宽度"的族名。
+void normalizeAndRegister(const FontSource &source, const QString &reportFamily)
+{
+    const QByteArray &data = source.data;
+    const int os2 = os2TableOffset(data);
+    const quint16 widthClass = widthClassOf(data, os2);
+    if (os2 < 0 || widthClass == 0) {
+        qWarning() << "[theme] 中文字体没有可改写的 OS/2 表(字体集合/网页字体?)，跳过宽度规范化:"
+                   << source.description;
+        return;
+    }
+    if (widthClass == kWidthClassNormal)
+        return; // 本来就声明成正常宽度，Qt 不会做合成拉伸，不用管
+
+    // 只动 OS/2 表里偏移 +6 的那个 uint16(大端)，表里其它字段、glyf/CFF 的
+    // 字形数据、head 里的 checksumAdjustment 都不碰——FreeType/fontconfig 装载时
+    // 都不校验这两处的校验和，实测能正常加载渲染。改完直接
+    // addApplicationFontFromData() 注册，**不落盘**：以前会在缓存目录里写一份
+    // 8MB 的副本(还要算路径+大小+mtime 的哈希)，而 Qt 本来就会自己保管这份数据，
+    // 没必要占用户的磁盘。
+    QByteArray patched = data;
+    patched[os2 + 6] = 0;
+    patched[os2 + 7] = char(kWidthClassNormal);
+    if (QFontDatabase::addApplicationFontFromData(patched) < 0) {
+        qWarning() << "[theme] 注册中文字体副本失败，跳过宽度规范化:" << source.description;
+        return;
+    }
+
+    // 自检：注册完再问一次这个族名现在解析到的字体声明的是什么宽度。同族名的
+    // 应用字体应该赢过系统字体；没赢(某些平台上应用字体的族名别名不生效)的话
+    // 这里读回的还是原值，日志里能一眼看出来，而不是留个"看起来修好了"的假象。
+    const QRawFont raw = QRawFont::fromFont(QFont(reportFamily));
+    const QByteArray rawOs2 = raw.fontTable(QByteArrayLiteral("OS/2"));
+    const quint16 applied =
+        rawOs2.size() >= 8 ? be16(reinterpret_cast<const uchar *>(rawOs2.constData()) + 6) : 0;
+    if (applied == kWidthClassNormal) {
+        qInfo() << "[theme] 中文字体宽度已规范化(避免 Qt 对回退字体做合成横向拉伸):"
+                << reportFamily << QStringLiteral("usWidthClass %1 -> %2").arg(widthClass).arg(applied)
+                << source.description;
+    } else {
+        qWarning() << "[theme] 中文字体宽度规范化没生效(注册后仍是 usWidthClass" << applied
+                   << ")，汉字可能还是被横向拉伸:" << reportFamily << source.description;
+    }
+}
+
 } // namespace
 
 void theme::normalizeCjkFontWidth()
@@ -140,75 +216,28 @@ void theme::normalizeCjkFontWidth()
     // 跟 theme.cpp 读的是同一个 key——这里直接读 QSettings，不动 theme.cpp 里那份
     // 懒加载缓存(那个缓存是给"每次构造 QFont 都要用"的场景准备的，跟这里的启动
     // 期一次性动作不是一回事)。
-    const QString family =
+    const QString chosen =
         QSettings().value(QStringLiteral("appearance/cjkFontFamily")).toString().trimmed();
-    if (family.isEmpty())
-        return; // 没选：走兜底的 Noto Sans CJK SC，它的宽度声明本来就是 Normal
+    const QString bundledFamily = theme::defaultCjkFontFamily();
 
-    const QString source = locateFontFile(family);
-    if (source.isEmpty()) {
-        qWarning() << "[theme] 定位中文字体文件失败，跳过宽度规范化:" << family;
-        return;
+    // 先注册内置那款，再注册用户选的那款——**顺序有讲究**：同族名时晚注册的赢，
+    // 而两者的族名可能重叠（内置的是"Glow Sans SC"/"未来荧黑"，用户很可能也是
+    // 同一族但装了别的字重/别的版本）。让晚注册的"用户的选择"赢才算尊重设置。
+    if (!bundledFamily.isEmpty()) {
+        const FontSource bundled = bundledCjkSource();
+        if (!bundled.data.isEmpty())
+            normalizeAndRegister(bundled, bundledFamily);
     }
 
-    const QByteArray data = readAll(source);
-    const int os2 = os2TableOffset(data);
-    const quint16 widthClass = widthClassOf(data, os2);
-    if (os2 < 0 || widthClass == 0) {
-        qWarning() << "[theme] 中文字体没有可改写的 OS/2 表(字体集合/网页字体?)，跳过宽度规范化:"
-                   << source;
-        return;
-    }
-    if (widthClass == kWidthClassNormal)
-        return; // 本来就声明成正常宽度，Qt 不会做合成拉伸，不用管
-
-    // 副本按"源文件路径+大小+修改时间"命名：换字体、或者字体文件本身更新了，
-    // 哈希就变、自动重新生成；同一款字体只生成一次。
-    const QFileInfo info(source);
-    const size_t key = qHash(QStringLiteral("%1|%2|%3")
-                                 .arg(info.absoluteFilePath())
-                                 .arg(info.size())
-                                 .arg(info.lastModified().toMSecsSinceEpoch()));
-    const QString cacheDir =
-        QStandardPaths::writableLocation(QStandardPaths::CacheLocation)
-        + QStringLiteral("/normalized-fonts");
-    QDir().mkpath(cacheDir);
-    const QString suffix = info.suffix().isEmpty() ? QStringLiteral("ttf") : info.suffix();
-    const QString cachePath = QStringLiteral("%1/%2-%3.%4")
-                                  .arg(cacheDir, info.completeBaseName(),
-                                       QString::number(qulonglong(key), 16), suffix);
-
-    if (!QFile::exists(cachePath)) {
-        QByteArray patched = data;
-        // usWidthClass 是 OS/2 表里偏移 +6 的那个 uint16(大端)，只动这两个字节，
-        // 表里的其它字段、glyf/CFF 的字形数据、head 里的 checksumAdjustment 都不碰
-        // ——FreeType/fontconfig 装载时都不校验这两处的校验和，实测能正常加载渲染。
-        patched[os2 + 6] = 0;
-        patched[os2 + 7] = char(kWidthClassNormal);
-        QFile out(cachePath);
-        if (!out.open(QIODevice::WriteOnly) || out.write(patched) != patched.size()) {
-            qWarning() << "[theme] 写中文字体副本失败，跳过宽度规范化:" << cachePath;
-            return;
+    if (!chosen.isEmpty()) {
+        const QString path = locateFontFile(chosen);
+        if (path.isEmpty()) {
+            // 用户选的那款在本机已经没有了（卸载了、或者拷配置文件换了机器）。
+            // 不用怕：回退链里固定接的内置那款会接管，见 applyFontFamilyOverride()。
+            qInfo() << "[theme] 用户选中文字体在本机找不到，由内置中文字体兜底:" << chosen
+                    << "->" << bundledFamily;
+        } else {
+            normalizeAndRegister({path, readAll(path)}, chosen);
         }
-    }
-
-    if (QFontDatabase::addApplicationFont(cachePath) < 0) {
-        qWarning() << "[theme] 注册中文字体副本失败，跳过宽度规范化:" << cachePath;
-        return;
-    }
-
-    // 自检：注册完再问一次这个族名现在解析到的字体声明的是什么宽度。同族名的
-    // 应用字体应该赢过系统字体；没赢(某些平台上应用字体的族名别名不生效)的话
-    // 这里读回的还是原值，日志里能一眼看出来，而不是留个"看起来修好了"的假象。
-    const QRawFont raw = QRawFont::fromFont(QFont(family));
-    const QByteArray rawOs2 = raw.fontTable(QByteArrayLiteral("OS/2"));
-    const quint16 applied =
-        rawOs2.size() >= 8 ? be16(reinterpret_cast<const uchar *>(rawOs2.constData()) + 6) : 0;
-    if (applied == kWidthClassNormal) {
-        qInfo() << "[theme] 中文字体宽度已规范化(避免 Qt 对回退字体做合成横向拉伸):" << family
-                << QStringLiteral("usWidthClass %1 -> %2").arg(widthClass).arg(applied) << source;
-    } else {
-        qWarning() << "[theme] 中文字体宽度规范化没生效(注册后仍是 usWidthClass"
-                   << applied << ")，汉字可能还是被横向拉伸:" << family;
     }
 }

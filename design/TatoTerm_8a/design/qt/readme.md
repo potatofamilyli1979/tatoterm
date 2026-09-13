@@ -84,6 +84,8 @@ QSS 靠 objectName 选中，所以这些名字是接口的一部分，不要随�
 
 Barlow Condensed（标题）、Barlow（正文）、IBM Plex Mono（等宽）。都不是系统自带，随程序打包并 `QFontDatabase::addApplicationFont`；中文回退在 QSS 里已写 `Noto Sans CJK SC`，Windows 上追加 `Microsoft YaHei`。
 
+**追记（2026-09-13）**：中文字体后来也随包分发了——**未来荧黑压缩体**（Glow Sans SC Compressed，OFL 1.1，8.9MB）当默认值，配 Barlow Condensed 的窄字宽；QSS 里的 `Noto Sans CJK SC` 退居最后的兜底位置。用户在"设置 · 外观 · 中文字体"里可以换成别的。理由、体积取舍、以及"压缩字形必须做宽度规范化"那条见 `assets/fonts/README.md`。
+
 ## 折叠断点
 
 窗口宽 < 1120 收起详情面板（改为列表内展开），< 900 分组面板变浮层，最小窗口 960×600，中间列保底 520。在 `resizeEvent` 里切，不用 QSS。

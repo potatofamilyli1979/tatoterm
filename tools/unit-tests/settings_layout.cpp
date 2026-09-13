@@ -44,6 +44,7 @@
 #include "core/syncclient.h"
 #include "core/truststore.h"
 #include "knowledgebase/kbdocumentstore.h"
+#include "style/cjkfontnormalizer.h"
 #include "style/theme.h"
 #include "team/teamstore.h"
 
@@ -204,7 +205,9 @@ int main(int argc, char **argv)
     // **必须加载真实样式表与字体**：标题栏高度（38px）、设置行的行高（44/40）、
     // 字号（13.5/12px）、#RowHint 之类的尺寸全在 assets/qss/*.qss 里。不加载的话
     // 量到的是 Qt 默认样式下的尺寸（正文区高 629 而不是 622），跟应用里对不上。
+    // 顺序照抄 main.cpp：注册自带字体（含中文字体）-> 规范化中文字体宽度 -> 样式表。
     theme::registerBundledFonts();
+    theme::normalizeCjkFontWidth();
     theme::applyBasePalette(app);
     theme::applyStyleSheet(app);
 

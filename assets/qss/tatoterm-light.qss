@@ -17,8 +17,9 @@
 QWidget {
   /* 默认界面字体是 Barlow Condensed——随包分发、启动时注册（见
      assets/fonts/README.md），不依赖系统装没装。"Barlow" 留作兜底。
-     中文字体由设置页"外观 · 中文字体"插在 Noto 前面，见
-     theme.cpp 的 applyFontFamilyOverride()。 */
+     中文字体**同样随包分发**（未来荧黑压缩体），用户没在"外观 · 中文字体"里
+     选的时候由 theme.cpp 的 applyFontFamilyOverride() 插在 Noto 前面；
+     这里写着的 "Noto Sans CJK SC" 只是最后的兜底（内置字体没注册成功时）。 */
   font-family: "Barlow Condensed", "Barlow", "Noto Sans CJK SC", sans-serif;
   font-size: 14px;
 }

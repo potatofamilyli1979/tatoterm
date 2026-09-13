@@ -25,6 +25,7 @@
 #include "core/syncclient.h"
 #include "core/truststore.h"
 #include "knowledgebase/kbdocumentstore.h"
+#include "style/cjkfontnormalizer.h"
 #include "style/theme.h"
 #include "team/teamstore.h"
 
@@ -43,7 +44,9 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     setvbuf(stdout, nullptr, _IONBF, 0);
     QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::NoProxy));
+    // 顺序照抄 main.cpp：注册自带字体（含中文字体）-> 规范化中文字体宽度 -> 样式表。
     theme::registerBundledFonts();
+    theme::normalizeCjkFontWidth();
     theme::applyBasePalette(app);
     theme::applyStyleSheet(app);
 

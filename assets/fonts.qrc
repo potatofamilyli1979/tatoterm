@@ -4,5 +4,15 @@
         <file alias="BarlowCondensed-Medium.ttf">fonts/BarlowCondensed-Medium.ttf</file>
         <file alias="BarlowCondensed-SemiBold.ttf">fonts/BarlowCondensed-SemiBold.ttf</file>
         <file alias="BarlowCondensed-Bold.ttf">fonts/BarlowCondensed-Bold.ttf</file>
+        <!-- 中文字体（未来荧黑 / Glow Sans SC，压缩字形），8.9MB，**不压缩**。
+             试过两种压缩，结论都是不值得：
+             * zstd：这个 Qt 构建的 rcc 里被关掉了（rcc help 里有 no-zstd 那个开关），
+               写了也不生效；
+             * zlib -9：只能压到 83%（7.4MB），而 rcc 默认 threshold 要求压到 70%
+               以下才采用，写了等于没写；就算强行把 threshold 调高让它采用，也只省
+               1.5MB，换来每次启动多一次解压；
+             不压缩：二进制 +8.9MB（8.1MB 到 17.0MB），字体按需读一次，最省事。
+             将来换到带 zstd 的 Qt 构建再考虑。 -->
+        <file alias="GlowSansSC-Compressed-Regular.otf">fonts/GlowSansSC-Compressed-Regular.otf</file>
     </qresource>
 </RCC>

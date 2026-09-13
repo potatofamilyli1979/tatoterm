@@ -152,12 +152,18 @@ SettingsAppearancePage::SettingsAppearancePage(QWidget *parent) : QWidget(parent
     // 拉丁字符用界面字体（默认 Barlow Condensed），汉字按字符回退到这里选的
     // 这一款（见 theme.cpp 的 applyFontFamilyOverride()）。
     // setWritingSystem(SimplifiedChinese) 让下拉框只列本机真的带中文字形的
-    // 字体——列一个没有汉字的字体进来，选了等于没选。
+    // 字体——列一个没有汉字的字体进来，选了等于没选（**随包带的未来荧黑也在
+    // 这个列表里**：应用字体同样进 QFontDatabase，所以不装也一样能选到）。
+    // 没设过时显示的是**真正生效的那一款**（内置的未来荧黑），不是以前那个
+    // 写死的 "Noto Sans CJK SC"——那个只在没装内置字体时才是实际用的。
     auto *cjkCombo = new QFontComboBox(this);
     cjkCombo->setWritingSystem(QFontDatabase::SimplifiedChinese);
     settingswidgets::applyFontPreviewDelegate(cjkCombo);
     const QString savedCjk = theme::uiCjkFontFamily();
-    cjkCombo->setCurrentFont(QFont(savedCjk.isEmpty() ? QStringLiteral("Noto Sans CJK SC") : savedCjk));
+    const QString effectiveCjk =
+        savedCjk.isEmpty() ? theme::defaultCjkFontFamily() : savedCjk;
+    cjkCombo->setCurrentFont(QFont(effectiveCjk.isEmpty() ? QStringLiteral("Noto Sans CJK SC")
+                                                            : effectiveCjk));
     connect(cjkCombo, &QFontComboBox::currentFontChanged, this,
             [](const QFont &font) { theme::setUiCjkFontFamily(font.family()); });
     uiRows->addWidget(settingswidgets::makeSettingsRow(

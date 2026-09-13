@@ -120,6 +120,36 @@ QJsonObject readJsonObject(QNetworkReply *reply)
     return QJsonDocument::fromJson(reply->readAll()).object();
 }
 
+// 把一次**失败**的响应转成"能给用户看、也能进日志"的一句话：HTTP 状态码 +
+// 服务端 body 里的原因。以前失败分支直接用 reply->errorString()，对 HTTP 错误
+// 只会得到 "Bad Request"/"Internal Server Error" 这种没信息量的英文短语，
+// 服务端 JSON body 里的 detail/errors（到底为什么拒绝）被整个丢掉——用户报
+// "点立即同步报错"时，界面和日志里都查不出原因。
+// **只在失败分支调用**：它会 readAll() 把 body 读走。
+QString failedReplyMessage(QNetworkReply *reply)
+{
+    const QByteArray payload = reply->readAll();
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    QString detail;
+    const QJsonObject object = QJsonDocument::fromJson(payload).object();
+    if (!object.isEmpty()) {
+        // DRF 的错误体两种形状：{"detail": "…"}（权限/404/500 之类）和
+        // {"字段名": ["…"]}（校验失败）。前一种取 detail，后一种原样给 JSON。
+        const QJsonValue value = object.value(QStringLiteral("detail"));
+        if (value.isString())
+            detail = value.toString();
+        else
+            detail = QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact));
+    } else if (!payload.trimmed().isEmpty()) {
+        // 非 JSON（比如 Django 的 HTML 错误页）：压成一行、截断，别把整页塞进日志。
+        detail = QString::fromUtf8(payload).simplified();
+    }
+    if (detail.isEmpty())
+        detail = reply->errorString();
+    detail = detail.left(300);
+    return status > 0 ? QStringLiteral("HTTP %1：%2").arg(status).arg(detail) : detail;
+}
+
 // 知识库独立的同步水位线 key——见 syncclient.h 类注释：跟 profiles 的
 // "sync/lastSyncedAt" 互不影响。团队/消息的水位线不放在这——见
 // SyncClient::m_teamsWatermarkMs 的注释，那个必须是纯内存、不能落盘。
@@ -793,6 +823,11 @@ void SyncClient::sendDeviceHeartbeat()
 void SyncClient::finishSync(bool ok, const QString &error)
 {
     m_syncInProgress = false;
+    // 失败原因同时进日志：界面上那句提示是给用户看的，用户来报"同步报错"时
+    // 我们得能在日志里看到同一句话（各阶段的具体原因见各 perform*() 里的
+    // failedReplyMessage() 与 qWarning）。
+    if (!ok)
+        qWarning() << "[sync] 一轮同步失败:" << error;
     // 冲突是"事后补确认"，不是同步过程中真的暂停——冲突条目在
     // performPush()/performKbPush()/performTeamsPush() 里已经按"云端版本
     // 覆盖本机"的既有逻辑处理完了(不管走哪个策略，这一步都不变)，这里只是
@@ -871,7 +906,9 @@ void SyncClient::performPull(bool isRetryAfterRefresh)
         if (handleDeviceRevokedIfNeeded(reply))
             return;
         if (reply->error() != QNetworkReply::NoError) {
-            finishSync(false, reply->errorString());
+            const QString message = failedReplyMessage(reply);
+            qWarning() << "[sync] 连接与分组 pull 失败:" << message;
+            finishSync(false, message);
             return;
         }
 
@@ -1096,7 +1133,9 @@ void SyncClient::performPush()
             [this, reply, groupWireIdToLocalId, tagWireIdToLocalId, profileWireIdToLocalId, tombstoneServerIds]() {
                 reply->deleteLater();
                 if (reply->error() != QNetworkReply::NoError) {
-                    finishSync(false, reply->errorString());
+                    const QString message = failedReplyMessage(reply);
+                    qWarning() << "[sync] 连接与分组 push 失败:" << message;
+                    finishSync(false, message);
                     return;
                 }
 
@@ -1217,7 +1256,9 @@ void SyncClient::performKbPull(bool isRetryAfterRefresh)
         if (handleDeviceRevokedIfNeeded(reply))
             return;
         if (reply->error() != QNetworkReply::NoError) {
-            finishSync(false, reply->errorString());
+            const QString message = failedReplyMessage(reply);
+            qWarning() << "[sync] 知识库 pull 失败:" << message;
+            finishSync(false, message);
             return;
         }
 
@@ -1320,7 +1361,9 @@ void SyncClient::performKbPush()
         if (handleDeviceRevokedIfNeeded(reply))
             return;
         if (reply->error() != QNetworkReply::NoError) {
-            finishSync(false, reply->errorString());
+            const QString message = failedReplyMessage(reply);
+            qWarning() << "[sync] 知识库 push 失败:" << message;
+            finishSync(false, message);
             return;
         }
 
@@ -1556,7 +1599,9 @@ void SyncClient::performTeamsPull(bool isRetryAfterRefresh)
         if (handleDeviceRevokedIfNeeded(reply))
             return;
         if (reply->error() != QNetworkReply::NoError) {
-            finishSync(false, reply->errorString());
+            const QString message = failedReplyMessage(reply);
+            qWarning() << "[sync] 团队与消息 pull 失败:" << message;
+            finishSync(false, message);
             return;
         }
 
@@ -1810,7 +1855,9 @@ void SyncClient::performTeamsPush()
             [this, reply, teamTombstoneIds, membershipTombstoneIds, messageTombstoneIds]() {
                 reply->deleteLater();
                 if (reply->error() != QNetworkReply::NoError) {
-                    finishSync(false, reply->errorString());
+                    const QString message = failedReplyMessage(reply);
+                    qWarning() << "[sync] 团队与消息 push 失败:" << message;
+                    finishSync(false, message);
                     return;
                 }
 

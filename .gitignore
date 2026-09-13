@@ -33,6 +33,13 @@ server.tar.gz
 # 构建结果也已经进了 assets/icons/，不重复存一份。
 design/*/design/icons/out/
 
+# 自己下载解压的字体包——只留在本地备查，不进版本库（共约 5.6MB、57 个文件）。
+# **随包分发**的字体是 assets/fonts/ 顶层那几个文件（BarlowCondensed-*.ttf、
+# GlowSansSC-Compressed-Regular.otf）加两份 OFL，那些**要**提交，别写成
+# *.ttf/*.otf 这种通配，否则会把它们一起忽略掉。见 assets/fonts/README.md。
+assets/fonts/Barlow/
+assets/fonts/Barlow,Barlow_Condensed/
+
 # 升级包签名私钥——永远不要提交（见 packaging/release/sign-release.py）
 *.key
 signing.key

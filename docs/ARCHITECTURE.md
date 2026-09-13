@@ -321,10 +321,14 @@ scroll 累加取整），抽成 `RemoteDisplayView` 基类后 RDP/VNC 直接受�
   问题，现在两个都已经有随包自带的现成方案，不需要为了这个去承担"同时维护两套 SSH 后端"
   的代价了；libssh 那条路降级成纯粹"要不要重新实现 PTY 之外的东西"的选项，不再是必须。
   真正剩下的唯一硬骨头，回到了最开始那一条：QTermWidget/替代终端组件的 Windows PTY 支持。
-- **开机自启动是纯 Linux 实现**：`settingsgeneralpage.cpp` 的
-  `autostartFilePath()`/`writeAutostartFile()` 硬编码写 XDG `.desktop` 文件，零平台
-  分支。Windows 需要注册表 `Run` key 或启动文件夹快捷方式，macOS 需要 `LaunchAgents`
-  plist——三个都不难，但都要单独写一份。
+- **开机自启动是纯 Linux 实现**：`app/autostart.{h,cpp}` 是唯一写 XDG autostart 条目的
+  地方(设置页的开关写/删它，`main.cpp` 启动时读它+升级它)，零平台分支。条目里的
+  `Exec` 带 `--tray`——被登录自启动拉起来时只驻留托盘、不弹主窗口(跟设置页"开机自动
+  启动 · 登录后驻留托盘，不打开窗口"那句文案一致)；从应用菜单/终端手动启动没有这个
+  参数，照旧直接显示窗口。老版本写下的、`Exec` 不带参数的旧条目由
+  `autostart::upgradeLegacyEntry()` 在启动时原地补上(只动 `Exec=` 那一行，保留用户
+  自己加过的键)。Windows 需要注册表 `Run` key 或启动文件夹快捷方式，macOS 需要
+  `LaunchAgents` plist——三个都不难，但都要单独写一份。
 - **打包体系要重开**：`cmake/Install.cmake` 完全是 `.deb`/CPack 那一套(硬编码的 `.so`
   依赖包名列表)，Windows 需要 NSIS/WiX/MSI，macOS 需要 `.app` bundle + dmg +
   代码签名/公证。仓库里连"以前写过又在某次 git 历史重置里丢了"的 Windows 打包文件

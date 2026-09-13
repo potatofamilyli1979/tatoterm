@@ -6,6 +6,7 @@
 #include <QProcess>
 
 #include "app/sessionwindow.h"
+#include "app/autostart.h"
 #include "core/logging.h"
 #include "update/updateservice.h"
 #include "app/trayicon.h"
@@ -104,7 +105,9 @@ int main(int argc, char *argv[])
     QVector<BackgroundSession> backgroundSessions;
 
     QPointer<SessionWindow> window;
-    auto ensureWindow = [&]() -> SessionWindow * {
+    // 只负责"把窗口建出来"，不碰显示状态——隐藏启动(登录自启动带 --tray)
+    // 那一路需要"建了但不显示"这个中间状态，见本文件末尾。
+    auto createWindow = [&]() -> SessionWindow * {
         if (window.isNull()) {
             window = new SessionWindow(&store, &credentials, &trustStore, &syncClient);
             window->setAttribute(Qt::WA_DeleteOnClose);
@@ -113,10 +116,16 @@ int main(int argc, char *argv[])
                                   backgroundSessions.append({view, profileId});
                               });
         }
-        window->show();
-        window->raise();
-        window->activateWindow();
         return window;
+    };
+    // 用户明确要窗口时(托盘左键/托盘菜单/把后台会话接回来)走这个：没有就
+    // 现建一个，有就重新显示并置前——包括正处于"最小化到托盘"隐藏状态的窗口。
+    auto ensureWindow = [&]() -> SessionWindow * {
+        SessionWindow *w = createWindow();
+        w->show();
+        w->raise();
+        w->activateWindow();
+        return w;
     };
 
     TrayIcon tray;
@@ -184,17 +193,42 @@ int main(int argc, char *argv[])
         QSettings().setValue(QStringLiteral("session/lastSessionProfileIds"), ids);
     });
 
-    // Phase 0：启动即显示窗口，方便直接看到效果；要不要改成"仅托盘常驻、
-    // 启动不弹窗"是产品层面的选择，留到后面按需调整。
-    ensureWindow();
+    // 开机自启动相关——条目的路径/内容/X-GNOME 那一堆杂事全在 app/autostart.h
+    // 那个模块里(设置页写/删的就是同一份)。这里两件事：
+    // ① 老版本写下的条目 Exec 只有 "tatoterm"，登录后仍然会弹主窗口，跟设置页
+    //    "开机自动启动 · 登录后驻留托盘，不打开窗口"的承诺不符——启动时原地
+    //    升级一遍(下一次登录生效；这一次进程自己仍是被那种老条目拉起来的，
+    //    照旧弹窗，不做特殊处理)；
+    // ② 看这次是不是被自启动拉起来的：带 --tray 就只驻留托盘、不弹主窗口。
+    //    从应用菜单/终端手动启动没有这个参数，照旧直接显示窗口。
+    if (autostart::upgradeLegacyEntry())
+        qInfo().noquote() << QStringLiteral("[tatoterm] 自启动条目已升级：Exec 行补上 %1(登录后只驻留托盘)")
+                                  .arg(QString::fromLatin1(autostart::kTrayFlag));
+    const bool startHidden =
+        QCoreApplication::arguments().contains(QString::fromLatin1(autostart::kTrayFlag));
 
+    // "启动时恢复上次会话"的快照读出来(写那一半在 aboutToQuit 里，见上面那段
+    // 注释)；快照内容在这两条启动路径上都一样，区别只在窗口要不要显示。
+    QVector<qint64> restoreProfileIds;
     if (QSettings().value(QStringLiteral("app/restoreLastSession"), false).toBool()) {
-        const QStringList ids = QSettings().value(QStringLiteral("session/lastSessionProfileIds")).toStringList();
-        QVector<qint64> profileIds;
+        const QStringList ids =
+            QSettings().value(QStringLiteral("session/lastSessionProfileIds")).toStringList();
         for (const QString &s : ids)
-            profileIds << s.toLongLong();
-        if (!profileIds.isEmpty())
-            window->restoreSessions(profileIds);
+            restoreProfileIds << s.toLongLong();
+    }
+
+    if (startHidden) {
+        // 登录自启动：不弹窗口，只留托盘图标。有要恢复的会话时窗口照建，只是
+        // 不显示——恢复出来的本地终端/SSH 在后台跑着，跟用户点窗口 ✕ 选"最小化
+        // 到托盘"之后是同一种状态，从托盘把它打开就能看到；没有会话要恢复时
+        // 一个窗口都不建，登录后真的只剩下一个托盘图标。
+        qInfo() << "[tatoterm] 以" << autostart::kTrayFlag << "启动(登录自启动)，只显示托盘图标";
+        if (!restoreProfileIds.isEmpty())
+            createWindow()->restoreSessions(restoreProfileIds);
+    } else {
+        ensureWindow();
+        if (!restoreProfileIds.isEmpty())
+            window->restoreSessions(restoreProfileIds);
     }
 
     return app.exec();

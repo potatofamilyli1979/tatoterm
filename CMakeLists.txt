@@ -311,6 +311,8 @@ add_executable(tatoterm
     src/app/shortcutcapturedialog.cpp
     src/app/sessionwindow.h
     src/app/sessionwindow.cpp
+    src/app/autostart.h
+    src/app/autostart.cpp
     src/app/trayicon.h
     src/app/trayicon.cpp
 )

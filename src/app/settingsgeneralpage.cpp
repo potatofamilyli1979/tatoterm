@@ -1,63 +1,18 @@
 #include "app/settingsgeneralpage.h"
 
 #include <QComboBox>
-#include <QDir>
-#include <QFile>
-#include <QFileInfo>
 #include <QLabel>
 #include <QPushButton>
 #include <QSettings>
 #include <QSignalBlocker>
-#include <QStandardPaths>
-#include <QTextStream>
 #include <QVBoxLayout>
 
+#include "app/autostart.h"
 #include "app/settingsswitch.h"
 #include "app/settingswidgets.h"
 #include "core/translator.h"
 #include "style/theme.h"
 #include "update/updateservice.h"
-
-namespace
-{
-QString autostartFilePath()
-{
-    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) +
-        QStringLiteral("/autostart/tatoterm.desktop");
-}
-
-// 内容照抄 assets/tatoterm.desktop 加一行 X-GNOME-Autostart-enabled=true——
-// 后者不是标准 XDG autostart 规范要求的字段，但 GNOME/大多数桌面环境认这个
-// 键管"用户在设置里临时关掉了这个自启动项"，写上更保险(哪怕当前桌面环境
-// 不认，也无害)。
-bool writeAutostartFile()
-{
-    const QString path = autostartFilePath();
-    QDir().mkpath(QFileInfo(path).absolutePath());
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
-        return false;
-    QTextStream out(&file);
-    out << "[Desktop Entry]\n"
-           "Type=Application\n"
-           "Version=1.0\n"
-           "Name=TatoTerm\n"
-           "Comment=终端与远程桌面客户端\n"
-           "Exec=tatoterm\n"
-           "Icon=tatoterm\n"
-           "Terminal=false\n"
-           "Categories=Utility;TerminalEmulator;RemoteAccess;\n"
-           "StartupWMClass=tatoterm\n"
-           "X-GNOME-Autostart-enabled=true\n";
-    return true;
-}
-
-bool removeAutostartFile()
-{
-    QFile file(autostartFilePath());
-    return !file.exists() || file.remove();
-}
-} // namespace
 
 // 这一页所有 QSettings key 用 "app/" 前缀，不是 "general/"——踩过一次真实
 // 的坑，用独立小程序隔离验证过：QSettings 的 IniFormat 对字面量恰好是
@@ -95,7 +50,7 @@ SettingsGeneralPage::SettingsGeneralPage(QWidget *parent) : QWidget(parent)
     // 写同一个 group，容易跟同一时间别的分页/回调各自开的 QSettings 对象
     // 互相踩，见 docs/ARCHITECTURE.md 这一条的记录)。这里只按磁盘状态初始化
     // 开关的勾选状态，不再写回 QSettings。
-    m_autostartSwitch->setChecked(QFile::exists(autostartFilePath()));
+    m_autostartSwitch->setChecked(autostart::exists());
     connect(m_autostartSwitch, &SettingsSwitch::toggled, this, &SettingsGeneralPage::applyAutostart);
     startupRows->addWidget(settingswidgets::makeSettingsRow(this, tr("开机自动启动"),
                                                               tr("登录后驻留托盘，不打开窗口"),
@@ -255,8 +210,9 @@ SettingsGeneralPage::SettingsGeneralPage(QWidget *parent) : QWidget(parent)
 
 void SettingsGeneralPage::applyAutostart(bool enabled)
 {
-    const bool ok = enabled ? writeAutostartFile() : removeAutostartFile();
-    if (!ok) {
+    // 写/删的具体做法(条目路径、内容、为什么 Exec 要带 --tray)全在
+    // app/autostart.h 里，这里只管把结果反映到开关上。
+    if (!autostart::setEnabled(enabled)) {
         // 写/删失败(权限问题等)——把开关退回到磁盘实际状态，不假装成功。
         refreshAutostartFromDisk();
     }
@@ -267,7 +223,6 @@ void SettingsGeneralPage::applyAutostart(bool enabled)
 
 void SettingsGeneralPage::refreshAutostartFromDisk()
 {
-    const bool exists = QFile::exists(autostartFilePath());
     QSignalBlocker blocker(m_autostartSwitch);
-    m_autostartSwitch->setChecked(exists);
+    m_autostartSwitch->setChecked(autostart::exists());
 }

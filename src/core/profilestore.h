@@ -95,6 +95,21 @@ public:
     void setProfileServerId(qint64 localId, const QString &serverId, qint64 remoteUpdatedAt);
     void setTagServerId(qint64 localId, const QString &serverId, qint64 remoteUpdatedAt);
 
+    // 服务端明确拒收了这条 push（现在只有一种情况：它的 server_id 在服务端属于
+    // **别的账号**——本机换过账号时，本地会留着上一个账号分配的那个 UUID）。
+    // 做两件事：清掉 server_id（下一轮 push 会像新记录一样给它生成一个全新的
+    // UUID），并把 updated_at 顶到 watermarkMs 之后。
+    //
+    // 两件都必需：不清 server_id，每轮都拿那个坏 id 去撞服务端主键（那里只会回
+    // 500，用户看到的是"同步失败"且待同步计数永远清不掉——实测踩过）；只清
+    // server_id 不顶 updated_at，它会落在水位线之下、下一轮**根本不会被选中
+    // 重推**（push 只看 updated_at > 水位线），这条连接就静默地再也同步不上去了。
+    //
+    // watermarkMs 传本轮的水位线（m_pendingWatermarkMs），0 表示还不知道水位线
+    // （那就只清 server_id）。
+    // entityType 跟 SyncTombstone 一致："group" | "tag" | "profile"。
+    bool forgetServerId(const QString &entityType, const QString &serverId, qint64 watermarkMs = 0);
+
     // FK 重映射用，0 = 未找到。
     qint64 findGroupIdByServerId(const QString &serverId) const;
     qint64 findProfileIdByServerId(const QString &serverId) const;

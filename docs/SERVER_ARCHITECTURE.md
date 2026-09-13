@@ -116,12 +116,29 @@ server/
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/api/sync/pull/?since=<ISO时间戳>` | 拉取该用户自 `since` 起变化的 `groups`/`tags`/`profiles`(含墓碑)；不传 `since` = 全量 |
-| POST | `/api/sync/push/` | 推送本地变更，body: `{"groups": [...], "tags": [...], "profiles": [...]}`，逐条按 `id` upsert |
+| POST | `/api/sync/push/` | 推送本地变更，body: `{"groups": [...], "tags": [...], "profiles": [...]}`，逐条按 `id` upsert；响应 `{"applied": …, "conflicts": …, "rejected": …}` |
 
 **冲突策略**：last-write-wins，按 `updated_at` 比较。push 时如果服务端某条记录的
 `updated_at` 不早于客户端传上来的版本，服务端丢弃客户端这条改动，把服务端当前
 版本放进响应的 `conflicts` 里，客户端据此覆盖本地缓存，不出二次弹窗要求用户
 手动合并。
+
+**`rejected`（id 属于别的账号，2026-09-14 已修）**：查 id 时**不能带 `owner`
+过滤**。客户端换过账号之后，本地记录还带着上一个账号分配的那个 UUID；带上
+`owner` 查不到它，就会当新记录 INSERT，而那个 UUID 在库里真的存在（属于另一个
+账号）→ 撞主键 → `psycopg2.errors.UniqueViolation` → 整个请求 500，客户端只看到
+一个 HTTP 500、账号面板的待同步计数永远清不掉，而且**同一轮里排在连接后面的
+知识库/团队那几段全都不会执行**（一条坏记录卡住整条链，`syncclient.cpp` 的同步链
+是任一阶段失败就整轮结束）。
+
+现在按 id（不带 owner）查，查到是别人的就丢进 `rejected` 明确拒收这一条、不影响
+同一批里其它记录；客户端拿到 `rejected` 后清掉本地那条的 `server_id` 并把
+`updated_at` 顶到水位线之后，下一轮以全新的 UUID 重新推上来。跟 `teams/api.py`
+一直以来的做法一致（`sync` 与 `knowledgebase` 两处是漏了）。**注意不能改成"服务端
+偷偷换个 id 写进去"**：客户端是按"我发上去的那个 id"回写本地 `server_id` 的，换了
+就对不上，下一轮又会当新记录再写一遍，每轮同步在服务端多一份副本。
+
+对应测试：`server/sync/tests.py`、`server/knowledgebase/tests.py`。
 
 **跨账号引用的收紧（2026-09-10 已修）**：`jump_host`/`group`/`tags` 的序列化
 queryset 原来没有按 `owner` 过滤——不是"理论上存在"，实测验证过确实可利用：push

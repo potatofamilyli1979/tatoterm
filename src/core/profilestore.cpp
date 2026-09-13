@@ -507,6 +507,28 @@ QVector<ConnectionTag> ProfileStore::tagsChangedSince(qint64 since) const
     return result;
 }
 
+bool ProfileStore::forgetServerId(const QString &entityType, const QString &serverId, qint64 watermarkMs)
+{
+    if (serverId.isEmpty())
+        return false;
+    // 表名只能来自这里这几条字面量，不把调用方传进来的字符串拼进 SQL。
+    const QString table = entityType == QStringLiteral("group") ? QStringLiteral("groups")
+        : entityType == QStringLiteral("tag")                   ? QStringLiteral("tags")
+                                                                 : QStringLiteral("connections");
+    QSqlQuery q(m_db);
+    // MAX() 保证只往前顶——updated_at 本来就晚于水位线的话保持原值。
+    q.prepare(QStringLiteral("UPDATE %1 SET server_id = NULL, updated_at = MAX(updated_at, ?)"
+                             " WHERE server_id = ?")
+                  .arg(table));
+    q.addBindValue(watermarkMs + 1);
+    q.addBindValue(serverId);
+    if (!q.exec()) {
+        m_errorString = q.lastError().text();
+        return false;
+    }
+    return q.numRowsAffected() > 0;
+}
+
 QVector<ProfileStore::SyncTombstone> ProfileStore::pendingTombstones() const
 {
     QVector<SyncTombstone> result;

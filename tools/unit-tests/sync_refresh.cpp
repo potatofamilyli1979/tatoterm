@@ -22,6 +22,11 @@
 //   - 打开中的文档在**本地没有未保存改动**时才跟着远端更新（否则远端版本会把用户
 //     正在写的东西盖掉）——见 KbEditorView::refreshFromStoreIfUnmodified()。
 //
+// 第 6 步单独钉一个实测踩到的 500：本地记录带着"属于别的账号的 server_id"（本机
+// 换过账号），服务端以前会当新记录 INSERT -> 撞主键 -> 整个 push 回 500。现在
+// 服务端丢进 rejected，客户端要清掉那个坏 id、并把它当新记录重推一遍。服务端那侧
+// 的对应测试见 server/sync/tests.py。
+//
 // 做法：起一个假的同步服务端（fakesyncserver.h），造一个**真的 ConnectionManagerView**
 // （它构造时会自己 new TeamStore/MessageStore 并 attach 给 SyncClient，还会把
 // KbDocumentStore 一起接上——所以这里是端到端的，不是只调 store）。
@@ -30,6 +35,7 @@
 //   bash tools/build_against_app.sh tools/unit-tests/sync_refresh.cpp /tmp/sync_refresh
 //   QT_QPA_PLATFORM=offscreen /tmp/sync_refresh
 #include <QApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QJsonArray>
@@ -362,6 +368,46 @@ int main(int argc, char **argv)
     const int hostRowsFinal = hostRowCount(view);
     check(hostRowsFinal == 2, QStringLiteral("再加一条远端连接也照样出现在列表里"),
           QStringLiteral("行数 %1").arg(hostRowsFinal));
+
+    // ── 6) 服务端拒收了一条（它的 id 属于别的账号）：本地要能自愈 ──
+    // 实测踩到过：本机换过账号，本地连接还带着**上一个账号分配的那个 UUID**，
+    // push 上去时服务端按 owner 查不到 -> 当新记录 INSERT -> 撞主键 ->
+    // psycopg2.errors.UniqueViolation -> 整个 /api/sync/push/ 回 500。表现是
+    // 客户端只看到"同步失败"、账号面板的待同步计数永远清不掉，而且同一轮里排在
+    // 连接后面的知识库/团队那两段全都不会执行。
+    // 现在服务端把这种条目丢进 rejected（不影响同一批里其它记录），客户端收到后
+    // 要把它当"新记录"再来一遍：清掉 server_id、并把 updated_at 顶到水位线之后
+    // （只清 server_id 不够——它会落到水位线以下、下一轮根本不会被选中重推，
+    // 这条连接就静默地再也同步不上去了）。
+    const QString staleId = QStringLiteral("4dc051f9-3bb5-4fea-9ef0-24a3d92da748");
+    ConnectionProfile rejectedProfile;
+    rejectedProfile.name = QStringLiteral("换过账号的连接");
+    rejectedProfile.host = QStringLiteral("10.0.0.8");
+    rejectedProfile.port = 22;
+    rejectedProfile.username = QStringLiteral("root");
+    const qint64 rejectedLocalId = store.addProfile(rejectedProfile);
+    store.setProfileServerId(rejectedLocalId, staleId, QDateTime::currentMSecsSinceEpoch());
+    const auto rejectedRow = store.findProfile(rejectedLocalId);
+    check(rejectedRow.has_value() && rejectedRow->serverId == staleId,
+          QStringLiteral("本地这条先带着一个「属于别的账号的」server_id"));
+
+    server.rejectedProfileIds = QStringList{staleId};
+    check(roundTrip(), QStringLiteral("第七轮同步跑完了（服务端拒收了那个 id）"));
+    const QString afterReject = store.findProfile(rejectedLocalId)->serverId;
+    check(afterReject.isEmpty(),
+          QStringLiteral("收到 rejected 后清掉了本地 server_id（不再拿坏 id 去撞主键）"),
+          QStringLiteral("server_id=%1").arg(afterReject.isEmpty() ? QStringLiteral("<空>") : afterReject));
+
+    // 服务端不再拒收 -> 这一轮必须真的把它重推上去，而且是**新** UUID（不是那个
+    // 属于别人账号的 id）；服务端回的 id 又写回本地。这一条同时钉住"没把它弄丢"。
+    server.rejectedProfileIds = QStringList();
+    check(roundTrip(), QStringLiteral("第八轮同步跑完了（服务端不再拒收）"));
+    const QString resentId = store.findProfile(rejectedLocalId)->serverId;
+    check(!resentId.isEmpty() && resentId != staleId,
+          QStringLiteral("下一轮换成了新 UUID 重新推上去（记录没丢、也没再撞主键）"),
+          QStringLiteral("server_id=%1").arg(resentId.isEmpty() ? QStringLiteral("<空>") : resentId));
+    check(hostRowCount(view) == 3, QStringLiteral("这条连接还在列表里"),
+          QStringLiteral("行数 %1").arg(hostRowCount(view)));
 
     printf("\n%s：%d 项失败\n", g_failures == 0 ? "全部通过" : "有失败项", g_failures);
     return g_failures == 0 ? 0 : 1;

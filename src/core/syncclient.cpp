@@ -1175,6 +1175,34 @@ void SyncClient::performPush()
                     maxAppliedUpdatedAtMs = qMax(maxAppliedUpdatedAtMs, updatedAt);
                 }
 
+                // rejected——服务端明确拒收的条目。当前只有一种情况：这条记录的
+                // UUID 在服务端属于**别的账号**（本机换过账号，本地还留着上一个
+                // 账号分配的那个 id）。以前这种碰撞会撞服务端主键、整个请求回
+                // 500——客户端只看到"HTTP 500"，待同步计数永远清不掉，而且同一轮
+                // 里排在连接后面的知识库/团队那几段全都不会执行。
+                //
+                // 服务端现在把这种条目丢进 rejected（见 server/sync/api.py 的
+                // SyncPushView 注释）。这里要做的自愈：把本地这条的 server_id
+                // 清掉——下一轮 push 就会把它当新记录、生成一个全新的 UUID 推上去
+                // （服务端那条属于别的账号的记录一个字都不动）。
+                const QJsonObject rejected = root.value(QStringLiteral("rejected")).toObject();
+                const auto forgetRejected = [this](const QJsonObject &rej, const QString &kind,
+                                                   const QString &entityType) {
+                    for (const QJsonValue &v : rej.value(kind).toArray()) {
+                        const QJsonObject o = v.toObject();
+                        const QString rejectedId = o.value(QStringLiteral("id")).toString();
+                        if (m_store->forgetServerId(entityType, rejectedId, m_pendingWatermarkMs))
+                            qWarning().noquote()
+                                << QStringLiteral("[sync] 服务端拒收了一条 %1 记录(这个 id 属于别的账号)，"
+                                                  "已清掉本地 server_id，下一轮会以新 UUID 重推: %2 %3")
+                                       .arg(kind, rejectedId,
+                                            o.value(QStringLiteral("reason")).toString());
+                    }
+                };
+                forgetRejected(rejected, QStringLiteral("profiles"), QStringLiteral("profile"));
+                forgetRejected(rejected, QStringLiteral("groups"), QStringLiteral("group"));
+                forgetRejected(rejected, QStringLiteral("tags"), QStringLiteral("tag"));
+
                 const QJsonObject conflicts = root.value(QStringLiteral("conflicts")).toObject();
                 // 冲突快照——只做"连接"这一级(profiles)，不做分组/标签：
                 // ProfileStore 没有按 id 查单条分组/标签的方法(只有
@@ -1373,6 +1401,20 @@ void SyncClient::performKbPush()
             const QJsonObject o = v.toObject();
             m_kbStore->markDocumentSynced(o.value(QStringLiteral("id")).toString(),
                                            isoToEpochMs(o.value(QStringLiteral("updated_at")).toString()));
+        }
+
+        // rejected.documents——服务端明确拒收的文档(它的 id 在服务端属于别的账号，
+        // 本机换过账号时会出现)。这里**没法像连接那样自愈**：文档的 id 同时就是
+        // 服务端主键、本地 sidecar 名和正文文件名(<id>.md)，换一个 id 等于把这篇
+        // 文档在本机重建一遍，风险比收益大。所以先只把它记进日志——用户至少能从
+        // 日志里看出"这篇文档没同步上去"而不是只看到一个"同步失败"。
+        for (const QJsonValue &v : root.value(QStringLiteral("rejected")).toObject()
+                                          .value(QStringLiteral("documents")).toArray()) {
+            const QJsonObject o = v.toObject();
+            qWarning().noquote()
+                << QStringLiteral("[sync] 知识库文档被服务端拒收(这个 id 属于别的账号)，这条不会同步上去: %1 %2")
+                       .arg(o.value(QStringLiteral("id")).toString(),
+                            o.value(QStringLiteral("reason")).toString());
         }
 
         const QJsonArray kbConflicts = root.value(QStringLiteral("conflicts")).toObject().value(QStringLiteral("documents")).toArray();

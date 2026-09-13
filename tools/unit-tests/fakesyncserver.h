@@ -22,6 +22,7 @@
 #include <QJsonObject>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QTcpServer>
 #include <QTcpSocket>
 
@@ -46,6 +47,10 @@ public:
     QJsonArray teams;       // GET /api/teams/pull 的 teams/memberships/messages
     QJsonArray memberships;
     QJsonArray messages;
+
+    // /api/sync/push/ 要拒收哪些 profile id——模拟服务端那边的"这个 id 属于
+    // 别的账号"（客户端换过账号时本地会留着上一个账号分配的 UUID）。
+    QStringList rejectedProfileIds;
 
     // ---- 计数（断言用）----
     int meRequests = 0;      // /api/me/ 被请求了几次——"有没有重新拉"看它
@@ -151,10 +156,12 @@ private:
             if (trimmed.toLower().startsWith("authorization:"))
                 auth = trimmed.mid(trimmed.indexOf(':') + 1).trimmed();
         }
-        respond(socket, method, QString::fromLatin1(path), QString::fromLatin1(auth));
+        respond(socket, method, QString::fromLatin1(path), QString::fromLatin1(auth),
+                buffer.mid(headEnd + 4, contentLength));
     }
 
-    void respond(QTcpSocket *socket, const QByteArray &method, const QString &path, const QString &auth)
+    void respond(QTcpSocket *socket, const QByteArray &method, const QString &path, const QString &auth,
+                 const QByteArray &requestBody)
     {
         const QString key = QString::fromLatin1(method) + QLatin1Char(' ') + path;
         ++m_requestLog[key];
@@ -207,10 +214,33 @@ private:
             return;
         }
         if (method == "POST" && path == QStringLiteral("/api/sync/push/")) {
+            // 真服务端会把每条收下的记录盖个"现在"的 updated_at 回进 applied，
+            // 也会把拒收的（id 属于别的账号）丢进 rejected——这里照做，否则
+            // sync_refresh.cpp 里"客户端有没有按服务端给的 id 回写本地 server_id"
+            // 和"收到 rejected 后有没有自愈"这两件事根本测不了。
+            const QJsonObject sent = QJsonDocument::fromJson(requestBody).object();
+            QJsonArray appliedProfiles;
+            QJsonArray rejectedProfiles;
+            for (const QJsonValue &v : sent.value(QStringLiteral("profiles")).toArray()) {
+                const QJsonObject item = v.toObject();
+                const QString id = item.value(QStringLiteral("id")).toString();
+                if (rejectedProfileIds.contains(id)) {
+                    rejectedProfiles.append(QJsonObject{
+                        {QStringLiteral("id"), id},
+                        {QStringLiteral("reason"), QStringLiteral("id belongs to another account")}});
+                    continue;
+                }
+                QJsonObject echo = item;
+                echo[QStringLiteral("updated_at")] = isoNow();
+                appliedProfiles.append(echo);
+            }
             send(socket, 200, Json,
                  body({{QStringLiteral("server_time"), isoNow()},
-                       {QStringLiteral("applied"), QJsonObject()},
-                       {QStringLiteral("conflicts"), QJsonObject()}}));
+                       {QStringLiteral("applied"),
+                        QJsonObject{{QStringLiteral("profiles"), appliedProfiles}}},
+                       {QStringLiteral("conflicts"), QJsonObject()},
+                       {QStringLiteral("rejected"),
+                        QJsonObject{{QStringLiteral("profiles"), rejectedProfiles}}}}));
             return;
         }
         if (method == "GET" && path == QStringLiteral("/api/kb/pull/")) {

@@ -237,16 +237,25 @@ QT_QPA_PLATFORM=offscreen /tmp/profile_refresh
 3. 远端没变化的那一轮**一个变更信号都不发**（不然每 5 分钟一轮的自动同步会把列表
    反复重建，把用户正在看的选中态/滚动位置顶掉）；
 4. **打开着的文档**跟着远端更新（不用重开），但**本地有未保存改动时不被覆盖**；
-5. 列表是增量的：再加一条远端连接也照样出现。
+5. 列表是增量的：再加一条远端连接也照样出现；
+6. 账号换过之后本地留着"属于别的账号的 server_id"：服务端在 push 响应里把这条丢进
+   `rejected`，客户端要清掉本地那个坏 `server_id`（实测踩到过：不清的话每轮都拿它
+   去撞服务端主键，`/api/sync/push/` 回 500，待同步计数永远清不掉，而且同一轮里排
+   在连接后面的知识库/团队那两段全都不会执行），**而且要同时把 `updated_at` 顶到
+   水位线之后**——只清 server_id 的话它会落到水位线以下、下一轮根本不会被选中重推；
+   断言到"下一轮真的以**新** UUID 推上去了"（假服务端回 `applied` 时按真服务端那样
+   盖一个"现在"的 `updated_at`，服务端回的 id 又写回本地，所以 `server_id` 变成新值
+   就证明这一轮真的推过）。
 
 写完当场验过"测试能不能抓住原来的 bug"：把四处新接线临时注释掉重跑，
-上面第 1 条（行数 0）与团队/消息那两条确实报失败。
+上面第 1 条（行数 0）与团队/消息那两条确实报失败；服务端那两处的对应测试见
+`server/sync/tests.py` 与 `server/knowledgebase/tests.py`（同样验过"改回旧写法确实报错"）。
 
 ```bash
 QT_QPA_PLATFORM=offscreen /tmp/sync_refresh
 ```
 
-### 假服务端的两个坑
+### 假服务端的几个坑
 
 `fakesyncserver.h` 里的桩是按 "server/ 的 serializer 会吐什么" 写的，**少一个字段就
 会静默变样**：
@@ -257,6 +266,11 @@ QT_QPA_PLATFORM=offscreen /tmp/sync_refresh
   而且日志上完全看不出）；
 * memberships 里 `user` 必须是假 `/api/me/` 返回的那个数字 id，否则
   `applyTeamsPayload()` 的 `isMe` 判不出来，团队不会进"我的团队"。
+* `/api/sync/push/` 不是简单回一个空对象了：它会把请求里推上来的 profiles 原样
+  回进 `applied`（每条盖一个"现在"的 `updated_at`），`rejectedProfileIds` 里列出的
+  id 则回进 `rejected`——测"客户端有没有按服务端给的 id 回写本地"和"收到 rejected
+  后有没有自愈"都要靠它。改这个桩的时候注意：客户端只把 `applied` 当"推成功了"，
+  真服务端就是这么回的。
 
 ## 用哪个脚本编
 
@@ -264,6 +278,12 @@ QT_QPA_PLATFORM=offscreen /tmp/sync_refresh
 `build/CMakeFiles/tatoterm.dir/` 里 CMake 生成的编译/链接参数，只把 `main.cpp.o`
 换成测试自己的 main——链接的是同一份目标代码，不存在"测试里编的是另一份源码"
 这种假通过。前提是先跑过一次 `cmake --build build`。
+
+**注意这里有个反向的坑（踩过）**：既然链接的是构建目录里**已有**的目标文件，
+那么**改了 `src/` 下的代码、不重新 `cmake --build build`，测试跑的仍然是旧代码**。
+这次的症状是"改了 `syncclient.cpp` 却一点用都没有，断言照旧失败"，而且日志上看不出
+任何异常（连新加的那行 `qWarning` 都不打，因为它压根不在测试二进制的代码里）。
+改 app 源码之后一定要先重编应用，再编测试。
 
 需要真服务端的两套端到端测试在 `tools/assist-tests/`，跑法见那边的 README。
 

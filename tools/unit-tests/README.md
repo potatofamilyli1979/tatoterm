@@ -1,7 +1,8 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有五个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
-`bundled_font.cpp`、`document_font.cpp`。
+目前有七个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+`bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`。
+后两个共用一个 `fakesyncserver.h`（假同步服务端，不是测试本体）。
 
 ## `rdp_desktop_size.cpp` —— RDP 请求的桌面尺寸
 
@@ -181,6 +182,82 @@ QT_QPA_PLATFORM=offscreen /tmp/document_font          # default：什么都没�
 QT_QPA_PLATFORM=offscreen /tmp/document_font chosen   # 设过一款文档字体（DejaVu Sans Mono）
 ```
 
+## `profile_refresh.cpp` —— 昵称/头像要能实时刷新（假 HTTP 服务端）
+
+用户反馈：“账号与同步，昵称和头像功能，并不能实时更新，应用退出，再次启动才会
+生效。” 根因是 `SyncClient` **只在登录/恢复会话那一次**拉过 `/api/me/`，进程起来
+之后就再也不拉了——而昵称和头像是在**网页**账号管理页改的（客户端只有“已同步
+设备”/“管理后台”两个跳浏览器的入口，没有编辑界面），所以改完回到应用看到的
+一直是旧值。修法两处：① 每轮同步开头刷一遍（`beginPullChain()`）；② 账号面板
+显示出来时刷一遍（`AccountSyncPanel::showEvent()`）。另外 `/api/me/` 现在每轮同步
+都要走，而 access token 只有 30 分钟寿命，`fetchProfile()` 遇到 401 会先换 token
+再重试一次。
+
+这个测试拿一个**假 HTTP 服务端**（`QTcpServer`，实现同步链会碰到的那几个端点）
+把这些串起来真跑：用真的 `SyncClient`、真的登录/同步链，只把服务端换成本地说
+JSON 的桩。要钉的：
+
+1. 登录后拿得到昵称/头像（基线）；
+2. `syncNow()` 会重新拉一遍 `/api/me/`，而且头像 URL **没变**时也会重新下载
+   （服务端换头像是覆盖同名文件、URL 不变——按 URL 去重就等于换不了头像）；
+3. `refreshProfile()` 能刷新，而且把 `AccountSyncPanel` 真的 `show()` 一下也能
+   看到它发请求；
+4. access token 过期（服务端开始回 401）时会先换 token 再重试，不是静默失败。
+
+两个坑（都真的踩过，写在这里免得下次再踩）：
+
+* 要用 `QNetworkProxy::setApplicationProxy(NoProxy)`——这台机器上有系统代理，
+  不禁掉的话发给 `127.0.0.1` 假服务端的请求会被代理吞掉，表现为“一条请求都没
+  到”；
+* 解析请求行时想去 query 要判 `indexOf('?') >= 0` 再截，`QByteArray::left(-1)`
+  会得到**空数组**（路径全空，全走 401/404）。
+
+```bash
+QT_QPA_PLATFORM=offscreen /tmp/profile_refresh
+```
+
+## `sync_refresh.cpp` —— 同步的另外几类落地之后，界面靠什么知道
+
+用户问"连接的同步、知识库、团队是不是也实时更新的"。四条链的机制并不一样，这个
+测试把四条都钉住（账号资料那条见 `profile_refresh.cpp`）：
+
+| 链 | 怎么通知界面 |
+|---|---|
+| 连接（`ProfileStore`） | 它**不是 QObject、根本没有变更信号** → `ConnectionManagerView` 在 `syncFinished` 里显式 `refreshAll()` |
+| 知识库（`KbDocumentStore`） | `applyRemoteDocument()` 不逐条 emit（一次 pull 可能上百篇）→ `SyncClient` 整批落地后补发一次 `notifyRemoteChangesApplied()` |
+| 团队（`TeamStore`） / 消息（`MessageStore`） | 同上，补发 `teamsChanged()`/`messagesChanged()` |
+
+四条链都跑在一个**真的 `ConnectionManagerView`** 上（它构造时会自己 new
+`TeamStore`/`MessageStore` 并 attach 给 `SyncClient`、把 `KbDocumentStore` 也接上，
+所以是端到端的），服务端是本地假服务端。断言：
+
+1. 另一台设备/网页上新增的连接**自己出现在主机列表里**（不用手动刷新）；
+2. 团队/消息/文档落地后各自的变更信号响了，且数据真的在 store 里（未读数、
+   "我的团队"、正文落盘）；
+3. 远端没变化的那一轮**一个变更信号都不发**（不然每 5 分钟一轮的自动同步会把列表
+   反复重建，把用户正在看的选中态/滚动位置顶掉）；
+4. **打开着的文档**跟着远端更新（不用重开），但**本地有未保存改动时不被覆盖**；
+5. 列表是增量的：再加一条远端连接也照样出现。
+
+写完当场验过"测试能不能抓住原来的 bug"：把四处新接线临时注释掉重跑，
+上面第 1 条（行数 0）与团队/消息那两条确实报失败。
+
+```bash
+QT_QPA_PLATFORM=offscreen /tmp/sync_refresh
+```
+
+### 假服务端的两个坑
+
+`fakesyncserver.h` 里的桩是按 "server/ 的 serializer 会吐什么" 写的，**少一个字段就
+会静默变样**：
+
+* pull payload 里每条记录的 `deleted_at` 必须显式给 `null`——客户端判的是
+  `!o.value("deleted_at").isNull()`，缺这个 key 时 `value()` 返回 `Undefined`、
+  `isNull()` 为 false，于是整条被当成"远端删除"（踩过：连接一条都进不来，
+  而且日志上完全看不出）；
+* memberships 里 `user` 必须是假 `/api/me/` 返回的那个数字 id，否则
+  `applyTeamsPayload()` 的 `isMe` 判不出来，团队不会进"我的团队"。
+
 ## 用哪个脚本编
 
 `tools/build_against_app.sh`（**通用**，不是 assist 专属）：它复用
@@ -194,7 +271,7 @@ QT_QPA_PLATFORM=offscreen /tmp/document_font chosen   # 设过一款文档字体
 
 ```bash
 cmake --build build -j8
-for t in settings_layout settings_search rdp_desktop_size bundled_font document_font; do
+for t in settings_layout settings_search rdp_desktop_size bundled_font document_font profile_refresh sync_refresh; do
   bash tools/build_against_app.sh tools/unit-tests/$t.cpp /tmp/$t
 done
 QT_QPA_PLATFORM=offscreen /tmp/settings_layout /tmp
@@ -204,4 +281,6 @@ QT_QPA_PLATFORM=offscreen /tmp/bundled_font
 QT_QPA_PLATFORM=offscreen /tmp/bundled_font gone
 QT_QPA_PLATFORM=offscreen /tmp/document_font
 QT_QPA_PLATFORM=offscreen /tmp/document_font chosen
+QT_QPA_PLATFORM=offscreen /tmp/profile_refresh
+QT_QPA_PLATFORM=offscreen /tmp/sync_refresh
 ```

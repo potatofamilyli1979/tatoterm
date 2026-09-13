@@ -155,7 +155,20 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
 
     connect(m_syncClient, &SyncClient::loginFinished, this, [this](bool, const QString &) { refreshAccountIcon(); });
     connect(m_syncClient, &SyncClient::logoutFinished, this, [this]() { refreshAccountIcon(); });
-    connect(m_syncClient, &SyncClient::syncFinished, this, [this](bool, const QString &) { refreshAccountIcon(); });
+    connect(m_syncClient, &SyncClient::syncFinished, this, [this](bool, const QString &) {
+        refreshAccountIcon();
+        // 一轮同步会把远端改过的连接/分组/标签直接写进本地 SQLite，而
+        // ProfileStore 不是 QObject、根本没有变更信号（团队/消息/知识库那三个
+        // store 有，见它们各自的 notifyRemoteChangesApplied()），所以"另一台
+        // 设备/网页上改了连接"这件事只能在这里显式重载一次——不重载的话，新增/
+        // 改名/删除的连接到用户手动改一次列表（或重新打开窗口）才会出现。
+        // refreshAll() 就是为"数据变了、但不是本类自己的对话框改的"准备的入口
+        // （SessionWindow 写 last_connected_at 之后也用它），内部重读分组计数/
+        // 主机列表/详情面板，并且保留当前选中行（HostListView 按 id 记选中）。
+        // 不带 ok 判断：哪怕这一轮只在某一段失败了，之前几段 pull 落地的东西也
+        // 已经在库里了。
+        refreshAll();
+    });
     connect(m_syncClient, &SyncClient::profileUpdated, this, [this]() { refreshAccountIcon(); });
     // 冲突策略是"每次询问"时，一轮同步跑完如果有冲突就在这里弹
     // ConflictDialog——见 SyncClient::finishSync() 的"事后补确认"设计。

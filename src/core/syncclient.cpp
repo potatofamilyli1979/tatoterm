@@ -172,19 +172,16 @@ void SyncClient::restoreSession()
             switch (outcome) {
             case RefreshOutcome::Success:
                 startAutoSyncTimer();
-                // fetchProfile() 的 onDone 里才调 syncNow()，不是各发各的——
-                // 定时器 start() 只会在 5 分钟后第一次触发(kAutoSyncIntervalMs)，
-                // 而 TeamStore/MessageStore 是纯内存、重启即空(见 teamstore.h
-                // 类注释)，不立刻同步一次的话"重启 app 之后团队/消息要等最多
-                // 5 分钟才会重新出现"，用户看起来就像"没保存"。但立刻同步还
-                // 不够——如果 fetchProfile()/syncNow() 各自并发发出去，
-                // teams pull 的响应完全可能在 /api/me/ 响应之前就处理完，
-                // 那时 m_userId 还是 0，applyTeamsPayload() 会把"是不是我
-                // 自己的 membership"全部判成 false(见那边 isMe 的注释)，团队
-                // 表面上"同步成功"但看起来还是没有出现在"我的团队"里，跟压根
-                // 没同步一样。必须让 syncNow() 严格排在 fetchProfile() 完成
-                // 之后再发。
-                fetchProfile([this]() { syncNow(); });
+                // 不必自己先 fetchProfile() 再 syncNow()：syncNow() 的入口
+                // beginPullChain() 就是“先刷 /api/me/、再进 pull 链”，顺序跟
+                // 原来一样（而且现在每轮同步都会刷，昵称/头像不再只有这一次
+                // 机会）。
+                // 立刻同步一次的理由：定时器 start() 只会在 5 分钟后第一次
+                // 触发(kAutoSyncIntervalMs)，而 TeamStore/MessageStore 是纯
+                // 内存、重启即空(见 teamstore.h 类注释)，不立刻同步的话"重启
+                // app 之后团队/消息要等最多 5 分钟才会重新出现"，用户看起来
+                // 就像"没保存"。
+                syncNow();
                 break;
             case RefreshOutcome::AuthRejected:
                 handleAuthFailure(); // refresh token 已经失效(比如服务端吊销了)，退回未登录
@@ -251,11 +248,39 @@ void SyncClient::checkServerReachable()
     });
 }
 
-void SyncClient::fetchProfile(const std::function<void()> &onDone)
+void SyncClient::refreshProfile()
+{
+    if (!isLoggedIn())
+        return; // 未登录时没什么可拉的，也不该白白发一条请求
+    // access token 过期/还没拿到的情况由 fetchProfile() 内部处理（401 时换一个
+    // 再重试），这里不重复判断一遍。
+    fetchProfile();
+}
+
+void SyncClient::fetchProfile(const std::function<void()> &onDone, bool isRetryAfterRefresh)
 {
     QNetworkReply *reply = m_network->get(jsonRequest(QStringLiteral("/api/me/"), m_accessToken));
-    connect(reply, &QNetworkReply::finished, this, [this, reply, onDone]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, onDone, isRetryAfterRefresh]() {
         reply->deleteLater();
+        // access token 只有 30 分钟寿命，而这条请求现在**每轮同步**都要走
+        // （以前只有登录/恢复会话那一次，那时 token 刚拿到手、必然有效），
+        // 401 时先换一个再重试一次——不然进程跑过半小时之后就再也刷不到新
+        // 昵称/新头像了，表现成“改了也没用”。
+        // 换不到就静静跳过，**不在这里清登录态**：登录失效该不该处理由同步链
+        // 里那些 401 分支统一决定（pull/kb/teams 三条各自都会走 handleAuthFailure()），
+        // 一条附带的资料刷新不该越权把用户登出。
+        if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 401 &&
+            !isRetryAfterRefresh) {
+            refreshAccessToken([this, onDone](RefreshOutcome outcome) {
+                if (outcome == RefreshOutcome::Success && !m_accessToken.isEmpty()) {
+                    fetchProfile(onDone, true);
+                    return;
+                }
+                if (onDone)
+                    onDone();
+            });
+            return;
+        }
         if (reply->error() != QNetworkReply::NoError) {
             // 静默失败，昵称/user id 拿不到就继续用邮箱兜底，不打断登录/
             // 恢复会话主流程——但 onDone 仍然要调，不然调用方排在后面的
@@ -273,6 +298,9 @@ void SyncClient::fetchProfile(const std::function<void()> &onDone)
         emit profileUpdated();
         // 头像单独下一次——/api/me/ 只给 URL，图本身在 /media/ 下，公开可取。
         // 放在 emit 之后：昵称/id 不该等头像下载完才生效。
+        // **每次都重新下载**（不复用 m_avatarUrl 做“URL 没变就不下”）：服务端
+        // 换头像时是覆盖同名文件（见 accounts/models.py 的 avatar_upload_path），
+        // URL 根本不变，跳过下载就等于换不了头像。
         fetchAvatar(o.value(QStringLiteral("avatar")).toString());
         if (onDone)
             onDone();
@@ -313,13 +341,11 @@ void SyncClient::login(const QString &email, const QString &password, bool remem
         }
         startAutoSyncTimer();
         emit loginFinished(true, QString());
-        // syncNow() 排在 fetchProfile() 的 onDone 里，不是各发各的——见
-        // restoreSession() 里同样写法那段注释：teams pull 落地时判断
-        // "是不是我自己的 membership"要用 fetchProfile() 才会填上的
-        // m_userId，两个请求各自并发发出去的话，teams pull 的响应经常会
-        // 先于 /api/me/ 处理完，新建的团队就会因为 isMe 误判成 false 而
-        // 表面同步成功、实际没出现在"我的团队"里。
-        fetchProfile([this]() { syncNow(); });
+        // syncNow() 的入口是 beginPullChain()：先刷 /api/me/(昵称/头像/用户
+        // id)再进 pull 链——teams pull 落地时判断"这条 membership 是不是我
+        // 自己"要用 currentUserId()，所以 profile 必须先落地，见那个函数的
+        // 注释。
+        syncNow();
     });
 }
 
@@ -522,7 +548,9 @@ void SyncClient::syncNow()
     if (m_accessToken.isEmpty()) {
         refreshAccessToken([this](RefreshOutcome outcome) {
             if (outcome == RefreshOutcome::Success) {
-                performPull(false);
+                // 不是直接 performPull()：一轮同步的入口是 beginPullChain()
+                // （先刷 /api/me/ 再进 pull 链），见那个函数的注释。
+                beginPullChain();
                 return;
             }
             m_syncInProgress = false;
@@ -533,7 +561,7 @@ void SyncClient::syncNow()
         });
         return;
     }
-    performPull(false);
+    beginPullChain();
 }
 
 bool SyncClient::handleDeviceRevokedIfNeeded(QNetworkReply *reply)
@@ -786,6 +814,21 @@ void SyncClient::finishSync(bool ok, const QString &error)
     }
     m_pendingConflicts.clear();
     emit syncFinished(ok, error);
+}
+
+void SyncClient::beginPullChain()
+{
+    // 一轮同步的入口：先把 /api/me/（昵称/头像/用户 id）刷一遍，再进 pull 链。
+    // 昵称/头像是在**网页**账号管理页改的，以前只有登录/恢复会话那一次会拉，
+    // 进程起来之后再也不拉——“改完网页、回到应用还是旧昵称/旧头像，必须重启
+    // 应用”就是这么来的（用户反馈）。挂在这里之后，“立即同步”和 5 分钟一次的
+    // 自动同步都会顺带刷新。
+    // 同时这也保证了后面的 teams pull 用的是新鲜的用户 id——applyTeamsPayload()
+    // 判断“这条 membership 是不是我自己”读的是 currentUserId()，所以登录路径
+    // 上本来就必须“profile 先落地、再进 pull 链”，只是以前那个顺序写在
+    // login()/restoreSession() 里，现在收紧到这一处。
+    // fetchProfile() 成功、失败都会回调一次，所以断网也不会把链条卡住。
+    fetchProfile([this]() { performPull(false); });
 }
 
 void SyncClient::performPull(bool isRetryAfterRefresh)
@@ -1190,6 +1233,10 @@ void SyncClient::performKbPull(bool isRetryAfterRefresh)
 
 void SyncClient::applyKbDocumentsPayload(const QJsonArray &documents)
 {
+    // 这一批里真的落地了至少一篇才通知界面——不然每 5 分钟一轮的自动同步会
+    // 白白重建一次文档列表，把用户正在看的选中态/滚动位置顶掉。见
+    // KbDocumentStore::notifyRemoteChangesApplied() 的注释。
+    bool anyApplied = false;
     for (const QJsonValue &v : documents) {
         const QJsonObject o = v.toObject();
         const bool deleted = !o.value(QStringLiteral("deleted_at")).isNull();
@@ -1205,8 +1252,14 @@ void SyncClient::applyKbDocumentsPayload(const QJsonArray &documents)
         remote.sharedEditable = o.value(QStringLiteral("shared_editable")).toBool();
         remote.updatedAt = isoToEpochMs(o.value(QStringLiteral("updated_at")).toString());
         const QString body = o.value(QStringLiteral("body")).toString();
-        m_kbStore->applyRemoteDocument(remote, body, deleted);
+        if (m_kbStore->applyRemoteDocument(remote, body, deleted))
+            anyApplied = true;
     }
+    // 整批落地完再发一次变更信号，让文档列表/分类面板/左栏知识库角标跟着刷新
+    // （跟 ProfileStore 不同，ProfileStore 根本不是 QObject，连接列表由
+    // ConnectionManagerView 自己在 syncFinished 里重载，见那边的注释）。
+    if (anyApplied)
+        m_kbStore->notifyRemoteChangesApplied();
 }
 
 void SyncClient::performKbPush()
@@ -1522,6 +1575,9 @@ void SyncClient::applyTeamsPayload(const QJsonObject &payload)
     // 里 memberships 引用的 team 必定也在同一批 teams 里(或者本地此前已经
     // 落地过)，不需要像 profile 同步里 group/profile 那样分两遍处理。
     const QJsonArray teams = payload.value(QStringLiteral("teams")).toArray();
+    // 这一批里真的落地了至少一条才通知界面——理由同 applyKbDocumentsPayload()：
+    // 每 5 分钟一轮的自动同步不该白白重建一次列表。
+    bool teamsApplied = false;
     for (const QJsonValue &v : teams) {
         const QJsonObject o = v.toObject();
         const bool deleted = !o.value(QStringLiteral("deleted_at")).isNull();
@@ -1533,7 +1589,8 @@ void SyncClient::applyTeamsPayload(const QJsonObject &payload)
         remote.requiresApproval = o.value(QStringLiteral("requires_approval")).toBool();
         remote.createdAt = isoToEpochMs(o.value(QStringLiteral("created_at")).toString());
         remote.updatedAt = isoToEpochMs(o.value(QStringLiteral("updated_at")).toString());
-        m_teamStore->applyRemoteTeam(remote, deleted);
+        if (m_teamStore->applyRemoteTeam(remote, deleted))
+            teamsApplied = true;
     }
 
     const QJsonArray memberships = payload.value(QStringLiteral("memberships")).toArray();
@@ -1571,6 +1628,8 @@ void SyncClient::applyTeamsPayload(const QJsonObject &payload)
         }
 
         const bool applied = m_teamStore->applyRemoteMembership(teamId, remote, deleted);
+        if (applied)
+            teamsApplied = true;
 
         // 见 messages/messagestore.h 类注释：服务端这一轮没有跨用户 Message
         // 投递能力，"你被邀请加入了 XX 团队"这条通知靠这里从刚落地的
@@ -1584,6 +1643,7 @@ void SyncClient::applyTeamsPayload(const QJsonObject &payload)
     }
 
     const QJsonArray messages = payload.value(QStringLiteral("messages")).toArray();
+    bool messagesApplied = false;
     for (const QJsonValue &v : messages) {
         const QJsonObject o = v.toObject();
         const bool deleted = !o.value(QStringLiteral("deleted_at")).isNull();
@@ -1599,9 +1659,18 @@ void SyncClient::applyTeamsPayload(const QJsonObject &payload)
         remote.resolutionText = o.value(QStringLiteral("resolution_text")).toString();
         remote.timestamp = isoToEpochMs(o.value(QStringLiteral("created_at")).toString());
         remote.updatedAt = isoToEpochMs(o.value(QStringLiteral("updated_at")).toString());
-        if (m_messageStore)
-            m_messageStore->applyRemoteMessage(remote, deleted);
+        if (m_messageStore && m_messageStore->applyRemoteMessage(remote, deleted))
+            messagesApplied = true;
     }
+
+    // 整批落地完再发信号：团队列表/成员表听 teamsChanged()，消息中心列表与
+    // 左栏未读角标听 messagesChanged()（见那两个 store 的
+    // notifyRemoteChangesApplied()）。同一个 payload 可能来自 pull，也可能
+    // 来自 push 响应里的 conflicts 部分（两处都调这个方法），两边都需要刷新。
+    if (teamsApplied)
+        m_teamStore->notifyRemoteChangesApplied();
+    if (messagesApplied && m_messageStore)
+        m_messageStore->notifyRemoteChangesApplied();
 }
 
 void SyncClient::performTeamsPush()

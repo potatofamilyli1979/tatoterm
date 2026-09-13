@@ -93,6 +93,11 @@ void KbView::refresh()
 {
     m_categoryPanel->reload();
     m_docListPanel->reload();
+    // 打开着的那篇也要跟着看一眼：远端改过就重载（没改过、或者本地有没保存的
+    // 改动，它自己会跳过——见 KbEditorView::refreshFromStoreIfUnmodified()）。
+    // 同步落地之后走的是这条路径（documentsChanged 与 syncFinished 都会调到
+    // refresh()），所以另一台设备改完的正文不用重开这篇文档、更不用重启应用。
+    m_editorView->refreshFromStoreIfUnmodified();
 }
 
 void KbView::createDocumentFromHost(const QString &sourceHost, const QString &content)

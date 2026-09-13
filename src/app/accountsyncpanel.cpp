@@ -13,6 +13,7 @@
 #include <QLineEdit>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QShowEvent>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -288,6 +289,21 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
     });
 
     refreshMode();
+}
+
+void AccountSyncPanel::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    // 这一页（设置 · 账号与同步）或者这个弹窗（IconRail 账号按钮）显示出来的
+    // 时候重新拉一遍 /api/me/：昵称和头像是在**网页**账号管理页改的，客户端
+    // 只有“已同步设备”/“管理后台”两个跳浏览器的入口，没有编辑界面。不刷的
+    // 话，用户改完回到应用看到的还是旧昵称/旧头像，要等到下一轮同步（最长
+    // 5 分钟）才变——“改了不实时更新、重启应用才生效”这条反馈的后半段就是
+    // 这个。
+    // 结果通过 profileUpdated() 回来，refreshAccountHeader() 已经连了那个
+    // 信号（见构造函数），所以这里不用自己再刷一次界面。
+    // 未登录时 SyncClient::refreshProfile() 是空操作。
+    m_syncClient->refreshProfile();
 }
 
 void AccountSyncPanel::refreshMode()

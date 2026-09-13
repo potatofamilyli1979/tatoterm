@@ -85,6 +85,20 @@ public:
     QPixmap currentAvatar() const { return m_avatar; }
     qint64 lastSyncedAt() const;
 
+    // 重新拉一遍 /api/me/（昵称/头像/用户 id），结果通过 profileUpdated() 回报；
+    // 未登录时是安全的空操作，失败静默（断网、服务端拒绝都不改变登录状态，
+    // 也不影响任何主流程）。
+    //
+    // 昵称和头像是**在网页账号管理页改的**（客户端只有“已同步设备”/“管理后台”
+    // 两个跳浏览器的入口，没有编辑界面），而以前只有登录/恢复会话那一次会拉
+    // /api/me/、进程起来之后就再也不拉了——所以用户改完回到应用看到的一直是
+    // 旧昵称/旧头像，必须重启应用才生效。两个调用点就是这条反馈的修复点：
+    //   ① 每轮同步开头（见 beginPullChain()）——“立即同步”和 5 分钟一次的
+    //      自动同步都会带上它；
+    //   ② AccountSyncPanel 显示出来的时候（showEvent()）——改完网页切回这一
+    //      页/弹出账号窗口就能看到新的，不用等下一轮同步。
+    void refreshProfile();
+
     // 账号窗口"在浏览器中注册"要拼 <server>/accounts/register/，不重复写
     // 一份服务器地址常量。用户没配过时返回内置的开发默认值。
     QString serverBaseUrl() const;
@@ -222,6 +236,13 @@ private:
     // 并返回 true，调用方直接 return——一轮同步里好几条请求会同时撞上，靠
     // m_deviceRevokedHandled 保证只报一次，见实现处的注释。
     bool handleDeviceRevokedIfNeeded(QNetworkReply *reply);
+    // 一轮同步的入口（syncNow() 调它，不是直接调 performPull()）：先刷一遍
+    // /api/me/（昵称/头像/用户 id）再进 pull 链，理由见 refreshProfile() 的
+    // 注释；顺带保证 teams pull 落地时 currentUserId() 已经是新值（
+    // applyTeamsPayload() 判断“这条 membership 是不是我自己”要用它，
+    // 登录路径上本来就是靠这个顺序，见 restoreSession() 里 isMe 那段注释）。
+    // fetchProfile() 成功失败都会回调，所以拿不到 profile 也不会把链条卡住。
+    void beginPullChain();
     void performPull(bool isRetryAfterRefresh);
     void performPush();
     // pull 响应本身、以及 push 响应里的 conflicts 字段，形状都是
@@ -229,11 +250,15 @@ private:
     // 的逻辑完全一样，两处共用这一个方法。
     void applyEntitiesPayload(const QJsonObject &payload);
     // onDone(如果给了)在成功/失败两种情况下都会被调一次——调用方(login()/
-    // restoreSession())靠它把紧接着的 syncNow() 排到 m_userId 真正落地之后
-    // 再跑，不然团队 pull 落地时 applyTeamsPayload() 判断"这条 membership
-    // 是不是我自己"用的就是还没来得及写进去的 0，见 applyTeamsPayload() 里
-    // isMe 那段注释。
-    void fetchProfile(const std::function<void()> &onDone = nullptr);
+    // restoreSession())靠它把后面的流程排到 m_userId 真正落地之后再跑，
+    // 不然团队 pull 落地时 applyTeamsPayload() 判断“这条 membership 是不是
+    // 我自己”用的就是还没来得及写进去的 0，见 applyTeamsPayload() 里 isMe
+    // 那段注释。
+    // isRetryAfterRefresh 是内部重试标志：access token 只有 30 分钟寿命，
+    // 而这条请求现在每轮同步都会走（以前只有登录/恢复会话那一次，那时 token
+    // 刚拿到手、必然有效），401 时先换一个 token 再重试一次，不然进程跑了
+    // 半小时之后就再也刷不到新昵称了。
+    void fetchProfile(const std::function<void()> &onDone = nullptr, bool isRetryAfterRefresh = false);
     void handleAuthFailure();
     void startAutoSyncTimer();
     void stopAutoSyncTimer();

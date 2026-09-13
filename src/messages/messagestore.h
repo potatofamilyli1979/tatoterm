@@ -81,6 +81,13 @@ public:
     bool applyRemoteMessage(const Message &remote, bool deleted);
     void markMessageSynced(const QString &id, qint64 remoteUpdatedAt);
 
+    // 一批远端改动已经落地完了——SyncClient 在 applyTeamsPayload() 末尾调一次。
+    // 跟 TeamStore::notifyRemoteChangesApplied() 同一个理由：applyRemoteMessage()
+    // 不逐条 emit(一次 pull 可能上百条)，改由调用方在整批结束后补发一次。
+    // 不补这一下的话，别人发来的消息在**已经打开的**消息中心里不会出现，
+    // 左栏消息按钮的未读角标也不会变。
+    void notifyRemoteChangesApplied();
+
 signals:
     void messagesChanged();
 

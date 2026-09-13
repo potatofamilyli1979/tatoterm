@@ -361,6 +361,13 @@ bool KbDocumentStore::applyRemoteDocument(const KbDocument &remote, const QStrin
     return true;
 }
 
+void KbDocumentStore::notifyRemoteChangesApplied()
+{
+    // 一批远端文档已经落地完了——见头文件里的说明，applyRemoteDocument()
+    // 有意不逐条发信号，统一在这里补一次。
+    emit documentsChanged();
+}
+
 void KbDocumentStore::markDocumentSynced(const QString &id, qint64 remoteUpdatedAt)
 {
     if (!sidecarExists(id))

@@ -31,6 +31,11 @@ signals:
     // 960×660)的那份用不上这个信号，不连接就是了。
     void modeChanged();
 
+protected:
+    // 这一页显示出来的时候顺手重新拉一遍账号资料（昵称/头像）——见实现处
+    // 注释：它们是在**网页**账号管理页改的，客户端没有编辑入口。
+    void showEvent(QShowEvent *event) override;
+
 private:
     void refreshMode();          // 未登录/已登录两种界面之间切换
     void refreshStatusText();    // 已登录界面里"上次同步"那行文字

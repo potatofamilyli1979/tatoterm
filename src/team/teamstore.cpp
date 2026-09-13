@@ -415,6 +415,13 @@ void TeamStore::clearMembershipTombstones(const QStringList &ids)
     m_pendingMembershipTombstones = kept;
 }
 
+void TeamStore::notifyRemoteChangesApplied()
+{
+    // 一批远端改动(团队/成员关系)已经落地完了——见头文件里的说明，
+    // applyRemote*() 有意不逐条发信号，统一在这里补一次。
+    emit teamsChanged();
+}
+
 bool TeamStore::applyRemoteTeam(const Team &remote, bool deleted)
 {
     Team *local = findTeamMutable(remote.id);

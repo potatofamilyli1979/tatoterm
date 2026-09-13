@@ -100,6 +100,15 @@ public:
     // remoteUpdatedAt，其余字段不动。
     void markDocumentSynced(const QString &id, qint64 remoteUpdatedAt);
 
+    // 一批远端改动已经落地完了——SyncClient 在 applyKbDocumentsPayload() 末尾调一次。
+    // applyRemoteDocument() 不逐条 emit(一次 pull 可能上百篇)，改由调用方在整批
+    // 结束后补发一次。
+    // 本来目录的 QFileSystemWatcher 也会因为落盘而发出 documentsChanged()，但那是
+    // “顺带”而不是保证(inotify 句柄有限、目录大时也会被合并/丢弃)，靠它的话另一台
+    // 设备新建/改名的文档可能不出现(文档列表与左栏知识库角标都连的
+    // documentsChanged())——所以远端落地这条路径自己补一次。
+    void notifyRemoteChangesApplied();
+
     // ---- 附件同步状态，SyncClient 的知识库附件同步阶段用 ----
 
     // 这篇文档已知的附件同步状态(来自 sidecar 的 attachments 数组)。

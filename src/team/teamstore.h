@@ -135,6 +135,15 @@ public:
     void markTeamSynced(const QString &teamId, qint64 remoteUpdatedAt);
     void markMembershipSynced(const QString &teamId, const QString &membershipId, qint64 remoteUpdatedAt);
 
+    // 一批远端改动已经落地完了——SyncClient 在 applyTeamsPayload() 末尾调一次。
+    // applyRemoteTeam()/applyRemoteMembership() 故意不逐条 emit：一次 pull 可能
+    // 几百条，逐条发信号会让团队列表/成员表重建 N 次；改由调用方在整批结束后
+    // 补发一次(而且只在真的落地了至少一条时发，不然每 5 分钟一轮的自动同步
+    // 会白白重建一次列表、把用户正在看的选中态/滚动位置顶掉)。
+    // 不发这个信号的话，另一台设备/网页上加的团队要等用户重新打开窗口才看得
+    // 到——TeamStore 是纯内存、列表只在 teamsChanged() 里重载。
+    void notifyRemoteChangesApplied();
+
 signals:
     void teamsChanged();
 

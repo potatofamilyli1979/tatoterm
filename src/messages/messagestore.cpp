@@ -264,6 +264,13 @@ void MessageStore::clearTombstones(const QStringList &ids)
     m_pendingTombstones = kept;
 }
 
+void MessageStore::notifyRemoteChangesApplied()
+{
+    // 一批远端消息已经落地完了——见头文件里的说明，applyRemoteMessage()
+    // 有意不逐条发信号，统一在这里补一次。
+    emit messagesChanged();
+}
+
 bool MessageStore::applyRemoteMessage(const Message &remote, bool deleted)
 {
     Message *local = findById(remote.id);

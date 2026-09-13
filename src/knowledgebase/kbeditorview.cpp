@@ -366,13 +366,7 @@ void KbEditorView::openDocument(const QString &id, bool focusTitle)
 
     m_currentId = id;
     m_meta = KbDocument{};
-    const QVector<KbDocument> docs = m_store->listDocuments();
-    for (const KbDocument &d : docs) {
-        if (d.id == id) {
-            m_meta = d;
-            break;
-        }
-    }
+    syncMetaFromStore();
 
     setEnabled(true);
     m_titleEdit->blockSignals(true);
@@ -407,6 +401,40 @@ void KbEditorView::openDocument(const QString &id, bool focusTitle)
     }
 }
 
+void KbEditorView::syncMetaFromStore()
+{
+    if (m_currentId.isEmpty())
+        return;
+    for (const KbDocument &d : m_store->listDocuments()) {
+        if (d.id == m_currentId) {
+            m_meta = d;
+            return;
+        }
+    }
+}
+
+void KbEditorView::refreshFromStoreIfUnmodified()
+{
+    if (m_currentId.isEmpty() || m_dirty)
+        return; // 没有打开文档，或者有没保存的改动——不动它
+    for (const KbDocument &d : m_store->listDocuments()) {
+        if (d.id != m_currentId)
+            continue;
+        // 只在 store 里那份真的更新过时才重载。平时一轮同步什么都没改，
+        // 这条判断就挡住了任何重建（不然每 5 分钟自动同步一到，光标/滚动
+        // 位置就被顶回开头）。
+        if (d.updatedAt <= m_meta.updatedAt)
+            return;
+        // 标题也可能被远端改过，openDocument() 会把标题框和正文一起重读，
+        // 顺带把 m_meta 换成最新那份（见 syncMetaFromStore()）。
+        openDocument(m_currentId, false);
+        return;
+    }
+    // 循环里没命中：这篇文档在本地已经不存在了（远端删掉后被 pull 落地）。
+    // 不在这里 clearDocument()——用户可能还想把屏幕上的内容拷走，而且直接清空
+    // 比放着不动更突兀；列表里已经看不到它了，下次点别的文档自然会切走。
+}
+
 void KbEditorView::clearDocument()
 {
     m_currentId.clear();
@@ -438,6 +466,10 @@ bool KbEditorView::save()
     m_meta.title = m_titleEdit->text();
     if (!m_store->updateMetadata(m_currentId, m_meta))
         return false;
+    // 标题/正文写盘时 sidecar 的 updatedAt 被打新了，手里这份得跟着更新——
+    // 不然下一次 refreshFromStoreIfUnmodified() 会把我们自己的保存当成
+    // "远端改过"，白白重载一遍。
+    syncMetaFromStore();
     m_dirty = false;
     updateSaveState();
     emit documentSaved(m_currentId);

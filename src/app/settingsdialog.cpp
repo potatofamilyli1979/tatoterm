@@ -5,8 +5,11 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QListWidgetItem>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QStackedWidget>
 #include <QTableWidget>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include "app/settingsaboutpage.h"
@@ -17,6 +20,7 @@
 #include "app/settingssecuritypage.h"
 #include "app/settingsshortcutspage.h"
 #include "app/settingsterminalpage.h"
+#include "app/settingswidgets.h"
 #include "style/theme.h"
 
 namespace
@@ -62,6 +66,7 @@ SettingsDialog::SettingsDialog(ProfileStore *store, CredentialStore *credentials
     };
 
     m_nav = new QListWidget(navPanel);
+    m_nav->setObjectName(QStringLiteral("SettingsNavList")); // 测试用它切页
     m_nav->setFrameShape(QFrame::NoFrame);
     m_nav->setFixedHeight(kNavRowHeight * m_pageNames.size());
     for (const QString &name : m_pageNames)
@@ -100,21 +105,37 @@ SettingsDialog::SettingsDialog(ProfileStore *store, CredentialStore *credentials
     m_stack = new QStackedWidget(splitRow);
     m_stack->setAttribute(Qt::WA_StyledBackground, true);
     m_stack->setObjectName(QStringLiteral("SettingsPane"));
-    m_stack->addWidget(new SettingsGeneralPage(m_stack));
-    m_stack->addWidget(new SettingsAppearancePage(m_stack));
-    m_stack->addWidget(new SettingsTerminalPage(m_stack));
-    m_stack->addWidget(new SettingsRemoteDesktopPage(m_stack));
-    m_stack->addWidget(new SettingsShortcutsPage(m_stack));
-    m_stack->addWidget(new SettingsAccountPage(syncClient, store, kbStore, teamStore, m_stack));
-    m_stack->addWidget(new SettingsSecurityPage(trustStore, store, credentials, syncClient, m_stack));
-    m_stack->addWidget(new SettingsAboutPage(m_stack));
+    // 每一页各自套一层滚动区：正文区只有 621px 高，而远程桌面那一页最小也要
+    // 720px，通用页 648px（各页数字见 settingswidgets::wrapScrollablePage 的
+    // 注释）。不套的话 QStackedWidget 会把页面硬压到 621，行距和说明文字全被挤
+    // 在一起。
+    m_stack->addWidget(settingswidgets::wrapScrollablePage(new SettingsGeneralPage(), m_stack));
+    m_stack->addWidget(settingswidgets::wrapScrollablePage(new SettingsAppearancePage(), m_stack));
+    m_stack->addWidget(settingswidgets::wrapScrollablePage(new SettingsTerminalPage(), m_stack));
+    m_stack->addWidget(settingswidgets::wrapScrollablePage(new SettingsRemoteDesktopPage(), m_stack));
+    m_stack->addWidget(settingswidgets::wrapScrollablePage(new SettingsShortcutsPage(), m_stack));
+    m_stack->addWidget(
+        settingswidgets::wrapScrollablePage(new SettingsAccountPage(syncClient, store, kbStore, teamStore), m_stack));
+    m_stack->addWidget(settingswidgets::wrapScrollablePage(
+        new SettingsSecurityPage(trustStore, store, credentials, syncClient), m_stack));
+    m_stack->addWidget(settingswidgets::wrapScrollablePage(new SettingsAboutPage(), m_stack));
     splitLayout->addWidget(m_stack, 1);
 
     connect(m_nav, &QListWidget::currentRowChanged, this, [this](int row) {
-        if (row >= 0)
-            m_stack->setCurrentIndex(row);
+        if (row < 0)
+            return;
+        m_stack->setCurrentIndex(row);
+        // 滚动位置回到顶部：各页共用同一个位置，上一页滚到中间再切到下一页，
+        // 用户会以为"这一页开头少了东西"。
+        if (auto *area = scrollAreaOfCurrentPage())
+            area->verticalScrollBar()->setValue(0);
     });
     m_nav->setCurrentRow(0);
+}
+
+QScrollArea *SettingsDialog::scrollAreaOfCurrentPage() const
+{
+    return qobject_cast<QScrollArea *>(m_stack->currentWidget());
 }
 
 void SettingsDialog::handleSearchTextChanged(const QString &text)
@@ -186,5 +207,18 @@ void SettingsDialog::jumpToHit(int index)
             table->selectRow(hit.tableRow);
             table->scrollToItem(table->item(hit.tableRow, 0));
         }
+    }
+
+    // 命中可能在折叠线以下（远程桌面页就装不下整页）——搜索本来就是"不用手翻"
+    // 的意思，所以顺手滚到它。延迟一轮事件循环再滚：刚 setCurrentIndex 时这一页
+    // 还没排过布局，几何位置是旧的，ensureWidgetVisible 会滚到错误的位置。
+    if (auto *area = scrollAreaOfCurrentPage()) {
+        QPointer<QWidget> target = hit.target;
+        QTimer::singleShot(0, area, [area, target]() {
+            if (target != nullptr)
+                area->ensureWidgetVisible(target);
+            else
+                area->verticalScrollBar()->setValue(0);
+        });
     }
 }

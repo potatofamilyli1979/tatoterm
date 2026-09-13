@@ -11,6 +11,8 @@
 #include <QStyle>
 #include <QTableWidget>
 
+#include "app/settingswidgets.h"
+
 namespace
 {
 QString cleanText(QString text)
@@ -142,7 +144,10 @@ QVector<SettingsSearchHit> settingssearch::search(const QStackedWidget *stack, c
         return hits;
 
     for (int p = 0; p < stack->count(); ++p) {
-        QWidget *page = stack->widget(p);
+        // 分页外面套了一层滚动区（settingswidgets::wrapScrollablePage）：
+        // stack->widget() 拿到的是 QScrollArea，它的 layout 里只有视口，"这一页
+        // 有哪些小节"就推不出来，直接往里再取一层。
+        QWidget *page = settingswidgets::pageContent(stack->widget(p));
         const QString pageName = pageNames.value(p);
         QHash<const QWidget *, QString> sections;
         if (page->layout() != nullptr)

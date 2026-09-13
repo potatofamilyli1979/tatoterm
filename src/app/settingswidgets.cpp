@@ -10,6 +10,8 @@
 #include <QPainter>
 #include <QProcess>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QStyle>
 #include <QStyledItemDelegate>
 #include <QToolButton>
@@ -178,6 +180,29 @@ QWidget *makeRestartRow(QWidget *parent, const QString &hint)
     });
     layout->addWidget(restartButton);
     return row;
+}
+
+QScrollArea *wrapScrollablePage(QWidget *page, QWidget *parent)
+{
+    auto *area = new QScrollArea(parent);
+    area->setFrameShape(QFrame::NoFrame);
+    // 内容比视口矮时把页面撑满视口（快捷键页那张表靠这个占满高度，不会被
+    // 压成一条），比视口高时页面长到自己的最小高度、由滚动区接管。
+    area->setWidgetResizable(true);
+    area->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    area->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    // 视口默认按 QPalette::Base 自绘底色，会把外面 #SettingsPane 的底色盖掉
+    // （两块颜色不一样，一眼能看出来）。关掉自绘，底色继续由 #SettingsPane 画。
+    area->viewport()->setAutoFillBackground(false);
+    area->setWidget(page); // 这一句会把 page reparent 进视口
+    return area;
+}
+
+QWidget *pageContent(QWidget *maybeScrollArea)
+{
+    if (auto *area = qobject_cast<QScrollArea *>(maybeScrollArea))
+        return area->widget();
+    return maybeScrollArea;
 }
 
 } // namespace settingswidgets

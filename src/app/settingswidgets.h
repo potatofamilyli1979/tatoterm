@@ -7,6 +7,7 @@
 class QWidget;
 class QLabel;
 class QFontComboBox;
+class QScrollArea;
 
 // 设置窗口 8 个分页共用的几个小工厂函数——"SettingsRow"(左名称+可选说明、
 // 右一个控件，行高 44，最后一行去发线)和"Segmented"(2-4 项分段选择器)
@@ -61,5 +62,25 @@ void applyFontPreviewDelegate(QFontComboBox *combo);
 // TatoTerm"是同一种"不逐条确认活动会话"的退出方式——用户点这个按钮就是
 // 明确要重启，语义上跟点托盘退出没区别。
 QWidget *makeRestartRow(QWidget *parent, const QString &hint);
+
+// 把一个分页套进可滚动容器，返回的就是要塞进 QStackedWidget 的那个 widget。
+//
+// 为什么需要：卡片尺寸是设计稿定死的 960×660（settingsdialog.cpp），减掉 38px
+// 标题栏，右侧正文区只剩下 621px 高，而实测各分页的**最小**高度（测试里加载真实
+// QSS 量的，见 tools/unit-tests/settings_layout.cpp）是：通用 648、外观 408、
+// 终端 479、远程桌面 720、快捷键 194、账号与同步 616、安全与密钥链 399、关于 454。
+// QStackedWidget 对放不下的页面不报错，它直接把页面压到 622：布局把行距和说明
+// 文字往下压，看起来就是"内容太多、全挤在一起"。
+//
+// 所以不靠"把卡片加高"（726 还只是当前这一页，而且 660 是设计稿尺寸，再高在
+// 768 行的笔记本屏上去掉标题栏/任务栏只剩约 700 就装不下），改成**每页各自
+// 滚动**：加上 setWidgetResizable(true) 之后，页面被撑到 max(视口尺寸, 自身最小
+// 高度)，所以放得下的页面根本不会出现滚动条（内容照旧自适应、内部表格也能占满），
+// 只有真放不下时才横向/纵向出滚动条。
+QScrollArea *wrapScrollablePage(QWidget *page, QWidget *parent = nullptr);
+
+// 取回里面真正的那一页（没套滚动容器就原样返回）。设置搜索要的是页面本身：
+// 拿到的若是 QScrollArea，它的 layout 里只有视口，"这一页有哪些小节"就推不出来。
+QWidget *pageContent(QWidget *maybeScrollArea);
 
 } // namespace settingswidgets

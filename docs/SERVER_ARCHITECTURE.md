@@ -30,11 +30,23 @@ server/
   accounts/              # 账号系统
   sync/                  # 连接配置同步
   forum/                 # 三板块论坛
+  teams/                 # 团队/成员/消息
+  knowledgebase/         # 知识库
+  releases/              # 版本发布
+  assist/                # 团队远程协助（见 docs/REMOTE_ASSIST.md）
   templates/             # 全局 base.html + 各 app 的模板
   static/
 ```
 
-`accounts`/`sync`/`forum` 三个 app 之间只通过 `User` 外键关联，没有循环依赖——
+> **服务端已经是 ASGI**（团队远程协助那一步改的）：`config/asgi.py` 用
+> `ProtocolTypeRouter` 把 HTTP 交给 Django、`/ws/**` 交给 Channels；生产用 daphne
+> （Dockerfile 的 CMD 与 compose 的 command），channel layer 走 redis
+> （`REDIS_URL`，compose 里有 `redis:7-alpine`）。**dev 设置下用的是
+> `InMemoryChannelLayer`**，够本地跑（同一进程内的 REST→WS 推送是通的），但跨进程/
+> 多 worker 必须 redis。nginx 那条 `/ws/` 的 Upgrade 配置见 `nginx/tatoterm.conf`。
+> 设计见 [`docs/REMOTE_ASSIST.md`](REMOTE_ASSIST.md)。
+
+这些 app 之间只通过 `User` / `Team` 外键关联，没有循环依赖——
 以后要单独重构某一块（比如论坛想换成更专业的方案）不会牵连别的。
 
 ## 3. 账号系统(`accounts`)

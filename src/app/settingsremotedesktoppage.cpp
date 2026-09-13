@@ -18,6 +18,12 @@
 
 namespace
 {
+// 紧凑网格里下拉框的宽度。**别在这里写长选项文字**：固定 120px 放得下大约
+// 6 个中文字（再长就会被截断，看起来像"控件挤在一起"）——实测踩过：RDP
+// 的"分辨率"那一项原来写成"跟随本机 · 文字大小正常"，120px 里显示不下。
+// 需要解释的取舍写到行下面的说明里（见下面那一项）。
+constexpr int kCompactComboWidth = 120;
+
 // RDP/SPICE/VNC 三个协议小节共用的"2 列网格，每格一个 label+control"布局。用 QCheckBox 而不是 SettingsSwitch：这一
 // 组是紧凑网格里的行内勾选项，不是标准 SettingsRow 行(左名称右控件、
 // 44px 行高)那种场景，跟 AccountSyncDialog 的"保持登录"是同一种用法。
@@ -30,11 +36,11 @@ QGridLayout *makeOptionsGrid(QWidget *parent)
     return grid;
 }
 
-QComboBox *makeDropdownField(QWidget *parent, const QStringList &items)
+QComboBox *makeDropdownField(QWidget *parent, const QStringList &items, int width = kCompactComboWidth)
 {
     auto *combo = new QComboBox(parent);
     combo->addItems(items);
-    combo->setFixedWidth(120);
+    combo->setFixedWidth(width);
     return combo;
 }
 } // namespace
@@ -242,14 +248,21 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     // 明显——Win7 服务端不支持 DesktopScaleFactor 那套 DPI 缩放，只能靠"请求
     // 小一点 + 本机放大"）。默认给的是**大小正确**那一档，想要 1:1 清晰度是一次
     // 显式选择。
-    rdpGrid->addWidget(new QLabel(tr("分辨率"), this), 4, 0);
+    // **行号看清楚**：第 4 行已经被"本地音频"勾选框占了（`4, 0, 1, 2`，在上面
+    // 远程音频那一块），QGridLayout 不报错、直接把两个控件叠在同一格里画，表现
+    // 出来就是"新加的这一项跟别的挤在一起"（实测撞过：分辨率与本地音频重叠，
+    // 文字互相盖住）。这一项只能放在真正空着的第 5 行。
+    rdpGrid->addWidget(new QLabel(tr("分辨率"), this), 5, 0);
     QStringList resolutionKeys{QString::fromLatin1(rdpdesktopsize::kModeFollowLogical),
                                QString::fromLatin1(rdpdesktopsize::kModeFollowPhysical)};
     resolutionKeys += rdpdesktopsize::fixedSizeOptions();
-    auto *rdpResolutionCombo =
-        makeDropdownField(this, {tr("跟随本机 · 文字大小正常"), tr("本机物理分辨率 · 最清晰"),
-                                  QStringLiteral("1280 × 800"), QStringLiteral("1600 × 900"),
-                                  QStringLiteral("1920 × 1080")});
+    // 标签要短：下拉框是固定 120px 的（见 kCompactComboWidth），取舍写在下面
+    // 那行说明里。固定尺寸不写 "1280 × 800" 那种带空格的写法——那三个带空格的
+    // 标签在 120px 里已经贴到边（tools/unit-tests/settings_layout.cpp 会拦住）。
+    auto *rdpResolutionCombo = makeDropdownField(this, {tr("跟随本机"), tr("物理分辨率"),
+                                                       QStringLiteral("1280×800"),
+                                                       QStringLiteral("1600×900"),
+                                                       QStringLiteral("1920×1080")});
     rdpResolutionCombo->setCurrentIndex(qMax(
         0, resolutionKeys.indexOf(settings
                                       .value(QString::fromLatin1(rdpdesktopsize::kSettingsKey),
@@ -259,16 +272,18 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
         QSettings().setValue(QString::fromLatin1(rdpdesktopsize::kSettingsKey),
                              resolutionKeys.value(index));
     });
-    rdpGrid->addWidget(rdpResolutionCombo, 4, 1);
+    rdpGrid->addWidget(rdpResolutionCombo, 5, 1);
+    // 说明文字**占满整行**（跨 4 列），不要塞进第 4 列——那一列只有 120px 宽
+    // （跟上面的下拉框对齐），两行中文会挤成一坨。第二列右边留空是故意的：
+    // 这一项要解释的取舍比其它几项多，宁可空一格也不要挤。
     auto *rdpResolutionHint = new QLabel(
-        tr("本机开了 HiDPI 缩放时（比如 200%），选“跟随本机”远程文字才是正常大小，"
-           "画面由本机放大、会略糊；选“物理分辨率”则 1:1 最清晰但文字偏小。"
-           "Win7 服务端不支持按 DPI 缩放，只有这两种取舍。下次连接生效。"),
+        tr("本机开了 HiDPI 缩放时（比如 200%）选“跟随本机”，远程文字才是正常大小，"
+           "画面由本机放大、略糊；选“物理分辨率”则 1:1 最清晰但字偏小。"
+           "Win7 服务端不支持按 DPI 缩放。下次连接生效。"),
         this);
+    rdpResolutionHint->setObjectName(QStringLiteral("RowHint"));
     rdpResolutionHint->setWordWrap(true);
-    // 跟这一页其它"说明文字"同一个样式来源（见这一页顶部 makeOptionsGrid 的注释）。
-    rdpResolutionHint->setProperty("muted", true);
-    rdpGrid->addWidget(rdpResolutionHint, 5, 0, 1, 4);
+    rdpGrid->addWidget(rdpResolutionHint, 6, 0, 1, 4);
 
     rdpSection->addLayout(rdpGrid);
     root->addLayout(rdpSection);

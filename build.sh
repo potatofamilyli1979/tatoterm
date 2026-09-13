@@ -3,4 +3,6 @@ cmake --build build -j8
 cd build
 cpack -G DEB
 cd -
-echo ./packaging/release/sign-release.py sign --version 0.5.2 ./build/tatoterm_0.5.2_amd64.deb
+curversion=$(cat CMakeLists.txt |grep 'project(tatoterm VERSION' |awk '{print $3}')
+filename="tatoterm_${curversion}_amd64.deb"
+./packaging/release/sign-release.py sign --version $curversion ./build/$filename

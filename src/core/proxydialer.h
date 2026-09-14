@@ -14,11 +14,21 @@
 // 握手，行为完全可预期：每个阶段的超时都是我们自己定的，也不依赖事件循环
 // 是否跑起来。将来 SPICE/VNC 接代理（它们要的也是 fd）可以直接复用这里。
 //
-// 只实现 POSIX。Windows 上要另写一份 WinSock 版本（socket_t 也不是 int），
-// 现在直接返回"暂不支持"，不装作能用。
+// POSIX socket 和 WinSock 两个平台都实现了。SOCKS5 / HTTP CONNECT 的握手两边
+// 共用一份代码，平台差异只在底层收发、连接、超时、错误码那几个函数里，见
+// proxydialer.cpp 里"平台层"那一节。
+#ifdef Q_OS_WIN
+// Windows 的 socket 句柄是 SOCKET(UINT_PTR，64 位)，存进 int 会截断。qintptr 装得
+// 下；INVALID_SOCKET(全 1)按有符号解释正好是 -1，跟 POSIX "-1 表示失败"的约定
+// 对得上，ok() 不用分平台。libssh 的 socket_t 在 Windows 上就是 SOCKET。
+using ProxySocket = qintptr;
+#else
+using ProxySocket = int;
+#endif
+
 struct ProxyDialResult
 {
-    int fd = -1;
+    ProxySocket fd = -1;
     QString error; // 失败时给人看的中文原因（会原样显示在会话里）
     bool ok() const { return fd >= 0; }
 };

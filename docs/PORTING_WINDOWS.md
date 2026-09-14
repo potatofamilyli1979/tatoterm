@@ -129,6 +129,7 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
 | `rdp/rdpview.cpp` | **键盘扫描码**。原代码是 `nativeScanCode() - 8` 再查 evdev 表，这是 X11 的规则（X11 keycode = 硬件扫描码 + 8）。Windows 上 Qt 的 `nativeScanCode()` 取的是 `WM_KEYDOWN` 的 lParam 扫描码位段（掩码 0x1FF），即 Set-1 扫描码 + 扩展位 0x100，跟 RDP 的 `KBDEXT=0x100` 编码逐位一致，直接用即可。照搬 `-8` 的话每个键都会错位（A=0x1E 会发成 0x16，也就是 U），而且编译期完全看不出来。Linux 分支逻辑逐条不变。实测：连真实 RDP 服务器，连接、证书确认、画面与键鼠输入均正常 |
 | `rdp/rdpworker.cpp` | **音频后端**原来写死 `sys:pulse`，Windows 上改为 `sys:winmm`（vcpkg 的 freerdp 显式关掉了 pulse/alsa/oss；`freerdp-client3.dll` 里能找到 `audin_winmm_thread_func` 等符号）。照搬 pulse 不会让连接失败——通道加载失败在 `handlePreConnect()` 里只降级——但远程音频会静默失效。**驱动器重定向**的本地路径在 Windows 上转成反斜杠。RDP 连接本身实测正常；远程音频、麦克风、驱动器重定向尚未单独验证 |
 | `app/sessionwindow.cpp` | **最大化后画面没铺满、按钮错位、新旧画面重叠**。布局本身是对的（临时日志确认：最大化后边距确实变 0，shell/卡片确实铺满），问题出在上屏：主窗口是 `WA_TranslucentBackground`，Windows 上 Qt 用 `UpdateLayeredWindowIndirect` 提交每一帧，而 `QGraphicsDropShadowEffect` 的重绘范围会在 shell 四周各扩出一个模糊半径（32）。边距为 0 时这一圈整个落在窗口外，脏区域越界，系统调用失败：`UpdateLayeredWindowIndirect failed ... size=(2880x1704), dirty=(3008x1832 -64, -64)`，整帧被丢掉，屏幕上留着旧画面，之后只有不越界的小块重绘能提交成功，于是新旧拼在一起。X11/Wayland 合成器会自己裁掉越界区域，所以 Linux 上没有这个问题。修法：新增 `syncWindowShadow()`，**仅 Windows**：最大化和全屏会话时关掉投影（铺满屏幕时阴影本就无处可画），退出时先 `activate()` 让 24px 边距立即生效再打开投影，并强制整窗重绘。普通状态下模糊半径（32）虽然也大于边距（24），但实测改窗口尺寸不会触发失败，所以阴影参数不改。验证：连续两次最大化/还原，日志无任何提交失败，截图铺满、无重叠；标题栏最大化按钮、RDP 全屏进出（含先最大化再全屏）实测均正常 |
+| `core/proxydialer.*` | **SSH 走代理的 WinSock 实现**（原来 Windows 上直接返回「暂不支持」）。头文件加 `ProxySocket` 别名：Windows 上是 `qintptr`（`SOCKET` 是 64 位，存 `int` 会截断；`INVALID_SOCKET` 按有符号正好是 -1），Linux 上仍是 `int`，所以 `vnc/vncrelay.cpp` 一行不用改。SOCKS5 / HTTP CONNECT 握手两个平台共用一份，平台差异收拢到 `errnoText` / `sendAll` / `recvExact` / `recvSome` / 超时设置 / `connectToProxyHost` / `closeSocket` 这几个函数里。Windows 侧与 POSIX 的实质差异：非阻塞 connect 失败时 `select` 报在**异常集**而不是可写集；不用 `WSAPoll`（较早的 Win10 上连接失败不报事件）；`SO_RCVTIMEO` 收 DWORD 毫秒而不是 `timeval`，超时报 `WSAETIMEDOUT`；解析用 `GetAddrInfoW`；错误描述用 `FormatMessageW`（`gai_strerror` 在 Windows 上非线程安全）；首次使用前 `WSAStartup`。验证：独立测试程序经本机 Clash 跑 8 个用例全部符合预期——SOCKS5/HTTP × 域名/IP 字面量都读到目标 SSH 欢迎串（IPv4 字节序正确），连未监听端口 2 秒内报「连接被拒绝」而非卡满超时。接入 tatoterm 后实测：SSH 经 Clash 分别走 SOCKS5 与 HTTP CONNECT 连远端服务器，均正常。两点说明：① Windows 上连接被拒绝要约 2 秒，是系统收到 RST 后重发两次 SYN 的行为，Linux 上是立刻返回；② Clash 在真正连上目标之前就回复成功，所以「目标不通」时的代理报错翻译没有被实际跑到，这种代理下用户看到的是 libssh 层的超时/断开。**POSIX 分支未在本机编译过**（结构有调整：返回类型、`closeSocket`、`recvSome`），合回 main 前需在 Linux 上编一次 |
 | `CMakeLists.txt` | `WIN32_EXECUTABLE ON`。不加的话 tatoterm.exe 是控制台子系统：从资源管理器双击会多弹一个黑色控制台窗口，且进程自带控制台，正是 ConPTY 子进程绕开伪控制台的诱因之一。其它平台忽略该属性 |
 | `core/localshell.*`（新增） | 本地终端启动哪个 shell。Linux 看 `$SHELL`、退回 `/bin/bash`；Windows 按 `pwsh` > Windows PowerShell > `%COMSPEC%` 探。**必须返回绝对路径**，ConPTY 会拒掉相对路径 |
 
@@ -141,6 +142,18 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
   lz4、libjpeg、json-glib、soup、sasl、cacard、phodav，外加 gstreamer 5 个）。
   **不需要带 gtk3**——`libspice-client-glib` 不依赖它，装 gtk3 只是因为 MSYS2 把
   client-glib 和 GTK widget 打在同一个包里。
+- **SSH 基本功能实测正常**（Ubuntu 24.04 / OpenSSH 9.6，密码认证）：首次连接弹主机指纹确认、终端输入输出与中文、
+  窗口尺寸同步到远端（`stty size` 前后一致变化）、SFTP 面板浏览远端目录，均正常。
+- **SFTP「跟随 cd」依赖远端上报工作目录，不是 Windows 问题**。唯一信息来源是远端 shell 发的 OSC 7 或 OSC 3008；
+  bash 本身从不发 OSC 7，systemd 的 OSC 3008 上报脚本要 256+ 才有（Ubuntu 24.04 是 255，Debian 13 的 257 有）。
+  不上报的服务器上按钮是禁用的，需要用户点按钮同意后启用「shell 集成」（往远端注入一行 `PROMPT_COMMAND`，
+  默认关闭，见 `ssh/shellintegration.h`）。实测：在 Ubuntu 24.04 上启用 shell 集成后，Windows 版可以正常跟随。
+  OSC 7 的解析用的是 `QUrl::path()` 而非 `toLocalFile()`，不会在 Windows 上被转成 UNC 路径。
+- **SSH agent 在 Windows 上不可用**。libssh 只支持经 `SSH_AUTH_SOCK`（Unix socket）连 agent，`ssh.dll` 里没有命名管道、
+  `openssh-ssh-agent` 或 Pageant 的任何痕迹；而 Windows 自带的 OpenSSH agent 走的正是命名管道。所以 Windows 上
+  只能用私钥文件或密码认证，`ssh_userauth_publickey_auto()` 里的 agent 那一步不会拿到任何密钥。这是 libssh 的限制。
+- **「SSH agent 转发」开关在所有平台上都没有接上**。`security/sshAgentForwarding` 只有设置页在读写，SSH 连接代码
+  从未使用（没有 `ssh_channel_request_auth_agent` 调用），git 历史里也没有相关实现。不是移植引入的问题。
 - **SPICE / VNC 的键盘处理同样假设了 X11，接入时必须一起改**。RDP 那边已经修了（见第 5 节 `rdp/rdpview.cpp`）。
   `spice/spiceview.cpp` 也是 `nativeScanCode() - 8` 再查 evdev 表——Windows 上 `nativeScanCode()` 是
   Set-1 扫描码 + 扩展位 0x100，不带 +8 偏移，照搬的话每个键都错位（A 会变成 U）。`vnc/vncview.cpp`

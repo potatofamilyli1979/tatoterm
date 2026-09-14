@@ -173,23 +173,59 @@ elseif(WIN32)
     endif()
 
     if(TATOTERM_WITH_VNC)
-        # libvncclient：vcpkg 里**没有** libvncserver 这个 port(搜 vnc 零结果)，
-        # 得自己按官方 CMake 编一份再用 -DTATOTERM_LIBVNC_PREFIX 指过来。
-        set(TATOTERM_LIBVNC_PREFIX "" CACHE PATH "libvncclient 安装前缀")
+        # libvncclient：vcpkg 里**没有** libvncserver 这个 port(搜 vnc 零结果)。
+        #
+        # 取法是**用 MSVC 从源码编客户端静态库**，不是 MSYS2 的预编译包。MSYS2 那个
+        # 包的 rfbconfig.h 是按 MinGW 环境生成的：打开了 HAVE_SYS_TIME_H /
+        # HAVE_UNISTD_H / HAVE_LIBPTHREAD，于是 rfbclient.h 会 include MSVC 没有的
+        # <sys/time.h>、<unistd.h>、<pthread.h>；而那几个头又跟 MinGW 自己的
+        # stdio.h/windows.h 放在同一个 ucrt64/include 根目录下，整个目录加进 include
+        # 路径会让 MSVC 拿到错误的系统头文件。源码用 MSVC 编时，rfbconfig.h 由
+        # check_include_file() 实测生成，这几个开关自然关掉，线程走 Win32。
+        #
+        # 静态库本身不带依赖信息(上游 CMake 用的是普通变量而不是导入目标)，所以
+        # zlib/jpeg/OpenSSL/ws2_32 要在这里自己链。jpeg 和 OpenSSL 链不链**看编出来的
+        # rfbconfig.h**，不写死——库编的时候带了什么就链什么，两边不会对不上。
+        # 构建步骤见 docs/PORTING_WINDOWS.md。
+        set(TATOTERM_LIBVNC_PREFIX "D:/dev/deps/libvncserver" CACHE PATH "libvncclient 安装前缀")
         find_path(TATOTERM_VNC_INCLUDE_DIR rfb/rfbclient.h
-            HINTS "${TATOTERM_LIBVNC_PREFIX}/include")
-        find_library(TATOTERM_VNC_LIBRARY NAMES vncclient libvncclient
-            HINTS "${TATOTERM_LIBVNC_PREFIX}/lib")
+            HINTS "${TATOTERM_LIBVNC_PREFIX}/include" NO_DEFAULT_PATH)
+        find_library(TATOTERM_VNC_LIBRARY NAMES vncclient
+            HINTS "${TATOTERM_LIBVNC_PREFIX}/lib" NO_DEFAULT_PATH)
         if(NOT TATOTERM_VNC_INCLUDE_DIR OR NOT TATOTERM_VNC_LIBRARY)
             message(FATAL_ERROR
-                "TATOTERM_WITH_VNC=ON 但找不到 libvncclient。\n"
-                "vcpkg 没有这个 port，需要自行构建后用 "
-                "-DTATOTERM_LIBVNC_PREFIX=<前缀> 指过来。\n"
+                "TATOTERM_WITH_VNC=ON 但在 ${TATOTERM_LIBVNC_PREFIX} 下找不到 libvncclient。\n"
+                "vcpkg 没有这个 port，需要用 MSVC 从源码编客户端静态库，步骤见\n"
+                "docs/PORTING_WINDOWS.md，再用 -DTATOTERM_LIBVNC_PREFIX=<前缀> 指过来。\n"
                 "只想先跳过 VNC 的话：-DTATOTERM_WITH_VNC=OFF")
         endif()
-        tatoterm_wrap_dep(vnc "${TATOTERM_VNC_LIBRARY}")
+
+        set(_vnc_config "${TATOTERM_VNC_INCLUDE_DIR}/rfb/rfbconfig.h")
+        file(STRINGS "${_vnc_config}" _vnc_have_jpeg REGEX "^#define LIBVNCSERVER_HAVE_LIBJPEG")
+        file(STRINGS "${_vnc_config}" _vnc_have_ssl REGEX "^#define LIBVNCSERVER_HAVE_LIBSSL")
+        file(STRINGS "${_vnc_config}" _vnc_have_zlib REGEX "^#define LIBVNCSERVER_HAVE_LIBZ")
+
+        tatoterm_wrap_dep(vnc "${TATOTERM_VNC_LIBRARY}" ws2_32)
         target_include_directories(tatoterm_vnc INTERFACE "${TATOTERM_VNC_INCLUDE_DIR}")
+        if(_vnc_have_zlib)
+            # rfbproto.h 在 HAVE_LIBZ 时会 include <zlib.h>，头文件也要能找到。
+            find_package(ZLIB REQUIRED)
+            target_link_libraries(tatoterm_vnc INTERFACE ZLIB::ZLIB)
+        endif()
+        if(_vnc_have_jpeg)
+            find_package(JPEG REQUIRED)
+            target_link_libraries(tatoterm_vnc INTERFACE JPEG::JPEG)
+        endif()
+        if(_vnc_have_ssl)
+            target_link_libraries(tatoterm_vnc INTERFACE OpenSSL::SSL OpenSSL::Crypto)
+        endif()
+
         set(TATOTERM_VNC_VERSION_STR "unknown")
+        file(STRINGS "${_vnc_config}" _vnc_ver REGEX "^#define LIBVNCSERVER_(PACKAGE_)?VERSION[ \t]+\"")
+        if(_vnc_ver)
+            list(GET _vnc_ver 0 _vnc_ver)
+            string(REGEX REPLACE ".*\"([^\"]*)\".*" "\\1" TATOTERM_VNC_VERSION_STR "${_vnc_ver}")
+        endif()
     endif()
 
     if(TATOTERM_WITH_RDP)

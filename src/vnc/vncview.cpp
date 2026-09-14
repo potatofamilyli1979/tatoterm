@@ -49,6 +49,7 @@ quint32 qtKeyToKeysymFallback(int qtKey)
     }
 }
 
+#ifndef Q_OS_WIN
 quint32 keysymForEvent(QKeyEvent *event)
 {
     // X11/XCB 平台插件下，nativeVirtualKey() 返回的就是真正的 X11
@@ -73,6 +74,50 @@ quint32 keysymForEvent(QKeyEvent *event)
     }
     return 0;
 }
+#else
+// Windows 版。**不能用 nativeVirtualKey()**：Windows 上它返回的是 VK_* 虚拟键码，
+// 不是 X11 keysym。两者只有大写字母和数字碰巧数值相同，小写字母、回车
+// (VK_RETURN=0x0D，而 XK_Return=0xFF0D)、退格、方向键全都会发错——而且因为
+// 大写字母"看起来能用"，这种错很容易在粗测时被漏掉。
+//
+// 顺序：
+//   1. 非打印键(回车/方向/F 键/修饰键……)查表；
+//   2. 可打印字符用 text()——大小写、Shift 组合出来的符号、当前键盘布局都已经
+//      由系统算好了，X11 keysym 在 0x20~0xFF 这段又跟 Latin-1 码点相等；
+//   3. Ctrl+字母时 text() 是控制字符(Ctrl+C 是 0x03)，用不了，退回按键本身，
+//      映射成**小写**字母的 keysym——X11 上 Ctrl+C 发的也是 XK_c，不是 XK_C。
+quint32 keysymForEventWindows(QKeyEvent *event)
+{
+    // 共用表里没有、但 Windows 键盘上常用的几个。
+    switch (event->key()) {
+    case Qt::Key_Menu: return XK_Menu;
+    case Qt::Key_Pause: return XK_Pause;
+    case Qt::Key_Print: return XK_Print;
+    case Qt::Key_NumLock: return XK_Num_Lock;
+    case Qt::Key_ScrollLock: return XK_Scroll_Lock;
+    case Qt::Key_AltGr: return XK_ISO_Level3_Shift;
+    default: break;
+    }
+    const quint32 special = qtKeyToKeysymFallback(event->key());
+    if (special != 0)
+        return special;
+
+    const QString text = event->text();
+    if (text.size() == 1) {
+        const ushort ch = text.at(0).unicode();
+        if (ch >= 0x20 && ch <= 0xFF)
+            return ch;
+    }
+
+    const int key = event->key();
+    if (key >= Qt::Key_A && key <= Qt::Key_Z)
+        return quint32('a' + (key - Qt::Key_A));
+    // Qt::Key 在 ASCII 可打印段(数字、标点)的取值就是字符本身
+    if (key >= 0x20 && key <= 0x7E)
+        return quint32(key);
+    return 0;
+}
+#endif
 } // namespace
 
 VncView::VncView(VncClient *client, QWidget *parent) : RemoteDisplayView(parent), m_client(client) {}
@@ -125,16 +170,36 @@ void VncView::keyPressEvent(QKeyEvent *event)
 
     if (event->isAutoRepeat())
         return; // 不转发按键自动重复，只发首次按下/松开
+#ifdef Q_OS_WIN
+    const quint32 keysym = keysymForEventWindows(event);
+    if (keysym == 0)
+        return;
+    // 合成事件的扫描码可能是 0，那种就不记，松开时退回重新推算。
+    if (event->nativeScanCode() != 0)
+        m_pressedKeysyms.insert(event->nativeScanCode(), keysym);
+    if (m_client)
+        m_client->sendKeyEvent(keysym, true);
+#else
     const quint32 keysym = keysymForEvent(event);
     if (keysym != 0 && m_client)
         m_client->sendKeyEvent(keysym, true);
+#endif
 }
 
 void VncView::keyReleaseEvent(QKeyEvent *event)
 {
     if (event->isAutoRepeat())
         return;
+#ifdef Q_OS_WIN
+    // 优先发按下时记下的那个，见头文件里 m_pressedKeysyms 的说明。
+    quint32 keysym = m_pressedKeysyms.take(event->nativeScanCode());
+    if (keysym == 0)
+        keysym = keysymForEventWindows(event);
+    if (keysym != 0 && m_client)
+        m_client->sendKeyEvent(keysym, false);
+#else
     const quint32 keysym = keysymForEvent(event);
     if (keysym != 0 && m_client)
         m_client->sendKeyEvent(keysym, false);
+#endif
 }

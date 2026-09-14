@@ -132,9 +132,22 @@ void VncWorker::emitCurrentFrame()
     // frameBuffer 的内存布局在 run() 里配置 client->format 的时候就故意
     // 对齐成跟 QImage::Format_RGB32 一致(小端 B,G,R,X)，不需要再做一次
     // 逐像素转换，直接包一份深拷贝的 QImage。
-    QImage frame(m_client->frameBuffer, m_client->width, m_client->height, m_client->width * 4,
-                 QImage::Format_RGB32);
-    emit frameChanged(frame.copy());
+    QImage frame = QImage(m_client->frameBuffer, m_client->width, m_client->height, m_client->width * 4,
+                          QImage::Format_RGB32)
+                       .copy();
+    // 但那个 X 字节 libvncclient 不管(depth=24，解码只写 B,G,R)，内容是 0 或者
+    // 随机值，而 Format_RGB32 约定最高字节**必须是 0xFF**。Qt 往 ARGB 的窗口
+    // 缓冲上画 RGB32 时认定它不透明、直接整块拷贝，这个字节就原样成了 alpha。
+    // Linux 上窗口本身不透明，alpha 被忽略看不出来；Windows 上主窗口是带阴影的
+    // 半透明分层窗口，alpha=0 的像素就真透明了，画面花、透出下面的程序。
+    // 拷贝本来就是整帧的，顺手补一遍，开销跟那次拷贝同一个量级。
+    const int width = frame.width();
+    for (int y = 0; y < frame.height(); ++y) {
+        auto *line = reinterpret_cast<QRgb *>(frame.scanLine(y));
+        for (int x = 0; x < width; ++x)
+            line[x] |= 0xff000000u;
+    }
+    emit frameChanged(frame);
 }
 
 void VncWorker::handleGotCursorShape(rfbClient *client, int xhot, int yhot, int width, int height,

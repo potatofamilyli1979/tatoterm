@@ -76,7 +76,7 @@ MSVC 默认按系统代码页读源文件（简中机器上是 936）。本项�
 | FreeRDP 3.31.0 | vcpkg `freerdp[client]` | 已接入。只依赖 cjson / openssl / zlib，**不依赖 qtbase**，没有默认 feature，不要带 `ffmpeg`（会拉一大串，网络不稳时容易卡）。本机装了 18 分钟 |
 | fontconfig 2.17.1 | vcpkg | 可选依赖，缺了只是中文压缩体字体不做宽度规范化 |
 | **spice-client-glib 0.42** | **MSYS2 `mingw-w64-ucrt-x86_64-spice-gtk`** | 见第 1 节 |
-| **libvncclient** | **要自建** | vcpkg **没有** libvncserver 这个 port（搜 vnc 零结果） |
+| **libvncclient 0.9.15** | **MSVC 从源码编客户端静态库** | vcpkg 没有这个 port。**不要用 MSYS2 的 `mingw-w64-ucrt-x86_64-libvncserver`**：它的 `rfbconfig.h` 按 MinGW 生成，打开了 `HAVE_SYS_TIME_H` / `HAVE_UNISTD_H` / `HAVE_LIBPTHREAD`，`rfbclient.h` 会 include MSVC 没有的 `sys/time.h`、`unistd.h`、`pthread.h`；这几个头又和 MinGW 的 `stdio.h`、`windows.h` 在同一个 `ucrt64/include` 根目录，整个目录加进 include 路径会让 MSVC 拿错系统头文件，还要随包带 gnutls 一长串 DLL。源码用 MSVC 编时这些开关由 `check_include_file()` 实测生成、自然关掉，线程走 Win32，加密/压缩复用 vcpkg 的 OpenSSL、zlib、libjpeg-turbo |
 | **qtkeychain** | **要自建** | 见下面的坑 |
 | libvterm | FetchContent，锁在具体提交 | 两个平台必须同一份代码 |
 
@@ -128,6 +128,8 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
 | `main.cpp` + `terminal/terminalfontsettings.cpp` | **文字「像字体平滑没开」**。Qt 的 DirectWrite 后端在默认 hinting 档下走全 hinting：竖边有 ClearType 彩边，但横笔、斜笔上下边缘完全没有抗锯齿，是一格一格的硬台阶。独立探针（200% 缩放）统计笔画边缘「不带颜色的灰色过渡像素」（只来自垂直方向抗锯齿）：Default / Vertical / Full 都是 0.1%，**只有 `PreferNoHinting` 是 13.6%**。注意 Qt 文档的对照表写 Vertical 和 NoHinting 在 DirectWrite 下效果相同，**与实测不符**，只能用 NoHinting。同一探针还排除了窗口结构：普通窗口、`QGraphicsDropShadowEffect` 子树、无边框 + `WA_TranslucentBackground`（SessionWindow 的结构）三种环境逐像素一致，不用动窗口。修法：Windows 上把应用字体设成 `PreferNoHinting`（QSS 和各处 `setFont()` 不碰 hinting，会继承）；tatoterm 实测同一段文字灰色过渡从 0.1% 升到 9.9% / 14.2%。连带改终端：`TermWidget` 用 `QFontMetrics(F)` 直接量字体定格宽，而 `QFontMetrics` 不继承应用字体的属性、`QPainter::setFont()` 却会继承，不处理就是「按全 hinting 量、按无 hinting 画」，所以 `settingsTerminalFont()` 显式复制应用字体的 hinting（Linux 上复制过来仍是默认档，行为不变）。改完之后实测：界面文字观感与其他 Windows 程序一致，终端（含中文输出）对齐正常 |
 | `rdp/rdpview.cpp` | **键盘扫描码**。原代码是 `nativeScanCode() - 8` 再查 evdev 表，这是 X11 的规则（X11 keycode = 硬件扫描码 + 8）。Windows 上 Qt 的 `nativeScanCode()` 取的是 `WM_KEYDOWN` 的 lParam 扫描码位段（掩码 0x1FF），即 Set-1 扫描码 + 扩展位 0x100，跟 RDP 的 `KBDEXT=0x100` 编码逐位一致，直接用即可。照搬 `-8` 的话每个键都会错位（A=0x1E 会发成 0x16，也就是 U），而且编译期完全看不出来。Linux 分支逻辑逐条不变。实测：连真实 RDP 服务器，连接、证书确认、画面与键鼠输入均正常 |
 | `rdp/rdpworker.cpp` | **音频后端**原来写死 `sys:pulse`，Windows 上改为 `sys:winmm`（vcpkg 的 freerdp 显式关掉了 pulse/alsa/oss；`freerdp-client3.dll` 里能找到 `audin_winmm_thread_func` 等符号）。照搬 pulse 不会让连接失败——通道加载失败在 `handlePreConnect()` 里只降级——但远程音频会静默失效。**驱动器重定向**的本地路径在 Windows 上转成反斜杠。RDP 连接本身实测正常；远程音频、麦克风、驱动器重定向尚未单独验证 |
+| `vnc/vncview.*` | **键盘 keysym**。Linux 上 `nativeVirtualKey()` 在 XCB 下就是 X11 keysym，RFB 直接要这个；Windows 上它是 VK_* 虚拟键码，只有大写字母和数字碰巧数值相同，小写字母、回车（VK_RETURN=0x0D，XK_Return=0xFF0D）、退格、方向键全错，而且大写字母「看起来能用」，粗测容易漏掉。Windows 分支 `keysymForEventWindows()`：非打印键查表（共用表 + Menu/Pause/Print/NumLock/ScrollLock/AltGr）→ 可打印字符用 `text()`（大小写、Shift 符号、键盘布局由系统算好，keysym 在 0x20~0xFF 与 Latin-1 相等）→ Ctrl+字母时 `text()` 是控制字符，退回 `key()` 映射成**小写**字母 keysym（X11 上 Ctrl+C 发的也是 XK_c）。按下时按扫描码记住发出的 keysym，松开时原样再发同一个——否则「先松 Shift 再松 A」会松开一个没按过的 `a`，服务端认为 `A` 一直按着。Linux 分支不变。实测：字母大小写、Shift 组合正常；CapsLock 有问题，见第 6 节 |
+| `vnc/vncworker.cpp` | **画面花、透出下层程序**。`client->format` 定成 32bpp/depth 24 与 `QImage::Format_RGB32` 布局对齐后直接包成 QImage，但 libvncclient 解码只写 B、G、R，第 4 个字节是 0 或随机值，而 `Format_RGB32` 约定最高字节必须是 0xFF。Qt 往 ARGB 窗口缓冲上画 RGB32 时认定不透明、整块拷贝，这个字节就成了 alpha：Linux 窗口不透明，alpha 被忽略；Windows 主窗口是 `WA_TranslucentBackground` 分层窗口，alpha=0 真透明。修法：整帧拷贝后把每个像素的 alpha 补成 0xFF（两个平台都做，本来就是正确的 RGB32；开销与那次整帧拷贝同量级）。实测：连 `192.168.100.62:5901`，画面正常 |
 | `app/sessionwindow.cpp` | **最大化后画面没铺满、按钮错位、新旧画面重叠**。布局本身是对的（临时日志确认：最大化后边距确实变 0，shell/卡片确实铺满），问题出在上屏：主窗口是 `WA_TranslucentBackground`，Windows 上 Qt 用 `UpdateLayeredWindowIndirect` 提交每一帧，而 `QGraphicsDropShadowEffect` 的重绘范围会在 shell 四周各扩出一个模糊半径（32）。边距为 0 时这一圈整个落在窗口外，脏区域越界，系统调用失败：`UpdateLayeredWindowIndirect failed ... size=(2880x1704), dirty=(3008x1832 -64, -64)`，整帧被丢掉，屏幕上留着旧画面，之后只有不越界的小块重绘能提交成功，于是新旧拼在一起。X11/Wayland 合成器会自己裁掉越界区域，所以 Linux 上没有这个问题。修法：新增 `syncWindowShadow()`，**仅 Windows**：最大化和全屏会话时关掉投影（铺满屏幕时阴影本就无处可画），退出时先 `activate()` 让 24px 边距立即生效再打开投影，并强制整窗重绘。普通状态下模糊半径（32）虽然也大于边距（24），但实测改窗口尺寸不会触发失败，所以阴影参数不改。验证：连续两次最大化/还原，日志无任何提交失败，截图铺满、无重叠；标题栏最大化按钮、RDP 全屏进出（含先最大化再全屏）实测均正常 |
 | `core/proxydialer.*` | **SSH 走代理的 WinSock 实现**（原来 Windows 上直接返回「暂不支持」）。头文件加 `ProxySocket` 别名：Windows 上是 `qintptr`（`SOCKET` 是 64 位，存 `int` 会截断；`INVALID_SOCKET` 按有符号正好是 -1），Linux 上仍是 `int`，所以 `vnc/vncrelay.cpp` 一行不用改。SOCKS5 / HTTP CONNECT 握手两个平台共用一份，平台差异收拢到 `errnoText` / `sendAll` / `recvExact` / `recvSome` / 超时设置 / `connectToProxyHost` / `closeSocket` 这几个函数里。Windows 侧与 POSIX 的实质差异：非阻塞 connect 失败时 `select` 报在**异常集**而不是可写集；不用 `WSAPoll`（较早的 Win10 上连接失败不报事件）；`SO_RCVTIMEO` 收 DWORD 毫秒而不是 `timeval`，超时报 `WSAETIMEDOUT`；解析用 `GetAddrInfoW`；错误描述用 `FormatMessageW`（`gai_strerror` 在 Windows 上非线程安全）；首次使用前 `WSAStartup`。验证：独立测试程序经本机 Clash 跑 8 个用例全部符合预期——SOCKS5/HTTP × 域名/IP 字面量都读到目标 SSH 欢迎串（IPv4 字节序正确），连未监听端口 2 秒内报「连接被拒绝」而非卡满超时。接入 tatoterm 后实测：SSH 经 Clash 分别走 SOCKS5 与 HTTP CONNECT 连远端服务器，均正常。两点说明：① Windows 上连接被拒绝要约 2 秒，是系统收到 RST 后重发两次 SYN 的行为，Linux 上是立刻返回；② Clash 在真正连上目标之前就回复成功，所以「目标不通」时的代理报错翻译没有被实际跑到，这种代理下用户看到的是 libssh 层的超时/断开。**POSIX 分支未在本机编译过**（结构有调整：返回类型、`closeSocket`、`recvSome`），合回 main 前需在 Linux 上编一次 |
 | `CMakeLists.txt` | `WIN32_EXECUTABLE ON`。不加的话 tatoterm.exe 是控制台子系统：从资源管理器双击会多弹一个黑色控制台窗口，且进程自带控制台，正是 ConPTY 子进程绕开伪控制台的诱因之一。其它平台忽略该属性 |
@@ -154,11 +156,17 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
   只能用私钥文件或密码认证，`ssh_userauth_publickey_auto()` 里的 agent 那一步不会拿到任何密钥。这是 libssh 的限制。
 - **「SSH agent 转发」开关在所有平台上都没有接上**。`security/sshAgentForwarding` 只有设置页在读写，SSH 连接代码
   从未使用（没有 `ssh_channel_request_auth_agent` 调用），git 历史里也没有相关实现。不是移植引入的问题。
-- **SPICE / VNC 的键盘处理同样假设了 X11，接入时必须一起改**。RDP 那边已经修了（见第 5 节 `rdp/rdpview.cpp`）。
-  `spice/spiceview.cpp` 也是 `nativeScanCode() - 8` 再查 evdev 表——Windows 上 `nativeScanCode()` 是
-  Set-1 扫描码 + 扩展位 0x100，不带 +8 偏移，照搬的话每个键都错位（A 会变成 U）。`vnc/vncview.cpp`
-  依赖 `nativeVirtualKey()` 返回 X11 keysym，而 Windows 上它返回的是 VK_* 虚拟键码，需要另写一张
-  VK → keysym 表。这类错误编译期完全看不出来，只有连上真实服务器敲键盘才暴露。
+- **SPICE 的键盘处理同样假设了 X11，接入时必须一起改**。RDP、VNC 已经修了（见第 5 节）。
+  `spice/spiceview.cpp` 是 `nativeScanCode() - 8` 再查 evdev 表——Windows 上 `nativeScanCode()` 是
+  Set-1 扫描码 + 扩展位 0x100，不带 +8 偏移，照搬的话每个键都错位（A 会变成 U）。这类错误编译期
+  完全看不出来，只有连上真实服务器敲键盘才暴露。
+- **VNC 下 CapsLock 不正常**（Shift 切换大小写正常）。用户判断不严重，暂未处理。疑似原因：CapsLock 键本身
+  作为 `XK_Caps_Lock` 发到远端、切换了远端的锁定状态，而 Windows 分支又按本地 `text()` 发了已经大写的
+  keysym，两边的大小写状态叠加。可选修法：不转发 CapsLock，或者字母键一律发小写 keysym、由远端自己的
+  Shift/CapsLock 状态决定大小写。未验证。
+- **VNC 暂不支持走代理**。`vnc/vncrelay.cpp`（本地端口 → 代理 → 目标的转发）仍只有 POSIX 实现，Windows 上
+  返回「暂不支持」。代理拨号本身已有 WinSock 版（`core/proxydialer.*`），剩下的是把 relay 的
+  `poll`/`accept`/收发循环换成 WinSock。
 - **打包**：AppImage/deb 那套（`cmake/Install.cmake`）整份只对 Linux 成立，已经在
   `CMakeLists.txt` 里按平台包起来了。Windows 侧是 windeployqt + 安装器，另立
   `cmake/InstallWindows.cmake`，尚未做。
@@ -196,7 +204,7 @@ cmake --build qtkeychain-build && cmake --install qtkeychain-build
 # 3. tatoterm（在 vcvars64 环境里）
 cmake -S . -B build-win -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
       "-DCMAKE_PREFIX_PATH=D:/Qt/6.11.2/msvc2022_64;D:/dev/vcpkg/installed/x64-windows;D:/dev/deps/qtkeychain" \
-      -DTATOTERM_WITH_SPICE=OFF -DTATOTERM_WITH_VNC=OFF -DTATOTERM_WITH_RDP=ON
+      -DTATOTERM_WITH_SPICE=OFF -DTATOTERM_WITH_VNC=ON -DTATOTERM_WITH_RDP=ON
 cmake --build build-win
 ```
 
@@ -215,7 +223,39 @@ cmake --build build-win
 
 第三方 DLL 另外拷：vcpkg 的 `ssh.dll`、`libcrypto-3-x64.dll`、`libssl-3-x64.dll`，以及
 `qt6keychain.dll`。开 RDP 时再加 `freerdp3.dll`、`freerdp-client3.dll`、`winpr3.dll`、`cjson.dll`、`z.dll`
-（通道都静态编进了 `freerdp-client3.dll`，不需要单独的插件 DLL）。
+（通道都静态编进了 `freerdp-client3.dll`，不需要单独的插件 DLL）。开 VNC 时再加 vcpkg 的 `jpeg62.dll`
+（libvncclient 是静态库，zlib/OpenSSL 与上面共用）。VNC 需要先按下面的步骤编好 libvncclient，默认前缀
+`D:/dev/deps/libvncserver`，别处用 `-DTATOTERM_LIBVNC_PREFIX=` 指定。
+
+### libvncclient：MSVC 从源码编客户端静态库
+
+```
+vcpkg install libjpeg-turbo:x64-windows        # zlib、openssl 前面已经装过
+git clone --depth 1 --branch LibVNCServer-0.9.15 https://github.com/LibVNC/libvncserver.git libvncserver-src
+
+cmake -S libvncserver-src -B libvncserver-build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+      -DCMAKE_PREFIX_PATH=D:/dev/vcpkg/installed/x64-windows \
+      -DBUILD_SHARED_LIBS=OFF -DLIBVNCSERVER_INSTALL=OFF \
+      -DWITH_ZLIB=ON -DWITH_JPEG=ON -DWITH_OPENSSL=ON -DWITH_THREADS=ON -DPREFER_WIN32THREADS=ON -DWITH_IPv6=ON \
+      -DWITH_GNUTLS=OFF -DWITH_GCRYPT=OFF -DWITH_LZO=OFF -DWITH_PNG=OFF -DWITH_SDL=OFF -DWITH_GTK=OFF \
+      -DWITH_LIBSSHTUNNEL=OFF -DWITH_QT=OFF -DWITH_FFMPEG=OFF -DWITH_SYSTEMD=OFF -DWITH_XCB=OFF \
+      -DWITH_SASL=OFF -DWITH_WEBSOCKETS=OFF -DWITH_EXAMPLES=OFF -DWITH_TESTS=OFF -DWITH_TIGHTVNC_FILETRANSFER=OFF
+cmake --build libvncserver-build --target vncclient
+```
+
+几个要点：
+
+- **只编 `vncclient` 目标**。上游 `CMakeLists.txt` 里 `vncserver` 是无条件构建的，官方 install 规则也要求两个目标都在；
+  服务端代码不需要，也不保证 MSVC 能编过，所以 `LIBVNCSERVER_INSTALL=OFF`，**手工安装**到 `D:/dev/deps/libvncserver`：
+  `lib/vncclient.lib`，以及 `include/rfb/` 下 `keysym.h`、`threading.h`、`rfb.h`、`rfbclient.h`、`rfbproto.h`、`rfbregion.h`
+  （来自源码树）和 `rfbconfig.h`（**在构建目录里生成**，不在源码树）。
+- **静态库**（Windows 上 `BUILD_SHARED_LIBS` 默认就是 OFF）：直接链进 tatoterm，不用部署 DLL。代价是上游用普通变量而不是
+  导入目标记录依赖，静态库本身不带依赖信息，zlib / jpeg / OpenSSL / ws2_32 由 `cmake/Dependencies.cmake` 补链；jpeg 和
+  OpenSSL 链不链是读 `rfbconfig.h` 里的 `HAVE_LIBJPEG` / `HAVE_LIBSSL` 决定的，库编的时候带了什么就链什么。
+- `WITH_TIGHTVNC_FILETRANSFER` 依赖 pthread，关掉；`WITH_LZO=OFF` 用自带的 miniLZO。
+- 实测生成的 `rfbconfig.h`：`HAVE_SYS_TIME_H`、`HAVE_UNISTD_H`、`HAVE_LIBPTHREAD` 均未定义，`HAVE_WIN32THREADS`、
+  `HAVE_LIBZ`、`HAVE_LIBJPEG`、`HAVE_LIBSSL` 均为 1。编译 76 条警告、零错误。
+- 运行时 jpeg 是 vcpkg 的 `jpeg62.dll`，要随 exe 部署。
 
 ### FreeRDP 的 CMake 包名要按 config 文件名写
 

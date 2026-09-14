@@ -52,8 +52,12 @@ SettingsGeneralPage::SettingsGeneralPage(QWidget *parent) : QWidget(parent)
     // 开关的勾选状态，不再写回 QSettings。
     m_autostartSwitch->setChecked(autostart::exists());
     connect(m_autostartSwitch, &SettingsSwitch::toggled, this, &SettingsGeneralPage::applyAutostart);
+    // "不恢复会话"是这一行的关键信息，不是不能改的细节：带 --tray 启动时窗口连
+    // 建都不建，上次会话要等用户第一次真正打开主窗口才跑起来（见 main.cpp 的
+    // ensureWindow()）——早期版本这里是"窗口建了但不显示、会话照跑"，终端会
+    // 按错误的尺寸开 PTY。
     startupRows->addWidget(settingswidgets::makeSettingsRow(this, tr("开机自动启动"),
-                                                              tr("登录后驻留托盘，不打开窗口"),
+                                                              tr("仅驻留托盘；会话等首次打开主窗口时才恢复"),
                                                               m_autostartSwitch));
 
     auto *restoreSessionSwitch = new SettingsSwitch(this);

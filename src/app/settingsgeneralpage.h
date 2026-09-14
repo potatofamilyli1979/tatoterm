@@ -6,8 +6,10 @@ class SettingsSwitch;
 
 // 设置 · 通用——设计稿 8a/01。真正接读写生效的项：开机自动启动(写/删
 // ~/.config/autostart/tatoterm.desktop，读写都在 app/autostart.h 那个模块里
-// ——条目的 Exec 带 --tray，main.cpp 认这个参数决定"登录后只驻留托盘"；
-// 该模块还负责把老版本写下的旧条目原地升级)、默认新建 tab 类型、关闭窗口行为
+// ——条目的 Exec 带 --tray，main.cpp 认这个参数决定"登录后只驻留托盘"：
+// 窗口不建、上次会话也不跑，等用户首次打开主窗口才恢复，见 main.cpp 的
+// ensureWindow()；该模块还负责把老版本写下的旧条目原地升级)、默认新建 tab
+// 类型、关闭窗口行为
 // (SessionWindow::closeEvent() 读)、启动时恢复上次会话(SessionWindow::
 // restorableSessionProfileIds()/restoreSessions()，main.cpp 在 aboutToQuit/
 // 启动时两头接线)、托盘左键单击(TrayIcon 读)、关闭有活动会话的窗口前确认

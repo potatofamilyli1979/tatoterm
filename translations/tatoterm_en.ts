@@ -2754,8 +2754,8 @@ Continue?</translation>
     </message>
     <message>
         <location filename="../src/app/settingsgeneralpage.cpp" line="101" />
-        <source>登录后驻留托盘，不打开窗口</source>
-        <translation>Stays in the tray after login, no window opens</translation>
+        <source>仅驻留托盘；会话等首次打开主窗口时才恢复</source>
+        <translation>Tray only; sessions resume when the main window is first opened</translation>
     </message>
     <message>
         <location filename="../src/app/settingsgeneralpage.cpp" line="111" />

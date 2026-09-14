@@ -2754,8 +2754,8 @@
     </message>
     <message>
         <location filename="../src/app/settingsgeneralpage.cpp" line="101" />
-        <source>登录后驻留托盘，不打开窗口</source>
-        <translation>登入後常駐系統匣，不開啟視窗</translation>
+        <source>仅驻留托盘；会话等首次打开主窗口时才恢复</source>
+        <translation>僅常駐系統匣；工作階段於首次開啟主視窗時才恢復</translation>
     </message>
     <message>
         <location filename="../src/app/settingsgeneralpage.cpp" line="111" />

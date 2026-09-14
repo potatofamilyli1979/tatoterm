@@ -2,6 +2,7 @@
 #include <QDebug>
 #include <QPointer>
 #include <QSettings>
+#include <QTimer>
 
 #include <QProcess>
 
@@ -105,8 +106,13 @@ int main(int argc, char *argv[])
     QVector<BackgroundSession> backgroundSessions;
 
     QPointer<SessionWindow> window;
-    // 只负责"把窗口建出来"，不碰显示状态——隐藏启动(登录自启动带 --tray)
-    // 那一路需要"建了但不显示"这个中间状态，见本文件末尾。
+    // "启动时恢复上次会话"攒下来的那一份，由 ensureWindow() 在窗口**真正显示
+    // 出来之后**消费掉。两份启动路径的区别只在什么时候消费它：普通启动紧接着
+    // 就调 ensureWindow()，当场恢复；登录自启动(--tray)一个窗口都不建，这份快照
+    // 一直等到用户第一次打开主窗口才跑起来(见本文件末尾的两条注释)。
+    QVector<qint64> pendingRestoreProfileIds;
+    // 只负责"把窗口建出来"，不碰显示状态——窗口的"建"与"显示"是两件事，
+    // ensureWindow() 里 show() 之后还有"推迟到事件循环里再建会话"这一步。
     auto createWindow = [&]() -> SessionWindow * {
         if (window.isNull()) {
             window = new SessionWindow(&store, &credentials, &trustStore, &syncClient);
@@ -120,19 +126,37 @@ int main(int argc, char *argv[])
     };
     // 用户明确要窗口时(托盘左键/托盘菜单/把后台会话接回来)走这个：没有就
     // 现建一个，有就重新显示并置前——包括正处于"最小化到托盘"隐藏状态的窗口。
+    //
+    // 隐藏启动(--tray)攒下的"上次会话"也在这里才真正跑起来。以前那一路是
+    // "把窗口建出来但不显示"，会话照跑：未显示的窗口没有真实的平台尺寸，
+    // 终端控件量到的列数/行数全是错的(甚至 1×1)，PTY 就按错的尺寸开了——
+    // 用户从托盘把窗口打开时看到的就是一份排版错乱的终端画面，SSH 也在后台
+    // 白连了一次。现在窗口建出来了、也显示出来了，才让它恢复会话。
     auto ensureWindow = [&]() -> SessionWindow * {
         SessionWindow *w = createWindow();
         w->show();
         w->raise();
         w->activateWindow();
+        if (!pendingRestoreProfileIds.isEmpty()) {
+            const QVector<qint64> ids = pendingRestoreProfileIds;
+            pendingRestoreProfileIds.clear();
+            // 再推迟一轮：show() 只是把窗口标记成可见，真实的窗口尺寸/布局要等
+            // 事件循环跑完这一轮才定下来，此刻建的终端仍然量不到正确尺寸。
+            // context 传窗口自己——窗口先被销毁时这个回调自动作废。
+            QTimer::singleShot(0, w, [w, ids]() { w->restoreSessions(ids); });
+        }
         return w;
     };
 
     TrayIcon tray;
     QObject::connect(&tray, &TrayIcon::openConnectionManagerRequested, &app,
                       [&]() { ensureWindow(); });
-    QObject::connect(&tray, &TrayIcon::newLocalTerminalRequested, &app,
-                      [&]() { ensureWindow()->openLocalTerminal(); });
+    // "新建本地终端"跟恢复会话同理：窗口如果是隐藏状态(最小化到托盘)被叫醒，
+    // 建终端这个动作要等窗口真正显示出来、尺寸定下来之后再做。
+    QObject::connect(&tray, &TrayIcon::newLocalTerminalRequested, &app, [&]() {
+        SessionWindow *w = ensureWindow();
+        QTimer::singleShot(0, w, [w]() { w->openLocalTerminal(); });
+    });
     // 直接调 QApplication::quit() 会整个跳过 SessionWindow::closeEvent()
     // (那只在真的收到 QCloseEvent 时才跑，托盘菜单"退出"这个动作根本不会
     // 关闭/触发任何窗口的 close())——"有活动会话时逐条确认/转后台保持"这
@@ -159,8 +183,12 @@ int main(int argc, char *argv[])
         if (index < 0 || index >= backgroundSessions.size())
             return;
         const BackgroundSession entry = backgroundSessions.takeAt(index);
-        ensureWindow()->addSession(entry.view, entry.profileId);
-        entry.view->show();
+        SessionWindow *w = ensureWindow();
+        // 同上：接回来的 view 也要在窗口尺寸定下来之后再挂回去。
+        QTimer::singleShot(0, w, [w, entry]() {
+            w->addSession(entry.view, entry.profileId);
+            entry.view->show();
+        });
     });
     tray.show();
     // 检查更新：启动后等几秒再查（别跟连接、同步抢网络），之后定期查。开关在
@@ -184,6 +212,9 @@ int main(int argc, char *argv[])
     // 终端/SSH 会话 profile id 存一份快照；下次启动如果开关开着就读回来。
     // 存成 QStringList 而不是 QVariantList<qlonglong>——QSettings 不同后端
     // 对数值类型列表的序列化不完全一致，字符串是最保险的写法。
+    // 窗口存在才写：登录自启动(--tray)下如果窗口一直没被打开过，那份快照就
+    // 不该被动(此时 root 里根本没有会话，写进去只会把上一轮的快照清成空表，
+    // 下次启动就没东西可恢复了)。
     QObject::connect(&app, &QApplication::aboutToQuit, &app, [&]() {
         if (window.isNull())
             return;
@@ -199,7 +230,8 @@ int main(int argc, char *argv[])
     //    "开机自动启动 · 登录后驻留托盘，不打开窗口"的承诺不符——启动时原地
     //    升级一遍(下一次登录生效；这一次进程自己仍是被那种老条目拉起来的，
     //    照旧弹窗，不做特殊处理)；
-    // ② 看这次是不是被自启动拉起来的：带 --tray 就只驻留托盘、不弹主窗口。
+    // ② 看这次是不是被自启动拉起来的：带 --tray 就只驻留托盘——主窗口不建、
+    //    会话也不跑(这一条是本文件里最要紧的：见文件末尾)。
     //    从应用菜单/终端手动启动没有这个参数，照旧直接显示窗口。
     if (autostart::upgradeLegacyEntry())
         qInfo().noquote() << QStringLiteral("[tatoterm] 自启动条目已升级：Exec 行补上 %1(登录后只驻留托盘)")
@@ -208,27 +240,29 @@ int main(int argc, char *argv[])
         QCoreApplication::arguments().contains(QString::fromLatin1(autostart::kTrayFlag));
 
     // "启动时恢复上次会话"的快照读出来(写那一半在 aboutToQuit 里，见上面那段
-    // 注释)；快照内容在这两条启动路径上都一样，区别只在窗口要不要显示。
-    QVector<qint64> restoreProfileIds;
+    // 注释)。这里只是把它交给 pendingRestoreProfileIds，真正的恢复动作在
+    // ensureWindow() 里——也就是说恢复只发生在"窗口确实被打开"之后，两条
+    // 启动路径共用同一段逻辑，不再各写一份。
     if (QSettings().value(QStringLiteral("app/restoreLastSession"), false).toBool()) {
         const QStringList ids =
             QSettings().value(QStringLiteral("session/lastSessionProfileIds")).toStringList();
         for (const QString &s : ids)
-            restoreProfileIds << s.toLongLong();
+            pendingRestoreProfileIds << s.toLongLong();
     }
 
     if (startHidden) {
-        // 登录自启动：不弹窗口，只留托盘图标。有要恢复的会话时窗口照建，只是
-        // 不显示——恢复出来的本地终端/SSH 在后台跑着，跟用户点窗口 ✕ 选"最小化
-        // 到托盘"之后是同一种状态，从托盘把它打开就能看到；没有会话要恢复时
-        // 一个窗口都不建，登录后真的只剩下一个托盘图标。
-        qInfo() << "[tatoterm] 以" << autostart::kTrayFlag << "启动(登录自启动)，只显示托盘图标";
-        if (!restoreProfileIds.isEmpty())
-            createWindow()->restoreSessions(restoreProfileIds);
+        // 登录自启动：**一个窗口都不建**，只留托盘图标。以前这里是"建窗口但不
+        // 显示、会话照跑"，问题是未显示的窗口没有真实尺寸——终端按错误的列数/
+        // 行数开了 PTY(排版错乱)，SSH 也在用户根本没打算用的时候连上去了、
+        // 白占一条连接。现在连 SessionWindow 都不构造(它一并带着连接管理器、
+        // 团队/消息 store、协助通知口这些都要联网的东西)。登录后真的只剩下
+        // 一个托盘图标；上面那份 pendingRestoreProfileIds 交给 ensureWindow()，
+        // 用户第一次真正打开主窗口(托盘左键/托盘菜单)时才恢复。
+        // 代价是"登录后不打开窗口就退出"时不会写回快照——这正好是想要的：
+        // 没打开过窗口就没有任何会话状态可写，写回去只会把上次的快照清空。
+        qInfo() << "[tatoterm] 以" << autostart::kTrayFlag << "启动(登录自启动)，只显示托盘图标、不建窗口";
     } else {
         ensureWindow();
-        if (!restoreProfileIds.isEmpty())
-            window->restoreSessions(restoreProfileIds);
     }
 
     return app.exec();

@@ -42,6 +42,19 @@ UI 设计定稿见 `design/TatoTerm 跨平台工具设计/`（下称"设计稿"�
   暴露同一套状态枚举和 UI 表现，由 `core/connectionstate.h` 统一定义。
 - **凭据流程**（交互规格 04）：首次连接需要密码时在会话区内联询问（不弹独立窗口），默认勾选
   "保存到系统密钥链"；密钥链未解锁时先提示解锁、解锁后自动继续，拒绝则退回手输一次且不保存。
+- **无边框窗口的 chrome 是三层：透明边距 → shell(挂阴影) → card(`BlueprintFrame`)**。
+  card 的背景来自 QSS（`#sessionWindowCard` / `#DialogCard`），**1px 发线边框由 card 上面那层
+  铺满、置顶、鼠标穿透的透明覆盖层画**（`src/app/blueprintframe.h` 里的 `BorderLayer`）。
+  两个坑都踩过，加起来正好是那句"右边缘和下边缘总是显示不出来"：
+  ① 边框画在顶层窗口（透明边距那一层）上会被 card 的不透明底整个盖掉——Qt 父 widget 先画、
+  子 widget 后画，右/下两条边完全落在 card 覆盖的像素内、整条消失，上/左恰好落在边距上
+  "看着正常"，位置其实是错的；
+  ② 用整数 `QRect` 收一像素的老写法（`adjusted(0,0,-1,-1)`）在 DPR>1 时会把右/下两条线向内挤
+  一个**设备**像素，卡片最外那个设备像素留白——这台开发机是 200% 缩放（DPR=2），所以照样看
+  不见；正解是**半像素内缩的 `QRectF`**（`theme::paintHairlineBorder()`）。
+  回归测试 `tools/unit-tests/window_border.cpp`：合成探针复现上面两条（画在顶层的两种写法在
+  卡边只活下来 48 与 1 个像素），再拿真 `FramelessDialog` / 真 `SessionWindow` 在
+  DPR 1 / 1.25 / 1.5 / 2 下逐边断言那 1px 真的连到两头。
 
 ## 3. 目录结构
 

@@ -237,6 +237,8 @@ add_executable(tatoterm
     src/app/tabpreviewpopup.cpp
     src/app/framelessdialog.h
     src/app/framelessdialog.cpp
+    src/app/blueprintframe.h
+    src/app/blueprintframe.cpp
     src/app/accountsyncdialog.h
     src/app/accountsyncdialog.cpp
     src/app/accountsyncpanel.h

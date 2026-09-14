@@ -14,6 +14,7 @@
 #include <QStackedWidget>
 #include <QVBoxLayout>
 
+#include "app/blueprintframe.h"
 #include "app/closesessionsdialog.h"
 #include "app/sessionstatusbar.h"
 #include "app/shortcutrouter.h"
@@ -91,11 +92,15 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
     m_outerLayout->setSpacing(0);
 
     // 阴影和背景分两层：shell 单独扛 QGraphicsDropShadowEffect，m_card 单独
-    // 扛 QSS 背景——shell 没有任何自己的样式，效果只处理"整个 m_card 子树"
-    // 这一份已经画好的位图去叠阴影，互不干扰。(曾经想在 m_card 上再加一圈
-    // 1px 发线边框，实测这台机器上边框在效果子树里会画不出来，折腾几轮后
-    // 先搁置了，见 2026-09 前后的会话记录——这不是当前代码的一部分，只是
-    // 留个背景说明，别看见 shell/card 两层就以为是为边框设计的。)
+    // 扛 QSS 背景 + 1px 发线边框——shell 没有任何自己的样式，效果只处理"整个
+    // m_card 子树"这一份已经画好的位图去叠阴影，互不干扰。
+    //
+    // 边框(BlueprintFrame::paintEvent 里画)曾经搁置过一段时间，当时的结论
+    // 是"这台机器上边框在效果子树里会画不出来"——那个结论是错的。真正的原因
+    // 是边框被画在了**顶层窗口**上(不在这个子树里)：Qt 父 widget 先画、子
+    // widget 后画，m_card 的不透明底把右/下两条边盖得一点不剩，而落在透明
+    // 边距上的上/左两条边看着正常，于是表现成"边线只有半边"。
+    // 复现与四边满格的对照在 tools/unit-tests/window_border.cpp。
     auto *shell = new QWidget(this);
     auto *shadow = new QGraphicsDropShadowEffect(shell);
     shadow->setBlurRadius(theme::kWindowShadowBlurRadius);
@@ -108,8 +113,7 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
     shellLayout->setContentsMargins(0, 0, 0, 0);
     shellLayout->setSpacing(0);
 
-    m_card = new QWidget(shell);
-    m_card->setAttribute(Qt::WA_StyledBackground, true);
+    m_card = new BlueprintFrame(shell);
     // 选择器必须精确点名这一个 widget(#objectName)，不能用裸的 "QWidget
     // { ... }"——Qt 样式表里没写选择器等价于用 "*" 通配符，作用域是
     // "这个 widget 自己 + 它所有子孙"，会把这条 background 规则套到

@@ -247,24 +247,43 @@ QFont headingFont(int pointSize, int weight)
     return f;
 }
 
+void paintHairlineBorder(QPainter &painter, const QRect &rect)
+{
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    painter.setPen(QPen(dividerColor(), 1));
+    painter.setBrush(Qt::NoBrush);
+    // 用 QRectF 内缩**半个逻辑像素**画：线宽 1 逻辑像素、线中心落在 0.5 与
+    // w-0.5 上，于是这条线正好占满卡片最外那 1 个逻辑像素(DPR=2 时就是 2 个
+    // 设备像素)。
+    //
+    // **不能写 drawRect(rect().adjusted(0, 0, -1, -1))**——那是整数坐标下
+    // "避免右/下边多画一像素"的老写法，它在 DPR>1 时会把右/下两条线的中心推到
+    // w-1 上，整条线被向内挤一个**设备**像素，卡片最外那个设备像素留白：
+    // 表现就是用户报的"右边缘和下边缘总是显示不出来"(他这台机器 DPR=2)，
+    // 而且四条边都只剩 1 个设备像素宽、比预期细一半。
+    // tools/unit-tests/window_border.cpp 在 DPR 1 / 1.25 / 1.5 / 2 下逐边断言这条。
+    painter.drawRect(QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5));
+    painter.restore();
+}
+
 void paintBlueprintFrame(QPainter &painter, const QRect &rect)
 {
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing, false);
 
-    painter.setPen(QPen(dividerColor(), 1));
-    painter.setBrush(Qt::NoBrush);
-    // QRect::adjusted(0,0,-1,-1)：drawRect 用 1px 画笔时右/下边会画到
-    // rect.right()+1/rect.bottom()+1，收一像素避免边框比预期粗一圈。
-    painter.drawRect(rect.adjusted(0, 0, -1, -1));
+    // 边框这一段与 paintHairlineBorder() 共用同一份画法(收一像素的道理见那边)。
+    paintHairlineBorder(painter, rect);
 
     // 四角注册标记——对应 styles.css .corner：11x11 标记，中心分别落在
     // 矩形四角向外 -6px 处，由竖线(标记内 x=5)和横线(标记内 y=5)十字组成。
+    // 坐标同样按半像素对齐(与上面的边框一致，高 DPR 下才不会被挤到一半)。
     const QColor markColor = textAlpha(55);
     painter.setPen(QPen(markColor, 1));
     constexpr int kMarkSize = 11;
     constexpr int kMarkOffset = 6; // 标记左上角相对矩形角点的偏移(向外)
     constexpr int kCross = 5;      // 十字交叉点在标记内的坐标
+    constexpr qreal kHalf = 0.5;
 
     const QPoint corners[4] = {
         rect.topLeft() + QPoint(-kMarkOffset, -kMarkOffset),
@@ -273,8 +292,10 @@ void paintBlueprintFrame(QPainter &painter, const QRect &rect)
         QPoint(rect.right() - kMarkSize + kMarkOffset + 1, rect.bottom() - kMarkSize + kMarkOffset + 1),
     };
     for (const QPoint &origin : corners) {
-        painter.drawLine(origin.x() + kCross, origin.y(), origin.x() + kCross, origin.y() + kMarkSize);
-        painter.drawLine(origin.x(), origin.y() + kCross, origin.x() + kMarkSize, origin.y() + kCross);
+        const qreal x = origin.x() + kHalf;
+        const qreal y = origin.y() + kHalf;
+        painter.drawLine(QPointF(x + kCross, y), QPointF(x + kCross, y + kMarkSize));
+        painter.drawLine(QPointF(x, y + kCross), QPointF(x + kMarkSize, y + kCross));
     }
 
     painter.restore();

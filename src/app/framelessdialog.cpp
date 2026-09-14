@@ -9,6 +9,7 @@
 #include <QVBoxLayout>
 #include <QWindow>
 
+#include "app/blueprintframe.h"
 #include "style/theme.h"
 
 namespace
@@ -89,10 +90,11 @@ FramelessDialog::FramelessDialog(QWidget *parent) : QDialog(parent)
     shellLayout->setContentsMargins(0, 0, 0, 0);
     shellLayout->setSpacing(0);
 
-    auto *card = new QWidget(shell);
-    card->setAttribute(Qt::WA_StyledBackground, true);
+    auto *card = new BlueprintFrame(shell);
     // 背景/边框颜色交给 assets/qss/tatoterm-{light,dark}.qss 的 #DialogCard
-    // 规则，深浅色切换时随全局样式表重新加载，不在这里拼死。
+    // 规则，深浅色切换时随全局样式表重新加载，不在这里拼死；1px 发线边框
+    // 由 BlueprintFrame::paintEvent() 画(为什么必须画在 card 这一层，见
+    // app/blueprintframe.h)。
     card->setObjectName(QStringLiteral("DialogCard"));
     shellLayout->addWidget(card);
 

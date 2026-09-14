@@ -149,6 +149,16 @@ constexpr int kWindowShadowMargin = 24;
 // 探出的部分，调用方需要预留至少 6px 的外边距，否则标记会被裁掉)。
 void paintBlueprintFrame(QPainter &painter, const QRect &rect);
 
+// 只画 1px 发线边框、不带四角标记。
+//
+// **无边框窗口的边框必须画在 card 这一层**(见 app/blueprintframe.h)：画在
+// card 自己的 paintEvent 里才行，画在顶层窗口(透明边距那一层)上的边框会被
+// card 的不透明底整个盖掉——Qt 里父 widget 先画、子 widget 后画，而 card
+// 恰好盖住了右/下两条边所在的像素，于是"右边缘和下边缘总是不出来"。
+// tools/unit-tests/window_border.cpp 里有一条可重跑的复现(画在顶层的两种
+// 写法分别只活下来 48 与 1 个像素)。
+void paintHairlineBorder(QPainter &painter, const QRect &rect);
+
 // 按钮的三种变体——对应新版 QSS(assets/qss/tatoterm-light.qss)里
 // QPushButton[variant="..."] 那几条全局规则。这个函数不再自己拼 QSS，
 // 只是设置 "variant" 动态属性再 polish 一下，让全局样式表接管，见

@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "core/proxyconfig.h"
+#include "core/proxydialer.h"
 
 // VNC 的"本机中继"。
 //
@@ -22,6 +23,9 @@
 // does not match hostname"就是它报的），而这里 serverHost 只能是 127.0.0.1，
 // 所以那种服务器配上代理会因主机名不匹配而失败。不用证书的 VNC（明文或
 // AnonTLS，绝大多数部署）不受影响。
+//
+// POSIX socket 和 WinSock 两个平台都实现了：中继逻辑共用一份，平台差异只在
+// vncrelay.cpp 开头"平台层"那几个函数里（跟 core/proxydialer.cpp 同一个做法）。
 class VncRelay
 {
 public:
@@ -50,7 +54,7 @@ private:
     // 字节。做成静态成员（而不是 .cpp 里的自由函数）是为了能访问私有的
     // State 类型。
     static void relayLoop(std::shared_ptr<State> state, ProxyConfig proxy, QString proxyPassword,
-                          QString targetHost, quint16 targetPort, int listenFd);
+                          QString targetHost, quint16 targetPort, ProxySocket listenFd);
 
     std::shared_ptr<State> m_state;
 };

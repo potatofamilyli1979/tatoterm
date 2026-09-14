@@ -53,7 +53,10 @@ include(FetchContent)
 FetchContent_Declare(
   libvterm
   GIT_REPOSITORY https://github.com/neovim/libvterm.git
-  GIT_TAG nvim
+  # 锁定到具体提交，不跟 nvim 分支头走：Linux 和 Windows 两台机器各自拉取时
+  # 拿到的必须是同一份代码，否则"一边好一边坏"分不清是平台问题还是 libvterm
+  # 自己变了。这个哈希就是此前 Linux 构建实际用的那个提交。升级时手动改。
+  GIT_TAG 934bc2fbf21800ac3458a499df8820ca5fb45fd3
 )
 FetchContent_MakeAvailable(libvterm)
 file(GLOB VTERM_SOURCES "${libvterm_SOURCE_DIR}/src/*.c")

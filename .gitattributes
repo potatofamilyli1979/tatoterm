@@ -1,0 +1,23 @@
+# 行尾统一：版本库和工作区一律 LF，不管检出机器上 core.autocrlf 设成什么。
+# 起因是要在 Windows 上构建：那边 autocrlf=true 时，改过的 .sh/.py 会带着 CRLF
+# 推回来，Linux 上执行直接 "bad interpreter"；server/ 下的 deploy.sh、nginx
+# 配置、Dockerfile 进容器也一样坏。MSYS2/mingw/CMake/Qt 工具读 LF 都没问题。
+* text=auto eol=lf
+
+# Windows 自己的脚本必须是 CRLF（cmd 对 LF 的 .bat 有已知的解析问题）。
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+*.ps1   text eol=crlf
+
+# 二进制：git 本来也能识别，显式写上免得被误判成文本改行尾。
+*.png       binary
+*.gif       binary
+*.ico       binary
+*.icns      binary
+*.ttf       binary
+*.otf       binary
+*.zip       binary
+*.xz        binary
+*.gz        binary
+*.qm        binary
+*.thumbnail binary

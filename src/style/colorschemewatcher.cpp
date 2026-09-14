@@ -1,11 +1,15 @@
 #include "style/colorschemewatcher.h"
 
-#include <QDBusConnection>
-#include <QDBusInterface>
-#include <QDBusReply>
 #include <QGuiApplication>
 #include <QStyleHints>
 
+#ifdef TATOTERM_HAVE_DBUS
+#include <QDBusConnection>
+#include <QDBusInterface>
+#include <QDBusReply>
+#endif
+
+#ifdef TATOTERM_HAVE_DBUS
 namespace
 {
 constexpr auto kService = "org.freedesktop.portal.Desktop";
@@ -25,6 +29,24 @@ bool variantIsDark(const QVariant &value)
     return inner.toUInt() == 1;
 }
 } // namespace
+#endif
+
+// Qt 自己的深浅色检测。Linux 上是 portal 不可达时的兜底，Windows 上是唯一
+// 也是正确的那条路（见头文件里的说明）。
+void ColorSchemeWatcher::followQtStyleHints()
+{
+    m_dark = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this,
+            [this](Qt::ColorScheme scheme) {
+                const bool dark = scheme == Qt::ColorScheme::Dark;
+                if (dark != m_dark) {
+                    m_dark = dark;
+                    emit darkChanged(m_dark);
+                }
+            });
+}
+
+#ifdef TATOTERM_HAVE_DBUS
 
 ColorSchemeWatcher::ColorSchemeWatcher(QObject *parent) : QObject(parent)
 {
@@ -43,15 +65,7 @@ ColorSchemeWatcher::ColorSchemeWatcher(QObject *parent) : QObject(parent)
     } else {
         // portal 不可达(比如精简环境没装 xdg-desktop-portal)——退回 Qt 自己
         // 的检测，好歹不是完全没有深色模式支持。
-        m_dark = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
-        connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this,
-                [this](Qt::ColorScheme scheme) {
-                    const bool dark = scheme == Qt::ColorScheme::Dark;
-                    if (dark != m_dark) {
-                        m_dark = dark;
-                        emit darkChanged(m_dark);
-                    }
-                });
+        followQtStyleHints();
     }
 }
 
@@ -65,3 +79,12 @@ void ColorSchemeWatcher::handleSettingChanged(QString settingNamespace, QString 
         emit darkChanged(m_dark);
     }
 }
+
+#else // !TATOTERM_HAVE_DBUS —— Windows
+
+ColorSchemeWatcher::ColorSchemeWatcher(QObject *parent) : QObject(parent)
+{
+    followQtStyleHints();
+}
+
+#endif

@@ -12,6 +12,15 @@
 #include <deque>
 
 extern "C" {
+// Windows SDK 的 rpcndr.h 里有一句 `#define small char`（MIDL 生成代码用的老
+// 类型别名），而 vterm.h 的 VTermScreenCellAttrs 里恰好有个位域就叫 `small`——
+// 宏替换之后变成 `unsigned int char : 1;`，报 C2632"int 后面的 char 非法"。
+// windows.h 是间接进来的(libssh 头文件 -> winsock2.h -> windows.h -> rpcndr.h)，
+// 只要某个 .cpp 先 include 了 ssh/sshworker.h 再 include 本头文件就会中招，
+// 实测是 sshsession.cpp 和 moc 汇总文件。本项目没有任何代码用到那个宏。
+#ifdef small
+#undef small
+#endif
 #include <vterm.h>
 }
 

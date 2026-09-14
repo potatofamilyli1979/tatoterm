@@ -1,0 +1,212 @@
+# Windows 移植
+
+Linux 先行、Windows 单独立项，见 `ARCHITECTURE.md` 第 1 节表格最后一行。这份文档记
+Windows 这一侧的**工具链决定和依赖来源**，以及每个决定背后实测出来的依据——不重复
+`ARCHITECTURE.md` 里已有的架构说明。
+
+分支：`windows-port`。Linux 侧继续在 `main` 上开发，两边定期合。
+
+## 1. 工具链：MSVC 主工程 + SPICE 走 MinGW 预编译 DLL
+
+`cmcc-spice-poc/README.md` 里那段"MSVC/MinGW 不一致绕不过去"的分析**前提已经不成立**，
+不要再按它下结论。那段成立需要两个条件，现在一个都不满足：
+
+- 「QtWebEngine 在 Windows 上只有 MSVC 版」——**tatoterm 根本没有用 WebEngine**
+  （全项目 grep 零引用）。那是 cmcccloudpc 的约束，不是这个项目的。
+- 「MinGW 是 MSVCRT」——现在用的 MSYS2 **ucrt64** 环境是 UCRT。
+
+实测到的关键事实：
+
+| 构建 | C 运行时 | C++ 运行时 |
+|---|---|---|
+| `D:/Qt/6.11.2/msvc2022_64` | **UCRT**（`api-ms-win-crt-*`） | MSVCP140 / VCRUNTIME140 |
+| `D:/Qt/6.11.2/llvm-mingw_64` | **UCRT** | libc++ + libunwind（Clang，不是 GCC 的 libstdc++） |
+| MSYS2 `ucrt64` 的 spice DLL | **UCRT** | 不涉及（纯 C 库） |
+
+**三边的 C 运行时是同一个**。这就是"MSVC 主工程链 MinGW 构建的 spice-client-glib"
+能成立的技术依据，不是碰运气。成立的另外两个前提：
+
+1. spice-client-glib 是**纯 C 接口**，导出符号没有 C++ mangling；
+2. 内存所有权不跨 DLL 边界——GObject 的对象由库自己 `g_object_unref` 释放，
+   glib 分配的字符串用 `g_free`（还是回到那个 DLL 里）。
+
+> **所以：别往这条缝里加 C++ 库。** 一旦某个从 MSYS2 取的库导出 C++ 符号，
+> MSVC 的 MSVCP140 和 Clang 的 libc++ 立刻对不上，这套就塌了。
+
+### 验证记录
+
+写了个探针（用的 API 是从 `src/spice/` 实际调用里挑的代表：`spice_session_new`、
+`spice_channel_connect`、`spice_display_channel_get_primary`、`spice_main_channel_*`、
+`spice_inputs_channel_key_press`、`spice_usb_device_manager_get`，外加可变参数宏
+`g_object_set/get` 和 `g_signal_connect`），三关全过：
+
+- **编译**：MSVC 零错误零警告（前提是 `/utf-8`，见第 2 节）
+- **链接**：`gendef` + `lib /def:` 生成导入库，零错误
+- **运行**：退出码 0；`g_object_set` 写进去的属性用 `g_object_get` 跨 DLL 边界读得回来，
+  `g_free` 释放 glib 分配的内存没有问题，`spice_usb_device_manager_get` 返回真实对象
+
+### 备选路线与放弃理由
+
+- **纯 MinGW**：glib 生态最顺，但后面要做的自动升级（UAC + 安装器 + 签名验签）、
+  托盘、开机自启、Credential Manager 全都偏 MSVC；调试器只能用 gdb/lldb，没有 PDB；
+  mingw-w64 的 `<windows.h>` 是逆向重写的，COM/WinRT 风格的新 API 常缺。
+  为**一个**依赖迁整条工具链，代价和收益不对等。
+- **纯 MSVC（SPICE 也自己用 Meson 编）**：vcpkg 有 glib 的 MSVC 版，理论可行，但
+  spice-gtk 官方从不测 MSVC 构建，是"可能成、但没人走过"的路。
+
+## 2. `/utf-8` 是必需的，不是可选优化
+
+MSVC 默认按系统代码页读源文件（简中机器上是 936）。本项目的注释**和界面字符串**全是
+简体中文，不加 `/utf-8` 有两层后果：
+
+1. 注释里某个 UTF-8 字节跟行尾凑成一个合法 GBK 字符，**把下一行整个吞掉**。第一次编
+   SPICE 探针就踩了：一条中文注释吃掉了后面的 `#include`，报出来的是"所有类型都未
+   声明"，完全看不出跟编码有关。
+2. 就算侥幸编过，中文字面量也被按 GBK 解释，界面全是乱码。
+
+已经加在 `CMakeLists.txt` 顶部的 `if(MSVC)` 分支里，连同 `NOMINMAX`。
+
+## 3. 依赖来源
+
+| 依赖 | 来源 | 状态 |
+|---|---|---|
+| Qt 6.11.2 | `D:/Qt/6.11.2/msvc2022_64` | Widgets/Sql/Network/WebSockets/LinguistTools 齐 |
+| OpenSSL 3.6.4 | vcpkg `x64-windows` | |
+| libssh 0.12.0 | vcpkg | 项目要 ≥0.11，满足；只依赖 openssl |
+| FreeRDP 3.31.0 | vcpkg `freerdp[client]` | Linux 上分开的 freerdp3/client3/winpr3 在这里是同一个 port |
+| fontconfig 2.17.1 | vcpkg | 可选依赖，缺了只是中文压缩体字体不做宽度规范化 |
+| **spice-client-glib 0.42** | **MSYS2 `mingw-w64-ucrt-x86_64-spice-gtk`** | 见第 1 节 |
+| **libvncclient** | **要自建** | vcpkg **没有** libvncserver 这个 port（搜 vnc 零结果） |
+| **qtkeychain** | **要自建** | 见下面的坑 |
+| libvterm | FetchContent，锁在具体提交 | 两个平台必须同一份代码 |
+
+### 坑：不能用 vcpkg 的 `qtkeychain-qt6`
+
+它的 `vcpkg.json` 依赖 **`qtbase` + `qttools`**——vcpkg 会从源码编一整套 Qt6
+（几小时、几十 GB），而且那是**和 `D:/Qt` 无关的另一套 Qt**，两套混链必炸。
+
+正确做法：拿 qtkeychain 源码对着本机这份 Qt 编一份，用
+`-DQt6Keychain_DIR=<前缀>/lib/cmake/Qt6Keychain` 指过来。Windows 后端走 Credential
+Manager，`src/core/credentialstore.cpp` 一行都不用改。
+
+**这条规则对所有 vcpkg port 通用：凡是依赖 `qtbase` 的，一律不能用。**
+
+### 导入库：MSYS2 的 `.dll.a` MSVC 不认
+
+MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cmake/WindowsImportLib.cmake`
+在**配置期**用 `gendef` + `lib /def:` 从 DLL 现场生成 `.lib`。
+
+不把生成好的 `.lib` 提交进版本库，是因为它和具体那份 DLL 一一对应：MSYS2 那边
+`pacman -Syu` 升级过 spice-gtk 之后，仓库里的旧 `.lib` 会和新 DLL 对不上，症状是
+链接期一切正常、运行时找不到符号。现场生成保证两者永远同源。
+
+## 4. 协议开关
+
+`cmake/Dependencies.cmake` 里三个选项，默认全开（Linux 完整构建与移植前一致）：
+
+```
+-DTATOTERM_WITH_SPICE=OFF -DTATOTERM_WITH_VNC=OFF -DTATOTERM_WITH_RDP=OFF
+```
+
+做这个开关不是为了给用户裁功能，是移植期的工程需要：各协议依赖的获取进度不一样，
+主程序 + 终端 + SSH 这条主线不该被它们卡住。耦合本来就浅——只有
+`app/sessionwindow.cpp` 的会话工厂和设置页各一处。
+
+关掉之后，连接管理器照常显示该协议的主机，点开时弹"这份构建没有编入 X 协议的支持"
+（不是静默无反应——两个调用点都是 `if (view = createSessionForProfile(...))` 的写法，
+返回 nullptr 会什么都不发生，那是最难排查的失败方式）。
+
+## 5. 与 Linux 有实质差异的几处代码
+
+| 位置 | 差异 |
+|---|---|
+| `style/colorschemewatcher.*` | Linux 查 xdg-desktop-portal（规避 qt6ct 接管 `QStyleHints` 的问题）；Windows 直接用 `QStyleHints::colorScheme()`——那个问题是 Linux 平台主题插件特有的，Windows 上 Qt 直接读注册表 `AppsUseLightTheme`。**公开接口两边一致**，`theme.cpp` 十几处调用不用改。用 `TATOTERM_HAVE_DBUS` 宏分支，宏跟着"CMake 里链没链 Qt6::DBus"这个构建决定走 |
+| `terminal/experimental/ptyqt/` | Unix 用 `posix_openpt`，Windows 用 ConPTY。上游 ptyqt 的 ConPTY 后端有 10 处实打实的问题（子进程绕开伪控制台去继承父进程标准句柄、靠读管道 EOF 判断 shell 退出、读线程捕获悬垂栈引用、`readAll()` 不清空缓冲、忽略 `ReadFile` 返回值导致 100% CPU 空转、`kill()` 竞态、ANSI `CreateProcess` 且泄漏……），逐条记在 `ptyqt/VENDORED.md` |
+| `terminal/experimental/termwidget.cpp` | "shell 退出了"的信号来源不同：Unix 是内部 `QProcess::finished`，ConPTY 没有 QProcess 参与，走 `QIODevice::readChannelFinished` |
+| `terminal/experimental/termwidget.h` | include `<vterm.h>` 之前 `#undef small`。Windows SDK 的 `rpcndr.h` 有 `#define small char`，而 libvterm 的 `VTermScreenCellAttrs` 恰好有个位域叫 `small`，替换后变成 `unsigned int char : 1;`（C2632）。`windows.h` 是间接进来的：libssh 头 → `winsock2.h` → `windows.h` → `rpcndr.h`，任何先 include `ssh/sshworker.h` 再 include `termwidget.h` 的文件都会中招。vterm.h 全仓库只此一处 include、也没有代码读 `.small`，所以单点 undef 足够 |
+| `style/cjkfontnormalizer.cpp` | 界面汉字（Barlow Condensed → Glow Sans SC 回退）在 DirectWrite 下被横向拉伸 1.59 倍，Linux 那套「只改 OS/2.usWidthClass」完全无效。独立探针逐项量过（墨迹宽度，高度恒为 37px）：只改 OS/2 → 148px；只删 name 表里的 `Compressed` → 148px；**两处都改 → 93px**；原版照旧注册 + 双改副本 → 93px（Qt 挑中副本，不依赖注册顺序）；GDI 字体引擎下原版本身就是 93px。结论：DirectWrite 同时从 OS/2 和名字推断窄体。修法是 Windows 上副本额外删掉 name 表里的 `Compressed`（族名/样式名/PostScript 名，按内容去重重排存储区，Mac 平台记录按字节无损处理），自检在 Windows 上加了「解析到的样式名不含 Compressed」一条——旧自检只看 OS/2，在 Windows 上会误报成功。Linux 行为不变。**未覆盖**：用户在设置里自选的中文字体，规范化靠 fontconfig 定位字体文件，Windows 上这条路径直接跳过 |
+| `main.cpp` + `terminal/terminalfontsettings.cpp` | **文字「像字体平滑没开」**。Qt 的 DirectWrite 后端在默认 hinting 档下走全 hinting：竖边有 ClearType 彩边，但横笔、斜笔上下边缘完全没有抗锯齿，是一格一格的硬台阶。独立探针（200% 缩放）统计笔画边缘「不带颜色的灰色过渡像素」（只来自垂直方向抗锯齿）：Default / Vertical / Full 都是 0.1%，**只有 `PreferNoHinting` 是 13.6%**。注意 Qt 文档的对照表写 Vertical 和 NoHinting 在 DirectWrite 下效果相同，**与实测不符**，只能用 NoHinting。同一探针还排除了窗口结构：普通窗口、`QGraphicsDropShadowEffect` 子树、无边框 + `WA_TranslucentBackground`（SessionWindow 的结构）三种环境逐像素一致，不用动窗口。修法：Windows 上把应用字体设成 `PreferNoHinting`（QSS 和各处 `setFont()` 不碰 hinting，会继承）；tatoterm 实测同一段文字灰色过渡从 0.1% 升到 9.9% / 14.2%。连带改终端：`TermWidget` 用 `QFontMetrics(F)` 直接量字体定格宽，而 `QFontMetrics` 不继承应用字体的属性、`QPainter::setFont()` 却会继承，不处理就是「按全 hinting 量、按无 hinting 画」，所以 `settingsTerminalFont()` 显式复制应用字体的 hinting（Linux 上复制过来仍是默认档，行为不变）。改完之后实测：界面文字观感与其他 Windows 程序一致，终端（含中文输出）对齐正常 |
+| `CMakeLists.txt` | `WIN32_EXECUTABLE ON`。不加的话 tatoterm.exe 是控制台子系统：从资源管理器双击会多弹一个黑色控制台窗口，且进程自带控制台，正是 ConPTY 子进程绕开伪控制台的诱因之一。其它平台忽略该属性 |
+| `core/localshell.*`（新增） | 本地终端启动哪个 shell。Linux 看 `$SHELL`、退回 `/bin/bash`；Windows 按 `pwsh` > Windows PowerShell > `%COMSPEC%` 探。**必须返回绝对路径**，ConPTY 会拒掉相对路径 |
+
+## 6. 已知的 Windows 特有问题
+
+- **SPICE 的 USB 重定向需要 UsbDk 驱动**。运行探针时库自己报了
+  `UsbDk driver is not installed`。安装包要么捆绑它、要么这个功能得优雅降级。
+  Linux 版没有这一条。
+- **分发要带 spice 那条 DLL 链**：约 20 个（glib/gobject/gio、pixman、openssl、opus、
+  lz4、libjpeg、json-glib、soup、sasl、cacard、phodav，外加 gstreamer 5 个）。
+  **不需要带 gtk3**——`libspice-client-glib` 不依赖它，装 gtk3 只是因为 MSYS2 把
+  client-glib 和 GTK widget 打在同一个包里。
+- **打包**：AppImage/deb 那套（`cmake/Install.cmake`）整份只对 Linux 成立，已经在
+  `CMakeLists.txt` 里按平台包起来了。Windows 侧是 windeployqt + 安装器，另立
+  `cmake/InstallWindows.cmake`，尚未做。
+
+## 7. 本机环境的两个坑（跟移植本身无关，但会浪费时间）
+
+- **网络不稳**。`github.com` / `repo.msys2.org` / `openssl.org` 会间歇性超时或 TLS
+  握手失败，同一地址前后两次测结果能完全不同。**vcpkg 和 winget 都没有重试、超时又
+  极长**，一次抖动就永久挂起（实测 vcpkg 下载自带 CMake 时 0 字节挂了 25 分钟）。
+  对策：卡住就手工用 curl 把对应文件下到 `vcpkg/downloads/`（文件名和 SHA512 见
+  `vcpkg/scripts/vcpkg-tools.json`），vcpkg 会直接用。MSYS2 的源已经换成 USTC。
+- **别在 exFAT 盘上放仓库或构建目录**。外接盘是 exFAT：不支持符号链接和可执行位
+  （拷贝会丢），簇大小 1 MB——`.git` 实际 22 MB 会占掉 2.4 GB，`server/.venv` 更是
+  占到 9.4 GB。仓库现在在 `D:`（NTFS）。
+
+## 8. 构建与运行（本机实测跑通的步骤）
+
+第一个里程碑（主程序 + 本地终端，三个协议全关）按下面的步骤实测跑通：能启动、自动开出
+本地终端、PowerShell 正常出版权信息和提示符、能执行命令、中文输出正常、窗口尺寸同步给 ConPTY；
+在终端里执行 `exit` 后会话正常结束，conhost 与 powershell 子进程全部退出。
+
+**构建类型统一用 RelWithDebInfo**：qtkeychain 是 DLL，链的是 `Qt6Core.dll`(Release)；
+tatoterm 要是按 Debug 编会链 `Qt6Cored.dll`，一个进程里出现两份 QtCore。
+
+```
+# 1. vcpkg 依赖（网络抖动卡住时见第 7 节的对策）
+vcpkg install libssh:x64-windows openssl:x64-windows
+
+# 2. qtkeychain：对着本机 Qt 自己编（不能用 vcpkg 的 port，见第 3 节）
+cmake -S qtkeychain-src -B qtkeychain-build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+      -DCMAKE_PREFIX_PATH=D:/Qt/6.11.2/msvc2022_64 -DCMAKE_INSTALL_PREFIX=D:/dev/deps/qtkeychain \
+      -DBUILD_WITH_QT6=ON -DBUILD_TRANSLATIONS=OFF -DBUILD_TEST_APPLICATION=OFF
+cmake --build qtkeychain-build && cmake --install qtkeychain-build
+
+# 3. tatoterm（在 vcvars64 环境里）
+cmake -S . -B build-win -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+      "-DCMAKE_PREFIX_PATH=D:/Qt/6.11.2/msvc2022_64;D:/dev/vcpkg/installed/x64-windows;D:/dev/deps/qtkeychain" \
+      -DTATOTERM_WITH_SPICE=OFF -DTATOTERM_WITH_VNC=OFF -DTATOTERM_WITH_RDP=OFF
+cmake --build build-win
+```
+
+### 部署：windeployqt 的两个坑
+
+这一步最终要收进 `cmake/InstallWindows.cmake`，现在是手工做的。
+
+1. **不能直接 `windeployqt tatoterm.exe`**。它按**文件名**判断：凡是 `qt6` 开头的 DLL 都当成
+   Qt 自己的模块、去 Qt 的 `bin` 目录里找——`qt6keychain.dll` 正好撞上这个前缀，报
+   "Unable to find dependent libraries of D:\Qt\...\qt6keychain.dll" 然后退出。
+   绕法：不让它扫 exe，把 exe 实际导入的 Qt 模块 DLL 直接喂给它，`--dir` 指到构建目录：
+   `windeployqt --release --no-compiler-runtime --dir build-win Qt6Widgets.dll Qt6Network.dll Qt6Sql.dll Qt6WebSockets.dll Qt6Svg.dll`
+2. **这样喂进去的 DLL 本身不会被拷**，SQLite 驱动也不会跟着 Qt6Sql 进来。要手工补：
+   `Qt6Widgets.dll`、`Qt6Sql.dll`、`Qt6WebSockets.dll`、`sqldrivers/qsqlite.dll`、
+   `styles/qmodernwindowsstyle.dll`。`Qt6Svg.dll` 和 svg 插件不能省——资源里有 12 个 SVG 图标。
+
+第三方 DLL 另外拷：vcpkg 的 `ssh.dll`、`libcrypto-3-x64.dll`、`libssl-3-x64.dll`，以及
+`qt6keychain.dll`。
+
+### 已观察到、尚未处理的现象
+
+- **ConPTY 按 10×1 创建**：conhost 命令行是 `--width 10 --height 1`。`TermWidget` 构造时
+  `recalcGrid()` 就跑了，那时 widget 还没布局，`qMax(1, …)` 算出一个极小网格。之后
+  `resizeEvent` 会调 `m_pty->resize()` 纠正，实测 `dir` 的输出按整窗宽度排开，功能上没问题；
+  更干净的做法仍然是等第一次真实布局之后再起 pty，避免 shell 启动的那一瞬间拿到一个 10×1 的尺寸。
+- **左边距有残留的字形碎片**：部分行首字符左侧出现小点/笔画残影。尚未确认是否 Windows 特有
+  （`paintEvent` 只重画 `event->rect()`，边距区域可能没被覆盖到）。
+- **等宽标签里的汉字在 Windows 上回退成宋体**：两份 QSS 里 12 处 `font-family: "IBM Plex Mono", monospace;`
+  后面都没有接中文字体（`applyFontFamilyOverride()` 只改写以 `"Barlow` 开头的声明），汉字只能交给系统回退。
+  探针量过 Windows 的系统回退是宋体（衬线体）；Linux 上 fontconfig 的 `monospace` 一般解析到 Noto 系列
+  无衬线中文。可见于连接管理器的「命中 0 / 0 台」和表头「名称 协议 地址 分组 状态」。跟横向拉伸无关，
+  是否要在等宽链后面也接上内置中文字体、以及只在 Windows 上接还是两个平台都接，待定。
+- **日志里有一条 `QFont::setPointSize: Point size <= 0 (-1)`**：每次启动约 10 秒后出现。已排除
+  终端字体（`terminal/fontSize` 默认 11），出处未查。

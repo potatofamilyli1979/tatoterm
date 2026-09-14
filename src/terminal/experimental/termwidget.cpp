@@ -349,14 +349,22 @@ bool TermWidget::start(const QString &shellPath, const QString &workingDirectory
         return false;
     }
     connect(m_pty->notifier(), &QIODevice::readyRead, this, &TermWidget::onPtyReadyRead);
-    // notifier() 返回的 QIODevice* 运行时其实是 ptyqt 内部的 QProcess 子类
-    // (third_party/ptyqt/unixptyprocess.h 里的 ShellProcess)，qobject_cast
-    // 拿到它才能接 finished 信号——IPtyProcess 接口本身没有暴露"进程退出"
-    // 这个概念，是从它内部实现细节里"偷"出来的，Windows 后端(WinPty/ConPty)
-    // 接进来的时候要确认它们的 notifier() 是不是也能这样转型，不能想当然。
+    // "shell 退出了"这件事，两个 pty 后端暴露的方式不一样——IPtyProcess 接口
+    // 本身没有"进程退出"这个概念，两边都是从各自的 notifier() 上取的。
+#ifdef Q_OS_WIN
+    // ConPTY：notifier() 是 ptyqt 内部的 PtyBuffer(纯 QIODevice，**不是**
+    // QProcess——ConPTY 根本没有 QProcess 参与)，所以下面那个 qobject_cast
+    // 在这里永远是 nullptr。子进程退出后 ConPTY 的读管道断开，读线程据此发
+    // readChannelFinished，那才是 Windows 上对应的信号。
+    connect(m_pty->notifier(), &QIODevice::readChannelFinished, this, &TermWidget::finished);
+#else
+    // Unix：notifier() 返回的 QIODevice* 运行时其实是 ptyqt 内部的 QProcess
+    // 子类(ptyqt/unixptyprocess.h 里的 ShellProcess)，qobject_cast 拿到它才能
+    // 接 finished 信号，是从它内部实现细节里"偷"出来的。
     if (auto *proc = qobject_cast<QProcess *>(m_pty->notifier())) {
         connect(proc, &QProcess::finished, this, &TermWidget::finished);
     }
+#endif
     return true;
 }
 

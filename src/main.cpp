@@ -72,6 +72,31 @@ int main(int argc, char *argv[])
     // 这一步把那份副本注册进来消掉拉伸，必须赶在第一次 applyStyleSheet() 之前
     // ——见 style/cjkfontnormalizer.cpp 顶部的现象/原因/做法。
     theme::normalizeCjkFontWidth();
+#ifdef Q_OS_WIN
+    // Windows 上文字"像字体平滑没开"：Qt 的 DirectWrite 后端在默认 hinting 档下
+    // 走全 hinting，字形被强制对齐像素网格——竖边有 ClearType 彩边，但横笔和斜笔
+    // 的上下边缘完全没有抗锯齿，是一格一格的硬台阶，跟其他 Windows 程序明显不同。
+    //
+    // 用独立探针在 200% 缩放下逐档量过(统计笔画边缘"不带颜色的灰色过渡像素"，
+    // 这类像素只来自垂直方向的抗锯齿)：
+    //     PreferDefaultHinting / PreferVerticalHinting / PreferFullHinting -> 0.1%
+    //     PreferNoHinting                                                -> 13.6%
+    // 注意 Vertical 跟 Full 实测完全一样——Qt 文档的对照表写的是 Vertical 和
+    // NoHinting 在 DirectWrite 下效果相同，跟实测不符，所以这里只能用 NoHinting。
+    // 同一个探针还排除了窗口结构：普通窗口、QGraphicsDropShadowEffect 子树、
+    // 无边框 + WA_TranslucentBackground(SessionWindow 的结构)三种环境逐像素一致。
+    //
+    // 设在应用字体上：QSS 和各处 setFont() 只指定族名/字号/字重，不碰 hinting，
+    // 解析时都会从这里继承。自己拿 QFontMetrics 量字宽的地方要注意——QFontMetrics
+    // 不做这种继承，量的仍是默认档，跟实际画出来的对不上；终端就是这种情况，见
+    // terminal/terminalfontsettings.cpp。只在 Windows 上设：FreeType 下这个值的
+    // 含义完全不同(那边默认档是跟随系统设置)。
+    {
+        QFont appFont = QApplication::font();
+        appFont.setHintingPreference(QFont::PreferNoHinting);
+        QApplication::setFont(appFont);
+    }
+#endif
     theme::watchColorScheme(app);
     theme::applyBasePalette(app);
     theme::applyStyleSheet(app);

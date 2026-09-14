@@ -5,9 +5,9 @@
 #include <QDebug>
 #include <QThread> // Qt6 移植补丁：Qt5 下这个头文件靠别处间接 include 进来，Qt6 头文件瘦身之后不再传递，见 VENDORED.md
 
-#ifdef Q_OS_WIN
-#include <QLocalSocket>
-#endif
+// 上游这里在 Q_OS_WIN 下 #include <QLocalSocket>，是给 WinPty 后端用的(它经
+// 命名管道跟 winpty-agent 通信)。我们没拷 WinPty(见 VENDORED.md)，ConPTY 用
+// 不到它；留着的话 ptyqt 就得为一个没人用的头文件额外链 Qt6::Network。
 
 #define CONPTY_MINIMAL_WINDOWS_VERSION 18309
 

@@ -13,37 +13,44 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
+# MSVC 必须显式 /utf-8。这不是"顺手加个保险"：本项目的注释和**界面字符串**
+# 全是简体中文，而 MSVC 默认按系统代码页(简中机器上是 936)读源文件——UTF-8
+# 的中文字节序列在 936 下会被拼成别的字符，实测后果有两层，都很难查：
+#   1. 注释里某个字节跟行尾凑成一个合法 GBK 字符，把下一行整个吞掉（第一次
+#      在 Windows 上编 SPICE 探针时，就是一条中文注释把后面的 #include 吃了，
+#      症状是"所有类型都未声明"，看不出跟编码有关）；
+#   2. 就算侥幸编过，中文字面量也被按 GBK 解释，界面全是乱码。
+# GCC/Clang 默认就是 UTF-8，所以这条只给 MSVC。
+if(MSVC)
+    add_compile_options(/utf-8)
+    # windows.h 的 min/max 宏会跟 std::min/std::max、以及 Qt 里的同名成员打架。
+    # Qt 自己的头文件有防护，但一旦有第三方头文件先拉进 windows.h 就防不住。
+    add_compile_definitions(NOMINMAX)
+endif()
+
 # WebSockets：团队远程协助的实时通道（docs/REMOTE_ASSIST.md）。Debian 上是
 # qt6-websockets-dev，跟其它 Qt 模块一样是必需依赖——不加这个的话协助那一块
 # 整个编不了，与其搞成可选特性，不如现在就要求上。
-find_package(Qt6 REQUIRED COMPONENTS Widgets Sql Network DBus WebSockets LinguistTools)
-find_package(Qt6Keychain REQUIRED)
-# libssh——SSH 会话和 SFTP 面板共用一条连接，见 src/ssh/sshworker.h 顶部说明。
-# 需要 0.11+：SSH_OPTIONS_PROXYJUMP(原生跳板机)是那一版加的。
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(LIBSSH REQUIRED IMPORTED_TARGET libssh>=0.11)
+#
+# DBus 只在 Linux 上要：全项目唯一的用户是 style/colorschemewatcher.cpp，
+# 它查 xdg-desktop-portal 拿系统深浅色偏好(原因见那个文件顶部的注释)。
+# Windows 上没有 portal 也没有 session bus，那边用 QStyleHints::colorScheme()，
+# 该类的公开接口两个平台一致，theme.cpp 感知不到差别。
+set(TATOTERM_QT_COMPONENTS Widgets Sql Network WebSockets LinguistTools)
+if(UNIX AND NOT APPLE)
+    list(APPEND TATOTERM_QT_COMPONENTS DBus)
+endif()
+find_package(Qt6 REQUIRED COMPONENTS ${TATOTERM_QT_COMPONENTS})
 
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(SPICE_CLIENT_GLIB REQUIRED IMPORTED_TARGET spice-client-glib-2.0)
-pkg_check_modules(VNCCLIENT REQUIRED IMPORTED_TARGET libvncclient)
-pkg_check_modules(FREERDP REQUIRED IMPORTED_TARGET freerdp3)
-pkg_check_modules(FREERDP_CLIENT REQUIRED IMPORTED_TARGET freerdp-client3)
-# 升级包的 Ed25519 验签（update/updateinstaller.cpp）。libssh 本来就链着
-# libcrypto，这不是新引入的依赖，只是现在我们自己也直接用它。
-find_package(OpenSSL REQUIRED)
 # 升级包签名公钥（base64，32 字节 raw），由 packaging/release/sign-release.py
 # genkey 生成。**只是公钥**，不是秘密，可以写进构建脚本。留空 = 这份构建不做
 # 程序内自动安装，升级窗口退回"用浏览器下载"——宁可麻烦一点，也不装一个没法
 # 验证来源的可执行文件。发布构建：cmake -DTATOTERM_RELEASE_PUBKEY=<公钥> ...
 set(TATOTERM_RELEASE_PUBKEY "" CACHE STRING "升级包 Ed25519 签名公钥（base64）")
-pkg_check_modules(WINPR REQUIRED IMPORTED_TARGET winpr3)
 
-# 中文字体宽度规范化(src/style/cjkfontnormalizer.cpp)要用 fontconfig 定位用户
-# 选中的那款字体文件在磁盘上的位置。Qt 在 Linux 上本来就依赖 fontconfig，但
-# **开发包**(libfontconfig-dev)不一定装了，所以这里是可选依赖：找不到就加不了
-# TATOTERM_HAVE_FONTCONFIG，那份逻辑自动跳过，行为退回"Qt 会把压缩体中文字体
-# 横向拉伸"的老样子，不让整个项目编不过。
-pkg_check_modules(FONTCONFIG IMPORTED_TARGET fontconfig)
+# 第三方依赖(qtkeychain/libssh/SPICE/VNC/FreeRDP/fontconfig)按平台分流查找，
+# 对外统一成 tatoterm::* 目标；三个远程桌面协议的开关也定义在那里。
+include(cmake/Dependencies.cmake)
 
 # qtvt-poc/ 独立原型里验证过管线能跑通(见那边的 README.md)，这里是"接进
 # 主程序看看实际效果"这一步，见 docs/ARCHITECTURE.md 第 8 节。只给
@@ -69,14 +76,31 @@ target_include_directories(vterm PUBLIC
 # ptyqt——只挑了跟 PTY 本身相关的几个源文件直接拷进
 # src/terminal/experimental/ptyqt/，不用它自己那份写死 Qt5 + 一堆不相关
 # 依赖(OpenSSL/BZip2/PCRE2)的 CMakeLists.txt，见该目录下 VENDORED.md 的
-# 说明。这一版只编了 Unix 后端。
-add_library(ptyqt STATIC
+# 说明。
+#
+# 后端按平台二选一，两边都实现 iptyprocess.h 那个接口：
+#   Unix    —— posix_openpt/ptsname/forkpty 那一套
+#   Windows —— ConPTY(CreatePseudoConsole，Win10 1809+)
+# 当初把终端从 QTermWidget 换成 ptyqt + libvterm 自绘，图的就是这一步能换
+# 后端——QTermWidget 把 openpty() 写死在实现里，根本没有这个位置可换。
+# 见 src/terminal/terminalsessionbase.h 顶部的说明。
+set(PTYQT_SOURCES
     src/terminal/experimental/ptyqt/ptyqt.cpp
     src/terminal/experimental/ptyqt/ptyqt.h
     src/terminal/experimental/ptyqt/iptyprocess.h
-    src/terminal/experimental/ptyqt/unixptyprocess.cpp
-    src/terminal/experimental/ptyqt/unixptyprocess.h
 )
+if(WIN32)
+    list(APPEND PTYQT_SOURCES
+        src/terminal/experimental/ptyqt/conptyprocess.cpp
+        src/terminal/experimental/ptyqt/conptyprocess.h
+    )
+else()
+    list(APPEND PTYQT_SOURCES
+        src/terminal/experimental/ptyqt/unixptyprocess.cpp
+        src/terminal/experimental/ptyqt/unixptyprocess.h
+    )
+endif()
+add_library(ptyqt STATIC ${PTYQT_SOURCES})
 target_include_directories(ptyqt PUBLIC src/terminal/experimental/ptyqt)
 target_link_libraries(ptyqt PUBLIC Qt6::Core)
 
@@ -92,6 +116,8 @@ add_executable(tatoterm
     src/style/colorschemewatcher.h
     src/style/colorschemewatcher.cpp
     src/core/logging.h
+    src/core/localshell.h
+    src/core/localshell.cpp
     src/core/serverurl.h
     src/update/releaseinfo.h
     src/update/updateinstaller.cpp
@@ -156,36 +182,11 @@ add_executable(tatoterm
     src/remotedisplay/remotedisplayview.cpp
     src/remotedisplay/floatingtoolbar.h
     src/remotedisplay/floatingtoolbar.cpp
-    src/spice/spiceclient.h
-    src/spice/spiceclient.cpp
-    src/spice/spiceview.h
-    src/spice/spiceview.cpp
-    src/spice/spicesession.h
-    src/spice/spicesession.cpp
-    src/spice/usbredirectdialog.h
-    src/spice/usbredirectdialog.cpp
-    src/spice/sharedfolderdialog.h
-    src/spice/sharedfolderdialog.cpp
-    src/vnc/vncworker.h
-    src/vnc/vncworker.cpp
-    src/vnc/vncrelay.h
-    src/vnc/vncrelay.cpp
-    src/vnc/vncclient.h
-    src/vnc/vncclient.cpp
-    src/vnc/vncview.h
-    src/vnc/vncview.cpp
-    src/vnc/vncsession.h
-    src/vnc/vncsession.cpp
-    src/rdp/rdpworker.h
-    src/rdp/rdpworker.cpp
-    src/rdp/rdpclient.h
-    src/rdp/rdpclient.cpp
+    # 三个远程桌面协议各自的实现文件不在这里，见下面按 TATOTERM_WITH_* 分支的
+    # target_sources()。rdpdesktopsize 是例外：它只依赖 Qt(分辨率模式的常量和
+    # 候选列表)，设置页无论有没有编入 RDP 都要用，所以留在主列表里。
     src/rdp/rdpdesktopsize.h
     src/rdp/rdpdesktopsize.cpp
-    src/rdp/rdpview.h
-    src/rdp/rdpview.cpp
-    src/rdp/rdpsession.h
-    src/rdp/rdpsession.cpp
     src/connectionmanager/connectionmanagerview.h
     src/connectionmanager/connectionmanagerview.cpp
     src/connectionmanager/filterrow.h
@@ -322,7 +323,68 @@ add_executable(tatoterm
     src/app/trayicon.cpp
 )
 
+# Windows 上做成 GUI 子系统程序。不加的话 tatoterm.exe 是控制台子系统：从资源管理器
+# 双击会多弹一个黑色控制台窗口，而且进程自带一个控制台——ConPTY 子进程在这种情况下
+# 容易绕开伪控制台去继承父进程的标准句柄（conptyprocess.cpp 里 STARTF_USESTDHANDLES
+# 那段注释记了实测经过）。其它平台上这个属性会被忽略。
+set_target_properties(tatoterm PROPERTIES WIN32_EXECUTABLE ON)
+
 target_include_directories(tatoterm PRIVATE src)
+
+# ---------------------------------------------------------------------------
+# 三个远程桌面协议：源文件 + 链接 + 开关宏，一个协议一段
+# ---------------------------------------------------------------------------
+# 每段都是"源文件 + 库 + 一个 TATOTERM_WITH_xxx 宏"三件套。宏是给
+# app/sessionwindow.cpp 的会话工厂用的——那里每个协议就是 switch 里的一个
+# case，关掉之后对应的 case 返回 nullptr(见那个函数里的注释)。
+if(TATOTERM_WITH_SPICE)
+    target_sources(tatoterm PRIVATE
+        src/spice/spiceclient.h
+        src/spice/spiceclient.cpp
+        src/spice/spiceview.h
+        src/spice/spiceview.cpp
+        src/spice/spicesession.h
+        src/spice/spicesession.cpp
+        src/spice/usbredirectdialog.h
+        src/spice/usbredirectdialog.cpp
+        src/spice/sharedfolderdialog.h
+        src/spice/sharedfolderdialog.cpp
+    )
+    target_link_libraries(tatoterm PRIVATE tatoterm::spice)
+    target_compile_definitions(tatoterm PRIVATE TATOTERM_WITH_SPICE)
+endif()
+
+if(TATOTERM_WITH_VNC)
+    target_sources(tatoterm PRIVATE
+        src/vnc/vncworker.h
+        src/vnc/vncworker.cpp
+        src/vnc/vncrelay.h
+        src/vnc/vncrelay.cpp
+        src/vnc/vncclient.h
+        src/vnc/vncclient.cpp
+        src/vnc/vncview.h
+        src/vnc/vncview.cpp
+        src/vnc/vncsession.h
+        src/vnc/vncsession.cpp
+    )
+    target_link_libraries(tatoterm PRIVATE tatoterm::vnc)
+    target_compile_definitions(tatoterm PRIVATE TATOTERM_WITH_VNC)
+endif()
+
+if(TATOTERM_WITH_RDP)
+    target_sources(tatoterm PRIVATE
+        src/rdp/rdpworker.h
+        src/rdp/rdpworker.cpp
+        src/rdp/rdpclient.h
+        src/rdp/rdpclient.cpp
+        src/rdp/rdpview.h
+        src/rdp/rdpview.cpp
+        src/rdp/rdpsession.h
+        src/rdp/rdpsession.cpp
+    )
+    target_link_libraries(tatoterm PRIVATE tatoterm::freerdp)
+    target_compile_definitions(tatoterm PRIVATE TATOTERM_WITH_RDP)
+endif()
 
 # 关于页(SettingsAboutPage)运行时依赖库版本表——CMake 配置阶段各
 # find_package()/pkg_check_modules() 已经拿到这些版本号，编译期常量的方式
@@ -331,11 +393,11 @@ target_include_directories(tatoterm PRIVATE src)
 target_compile_definitions(tatoterm PRIVATE
     TATOTERM_VERSION_STR="${PROJECT_VERSION}"
     TATOTERM_RELEASE_PUBKEY="${TATOTERM_RELEASE_PUBKEY}"
-    FREERDP_VERSION_STR="${FREERDP_VERSION}"
-    SPICE_CLIENT_GLIB_VERSION_STR="${SPICE_CLIENT_GLIB_VERSION}"
-    VNCCLIENT_VERSION_STR="${VNCCLIENT_VERSION}"
-    QTKEYCHAIN_VERSION_STR="${Qt6Keychain_VERSION}"
-    LIBSSH_VERSION_STR="${LIBSSH_VERSION}"
+    FREERDP_VERSION_STR="${TATOTERM_FREERDP_VERSION_STR}"
+    SPICE_CLIENT_GLIB_VERSION_STR="${TATOTERM_SPICE_VERSION_STR}"
+    VNCCLIENT_VERSION_STR="${TATOTERM_VNC_VERSION_STR}"
+    QTKEYCHAIN_VERSION_STR="${TATOTERM_QTKEYCHAIN_VERSION_STR}"
+    LIBSSH_VERSION_STR="${TATOTERM_LIBSSH_VERSION_STR}"
 )
 
 target_link_libraries(tatoterm
@@ -344,24 +406,26 @@ target_link_libraries(tatoterm
         Qt6::Sql
         Qt6::Network
         Qt6::WebSockets
-        Qt6::DBus
-        Qt6Keychain::Qt6Keychain
-        PkgConfig::LIBSSH
-        PkgConfig::SPICE_CLIENT_GLIB
-        PkgConfig::VNCCLIENT
-        PkgConfig::FREERDP
-        PkgConfig::FREERDP_CLIENT
-        PkgConfig::WINPR
+        tatoterm::keychain
+        tatoterm::libssh
         vterm
         ptyqt
         OpenSSL::Crypto
 )
 
-# 见上面 pkg_check_modules(FONTCONFIG) 那段的说明——只影响"要不要把压缩体中文字体
-# 的宽度声明规范化"这一步，缺了也能正常构建运行。
-if(FONTCONFIG_FOUND)
+# DBus 只有 Linux 要（见上面 TATOTERM_QT_COMPONENTS 那段）。配一个宏而不是让
+# C++ 那边用 Q_OS_UNIX 自己猜：能不能用 DBus 是**构建期的决定**（这里链没链
+# Qt6::DBus），代码里的条件编译应该跟着这个决定走，两边才不会各说各话。
+if(UNIX AND NOT APPLE)
+    target_link_libraries(tatoterm PRIVATE Qt6::DBus)
+    target_compile_definitions(tatoterm PRIVATE TATOTERM_HAVE_DBUS)
+endif()
+
+# 见 cmake/Dependencies.cmake 里 fontconfig 那段的说明——只影响"要不要把压缩体
+# 中文字体的宽度声明规范化"这一步，缺了也能正常构建运行。
+if(TARGET tatoterm::fontconfig)
     target_compile_definitions(tatoterm PRIVATE TATOTERM_HAVE_FONTCONFIG)
-    target_link_libraries(tatoterm PRIVATE PkgConfig::FONTCONFIG)
+    target_link_libraries(tatoterm PRIVATE tatoterm::fontconfig)
 endif()
 
 # 界面语言(i18n)：**源码里的字符串本身就是简体中文**，所以只维护繁体和英文两份
@@ -382,8 +446,13 @@ qt_add_translations(tatoterm
 )
 
 # Linux 打包(install()/CPack)单独放一个文件里，不跟主 CMakeLists.txt 的目标
-# 定义混在一起——见 cmake/Install.cmake 顶部注释。
-include(cmake/Install.cmake)
+# 定义混在一起——见 cmake/Install.cmake 顶部注释。里面是 .desktop 文件、
+# GNUInstallDirs 布局、CPack 的 DEB 生成器，整份都只对 Linux 成立，所以在
+# 这里判断、而不是在那个文件内部到处加条件。Windows 的打包(windeployqt +
+# 安装器)是另一套，会单独放 cmake/InstallWindows.cmake。
+if(UNIX AND NOT APPLE)
+    include(cmake/Install.cmake)
+endif()
 
 # spiceclient.cpp 里 GObject 的 "signals"/"emit" 之类不会跟 Qt 冲突(见文件
 # 顶部注释解释的 include 顺序)，但保险起见仍然规定：任何

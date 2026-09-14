@@ -2,6 +2,7 @@
 
 #include <QFontDatabase>
 #include <QFontInfo>
+#include <QGuiApplication>
 #include <QSettings>
 
 // 系统"等宽"字体别名在某些发行版上会解析到类似 Noto Sans Mono CJK 这种
@@ -46,7 +47,13 @@ QFont settingsTerminalFont()
     QSettings settings;
     const int pointSize = settings.value(QStringLiteral("terminal/fontSize"), 11).toInt();
     const QString family = settings.value(QStringLiteral("terminal/fontFamily")).toString();
-    if (family.isEmpty())
-        return resolveTerminalMonoFont(pointSize);
-    return QFont(family, pointSize);
+    QFont font = family.isEmpty() ? resolveTerminalMonoFont(pointSize) : QFont(family, pointSize);
+    // hinting 显式跟应用字体保持一致。TermWidget 用 QFontMetrics(F) 直接量这个
+    // 字体来定格宽(m_cellWidth)和字距校准，而 QFontMetrics **不会**从 widget/应用
+    // 字体继承没设置的属性；真正画的时候 QPainter::setFont() 却会拿 widget 的字体
+    // 补全。不显式设的话，Windows 上(main.cpp 把应用字体设成了 PreferNoHinting)
+    // 就会变成"按全 hinting 量、按无 hinting 画"，终端字符在长 run 里错位。
+    // Linux 上应用字体是默认档，这里复制过来还是默认档，行为不变。
+    font.setHintingPreference(QGuiApplication::font().hintingPreference());
+    return font;
 }

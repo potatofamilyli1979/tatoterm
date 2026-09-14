@@ -37,9 +37,19 @@
 #include "core/proxyconfig.h"
 #include "core/sessionview.h"
 #include "core/syncclient.h"
+// 三个远程桌面协议可以在构建时单独关掉（cmake/Dependencies.cmake 里的
+// TATOTERM_WITH_SPICE/VNC/RDP）。移植 Windows 期间各协议的依赖获取进度不
+// 一样，主程序这条线不该被它们卡住；关掉之后下面的会话工厂对应分支返回
+// nullptr，连接管理器那边照常显示主机、点开时报"此构建未编入该协议"。
+#ifdef TATOTERM_WITH_RDP
 #include "rdp/rdpsession.h"
+#endif
+#ifdef TATOTERM_WITH_SPICE
 #include "spice/spicesession.h"
+#endif
+#ifdef TATOTERM_WITH_VNC
 #include "vnc/vncsession.h"
+#endif
 #include "style/theme.h"
 #include "terminal/localterminalsession.h"
 #include "terminal/sshsession.h"
@@ -865,6 +875,7 @@ SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &pro
         return new SshSession(params, this);
     }
     case ConnectionProtocol::Spice: {
+#ifdef TATOTERM_WITH_SPICE
         SpiceConnectParams params;
         params.host = profile.host;
         params.port = profile.port != 0 ? profile.port : 5900;
@@ -874,8 +885,12 @@ SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &pro
         if (params.proxy.isEnabled() && !params.proxy.credentialRef.isEmpty())
             params.proxyPassword = m_credentials->loadSync(params.proxy.credentialRef);
         return new SpiceSession(params, m_credentials, this);
+#else
+        break;
+#endif
     }
     case ConnectionProtocol::Vnc: {
+#ifdef TATOTERM_WITH_VNC
         VncConnectParams params;
         params.host = profile.host;
         params.port = profile.port != 0 ? profile.port : 5900;
@@ -885,8 +900,12 @@ SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &pro
         if (params.proxy.isEnabled() && !params.proxy.credentialRef.isEmpty())
             params.proxyPassword = m_credentials->loadSync(params.proxy.credentialRef);
         return new VncSession(params, m_credentials, this);
+#else
+        break;
+#endif
     }
     case ConnectionProtocol::Rdp: {
+#ifdef TATOTERM_WITH_RDP
         RdpConnectParams params;
         params.host = profile.host;
         params.port = profile.port != 0 ? profile.port : 3389;
@@ -897,8 +916,21 @@ SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &pro
         if (params.proxy.isEnabled() && !params.proxy.credentialRef.isEmpty())
             params.proxyPassword = m_credentials->loadSync(params.proxy.credentialRef);
         return new RdpSession(params, m_credentials, m_trustStore, this);
+#else
+        break;
+#endif
     }
     }
+    // 走到这里只有一种情况：这个协议在本次构建里被 TATOTERM_WITH_* 关掉了
+    // （上面那些 case 在编入时全都 return，不会落下来）。
+    //
+    // 必须在这里就把话说清楚，不能只返回 nullptr：两个调用点都是
+    // `if (SessionView *view = createSessionForProfile(...))` 的写法，拿到
+    // nullptr 就直接什么都不做——用户双击一台 SPICE 主机，界面毫无反应，
+    // 既不像坏了也不像没编，是最难排查的那种"什么都没发生"。
+    QMessageBox::warning(this, tr("无法打开会话"),
+                         tr("这份构建没有编入 %1 协议的支持。")
+                             .arg(connectionProtocolCode(profile.protocol)));
     return nullptr;
 }
 

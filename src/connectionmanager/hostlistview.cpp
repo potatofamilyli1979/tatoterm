@@ -22,6 +22,7 @@
 
 #include "connectionmanager/searchquery.h"
 #include "core/profilestore.h"
+#include "core/localshell.h"
 #include "style/theme.h"
 
 namespace
@@ -73,8 +74,11 @@ private:
 
 QString formatAddress(const ConnectionProfile &p)
 {
+    // 本地会话没有"地址"可显示，这一格放实际会启动的 shell。取值跟
+    // LocalTerminalSession 用的是同一个来源(core/localshell.h)——以前这里自己
+    // 拼了个 "/bin/" + $SHELL 的短名，在 Windows 上既没有 /bin 也没有 $SHELL。
     if (p.protocol == ConnectionProtocol::Local)
-        return QStringLiteral("/bin/%1").arg(qEnvironmentVariable("SHELL", "sh").section('/', -1));
+        return localshell::path();
     QString addr = p.host;
     if (p.port != 0)
         addr += QStringLiteral(":") + QString::number(p.port);

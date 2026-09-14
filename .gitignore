@@ -1,5 +1,7 @@
 # 构建产物
 build/
+# Windows 构建目录（见 docs/PORTING_WINDOWS.md）
+build-win/
 cmcc-spice-poc/build/
 
 # Linux 打包产物/工具缓存(cpack 产的 .deb 直接进 build/，已被上面那条盖住；

@@ -28,6 +28,22 @@
 // 字体文件本身（不管是用户装的还是随包带的那款）都不改，只改内存里这份副本：
 // 用户装的字体本来就不该动；随包那款的授权(OFL 1.1)虽然允许修改后分发，但改过的
 // 字体不该当"原版"发出去，所以也只改内存。
+//
+// ── Windows(DirectWrite) 上光改 OS/2 不够 ───────────────────────────────────
+// Qt 6.8 起 Windows 默认用 DirectWrite 字体数据库。同样是"Barlow Condensed ->
+// Glow Sans SC"回退，汉字照样被横向拉伸 1.59 倍(墨迹 93px -> 148px，高度 37px
+// 不变)，而上面那个 OS/2 副本**完全不起作用**。用独立探针把几种组合逐个量过：
+//     只改 OS/2.usWidthClass            -> 148px（仍拉伸）
+//     只把 name 表里的 "Compressed" 去掉 -> 148px（仍拉伸）
+//     两处都改                          -> 93px（正常）
+//     原版照旧注册 + 两处都改的副本      -> 93px（正常，Qt 挑中的是副本）
+// 也就是说 DirectWrite 同时从 OS/2 和**名字**(样式名 "Compressed Regular"、族名
+// "Glow Sans SC Compressed" 这类)两处推断"这是窄体"，两处都得改。Linux 上 Qt 只看
+// OS/2，所以名字这一步只在 Windows 上做(见 stripWidthWordFromNames)：Linux 那边
+// 行为保持不变，也避免用户在设置里按 "未来荧黑 Compressed" 这个族名选字体时，
+// 改过名的副本匹配不上。
+// GDI 字体引擎(QT_QPA_PLATFORM=windows:fontengine=gdi)下原版本身就不拉伸，但为了
+// 一款字体换掉整个文字渲染引擎代价太大，没有走那条路。
 
 #include "style/cjkfontnormalizer.h"
 
@@ -37,6 +53,14 @@
 #include <QFontDatabase>
 #include <QRawFont>
 #include <QSettings>
+
+#ifdef Q_OS_WIN
+#include <QHash>
+#include <QList>
+
+#include <cstring>
+#include <utility>
+#endif
 
 #include "style/theme.h"
 
@@ -95,6 +119,155 @@ quint16 widthClassOf(const QByteArray &data, int os2Offset)
         return 0;
     return be16(reinterpret_cast<const uchar *>(data.constData()) + os2Offset + 6);
 }
+
+#ifdef Q_OS_WIN
+// 在 sfnt 表目录里找任意一张表(os2TableOffset 的通用版)，长度写进 *length。
+// 字体集合/网页字体同样不支持，返回 -1。
+int sfntTableOffset(const QByteArray &data, const char *tag, quint32 *length)
+{
+    if (data.size() < 12)
+        return -1;
+    const uchar *p = reinterpret_cast<const uchar *>(data.constData());
+    const quint32 version = be32(p);
+    if (version == 0x74746366u /* 'ttcf' */ || version == 0x774F4646u /* 'wOFF' */)
+        return -1;
+    const int numTables = be16(p + 4);
+    if (numTables <= 0 || data.size() < 12 + numTables * 16)
+        return -1;
+    for (int i = 0; i < numTables; ++i) {
+        const char *record = data.constData() + 12 + i * 16;
+        if (qstrncmp(record, tag, 4) != 0)
+            continue;
+        const uchar *raw = reinterpret_cast<const uchar *>(record);
+        const quint32 offset = be32(raw + 8);
+        const quint32 len = be32(raw + 12);
+        if (offset + len > quint32(data.size()))
+            return -1;
+        *length = len;
+        return int(offset);
+    }
+    return -1;
+}
+
+// 把 name 表里的宽度字样 "Compressed" 删掉，重排字符串存储区。原因见文件头
+// "Windows(DirectWrite) 上光改 OS/2 不够"那一节。
+//
+// 实测对内置字体的效果：
+//   族名   "Glow Sans SC Compressed" / "未来荧黑 Compressed" -> "Glow Sans SC" / "未来荧黑"
+//   样式名 "Compressed Regular" -> "Regular"
+//   PostScript 名 "GlowSansSC-Compressed-Regular" -> "GlowSansSC-Regular"
+// 字体选择框里因此不会冒出奇怪的族名(诊断时试过等长替换成 "Xompressed"，能修好
+// 拉伸，但族名就成了 "Glow Sans SC Xompressed"，不能那样发布)。
+//
+// 两个容易写错的地方：
+//   * 多条记录常常**共用同一段存储**。逐条重写而不去重，总长度可能反而超过原表，
+//     所以写回时按内容去重。字符串只会变短，去重后原表长度一定装得下，表目录不用动。
+//   * Mac 平台(platform 1)的记录不一定是 ASCII——这款字体的中文族名就是 GB2312 字节。
+//     按 Latin-1 解码再编码回去是逐字节无损的，但**不能用 QString::simplified()
+//     收拾空格**：它把 0xA0/0x85 也当空白，GBK 字符的第二个字节正好可能是这两个值。
+//     所以只删四种精确形式，不做任何空白规整。
+//
+// 只处理实测过的 "Compressed" 这一个词。用户自选的字体如果名字里是 "Condensed"/
+// "Narrow" 之类，要等"用户自选字体在 Windows 上定位文件"那条路补上之后再一并验证
+// ——现在那条路在 Windows 上本来就不会走到这里(locateFontFile 依赖 fontconfig)。
+//
+// 表结构有任何对不上的地方就原样返回，一个字节都不动。
+QByteArray stripWidthWordFromNames(const QByteArray &data)
+{
+    quint32 tableLen = 0;
+    const int t = sfntTableOffset(data, "name", &tableLen);
+    if (t < 0 || tableLen < 6)
+        return data;
+    const uchar *p = reinterpret_cast<const uchar *>(data.constData()) + t;
+    const int count = be16(p + 2);
+    const int storage = be16(p + 4);
+    if (6 + count * 12 > int(tableLen) || storage > int(tableLen))
+        return data;
+
+    struct NameRecord
+    {
+        quint16 platform;
+        QByteArray bytes;
+    };
+    QList<NameRecord> records;
+    records.reserve(count);
+    for (int i = 0; i < count; ++i) {
+        const uchar *r = p + 6 + i * 12;
+        const int len = be16(r + 8);
+        const int off = be16(r + 10);
+        if (storage + off + len > int(tableLen))
+            return data;
+        records.append({be16(r), QByteArray(reinterpret_cast<const char *>(p + storage + off), len)});
+    }
+
+    const QString word = QStringLiteral("Compressed");
+    bool changed = false;
+    for (NameRecord &record : records) {
+        // platform 0(Unicode)/3(Windows) 是 UTF-16BE，其余按单字节处理。
+        const bool utf16 = record.platform == 0 || record.platform == 3;
+        QString text;
+        if (utf16) {
+            const uchar *b = reinterpret_cast<const uchar *>(record.bytes.constData());
+            for (int i = 0; i + 1 < record.bytes.size(); i += 2)
+                text.append(QChar(be16(b + i)));
+        } else {
+            text = QString::fromLatin1(record.bytes);
+        }
+        if (!text.contains(word))
+            continue;
+
+        QString stripped = text;
+        stripped.remove(QStringLiteral("-") + word); // PostScript 名、以及嵌着它的唯一标识(nameID 3)
+        stripped.remove(QStringLiteral(" ") + word); // "Glow Sans SC Compressed"
+        stripped.remove(word + QStringLiteral(" ")); // "Compressed Regular"
+        stripped.remove(word);
+        if (stripped.isEmpty())
+            stripped = QStringLiteral("Regular");
+
+        QByteArray encoded;
+        if (utf16) {
+            encoded.reserve(stripped.size() * 2);
+            for (QChar c : std::as_const(stripped)) {
+                encoded.append(char(c.unicode() >> 8));
+                encoded.append(char(c.unicode() & 0xFF));
+            }
+        } else {
+            encoded = stripped.toLatin1();
+        }
+        record.bytes = encoded;
+        changed = true;
+    }
+    if (!changed)
+        return data;
+
+    QByteArray table = data.mid(t, int(tableLen));
+    uchar *w = reinterpret_cast<uchar *>(table.data());
+    QHash<QByteArray, int> placed;
+    QByteArray newStorage;
+    for (int i = 0; i < records.size(); ++i) {
+        const QByteArray &bytes = records.at(i).bytes;
+        int off = placed.value(bytes, -1);
+        if (off < 0) {
+            off = int(newStorage.size());
+            placed.insert(bytes, off);
+            newStorage.append(bytes);
+        }
+        uchar *r = w + 6 + i * 12;
+        r[8] = uchar(bytes.size() >> 8);
+        r[9] = uchar(bytes.size() & 0xFF);
+        r[10] = uchar(off >> 8);
+        r[11] = uchar(off & 0xFF);
+    }
+    if (storage + newStorage.size() > int(tableLen))
+        return data;
+    std::memcpy(w + storage, newStorage.constData(), size_t(newStorage.size()));
+    std::memset(w + storage + newStorage.size(), 0, size_t(int(tableLen) - storage - int(newStorage.size())));
+
+    QByteArray result = data;
+    result.replace(t, int(tableLen), table);
+    return result;
+}
+#endif // Q_OS_WIN
 
 QByteArray readAll(const QString &path)
 {
@@ -187,6 +360,9 @@ void normalizeAndRegister(const FontSource &source, const QString &reportFamily)
     QByteArray patched = data;
     patched[os2 + 6] = 0;
     patched[os2 + 7] = char(kWidthClassNormal);
+#ifdef Q_OS_WIN
+    patched = stripWidthWordFromNames(patched);
+#endif
     if (QFontDatabase::addApplicationFontFromData(patched) < 0) {
         qWarning() << "[theme] 注册中文字体副本失败，跳过宽度规范化:" << source.description;
         return;
@@ -199,7 +375,14 @@ void normalizeAndRegister(const FontSource &source, const QString &reportFamily)
     const QByteArray rawOs2 = raw.fontTable(QByteArrayLiteral("OS/2"));
     const quint16 applied =
         rawOs2.size() >= 8 ? be16(reinterpret_cast<const uchar *>(rawOs2.constData()) + 6) : 0;
-    if (applied == kWidthClassNormal) {
+    bool effective = applied == kWidthClassNormal;
+#ifdef Q_OS_WIN
+    // DirectWrite 下光看 OS/2 会误报成功(第一次在 Windows 上跑就是这样：日志写着
+    // "2 -> 5"，界面汉字照样被拉宽)。还得确认这个族名解析到的是删过宽度字样的那个
+    // face，而不是原版的 "Compressed Regular"。
+    effective = effective && !raw.styleName().contains(QStringLiteral("Compressed"));
+#endif
+    if (effective) {
         qInfo() << "[theme] 中文字体宽度已规范化(避免 Qt 对回退字体做合成横向拉伸):"
                 << reportFamily << QStringLiteral("usWidthClass %1 -> %2").arg(widthClass).arg(applied)
                 << source.description;

@@ -16,6 +16,10 @@
 // 两者都走 addApplicationFontFromData()——副本只存在内存里，不在缓存目录里落一份
 // 8MB 的文件。
 //
+// **Windows 上还要多做一步**：DirectWrite 除了 OS/2 还会从名字里的 "Compressed" 推断窄体，
+// 所以副本在 Windows 上还会把 name 表里的这个词删掉(族名/样式名/PostScript 名)。
+// Linux 行为不变。实测数据见 cjkfontnormalizer.cpp 文件头。
+//
 // 不需要(字体自己就声明 Normal)、或者做不到(定位不到字体文件、字体是字体集合
 // ttc/网页字体 woff)时安静地什么都不做，行为退回改动之前。内置中文字体定位不到的话
 // 会退回内置那款，不会因此出问题。

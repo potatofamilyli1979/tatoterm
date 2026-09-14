@@ -16,5 +16,13 @@
         <file alias="chevron-right.svg">icons/ui/chevron-right.svg</file>
         <file alias="close.svg">icons/ui/close.svg</file>
         <file alias="check.svg">icons/ui/check.svg</file>
+        <!-- 图标栏三个主视图图标(连接/知识库/团队)。之前这几个位置用的是
+             Unicode 字形(⌂ ▤ ☺)：语义不直观、大小参差，而且会跟着"外观 ·
+             界面字体"变。这几个 SVG 只当**蒙版**用——颜色由代码着色
+             (ConnectionManagerView 的 tintedRailIcon())，一张文件就能同时
+             服务"未选中=跟主题的文字色"和"选中=压在蓝底上的白色"。 -->
+        <file alias="link.svg">icons/ui/link.svg</file>
+        <file alias="graduation-cap.svg">icons/ui/graduation-cap.svg</file>
+        <file alias="users.svg">icons/ui/users.svg</file>
     </qresource>
 </RCC>

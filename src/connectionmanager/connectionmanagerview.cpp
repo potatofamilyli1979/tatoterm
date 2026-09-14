@@ -1,5 +1,9 @@
 #include "connectionmanager/connectionmanagerview.h"
 
+#include <QAbstractButton>
+#include <QEvent>
+#include <QIcon>
+#include <QPixmap>
 #include <QPainter>
 #include <QPainterPath>
 #include <QButtonGroup>
@@ -28,6 +32,29 @@
 #include "style/theme.h"
 #include "team/teamstore.h"
 #include "team/teamview.h"
+
+namespace {
+// 图标栏那三个主视图图标是线框 SVG，这里把它当**蒙版**用、颜色现填：
+// 同一份文件既能给"未选中（跟主题的文字色，深浅色不同）"用，也能给"选中
+// （压在蓝底上的白色）"用，不必为每种颜色各存一份 SVG。
+// 逐档生成 1x/2x/3x 位图加进同一个 QIcon，高 DPI 下不会糊（这台机器 DPR=2）。
+QIcon tintedRailIcon(const QString &resourcePath, const QColor &color)
+{
+    constexpr int kLogical = 20; // 与 QSS 里 #IconRail QToolButton[railIcon] 的 iconSize 一致
+    const QIcon base(resourcePath);
+    QIcon icon;
+    for (int dpr = 1; dpr <= 3; ++dpr) {
+        QPixmap pm = base.pixmap(QSize(kLogical, kLogical), dpr);
+        if (pm.isNull())
+            continue;
+        QPainter painter(&pm);
+        painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+        painter.fillRect(pm.rect(), color);
+        icon.addPixmap(pm);
+    }
+    return icon;
+}
+} // namespace
 
 ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStore *credentials,
                                              SyncClient *syncClient, KbDocumentStore *kbStore, TrustStore *trustStore,
@@ -79,10 +106,13 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     // "连接"顺带把筛选重置回全部主机(延续原来单一视图时就有的行为)。
     auto *viewGroup = new QButtonGroup(this);
     viewGroup->setExclusive(true);
-    auto *connectionsButton = new QToolButton(iconRail);
+    auto *connectionsButton = m_connectionsButton = new QToolButton(iconRail);
     connectionsButton->setCheckable(true);
     connectionsButton->setChecked(true);
-    connectionsButton->setText(QStringLiteral("⌂"));
+    // 图标是 SVG（:/icons/link.svg），不是字形——原来是 ⌂：语义不直观，而且
+    // 它在字体里的墨迹只有 11x14，跟旁边 18x18 的图标比明显偏小。图标本身在
+    // refreshRailIcons() 里着色后设上去（要跟选中态/深浅色一起变）。
+    connectionsButton->setProperty("railIcon", true);
     connectionsButton->setToolTip(tr("连接"));
     connectionsButton->setCursor(Qt::PointingHandCursor);
     viewGroup->addButton(connectionsButton);
@@ -94,9 +124,9 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
 
     m_kbButton = new BadgedToolButton(iconRail);
     m_kbButton->setCheckable(true);
-    // 纯 Unicode 符号占位，不用 emoji——跟"连接"的 ⌂、账号/设置区的 ⇄/✕ 是
-    // 同一个约定，真正的图标资产定下来之后再换。
-    m_kbButton->setText(QStringLiteral("▤"));
+    // 🎓 换成线框毕业帽 SVG（:/icons/graduation-cap.svg）——原来的 ▤(U+25A4)
+    // 跟"列表/文件夹"也分不清。
+    m_kbButton->setProperty("railIcon", true);
     m_kbButton->setToolTip(tr("知识库"));
     m_kbButton->setCursor(Qt::PointingHandCursor);
     viewGroup->addButton(m_kbButton);
@@ -105,7 +135,8 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
 
     m_teamButton = new QToolButton(iconRail);
     m_teamButton->setCheckable(true);
-    m_teamButton->setText(QStringLiteral("☺"));
+    // 线框双人 SVG（:/icons/users.svg）——原来的 ☺ 是"笑脸"，看不出是团队。
+    m_teamButton->setProperty("railIcon", true);
     m_teamButton->setToolTip(tr("团队"));
     m_teamButton->setCursor(Qt::PointingHandCursor);
     viewGroup->addButton(m_teamButton);
@@ -113,6 +144,12 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     railLayout->addWidget(m_teamButton, 0, Qt::AlignHCenter);
 
     railLayout->addStretch(1);
+
+    // 三个主视图图标是 SVG（颜色由 refreshRailIcons() 填）：建好后先刷一次，
+    // 之后选中态变化跟着 viewGroup 走（深浅色切换走 changeEvent()）。
+    connect(viewGroup, &QButtonGroup::buttonToggled, this,
+            [this](QAbstractButton *, bool) { refreshRailIcons(); });
+    refreshRailIcons();
 
     // ---- 消息/升级/账号/设置(下半部分，弹窗入口) ----
     m_messageButton = new BadgedToolButton(iconRail);
@@ -275,6 +312,29 @@ void ConnectionManagerView::handleSelectionChanged()
     m_selectedProfile = m_hostList->selectedProfile();
     m_detailPanel->setProfile(m_selectedProfile);
     m_detailPanel->setConnected(m_selectedProfile.has_value() && m_connectedIds.contains(m_selectedProfile->id));
+}
+
+void ConnectionManagerView::refreshRailIcons()
+{
+    // 未选中：跟一栏文字同一个色（text 60%，深浅色自动不同）；
+    // 选中：压在 #5980a6 上，用与 QSS `:checked { color: #f2f2f3; }` 一致的浅色。
+    const QColor idle = theme::textAlpha(60);
+    const QColor active(0xf2, 0xf2, 0xf3);
+    const auto apply = [&idle, &active](QToolButton *button, const QString &path) {
+        if (button == nullptr)
+            return;
+        button->setIcon(tintedRailIcon(path, button->isChecked() ? active : idle));
+    };
+    apply(m_connectionsButton, QStringLiteral(":/icons/link.svg"));
+    apply(m_kbButton, QStringLiteral(":/icons/graduation-cap.svg"));
+    apply(m_teamButton, QStringLiteral(":/icons/users.svg"));
+}
+
+void ConnectionManagerView::changeEvent(QEvent *event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::StyleChange || event->type() == QEvent::PaletteChange)
+        refreshRailIcons();
 }
 
 void ConnectionManagerView::handleNewConnection()

@@ -62,6 +62,11 @@ public:
     // 推送分叉（两份 store 各自被 push/pull 一遍）。
     TeamStore *teamStore() const { return m_teamStore; }
 
+protected:
+    // 深浅色切换时全局 QSS 会重新加载(theme::applyStyleSheet())，那三个 SVG
+    // 图标的颜色是代码填的，不会自己变，得在这里重刷一次。
+    void changeEvent(QEvent *event) override;
+
 signals:
     void newLocalTerminalRequested();
     void connectProfileRequested(qint64 profileId); // 新连接：没有已开的 tab
@@ -75,6 +80,11 @@ private:
     void handleNewConnection();
     void handleEditRequested(qint64 profileId);
     void handleSelectionChanged();
+
+    // 图标栏那三个主视图图标（连接/知识库/团队）是 SVG，SVG 只当**蒙版**用、
+    // 颜色在这里填：未选中跟主题的文字色(深浅色不同)，选中压在蓝底上要白色。
+    // 选中态变化、深浅色切换(全局 QSS 重载)都要重刷，所以集中到这一个函数里。
+    void refreshRailIcons();
 
     // "连接"/"知识库"/"团队"三个 IconRail 按钮 + m_mainStack 的切换逻辑只写
     // 这一处，点击处理函数和 openKnowledgeBase*() 都调它，不用各自重复一遍
@@ -104,6 +114,7 @@ private:
     QWidget *m_connectionsPage = nullptr;
     KbView *m_kbView = nullptr;
     TeamView *m_teamView = nullptr;
+    QToolButton *m_connectionsButton = nullptr;
     QToolButton *m_teamButton = nullptr;
     BadgedToolButton *m_kbButton = nullptr;
     BadgedToolButton *m_messageButton = nullptr;

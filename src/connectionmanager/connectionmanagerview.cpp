@@ -112,7 +112,6 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     // 图标是 SVG（:/icons/link.svg），不是字形——原来是 ⌂：语义不直观，而且
     // 它在字体里的墨迹只有 11x14，跟旁边 18x18 的图标比明显偏小。图标本身在
     // refreshRailIcons() 里着色后设上去（要跟选中态/深浅色一起变）。
-    connectionsButton->setProperty("railIcon", true);
     connectionsButton->setToolTip(tr("连接"));
     connectionsButton->setCursor(Qt::PointingHandCursor);
     viewGroup->addButton(connectionsButton);
@@ -126,7 +125,6 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     m_kbButton->setCheckable(true);
     // 🎓 换成线框毕业帽 SVG（:/icons/graduation-cap.svg）——原来的 ▤(U+25A4)
     // 跟"列表/文件夹"也分不清。
-    m_kbButton->setProperty("railIcon", true);
     m_kbButton->setToolTip(tr("知识库"));
     m_kbButton->setCursor(Qt::PointingHandCursor);
     viewGroup->addButton(m_kbButton);
@@ -136,7 +134,6 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     m_teamButton = new QToolButton(iconRail);
     m_teamButton->setCheckable(true);
     // 线框双人 SVG（:/icons/users.svg）——原来的 ☺ 是"笑脸"，看不出是团队。
-    m_teamButton->setProperty("railIcon", true);
     m_teamButton->setToolTip(tr("团队"));
     m_teamButton->setCursor(Qt::PointingHandCursor);
     viewGroup->addButton(m_teamButton);
@@ -153,14 +150,12 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
 
     // ---- 消息/升级/账号/设置(下半部分，弹窗入口) ----
     m_messageButton = new BadgedToolButton(iconRail);
-    m_messageButton->setText(QStringLiteral("✉"));
     m_messageButton->setToolTip(tr("消息"));
     m_messageButton->setCursor(Qt::PointingHandCursor);
     connect(m_messageButton, &QToolButton::clicked, this, &ConnectionManagerView::openMessageCenter);
     railLayout->addWidget(m_messageButton, 0, Qt::AlignHCenter);
 
     m_upgradeButton = new BadgedToolButton(iconRail);
-    m_upgradeButton->setText(QStringLiteral("↑"));
     m_upgradeButton->setToolTip(tr("升级"));
     m_upgradeButton->setCursor(Qt::PointingHandCursor);
     m_upgradeButton->setBadgeDot(true);
@@ -181,12 +176,14 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     });
     railLayout->addWidget(m_accountButton, 0, Qt::AlignHCenter);
 
-    auto *settingsButton = new QToolButton(iconRail);
-    settingsButton->setText(QStringLiteral("⚙"));
+    auto *settingsButton = m_settingsButton = new QToolButton(iconRail);
     settingsButton->setToolTip(tr("设置"));
     settingsButton->setCursor(Qt::PointingHandCursor);
     connect(settingsButton, &QToolButton::clicked, this, &ConnectionManagerView::openSettingsDialog);
     railLayout->addWidget(settingsButton, 0, Qt::AlignHCenter);
+
+    // 下半部分这四个也是 SVG 图标（跟上面三个同一套着色），一起刷新。
+    refreshRailIcons();
 
     root->addWidget(iconRail);
 
@@ -328,13 +325,22 @@ void ConnectionManagerView::refreshRailIcons()
     apply(m_connectionsButton, QStringLiteral(":/icons/link.svg"));
     apply(m_kbButton, QStringLiteral(":/icons/graduation-cap.svg"));
     apply(m_teamButton, QStringLiteral(":/icons/users.svg"));
+    // 下半部分这四个不是 checkable（都是弹窗入口），所以 isChecked() 恒为 false、
+    // 永远用未选中色——这正是想要的。
+    apply(m_messageButton, QStringLiteral(":/icons/message.svg"));
+    apply(m_upgradeButton, QStringLiteral(":/icons/upgrade.svg"));
+    apply(m_settingsButton, QStringLiteral(":/icons/settings.svg"));
 }
 
 void ConnectionManagerView::changeEvent(QEvent *event)
 {
     QWidget::changeEvent(event);
-    if (event->type() == QEvent::StyleChange || event->type() == QEvent::PaletteChange)
+    if (event->type() == QEvent::StyleChange || event->type() == QEvent::PaletteChange) {
         refreshRailIcons();
+        // 账号图标不归 refreshRailIcons() 管（它跟着登录状态/头像走），
+        // 但未登录时用的也是蒙版 SVG，深浅色切换同样要重刷。
+        refreshAccountIcon();
+    }
 }
 
 void ConnectionManagerView::handleNewConnection()
@@ -410,10 +416,15 @@ void ConnectionManagerView::refreshAccountIcon()
         const int side = qRound(m_accountButton->iconSize().width() * 1.0);
         m_accountButton->setText(QString());
         m_accountButton->setIcon(QIcon(roundedAvatar(avatar, side)));
-    } else {
+    } else if (loggedIn && !initialSource.isEmpty()) {
+        // 登录了但还没拿到头像：显示首字母。这是"内容"不是图标，所以保留文字。
         m_accountButton->setIcon(QIcon());
-        m_accountButton->setText(loggedIn && !initialSource.isEmpty() ? initialSource.left(1).toUpper()
-                                                                       : QStringLiteral("?"));
+        m_accountButton->setText(initialSource.left(1).toUpper());
+    } else {
+        // 未登录：人像线框图标（跟这一栏其它图标同一套蒙版着色）。
+        m_accountButton->setText(QString());
+        m_accountButton->setIcon(
+            tintedRailIcon(QStringLiteral(":/icons/account.svg"), theme::textAlpha(60)));
     }
     m_accountButton->setToolTip(loggedIn ? tr("账号与同步 · %1").arg(nickname.isEmpty() ? email : nickname)
                                           : tr("账号与同步(未登录)"));

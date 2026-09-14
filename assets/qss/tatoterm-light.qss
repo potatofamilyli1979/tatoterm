@@ -115,25 +115,20 @@ QTabBar::close-button { image: url(:/icons/close.svg); width: 11px; height: 11px
 #IconRail QToolButton {
   background: transparent; border: none;
   min-width: 38px; max-width: 38px; min-height: 38px; max-height: 38px;
-  /* 这一栏的"图标"其实是 Unicode 字形当文字画的（⌂ ▤ ☺ ✉ ↑ 等），所以决定
-     大小的是 font-size，不是 iconSize。原来没写 font-size，字形就按全局的
-     13px 渲染，在 38px 的按钮里显得很小。qproperty-iconSize 只对账号按钮
-     有用——那个位置放的是真的头像图片。 */
-  font-size: 21px;
-  qproperty-iconSize: 22px 22px;
+  /* 这一栏的图标**都是 SVG**（连接/知识库/团队/消息/升级/账号/设置，
+     见 assets/icons.qrc 与 ConnectionManagerView::refreshRailIcons()），
+     所以尺寸由 iconSize 决定、不再是 font-size 了。原来这里是 Unicode 字形
+     当图标（⌂ ▤ ☺ …），字形大小由 font-size 决定，还跟着全局的界面字体走。
+     font-size 现在只剩一个用途：账号位在"登录了但还没拿到头像"时显示的首字母。
+     iconSize 20px 是跟旁边这些控件量着选的（20px 的线框图标跟原来 21px 字号
+     的字形墨迹大小相当）。 */
+  font-size: 18px;
+  qproperty-iconSize: 20px 20px;
   color: rgba(29, 31, 32, 0.60);
 }
 #IconRail QToolButton:hover { background: rgba(89, 128, 166, 0.12); }
 #IconRail QToolButton:pressed { background: rgba(89, 128, 166, 0.20); }
 #IconRail QToolButton:checked { background: #5980a6; color: #f2f2f3; }
-/* 图标栏三个主视图图标（连接/知识库/团队）是线框 SVG，不是字形，所以单独
-   给一档 iconSize：20px 跟旁边 21px 字号的字形图标视觉相当（字形墨迹实测
-   11x14~19x18，SVG 画的是 24 视图框里留了边距，直接量下来差不多）。
-   颜色不在 QSS 里写——那三个图标由代码当蒙版着色（未选中=主题文字色、
-   选中=压在蓝底上的白色），见 ConnectionManagerView::refreshRailIcons()。 */
-#IconRail QToolButton[railIcon="true"] {
-  qproperty-iconSize: 20px 20px;
-}
 /* 角标（待同步条数）由代码绘制，见 readme.md */
 
 /* ── 分组 / 分类面板（宽 236）─────────────────────── */

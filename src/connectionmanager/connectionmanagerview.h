@@ -119,6 +119,7 @@ private:
     BadgedToolButton *m_kbButton = nullptr;
     BadgedToolButton *m_messageButton = nullptr;
     BadgedToolButton *m_upgradeButton = nullptr;
+    QToolButton *m_settingsButton = nullptr;
     GroupPanel *m_groupPanel = nullptr;
     HostListView *m_hostList = nullptr;
     DetailPanel *m_detailPanel = nullptr;

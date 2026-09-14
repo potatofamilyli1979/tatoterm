@@ -1,4 +1,5 @@
-// 图标栏（左侧那一条）三个主视图图标：连接 / 知识库 / 团队。
+// 图标栏（左侧那一条）的图标：连接 / 知识库 / 团队 / 消息 / 升级 / 账号 / 设置——
+// 现在整条都是线框 SVG。
 //
 // 这几个位置原来用的是 Unicode 字形（⌂ ▤ ☺），两个问题：
 //   ① 语义不直观——⌂ 更像"主页"、☺ 完全看不出是团队；
@@ -141,10 +142,15 @@ int main(int argc, char **argv)
     {
         const char *tooltip;
         const char *svg;
+        bool checkable; // 上半部分三个是互斥的主视图（会进 checked 态），下半部分是弹窗入口
     } kExpected[] = {
-        {"连接", ":/icons/link.svg"},
-        {"知识库", ":/icons/graduation-cap.svg"},
-        {"团队", ":/icons/users.svg"},
+        {"连接", ":/icons/link.svg", true},
+        {"知识库", ":/icons/graduation-cap.svg", true},
+        {"团队", ":/icons/users.svg", true},
+        {"消息", ":/icons/message.svg", false},
+        {"升级", ":/icons/upgrade.svg", false},
+        {"账号与同步(未登录)", ":/icons/account.svg", false},
+        {"设置", ":/icons/settings.svg", false},
     };
 
     for (const auto &expected : kExpected) {
@@ -167,7 +173,7 @@ int main(int argc, char **argv)
                   .arg(button->iconSize().width())
                   .arg(button->iconSize().height()));
 
-        // 颜色按状态：连接是当前视图(checked)、另外两个未选中
+        // 颜色按状态：主视图里当前那个是 checked，其它（含下半部分的弹窗入口）都是未选中
         const QColor want = button->isChecked() ? active : idle;
         const QColor got = averageInkColor(button->icon().pixmap(QSize(20, 20), 1), expected.tooltip);
         check(nearColor(got, want),
@@ -180,7 +186,10 @@ int main(int argc, char **argv)
                   .arg(got.green(), 2, 16, QLatin1Char('0'))
                   .arg(got.blue(), 2, 16, QLatin1Char('0')));
 
-        // 切到"知识库"再切回来：颜色要跟着变（toggled -> refreshRailIcons()）
+        if (!expected.checkable)
+            continue;
+
+        // 切一下选中态：颜色要跟着变（buttonToggled -> refreshRailIcons()）
         button->setChecked(!button->isChecked());
         QApplication::processEvents();
         const QColor after = averageInkColor(button->icon().pixmap(QSize(20, 20), 1));

@@ -17,6 +17,7 @@ namespace
 // 剩下字节跟 0x100 或运算)数值上完全一致，两边不用做任何转换就能共用
 // 同一张表。这里没有抽成共享头文件，是延续这份代码库已有的做法——VncView
 // 的 X11 keysym 兜底表跟 SpiceView 的这张表也是分别独立维护，没有共享。
+#ifndef Q_OS_WIN
 constexpr quint32 kBaseScancodeMax = 0x58; // F12
 
 quint32 extendedScancodeForEvdevKeycode(quint32 evdevKeycode)
@@ -41,6 +42,29 @@ quint32 extendedScancodeForEvdevKeycode(quint32 evdevKeycode)
     case 139: return 0x5D | 0x100; // KEY_COMPOSE(菜单键)
     default:  return 0;
     }
+}
+#endif // !Q_OS_WIN
+
+// 把按键事件换算成 RDP 扫描码(PC/AT Set-1，扩展键带 KBDEXT=0x100)；换算不出
+// 返回 0，调用方就不发。
+quint32 rdpScancodeForEvent(const QKeyEvent *event)
+{
+#ifdef Q_OS_WIN
+    // Windows 上 nativeScanCode() 取的是 WM_KEYDOWN lParam 的扫描码位段(Qt 用
+    // 0x1FF 掩码)：低 8 位是 Set-1 扫描码，第 8 位是"扩展键"标志——跟 RDP 的
+    // MAKE_RDP_SCANCODE(KBDEXT=0x100)编码逐位一致，不用换算。
+    //
+    // 上面那套"减 8 再查 evdev 表"是 X11 的规则(X11 keycode = 硬件扫描码 + 8)，
+    // 原样搬到 Windows 上每个键都会错位：按 A(0x1E) 会发出 0x16，也就是 U。
+    // 这种错编译完全看不出来，只有连上真实服务器敲键盘才暴露。
+    return event->nativeScanCode() & 0x1FF;
+#else
+    const quint32 x11Keycode = event->nativeScanCode();
+    const quint32 xtScancode = x11Keycode - 8;
+    if (xtScancode >= 1 && xtScancode <= kBaseScancodeMax)
+        return xtScancode;
+    return extendedScancodeForEvdevKeycode(xtScancode);
+#endif
 }
 
 // RDP 滚轮事件的旋转量：MS-RDPBCGR 的 TS_POINTER_EVENT 里 wheelRotationMask
@@ -108,18 +132,11 @@ void RdpView::keyPressEvent(QKeyEvent *event)
     if (event->isAutoRepeat())
         return; // 不转发按键自动重复，只发首次按下/松开
 
-    const quint32 x11Keycode = event->nativeScanCode();
-    const quint32 xtScancode = x11Keycode - 8;
-
     if (!m_client)
         return;
-    if (xtScancode >= 1 && xtScancode <= kBaseScancodeMax) {
-        m_client->sendKeyEvent(xtScancode, true);
-    } else {
-        const quint32 extended = extendedScancodeForEvdevKeycode(xtScancode);
-        if (extended != 0)
-            m_client->sendKeyEvent(extended, true);
-    }
+    const quint32 scancode = rdpScancodeForEvent(event);
+    if (scancode != 0)
+        m_client->sendKeyEvent(scancode, true);
     // 不调用 QWidget::keyPressEvent，避免这个按键被本地当成 Tab/快捷键处理掉。
 }
 
@@ -128,18 +145,11 @@ void RdpView::keyReleaseEvent(QKeyEvent *event)
     if (event->isAutoRepeat())
         return;
 
-    const quint32 x11Keycode = event->nativeScanCode();
-    const quint32 xtScancode = x11Keycode - 8;
-
     if (!m_client)
         return;
-    if (xtScancode >= 1 && xtScancode <= kBaseScancodeMax) {
-        m_client->sendKeyEvent(xtScancode, false);
-    } else {
-        const quint32 extended = extendedScancodeForEvdevKeycode(xtScancode);
-        if (extended != 0)
-            m_client->sendKeyEvent(extended, false);
-    }
+    const quint32 scancode = rdpScancodeForEvent(event);
+    if (scancode != 0)
+        m_client->sendKeyEvent(scancode, false);
 }
 
 void RdpView::sendCtrlAltDelete()

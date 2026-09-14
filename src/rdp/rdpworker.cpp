@@ -1,5 +1,7 @@
 #include "rdp/rdpworker.h"
 
+#include <QDir>
+
 #include <QMutexLocker>
 #include <QSettings>
 
@@ -184,12 +186,22 @@ void RdpWorker::applyUserSettings(freerdp *instance, rdpSettings *settings)
     //   本地音频  audin —— 本机麦克风采到的声音，传给**远端**。默认关，
     //             开着等于把麦克风交给远端机器，得是用户明确选的。
     //
-    // **显式指定后端子系统**(sys:pulse)。不指定的话 rdpsnd 要自己按内建顺序
-    // 去猜一个能用的，实测那条路在这台机器上没出声。
+    // **显式指定后端子系统**。不指定的话 rdpsnd 要自己按内建顺序去猜一个能用的，
+    // 实测那条路在 Linux 上没出声。
+    //
+    // 后端按平台选：Linux 是 PulseAudio(sys:pulse)，Windows 是 winmm(vcpkg 的
+    // freerdp 显式关掉了 pulse/alsa/oss，winmm 是 Windows 上默认编进的后端)。
+    // Windows 上照搬 sys:pulse 不会让连接失败(通道加载失败只降级，见
+    // handlePreConnect())，但远程音频会静默失效，只在日志里留一条警告。
+#ifdef Q_OS_WIN
+    static constexpr const char *kAudioSubsystem = "sys:winmm";
+#else
+    static constexpr const char *kAudioSubsystem = "sys:pulse";
+#endif
     const bool audioOut = prefs.value(QStringLiteral("remoteDesktop/rdpAudioOut"), true).toBool();
     freerdp_settings_set_bool(settings, FreeRDP_AudioPlayback, audioOut);
     if (audioOut) {
-        const char *params[] = {"rdpsnd", "sys:pulse"};
+        const char *params[] = {"rdpsnd", kAudioSubsystem};
         if (!freerdp_client_add_static_channel(settings, 2, params))
             qWarning() << "[rdpworker] rdpsnd 通道挂载失败，远程音频不会生效";
     }
@@ -197,7 +209,7 @@ void RdpWorker::applyUserSettings(freerdp *instance, rdpSettings *settings)
     const bool audioIn = prefs.value(QStringLiteral("remoteDesktop/rdpAudioIn"), false).toBool();
     freerdp_settings_set_bool(settings, FreeRDP_AudioCapture, audioIn);
     if (audioIn) {
-        const char *params[] = {"audin", "sys:pulse"};
+        const char *params[] = {"audin", kAudioSubsystem};
         if (!freerdp_client_add_dynamic_channel(settings, 2, params))
             qWarning() << "[rdpworker] audin 通道挂载失败，本地音频不会生效";
     }
@@ -216,7 +228,9 @@ void RdpWorker::applyUserSettings(freerdp *instance, rdpSettings *settings)
     // 目录，多share出去的每一个卷都是他没同意过的。只加下面那个具体设备。
     freerdp_settings_set_bool(settings, FreeRDP_RedirectDrives, FALSE);
     if (drive) {
-        const QByteArray pathUtf8 = drivePath.toUtf8();
+        // Windows 上转成反斜杠：设置页的文件对话框给的是 "C:/Users/..." 这种 Qt 风格
+        // 路径，FreeRDP 的 drive 通道在 Windows 上直接把它交给 Win32 文件 API。
+        const QByteArray pathUtf8 = QDir::toNativeSeparators(drivePath).toUtf8();
         // 参数顺序就是 xfreerdp /drive:name,path 那一套：类型、盘符名、本地路径。
         const char *params[] = {"drive", "TatoTerm", pathUtf8.constData()};
         if (!freerdp_client_add_device_channel(settings, 3, params))

@@ -24,6 +24,7 @@ class SessionStatusBar;
 class TabPreviewPopup;
 class QStackedWidget;
 class QVBoxLayout;
+class QGraphicsDropShadowEffect;
 class QCloseEvent;
 struct ConnectionProfile;
 
@@ -162,6 +163,8 @@ private:
     void handleFullscreenToggleRequested();
     void enterFullscreenSession();
     void exitFullscreenSession();
+    // Windows 上窗口铺满屏幕(最大化/全屏会话)时关掉投影，离开时再打开。见实现处说明。
+    void syncWindowShadow();
 
     // ConnectionManagerView 三种"要连接"信号的处理：新连接、切到已开的
     // tab、明知已经连了还要再开一份。三者都要从 profileId 反查出完整的
@@ -190,6 +193,8 @@ private:
     // 见 theme.h 里那个常量的注释)。
     QWidget *m_card = nullptr;
     QVBoxLayout *m_outerLayout = nullptr;
+    // 挂在 shell 上的窗口投影，syncWindowShadow() 要按窗口状态开关它。
+    QGraphicsDropShadowEffect *m_shadow = nullptr;
     ConnectionManagerView *m_connectionManager = nullptr;
     SessionStatusBar *m_statusBar = nullptr;
     ShortcutRouter *m_shortcuts = nullptr;

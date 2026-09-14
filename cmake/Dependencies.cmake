@@ -193,12 +193,20 @@ elseif(WIN32)
     endif()
 
     if(TATOTERM_WITH_RDP)
-        # FreeRDP：vcpkg 的 freerdp[client]，freerdp3/freerdp-client3/winpr3
-        # 三个在 Linux 上分开的 .pc 在这里是同一个 port 的三个目标。
-        find_package(freerdp CONFIG REQUIRED)
-        find_package(winpr CONFIG QUIET)
+        # FreeRDP：vcpkg 的 freerdp[client]。Linux 上分开的三个 .pc
+        # (freerdp3 / freerdp-client3 / winpr3) 在这里是同一个 port 装出来的三个
+        # CMake 包。
+        #
+        # **包名要按 config 文件名写，不是按目录名**：装出来的目录叫 share/freerdp、
+        # share/freerdp-client3、share/winpr3，里面的文件却是 FreeRDPConfig.cmake、
+        # FreeRDP-ClientConfig.cmake、WinPRConfig.cmake。find_package(<名字>) 找的是
+        # <名字>Config.cmake，目录只按 "<名字>*" 模式去匹配，所以 FreeRDP-Client
+        # 能找到 freerdp-client3 目录，反过来写 freerdp-client3 就找不到文件。
+        find_package(FreeRDP CONFIG REQUIRED)
+        find_package(FreeRDP-Client CONFIG REQUIRED)
+        find_package(WinPR CONFIG REQUIRED)
         tatoterm_wrap_dep(freerdp freerdp freerdp-client winpr)
-        set(TATOTERM_FREERDP_VERSION_STR "${freerdp_VERSION}")
+        set(TATOTERM_FREERDP_VERSION_STR "${FreeRDP_VERSION}")
     endif()
 
     # fontconfig：vcpkg 有(2.17.1)。跟 Linux 一样是可选依赖，缺了只是中文

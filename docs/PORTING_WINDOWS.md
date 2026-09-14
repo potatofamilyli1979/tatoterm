@@ -73,7 +73,7 @@ MSVC 默认按系统代码页读源文件（简中机器上是 936）。本项�
 | Qt 6.11.2 | `D:/Qt/6.11.2/msvc2022_64` | Widgets/Sql/Network/WebSockets/LinguistTools 齐 |
 | OpenSSL 3.6.4 | vcpkg `x64-windows` | |
 | libssh 0.12.0 | vcpkg | 项目要 ≥0.11，满足；只依赖 openssl |
-| FreeRDP 3.31.0 | vcpkg `freerdp[client]` | Linux 上分开的 freerdp3/client3/winpr3 在这里是同一个 port |
+| FreeRDP 3.31.0 | vcpkg `freerdp[client]` | 已接入。只依赖 cjson / openssl / zlib，**不依赖 qtbase**，没有默认 feature，不要带 `ffmpeg`（会拉一大串，网络不稳时容易卡）。本机装了 18 分钟 |
 | fontconfig 2.17.1 | vcpkg | 可选依赖，缺了只是中文压缩体字体不做宽度规范化 |
 | **spice-client-glib 0.42** | **MSYS2 `mingw-w64-ucrt-x86_64-spice-gtk`** | 见第 1 节 |
 | **libvncclient** | **要自建** | vcpkg **没有** libvncserver 这个 port（搜 vnc 零结果） |
@@ -126,6 +126,9 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
 | `terminal/experimental/termwidget.h` | include `<vterm.h>` 之前 `#undef small`。Windows SDK 的 `rpcndr.h` 有 `#define small char`，而 libvterm 的 `VTermScreenCellAttrs` 恰好有个位域叫 `small`，替换后变成 `unsigned int char : 1;`（C2632）。`windows.h` 是间接进来的：libssh 头 → `winsock2.h` → `windows.h` → `rpcndr.h`，任何先 include `ssh/sshworker.h` 再 include `termwidget.h` 的文件都会中招。vterm.h 全仓库只此一处 include、也没有代码读 `.small`，所以单点 undef 足够 |
 | `style/cjkfontnormalizer.cpp` | 界面汉字（Barlow Condensed → Glow Sans SC 回退）在 DirectWrite 下被横向拉伸 1.59 倍，Linux 那套「只改 OS/2.usWidthClass」完全无效。独立探针逐项量过（墨迹宽度，高度恒为 37px）：只改 OS/2 → 148px；只删 name 表里的 `Compressed` → 148px；**两处都改 → 93px**；原版照旧注册 + 双改副本 → 93px（Qt 挑中副本，不依赖注册顺序）；GDI 字体引擎下原版本身就是 93px。结论：DirectWrite 同时从 OS/2 和名字推断窄体。修法是 Windows 上副本额外删掉 name 表里的 `Compressed`（族名/样式名/PostScript 名，按内容去重重排存储区，Mac 平台记录按字节无损处理），自检在 Windows 上加了「解析到的样式名不含 Compressed」一条——旧自检只看 OS/2，在 Windows 上会误报成功。Linux 行为不变。**未覆盖**：用户在设置里自选的中文字体，规范化靠 fontconfig 定位字体文件，Windows 上这条路径直接跳过 |
 | `main.cpp` + `terminal/terminalfontsettings.cpp` | **文字「像字体平滑没开」**。Qt 的 DirectWrite 后端在默认 hinting 档下走全 hinting：竖边有 ClearType 彩边，但横笔、斜笔上下边缘完全没有抗锯齿，是一格一格的硬台阶。独立探针（200% 缩放）统计笔画边缘「不带颜色的灰色过渡像素」（只来自垂直方向抗锯齿）：Default / Vertical / Full 都是 0.1%，**只有 `PreferNoHinting` 是 13.6%**。注意 Qt 文档的对照表写 Vertical 和 NoHinting 在 DirectWrite 下效果相同，**与实测不符**，只能用 NoHinting。同一探针还排除了窗口结构：普通窗口、`QGraphicsDropShadowEffect` 子树、无边框 + `WA_TranslucentBackground`（SessionWindow 的结构）三种环境逐像素一致，不用动窗口。修法：Windows 上把应用字体设成 `PreferNoHinting`（QSS 和各处 `setFont()` 不碰 hinting，会继承）；tatoterm 实测同一段文字灰色过渡从 0.1% 升到 9.9% / 14.2%。连带改终端：`TermWidget` 用 `QFontMetrics(F)` 直接量字体定格宽，而 `QFontMetrics` 不继承应用字体的属性、`QPainter::setFont()` 却会继承，不处理就是「按全 hinting 量、按无 hinting 画」，所以 `settingsTerminalFont()` 显式复制应用字体的 hinting（Linux 上复制过来仍是默认档，行为不变）。改完之后实测：界面文字观感与其他 Windows 程序一致，终端（含中文输出）对齐正常 |
+| `rdp/rdpview.cpp` | **键盘扫描码**。原代码是 `nativeScanCode() - 8` 再查 evdev 表，这是 X11 的规则（X11 keycode = 硬件扫描码 + 8）。Windows 上 Qt 的 `nativeScanCode()` 取的是 `WM_KEYDOWN` 的 lParam 扫描码位段（掩码 0x1FF），即 Set-1 扫描码 + 扩展位 0x100，跟 RDP 的 `KBDEXT=0x100` 编码逐位一致，直接用即可。照搬 `-8` 的话每个键都会错位（A=0x1E 会发成 0x16，也就是 U），而且编译期完全看不出来。Linux 分支逻辑逐条不变。实测：连真实 RDP 服务器，连接、证书确认、画面与键鼠输入均正常 |
+| `rdp/rdpworker.cpp` | **音频后端**原来写死 `sys:pulse`，Windows 上改为 `sys:winmm`（vcpkg 的 freerdp 显式关掉了 pulse/alsa/oss；`freerdp-client3.dll` 里能找到 `audin_winmm_thread_func` 等符号）。照搬 pulse 不会让连接失败——通道加载失败在 `handlePreConnect()` 里只降级——但远程音频会静默失效。**驱动器重定向**的本地路径在 Windows 上转成反斜杠。RDP 连接本身实测正常；远程音频、麦克风、驱动器重定向尚未单独验证 |
+| `app/sessionwindow.cpp` | **最大化后画面没铺满、按钮错位、新旧画面重叠**。布局本身是对的（临时日志确认：最大化后边距确实变 0，shell/卡片确实铺满），问题出在上屏：主窗口是 `WA_TranslucentBackground`，Windows 上 Qt 用 `UpdateLayeredWindowIndirect` 提交每一帧，而 `QGraphicsDropShadowEffect` 的重绘范围会在 shell 四周各扩出一个模糊半径（32）。边距为 0 时这一圈整个落在窗口外，脏区域越界，系统调用失败：`UpdateLayeredWindowIndirect failed ... size=(2880x1704), dirty=(3008x1832 -64, -64)`，整帧被丢掉，屏幕上留着旧画面，之后只有不越界的小块重绘能提交成功，于是新旧拼在一起。X11/Wayland 合成器会自己裁掉越界区域，所以 Linux 上没有这个问题。修法：新增 `syncWindowShadow()`，**仅 Windows**：最大化和全屏会话时关掉投影（铺满屏幕时阴影本就无处可画），退出时先 `activate()` 让 24px 边距立即生效再打开投影，并强制整窗重绘。普通状态下模糊半径（32）虽然也大于边距（24），但实测改窗口尺寸不会触发失败，所以阴影参数不改。验证：连续两次最大化/还原，日志无任何提交失败，截图铺满、无重叠；标题栏最大化按钮、RDP 全屏进出（含先最大化再全屏）实测均正常 |
 | `CMakeLists.txt` | `WIN32_EXECUTABLE ON`。不加的话 tatoterm.exe 是控制台子系统：从资源管理器双击会多弹一个黑色控制台窗口，且进程自带控制台，正是 ConPTY 子进程绕开伪控制台的诱因之一。其它平台忽略该属性 |
 | `core/localshell.*`（新增） | 本地终端启动哪个 shell。Linux 看 `$SHELL`、退回 `/bin/bash`；Windows 按 `pwsh` > Windows PowerShell > `%COMSPEC%` 探。**必须返回绝对路径**，ConPTY 会拒掉相对路径 |
 
@@ -138,6 +141,11 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
   lz4、libjpeg、json-glib、soup、sasl、cacard、phodav，外加 gstreamer 5 个）。
   **不需要带 gtk3**——`libspice-client-glib` 不依赖它，装 gtk3 只是因为 MSYS2 把
   client-glib 和 GTK widget 打在同一个包里。
+- **SPICE / VNC 的键盘处理同样假设了 X11，接入时必须一起改**。RDP 那边已经修了（见第 5 节 `rdp/rdpview.cpp`）。
+  `spice/spiceview.cpp` 也是 `nativeScanCode() - 8` 再查 evdev 表——Windows 上 `nativeScanCode()` 是
+  Set-1 扫描码 + 扩展位 0x100，不带 +8 偏移，照搬的话每个键都错位（A 会变成 U）。`vnc/vncview.cpp`
+  依赖 `nativeVirtualKey()` 返回 X11 keysym，而 Windows 上它返回的是 VK_* 虚拟键码，需要另写一张
+  VK → keysym 表。这类错误编译期完全看不出来，只有连上真实服务器敲键盘才暴露。
 - **打包**：AppImage/deb 那套（`cmake/Install.cmake`）整份只对 Linux 成立，已经在
   `CMakeLists.txt` 里按平台包起来了。Windows 侧是 windeployqt + 安装器，另立
   `cmake/InstallWindows.cmake`，尚未做。
@@ -164,7 +172,7 @@ tatoterm 要是按 Debug 编会链 `Qt6Cored.dll`，一个进程里出现两份 
 
 ```
 # 1. vcpkg 依赖（网络抖动卡住时见第 7 节的对策）
-vcpkg install libssh:x64-windows openssl:x64-windows
+vcpkg install libssh:x64-windows openssl:x64-windows "freerdp[client]:x64-windows"
 
 # 2. qtkeychain：对着本机 Qt 自己编（不能用 vcpkg 的 port，见第 3 节）
 cmake -S qtkeychain-src -B qtkeychain-build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
@@ -175,7 +183,7 @@ cmake --build qtkeychain-build && cmake --install qtkeychain-build
 # 3. tatoterm（在 vcvars64 环境里）
 cmake -S . -B build-win -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
       "-DCMAKE_PREFIX_PATH=D:/Qt/6.11.2/msvc2022_64;D:/dev/vcpkg/installed/x64-windows;D:/dev/deps/qtkeychain" \
-      -DTATOTERM_WITH_SPICE=OFF -DTATOTERM_WITH_VNC=OFF -DTATOTERM_WITH_RDP=OFF
+      -DTATOTERM_WITH_SPICE=OFF -DTATOTERM_WITH_VNC=OFF -DTATOTERM_WITH_RDP=ON
 cmake --build build-win
 ```
 
@@ -193,7 +201,15 @@ cmake --build build-win
    `styles/qmodernwindowsstyle.dll`。`Qt6Svg.dll` 和 svg 插件不能省——资源里有 12 个 SVG 图标。
 
 第三方 DLL 另外拷：vcpkg 的 `ssh.dll`、`libcrypto-3-x64.dll`、`libssl-3-x64.dll`，以及
-`qt6keychain.dll`。
+`qt6keychain.dll`。开 RDP 时再加 `freerdp3.dll`、`freerdp-client3.dll`、`winpr3.dll`、`cjson.dll`、`z.dll`
+（通道都静态编进了 `freerdp-client3.dll`，不需要单独的插件 DLL）。
+
+### FreeRDP 的 CMake 包名要按 config 文件名写
+
+vcpkg 装出来的目录是 `share/freerdp`、`share/freerdp-client3`、`share/winpr3`，但里面的文件是
+`FreeRDPConfig.cmake`、`FreeRDP-ClientConfig.cmake`、`WinPRConfig.cmake`。`find_package()` 找的是
+`<名字>Config.cmake`，所以要写 `FreeRDP` / `FreeRDP-Client` / `WinPR`；按目录名写成 `freerdp-client3`
+会直接报找不到包。导出的目标名是 `freerdp` / `freerdp-client` / `winpr`。
 
 ### 已观察到、尚未处理的现象
 

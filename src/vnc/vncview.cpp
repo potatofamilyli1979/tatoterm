@@ -90,6 +90,13 @@ quint32 keysymForEventWindows(QKeyEvent *event)
 {
     // 共用表里没有、但 Windows 键盘上常用的几个。
     switch (event->key()) {
+    // CapsLock **不转发**。下面第 2 步用的 text() 已经带上了本地 CapsLock 的
+    // 效果(开着时 d 键发的就是 XK_D)，再把 XK_Caps_Lock 发过去切换远端的锁定
+    // 状态，大小写就被算了两遍：服务端收到 XK_D 时自己的 Lock 也开着，为了
+    // 打出 D 会补一个假 Shift，Shift+Lock 又抵消成小写，表现为 CapsLock 不生效
+    // (日志实测：CapsLock 前后发出的 keysym 已经在 0x64/0x44 之间正确切换，
+    // 远端却表现为 CapsLock 不生效)。大小写只由本地状态决定，也跟本机键盘指示灯一致。
+    case Qt::Key_CapsLock: return 0;
     case Qt::Key_Menu: return XK_Menu;
     case Qt::Key_Pause: return XK_Pause;
     case Qt::Key_Print: return XK_Print;

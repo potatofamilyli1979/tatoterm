@@ -49,6 +49,13 @@ $vcvars = Get-ChildItem 'C:\Program Files\Microsoft Visual Studio\*\*\VC\Auxilia
     Sort-Object FullName -Descending | Select-Object -First 1
 if (-not $vcvars) { throw '找不到 vcvars64.bat（需要安装 Visual Studio 的 C++ 桌面开发组件）' }
 
+# 发布公钥(TATOTERM_RELEASE_PUBKEY)没配的构建，客户端不做程序内升级，只会给浏览器下载地址——
+# 打出来能用，但装了这个包的用户以后都收不到自动升级。配置时加 -DTATOTERM_RELEASE_PUBKEY=<公钥>
+# (跟服务器 .env 里 RELEASE_SIGNING_PUBLIC_KEY 是同一把)。
+$pubkeyLine = Select-String -Path (Join-Path $BuildDir 'CMakeCache.txt') -Pattern '^TATOTERM_RELEASE_PUBKEY:STRING=(.*)$'
+if (-not $pubkeyLine -or -not $pubkeyLine.Matches[0].Groups[1].Value.Trim()) {
+    Write-Warning '构建目录没有配置发布公钥 TATOTERM_RELEASE_PUBKEY：这个包装上之后不能程序内自动升级'
+}
 $version = (Select-String -Path (Join-Path $repo 'CMakeLists.txt') -Pattern 'project\(tatoterm VERSION ([0-9.]+)').Matches[0].Groups[1].Value
 $name = "TatoTerm-$version-windows-x64"
 $stageRoot = Join-Path $PSScriptRoot 'stage'

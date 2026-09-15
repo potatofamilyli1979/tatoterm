@@ -1,13 +1,17 @@
 # Windows 打包
 
-目前产出**便携版 zip**：解压即用，不写注册表（除非用户在设置里打开"开机自动启动"）。
-安装器（开始菜单快捷方式、卸载项）还没做，见文末。
+产出两种包：**便携版 zip**（解压即用，不写注册表，除非用户在设置里打开"开机自动启动"；不做在线升级）
+和 **Inno Setup 安装器**（快捷方式、卸载项；装了它的客户端能在线升级）。
 
 ## 前提
 
 构建目录已经按 `docs/PORTING_WINDOWS.md` 第 8 节配置好（Qt、vcpkg、qtkeychain、
 libvncclient、MSYS2 的路径，以及 SPICE/VNC/RDP 开关）。脚本不替你配置——这些依赖
 在每台机器上装的位置都不一样。
+
+**发布包必须带发布公钥**：配置时加 `-DTATOTERM_RELEASE_PUBKEY=<公钥>`（跟服务器 `.env` 里的
+`RELEASE_SIGNING_PUBLIC_KEY` 是同一把，公钥不是秘密；它存在构建目录的 CMakeCache 里，配一次即可）。
+没配的构建照样能打包，但装上之后不能程序内升级，`package.ps1` 会给出警告。
 
 ## 打包
 

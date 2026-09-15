@@ -658,9 +658,26 @@ SpiceClient::~SpiceClient()
 
 void SpiceClient::pumpGlibMainLoop()
 {
+    // **每轮迭代之后都要确认自己还活着。** Linux 上 Qt 自己的事件循环
+    // (QEventDispatcherGlib)就挂在 GLib 默认 context 上，这里迭代它会顺带分发
+    // Qt 的投递事件——包括 deleteLater() 排下的延迟删除。关 tab 时
+    // SessionWindow::closeSessionTab() 对会话调 deleteLater()，这次删除只要恰好落在
+    // 下面的循环里执行，SpiceSession 连同作为子对象的本对象就在这个函数还没返回时
+    // 析构完了，循环之后再读 d 就是释放后使用。
+    //
+    // 现象是"SPICE 点工具条的断开、确认之后程序崩溃"，时序敏感，不是每次都崩(点
+    // tab 上的 × 也会撞上，只是概率低)。ASan 抓到的现场：释放栈是
+    // pumpGlibMainLoop -> g_main_context_iteration -> sendPostedEvents ->
+    // ~SpiceSession -> ~SpiceClient，非法读就在下面 d->displayDirty 那一行。
+    // Windows 上 Qt 的事件走的是 Win32 消息队列，不经过这个 GLib context，撞不上。
+    //
+    // 删除是同步完成的：回到这里时对象已经彻底析构，QPointer 已经置空。
+    const QPointer<SpiceClient> alive(this);
     GMainContext *ctx = g_main_context_default();
     while (g_main_context_pending(ctx)) {
         g_main_context_iteration(ctx, FALSE);
+        if (!alive)
+            return;
     }
     if (d->displayDirty) {
         d->displayDirty = false;
@@ -821,9 +838,17 @@ void SpiceClient::disconnectFromHost()
     // 按 GObject 生命周期管理的常见陷阱推断加的防御性修复——手上没有直接
     // 的崩溃堆栈可对照，如果这个问题还复现，需要用 gdb 抓一次真实堆栈才能
     // 确认根因是不是在这里。
+    //
+    // 这一轮迭代同样会分发 Qt 的投递事件，本对象可能在里面被删掉，理由和防法
+    // 见 pumpGlibMainLoop() 开头的注释。被删的话析构函数里那次 disconnectFromHost()
+    // 已经把 session 收拾完了，这里直接返回，不能再碰 d。
+    // (从析构函数里调进来时 alive 一直有效：QPointer 要到 ~QObject 才置空。)
+    const QPointer<SpiceClient> alive(this);
     GMainContext *ctx = g_main_context_default();
     while (g_main_context_pending(ctx)) {
         g_main_context_iteration(ctx, FALSE);
+        if (!alive)
+            return;
     }
     g_object_unref(d->session);
     d->session = nullptr;

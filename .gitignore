@@ -9,6 +9,9 @@ cmcc-spice-poc/build/
 packaging/linux/AppDir/
 packaging/linux/dist/
 packaging/linux/.cache/
+# Windows 打包产物(packaging/windows/package.ps1 的安装目录与 zip)
+packaging/windows/stage/
+packaging/windows/dist/
 
 # Qt Creator 工程文件
 .qtcreator/

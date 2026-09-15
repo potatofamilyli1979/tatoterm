@@ -329,6 +329,15 @@ add_executable(tatoterm
 # 那段注释记了实测经过）。其它平台上这个属性会被忽略。
 set_target_properties(tatoterm PROPERTIES WIN32_EXECUTABLE ON)
 
+# exe 本身的图标与版本信息(资源管理器、任务栏固定、快捷方式、文件属性读的都是它)。
+# 以前 exe 里没有图标资源，拷出去显示成默认的空白程序图标。运行时的窗口/托盘图标
+# 是另一回事(main.cpp 的 setWindowIcon)。版本号跟 project(VERSION) 走。
+if(WIN32)
+    set(TATOTERM_ICO_PATH "${CMAKE_SOURCE_DIR}/assets/icons/tatoterm.ico")
+    configure_file(assets/windows/tatoterm.rc.in "${CMAKE_BINARY_DIR}/tatoterm.rc" @ONLY)
+    target_sources(tatoterm PRIVATE "${CMAKE_BINARY_DIR}/tatoterm.rc")
+endif()
+
 target_include_directories(tatoterm PRIVATE src)
 
 # ---------------------------------------------------------------------------
@@ -448,10 +457,12 @@ qt_add_translations(tatoterm
 # Linux 打包(install()/CPack)单独放一个文件里，不跟主 CMakeLists.txt 的目标
 # 定义混在一起——见 cmake/Install.cmake 顶部注释。里面是 .desktop 文件、
 # GNUInstallDirs 布局、CPack 的 DEB 生成器，整份都只对 Linux 成立，所以在
-# 这里判断、而不是在那个文件内部到处加条件。Windows 的打包(windeployqt +
-# 安装器)是另一套，会单独放 cmake/InstallWindows.cmake。
+# 这里判断、而不是在那个文件内部到处加条件。Windows 的打包是另一套，见
+# cmake/InstallWindows.cmake(便携目录布局、Qt/GStreamer 插件清单、依赖 DLL 闭包)。
 if(UNIX AND NOT APPLE)
     include(cmake/Install.cmake)
+elseif(WIN32)
+    include(cmake/InstallWindows.cmake)
 endif()
 
 # spiceclient.cpp 里 GObject 的 "signals"/"emit" 之类不会跟 Qt 冲突(见文件

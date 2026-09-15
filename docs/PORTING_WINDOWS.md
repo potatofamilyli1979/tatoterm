@@ -193,9 +193,10 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
   是否表现出来还取决于 VNC 服务端怎么处理「Lock 开着时收到大写 keysym」。Linux 侧验证方法：连同一台服务器，
   CapsLock 开关前后各打几个字母；若同样不生效，修法与 Windows 相同（CapsLock 不转发），可以把这条判断提到
   两个平台共用的位置。本分支没有改 Linux 代码。
-- **打包**：AppImage/deb 那套（`cmake/Install.cmake`）整份只对 Linux 成立，已经在
-  `CMakeLists.txt` 里按平台包起来了。Windows 侧是 windeployqt + 安装器，另立
-  `cmake/InstallWindows.cmake`，尚未做。
+- **打包**：AppImage/deb 那套（`cmake/Install.cmake`）整份只对 Linux 成立，`CMakeLists.txt` 里按
+  平台分开。Windows 侧已有**便携版 zip**（`cmake/InstallWindows.cmake` + `packaging/windows/package.ps1`，
+  见第 8 节与 `packaging/windows/README.md`）。**还没做**：安装器（快捷方式、卸载项）、代码签名、
+  在线升级（服务端只有 `linux-x86_64` 平台）、UsbDk 随包。
 
 ## 7. 本机环境的两个坑（跟移植本身无关，但会浪费时间）
 
@@ -234,9 +235,31 @@ cmake -S . -B build-win -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
 cmake --build build-win
 ```
 
-### 部署：windeployqt 的两个坑
+### 打包：cmake --install 产出便携目录
 
-这一步最终要收进 `cmake/InstallWindows.cmake`，现在是手工做的。
+`powershell -ExecutionPolicy Bypass -File packaging\windows\package.ps1` 在 `build-win` 里增量编译，
+`cmake --install` 到 `packaging/windows/stage/TatoTerm-<版本>-windows-x64/`，再打成
+`packaging/windows/dist/` 下的 zip。**包里有哪些文件只由 `cmake/InstallWindows.cmake` 决定**：
+
+- 程序本体 + exe 资源（`assets/windows/tatoterm.rc.in`：图标、版本信息。以前 exe 里没有图标资源）；
+- app-local 的 MSVC 运行库（从编译器所在 VC 目录的 `Redist/MSVC/*/x64/Microsoft.VC*.CRT` 取；没用
+  `InstallRequiredSystemLibraries`，CMake 3.30 不认识 VS 18 的工具集，找不到时会静默什么都不装）；
+- Qt 插件按清单装、`translations/qtbase_zh_CN/zh_TW.qm`；开 SPICE 时 12 个 GStreamer 插件；
+- 其余依赖 DLL 安装时用 `file(GET_RUNTIME_DEPENDENCIES)`（dumpbin 解析）现算闭包，搜索顺序
+  Qt → vcpkg → qtkeychain → MSYS2，同名的 OpenSSL 因此取 vcpkg 那份；有解析不到的依赖直接失败。
+
+实测（0.6.7）：安装目录 100 个文件 89.8 MB，zip 39.2 MB；安装目录里 96 个 exe/DLL 的导入表逐个核对，
+只靠包内文件和 System32 就全部满足；把 PATH 精简到只剩 Windows 系统目录后从安装目录启动，176 个
+已加载模块全部来自安装目录或 Windows 目录。跟开发用的 `build-win` 相比少了 `d3dcompiler_47.dll`、
+`opengl32sw.dll`（windeployqt 默认带的软件 OpenGL，界面是纯 QWidget 用不到）和 `Qt6Pdf.dll`
+（只给 qpdf 图片插件用，没装那个插件）。
+
+`package.ps1` 必须保存成 **UTF-8 带 BOM**：Windows PowerShell 5.1 读无 BOM 的脚本按 GBK 解码，中文把
+引号吃掉，第一次跑就是一串 `Unexpected token`。
+
+### 开发目录的手工部署：windeployqt 的两个坑
+
+下面是开发时往 `build-win` 里手工部署的记录（让构建目录里的 exe 能直接跑）。打包不走这条路。
 
 1. **不能直接 `windeployqt tatoterm.exe`**。它按**文件名**判断：凡是 `qt6` 开头的 DLL 都当成
    Qt 自己的模块、去 Qt 的 `bin` 目录里找——`qt6keychain.dll` 正好撞上这个前缀，报

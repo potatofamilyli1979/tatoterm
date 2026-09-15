@@ -28,6 +28,9 @@ protected:
     bool filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const override;
 
 private:
+    // 过滤条件变了之后重新过滤行，按 Qt 版本选接口，见实现处。
+    void refilterRows();
+
     KbDocumentStore *m_store = nullptr;
     QString m_filterText;
     KbFilter m_filter;

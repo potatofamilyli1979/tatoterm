@@ -54,7 +54,9 @@ public:
     // 当前已知的可升级版本（已经按"跳过"过滤过）。无效 = 没有要提示的更新，
     // 左栏升级图标据此显隐。
     ReleaseInfo available() const { return m_available; }
-    bool isChecking() const { return m_pending != nullptr; }
+    // 实现放在 .cpp：这里 QNetworkReply 只有前置声明，Qt 6.8 的 QPointer 比较要求完整类型
+    // (Debian 13 上编译报 invalid static_cast)，Qt 6.10 起才不要求。
+    bool isChecking() const;
 
     // userInitiated=true 是用户点了"检查更新"：结果要明确告诉用户（包括"已是
     // 最新"和失败原因），并且不理会"已跳过的版本"。

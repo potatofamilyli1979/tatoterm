@@ -41,6 +41,11 @@ void UpdateService::setInstallKindForTesting(InstallKind kind)
     installKindOverride() = kind;
 }
 
+bool UpdateService::isChecking() const
+{
+    return m_pending != nullptr;
+}
+
 void UpdateService::requestRestart(const QString &program, const QStringList &arguments)
 {
     emit restartRequested(program, arguments);

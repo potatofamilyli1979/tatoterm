@@ -11,13 +11,26 @@ KbDocFilterProxyModel::KbDocFilterProxyModel(KbDocumentStore *store, QObject *pa
 {
 }
 
+// beginFilterChange()/endFilterChange(Direction) 是 Qt 6.10 才加的接口(同时把
+// invalidateRowsFilter() 标成了过时)。Debian 13 自带 Qt 6.8，没有新接口，编译直接
+// 报 "beginFilterChange was not declared"，那边退回 invalidateRowsFilter()——同样只
+// 重新过滤行、不动列，效果一致。
+void KbDocFilterProxyModel::refilterRows()
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    beginFilterChange();
+    endFilterChange(QSortFilterProxyModel::Direction::Rows);
+#else
+    invalidateRowsFilter();
+#endif
+}
+
 void KbDocFilterProxyModel::setFilterText(const QString &text)
 {
     if (m_filterText == text)
         return;
     m_filterText = text;
-    beginFilterChange();
-    endFilterChange(QSortFilterProxyModel::Direction::Rows);
+    refilterRows();
 }
 
 void KbDocFilterProxyModel::setKbFilter(const KbFilter &filter)
@@ -25,8 +38,7 @@ void KbDocFilterProxyModel::setKbFilter(const KbFilter &filter)
     if (m_filter == filter)
         return;
     m_filter = filter;
-    beginFilterChange();
-    endFilterChange(QSortFilterProxyModel::Direction::Rows);
+    refilterRows();
 }
 
 bool KbDocFilterProxyModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const

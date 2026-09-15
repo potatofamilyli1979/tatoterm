@@ -18,26 +18,28 @@ include(cmake/Install.cmake)
 
 配置才会生效。
 
-## 构建 .deb
+## 构建 .deb（发布用：只出 Debian 13 的包）
 
 ```sh
-cmake -S . -B build
-cmake --build build -j8
-cd build
-cpack -G DEB
-
+packaging/linux/build-deb13.sh
 ```
-产出 `build/tatoterm_<version>_amd64.deb`(文件名由 `CPACK_DEBIAN_FILE_NAME`
 
-`DEB-DEFAULT` 决定，自带架构后缀)。
+产出 `packaging/linux/dist/tatoterm_<version>_amd64.deb` 和同名 `.sig` 签名。
+自测时不想动签名私钥，用 `SKIP_SIGN=1 packaging/linux/build-deb13.sh`。
 
-用 `dpkg -c build/tatoterm_.deb`* 检查文件列表，*`dpkg -I build/tatoterm_.deb`
+脚本在 `debian:13` 容器里编译、打包（构建环境见 `packaging/linux/deb13/Dockerfile`，
+依赖全部是 Debian 13 仓库自带的版本），最后回到宿主机上签名。需要本机装好 Docker。
 
-检查元数据(名称/版本/依赖)。
+**为什么不在开发机上直接 `cpack`**：开发机是 Debian sid，编出来的程序要求
+glibc 2.42 / Qt 6.10 的符号版本，装到 Debian 13（glibc 2.41 / Qt 6.8）上启动不了，
+deb 的依赖写得再低也没用。Debian 13 上打的包在更新的系统上一般也能用，所以发布
+只出这一种。本机 `cmake --build build && cd build && cpack -G DEB` 仍然能打包，
+但只适合在本机自己装。
 
-安装机器本身只需要标准的 `dpkg`/`apt` 即可安装产出的 .deb；构建打包这台机器
-
-则只需要 `cmake`/`cpack`(`cpack` 是 CMake 自带的，装了 CMake 就有)。
+**依赖怎么来的**：`Depends` 由 `dpkg-shlibdeps` 按程序实际链接的库自动生成，
+版本下限取打包那台机器上的库版本；只有运行时按名字加载的插件是手写的
+（`libqt6sql6-sqlite`，以及推荐安装的 `libqt6waylandclient6`），见
+`cmake/Install.cmake`。检查元数据：`dpkg-deb -f <deb> Depends Recommends`。
 
 ## 构建 AppImage
 
@@ -46,6 +48,10 @@ cpack -G DEB
 
 ```
 产出 `packaging/linux/dist/TatoTerm-<version>-x86_64.AppImage`。
+
+注意：这个脚本在当前机器上构建，AppImage 里的程序同样要求构建机的 glibc 版本。
+在开发机（sid）上打出来的 AppImage 在 Debian 13 这类较老的系统上启动不了。
+
 
 脚本行为:
 
@@ -97,11 +103,11 @@ python3 packaging/release/sign-release.py genkey
 **每次发布**：
 
 1. 改 `CMakeLists.txt` 里 `project(tatoterm VERSION x.y.z ...)` 的版本号。
-2. 带公钥构建，出 AppImage 和 deb（见上面两节）。
-3. 给每个包签名（版本号必须跟后台里建的发布完全一致）：
+2. 跑 `packaging/linux/build-deb13.sh`：在 Debian 13 容器里带公钥构建、打包，并自动签名（见上面"构建 .deb"一节）。
+3. deb 已由脚本签好名；另外手动打的包（比如 AppImage）照下面签（版本号必须跟后台里建的发布完全一致）：
    ```bash
       python3 packaging/release/sign-release.py sign --version x.y.z packaging/linux/dist/TatoTerm-x.y.z-x86_64.AppImage
-      python3 packaging/release/sign-release.py sign --version x.y.z build/tatoterm_x.y.z_amd64.deb
+      python3 packaging/release/sign-release.py sign --version x.y.z packaging/linux/dist/tatoterm_x.y.z_amd64.deb
       
    ```
    每条命令打印一行 base64 签名（也写进同名 `.sig` 文件）。

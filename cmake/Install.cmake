@@ -76,38 +76,30 @@ set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
 set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/tatoterm/tatoterm")
 
-# 运行时依赖——来自对 build/tatoterm 的真实 ldd 输出，逐个 so 用
-# `dpkg -S /usr/lib/x86_64-linux-gnu/<soname>` 反查所属的 Debian 包名，
-# 版本下限取当前开发机上 `dpkg -l` 实际安装的版本号。只列直接链接的库
-# (Qt6 各模块、qtermwidget6、qt6keychain、spice-client-glib、libvncclient、
-# freerdp3 三件套)；libc6/libstdc++6/libgcc-s1 等基础运行时库以及
-# gstreamer/ffmpeg 编解码器那一层长长的传递依赖交给 apt 通过这些包自己的
-# Depends 字段解析，不在这里手写。
+# 运行时依赖分两部分。
 #
-# sshpass 是唯一的例外——它不是 tatoterm 二进制链接的库(不会出现在 ldd
-# 输出里)，是 SshSession 运行时用 QStandardPaths::findExecutable() 现查的
-# 一个外部命令行工具，用来把已保存的密码通过 `sshpass -e ssh ...` 自动喂给
-# SSH 密码认证(见 terminal/sshsession.cpp)。没有它这个功能不是不能用——
-# SshSession 会静默退回"ssh 自己在终端里交互式问密码"这个一直存在的行为，
-# 不会崩/不会报错——列进 Depends 纯粹是不想让用户自己再手动装一遍，随包
-# 一起装上就行。版本号取 `apt-cache policy sshpass` 的候选版本。
-set(CPACK_DEBIAN_PACKAGE_DEPENDS
-    "libqt6widgets6 (>= 6.10.2), \
-libqt6gui6 (>= 6.10.2), \
-libqt6core6t64 (>= 6.10.2), \
-libqt6network6 (>= 6.10.2), \
-libqt6sql6 (>= 6.10.2), \
-libqt6dbus6 (>= 6.10.2), \
-libqt6keychain1 (>= 0.17.0), \
-libqtermwidget6-2 (>= 2.4.0), \
-libspice-client-glib-2.0-8 (>= 0.42), \
-libvncclient1 (>= 0.9.15), \
-libfreerdp3-3 (>= 3.31.0), \
-libfreerdp-client3-3 (>= 3.31.0), \
-libwinpr3-3 (>= 3.31.0), \
-sshpass (>= 1.10)")
+# 1. **链接的共享库交给 dpkg-shlibdeps 自动算**(CPACK_DEBIAN_PACKAGE_SHLIBDEPS)。
+#    它按二进制实际的 NEEDED 条目反查所属的包，版本下限取打包机器上各库的
+#    shlibs/symbols 信息——在哪台机器上打包，依赖就对应哪台机器的库版本。
+#    以前这里是一份手写清单，版本号照抄开发机(Debian sid：Qt 6.10、FreeRDP 3.31)，
+#    在 Debian 13 上根本装不上；而且早就跟实际链接的库对不上：列着已经不用的
+#    qtermwidget6(终端换成了自绘的 TermWidget)和 sshpass(SSH 改走 libssh)，
+#    漏了 libssh、QtWebSockets、OpenSSL、fontconfig。
+#
+# 2. **运行时按名字加载、ldd 看不到的插件手写在下面。**
+#    - libqt6sql6-sqlite：连接列表(ProfileStore)和证书信任库(TrustStore)都是
+#      QSqlDatabase("QSQLITE")，没有这个驱动插件数据库打不开。
+#    - libqt6waylandclient6(推荐)：Wayland 会话下的原生平台插件；没有的话 Qt
+#      退回 XWayland(xcb)，也能用，所以只放 Recommends。
+#
+# **发布包只在 Debian 13 上打**：packaging/linux/build-deb13.sh 在 debian:13 容器里
+# 编译并打包。开发机(sid)太新——在上面编出来的程序要求 glibc 2.42 / Qt 6.10 的
+# 符号版本，依赖写得再低，装到 Debian 13(glibc 2.41 / Qt 6.8)上也启动不了；
+# 反过来 Debian 13 上打的包在更新的系统上一般能用。
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "libqt6sql6-sqlite")
+set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "libqt6waylandclient6")
 
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
-set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS OFF)
 
 include(CPack)

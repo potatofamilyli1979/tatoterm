@@ -29,6 +29,19 @@
 // 用户装的字体本来就不该动；随包那款的授权(OFL 1.1)虽然允许修改后分发，但改过的
 // 字体不该当"原版"发出去，所以也只改内存。
 //
+// ── 内置那款：只能注册副本，不能"原版 + 副本"都注册(Qt 6.8 实测) ─────────────
+// 以前 Linux 上是 registerBundledFonts() 先注册原版、这里再补注册一份副本，靠"同族名
+// 晚注册的赢"。Qt 6.10 上成立，**Qt 6.8(Debian 13)上不成立**：原版和副本都是应用字体
+// 时，回退渲染照样按原版的宽度声明拉伸。用独立探针在 Qt 6.8.2 / 6.10.2 上量
+// "汉字宽"(40pt)当回退字体的墨迹宽度(当主字体是 122px)：
+//     只注册原版                  6.8: 194px   6.10: 194px   (拉伸 1.59 倍)
+//     先原版、后副本(以前的做法)  6.8: 194px   6.10: 122px
+//     只注册副本                  6.8: 122px   6.10: 122px
+//     先副本、后原版              6.8: 122px   6.10: 122px
+//     系统装着原版 + 注册副本     6.8: 122px
+// 所以内置那款在所有平台上都只注册副本(theme::normalizedBundledCjkFontData())；用户
+// 自选的系统字体原版撤不掉，走最后一种，实测也能消掉拉伸。
+//
 // ── Windows(DirectWrite) 上光改 OS/2 不够 ───────────────────────────────────
 // Qt 6.8 起 Windows 默认用 DirectWrite 字体数据库。同样是"Barlow Condensed ->
 // Glow Sans SC"回退，汉字照样被横向拉伸 1.59 倍(墨迹 93px -> 148px，高度 37px
@@ -51,7 +64,7 @@
 #include <QFile>
 #include <QFont>
 #include <QFontDatabase>
-#include <QRawFont>
+#include <QFontMetricsF>
 #include <QSettings>
 
 #ifdef Q_OS_WIN
@@ -330,10 +343,38 @@ struct FontSource
     QByteArray data;
 };
 
-FontSource bundledCjkSource()
+// 自检：同一串汉字"当主字体"和"接在 Barlow Condensed 后面当回退字体"两种情况下的排版
+// 宽度之比，就是 Qt 对回退字体做的合成横向拉伸倍数(没规范化的压缩体约 1.59，生效是 1.00)。
+//
+// **不能用 QRawFont 读 OS/2.usWidthClass 来判断**：Qt 6.8 上它两个方向都会误报——内置
+// 字体原版和副本都注册成应用字体时读到 5(看着生效了)，回退照样拉伸 1.59 倍；系统里装着
+// 原版、程序注册副本时读到 2(看着没生效)，回退其实已经正常。排版宽度量的就是用户看到的
+// 东西：跟逐像素量墨迹宽度的结果在 Qt 6.8 / 6.10 上各种注册组合里全部一致。
+//
+// 返回比值；Barlow Condensed 没注册上(没有拉丁主字体可比)时返回 0。
+qreal fallbackStretchRatio(const QString &family)
 {
-    const QString resource = QString::fromLatin1(theme::kCjkFontResource);
-    return {resource, readAll(resource)};
+    static const QString kLatin = QStringLiteral("Barlow Condensed");
+    if (!QFontDatabase::hasFamily(kLatin))
+        return 0;
+    const QString text = QStringLiteral("汉字宽");
+    const qreal primary = QFontMetricsF(QFont(QStringList{family}, 40)).horizontalAdvance(text);
+    const qreal fallback = QFontMetricsF(QFont(QStringList{kLatin, family}, 40)).horizontalAdvance(text);
+    return primary > 0 ? fallback / primary : 0;
+}
+
+void reportStretch(const QString &family, const QString &description)
+{
+    const qreal ratio = fallbackStretchRatio(family);
+    if (ratio <= 0) {
+        qInfo() << "[theme] 没法自检中文字体宽度(Barlow Condensed 没注册上):" << family << description;
+    } else if (ratio < 1.05) {
+        qInfo() << "[theme] 中文字体宽度已规范化(回退渲染不再横向拉伸):" << family << description;
+    } else {
+        qWarning().noquote() << QStringLiteral("[theme] 中文字体宽度规范化没生效，回退渲染仍被横向拉伸 %1 倍:")
+                                    .arg(ratio, 0, 'f', 2)
+                             << family << description;
+    }
 }
 
 // 把一份字体数据的 OS/2.usWidthClass 改成 Normal 并注册进本进程。
@@ -368,33 +409,11 @@ void normalizeAndRegister(const FontSource &source, const QString &reportFamily)
         return;
     }
 
-    // 自检：注册完再问一次这个族名现在解析到的字体声明的是什么宽度。同族名的
-    // 应用字体应该赢过系统字体；没赢(某些平台上应用字体的族名别名不生效)的话
-    // 这里读回的还是原值，日志里能一眼看出来，而不是留个"看起来修好了"的假象。
-    const QRawFont raw = QRawFont::fromFont(QFont(reportFamily));
-    const QByteArray rawOs2 = raw.fontTable(QByteArrayLiteral("OS/2"));
-    const quint16 applied =
-        rawOs2.size() >= 8 ? be16(reinterpret_cast<const uchar *>(rawOs2.constData()) + 6) : 0;
-    bool effective = applied == kWidthClassNormal;
-#ifdef Q_OS_WIN
-    // DirectWrite 下光看 OS/2 会误报成功(第一次在 Windows 上跑就是这样：日志写着
-    // "2 -> 5"，界面汉字照样被拉宽)。还得确认这个族名解析到的是删过宽度字样的那个
-    // face，而不是原版的 "Compressed Regular"。
-    effective = effective && !raw.styleName().contains(QStringLiteral("Compressed"));
-#endif
-    if (effective) {
-        qInfo() << "[theme] 中文字体宽度已规范化(避免 Qt 对回退字体做合成横向拉伸):"
-                << reportFamily << QStringLiteral("usWidthClass %1 -> %2").arg(widthClass).arg(applied)
-                << source.description;
-    } else {
-        qWarning() << "[theme] 中文字体宽度规范化没生效(注册后仍是 usWidthClass" << applied
-                   << ")，汉字可能还是被横向拉伸:" << reportFamily << source.description;
-    }
+    reportStretch(reportFamily, source.description);
 }
 
 } // namespace
 
-#ifdef Q_OS_WIN
 QByteArray theme::normalizedBundledCjkFontData()
 {
     QByteArray data = readAll(QString::fromLatin1(theme::kCjkFontResource));
@@ -408,14 +427,17 @@ QByteArray theme::normalizedBundledCjkFontData()
         data[os2 + 6] = 0;
         data[os2 + 7] = char(kWidthClassNormal);
     }
+#ifdef Q_OS_WIN
+    // DirectWrite 还会从名字里的 "Compressed" 推断窄体，Windows 上名字也得改(见文件头)。
     const QByteArray stripped = stripWidthWordFromNames(data);
     if (stripped == data)
         qWarning() << "[theme] 内置中文字体 name 表没能去掉 \"Compressed\"，汉字可能仍被横向拉伸";
-    qInfo() << "[theme] 内置中文字体只注册规范化副本(Windows):"
-            << QStringLiteral("usWidthClass %1 -> %2").arg(widthClass).arg(kWidthClassNormal);
-    return stripped;
-}
+    data = stripped;
 #endif
+    qInfo() << "[theme] 内置中文字体只注册规范化副本:"
+            << QStringLiteral("usWidthClass %1 -> %2").arg(widthClass).arg(kWidthClassNormal);
+    return data;
+}
 
 void theme::normalizeCjkFontWidth()
 {
@@ -435,14 +457,13 @@ void theme::normalizeCjkFontWidth()
 #else
     const QString bundledFamily = theme::defaultCjkFontFamily();
 
-    // 先注册内置那款，再注册用户选的那款——**顺序有讲究**：同族名时晚注册的赢，
-    // 而两者的族名可能重叠（内置的是"Glow Sans SC"/"未来荧黑"，用户很可能也是
-    // 同一族但装了别的字重/别的版本）。让晚注册的"用户的选择"赢才算尊重设置。
-    if (!bundledFamily.isEmpty()) {
-        const FontSource bundled = bundledCjkSource();
-        if (!bundled.data.isEmpty())
-            normalizeAndRegister(bundled, bundledFamily);
-    }
+    // 内置那款在 registerBundledFonts() 里已经**只注册了规范化副本**(不能原版、副本都
+    // 注册，Qt 6.8 上那样不生效，见文件头)，这里只自检。
+    if (!bundledFamily.isEmpty())
+        reportStretch(bundledFamily, QString::fromLatin1(theme::kCjkFontResource));
+
+    // 用户选的是系统里装着的字体：原版在 fontconfig 里撤不掉，只能再注册一份副本，
+    // 实测 Qt 6.8 上这样能消掉回退拉伸(见文件头最后一行)。
 
     if (!chosen.isEmpty()) {
         const QString path = locateFontFile(chosen);
@@ -451,6 +472,12 @@ void theme::normalizeCjkFontWidth()
             // 不用怕：回退链里固定接的内置那款会接管，见 applyFontFamilyOverride()。
             qInfo() << "[theme] 用户选中文字体在本机找不到，由内置中文字体兜底:" << chosen
                     << "->" << bundledFamily;
+        } else if (path.startsWith(QLatin1Char(':'))) {
+            // fontconfig 找回来的是 Qt 内存里注册的应用字体(路径形如 ":qmemoryfonts/5")，
+            // 也就是内置那款——用户选的正是它的另一个族名(比如"未来荧黑")。它已经是规范化
+            // 副本，不用再注册；以前这里拿伪路径去读文件，读不出来，报一条"没有可改写的
+            // OS/2 表"的误导警告。
+            reportStretch(chosen, QStringLiteral("内置中文字体"));
         } else {
             normalizeAndRegister({path, readAll(path)}, chosen);
         }

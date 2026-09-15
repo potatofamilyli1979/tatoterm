@@ -29,11 +29,10 @@ namespace theme {
 
 void normalizeCjkFontWidth();
 
-#ifdef Q_OS_WIN
-// Windows 专用：内置中文字体规范化之后的完整数据(OS/2 宽度改成 Normal + name 表去掉
-// "Compressed")。theme::registerBundledFonts() 在 Windows 上直接注册这一份、**不注册
-// 原版**(原因见那边的注释)。资源读不出、没有 OS/2 表时返回空，调用方退回注册原版。
+// 内置中文字体规范化之后的完整数据：OS/2 宽度改成 Normal，Windows 上 name 表还去掉
+// "Compressed"。theme::registerBundledFonts() 在所有平台上都直接注册这一份、**不注册
+// 原版**(原因见 cjkfontnormalizer.cpp 文件头)。资源读不出、没有 OS/2 表时返回空，调用方
+// 退回注册原版。
 QByteArray normalizedBundledCjkFontData();
-#endif
 
 } // namespace theme

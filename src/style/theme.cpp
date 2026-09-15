@@ -166,19 +166,17 @@ void registerBundledFonts()
     // applyFontFamilyOverride() 与 defaultCjkFontFamily()）。
     // 注意这里用 fromLatin1 不是 QStringLiteral：QStringLiteral 只吃字面量，
     // 吃不下 kCjkFontResource 这种常量名。
-#ifdef Q_OS_WIN
-    // Windows 上**只注册规范化过的副本**，原版不进字体数据库。原版带着
-    // "Glow Sans SC Compressed"/"未来荧黑 Compressed" 两个族名，DirectWrite 看到名字里的
-    // Compressed 就按窄体处理、回退渲染时横向拉伸(见 cjkfontnormalizer.cpp 顶部)。
-    // 以前是原版照注册、再补一份去掉名字的副本：界面默认用的族名命中副本没问题，但
-    // 设置页字体下拉框里仍会列出带 Compressed 的两个族名，选了就拿到原版、汉字又变宽。
+    // **只注册规范化过的副本，原版不进字体数据库**(所有平台)：
+    //   * Linux：原版和副本都注册成应用字体时，Qt 6.8(Debian 13)回退渲染照样按原版的
+    //     宽度声明横向拉伸 1.59 倍，只有副本单独注册才生效，实测数据见
+    //     style/cjkfontnormalizer.cpp 文件头。
+    //   * Windows：原版带着 "Glow Sans SC Compressed"/"未来荧黑 Compressed" 两个族名，
+    //     DirectWrite 看到名字里的 Compressed 就按窄体处理；而且设置页字体下拉框里会列出
+    //     这两个族名，选了就拿到原版、汉字又变宽。副本在 Windows 上把名字也改掉了。
     const QByteArray normalizedCjk = normalizedBundledCjkFontData();
     const int cjkId = normalizedCjk.isEmpty()
                           ? QFontDatabase::addApplicationFont(QString::fromLatin1(kCjkFontResource))
                           : QFontDatabase::addApplicationFontFromData(normalizedCjk);
-#else
-    const int cjkId = QFontDatabase::addApplicationFont(QString::fromLatin1(kCjkFontResource));
-#endif
     if (cjkId < 0) {
         qWarning() << "[theme] 内置中文字体注册失败:" << kCjkFontResource;
     } else {

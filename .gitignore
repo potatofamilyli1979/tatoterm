@@ -12,6 +12,9 @@ packaging/linux/.cache/
 # Windows 打包产物(packaging/windows/package.ps1 的安装目录与 zip)
 packaging/windows/stage/
 packaging/windows/dist/
+# 升级包签名(packaging/release/sign-release.py 输出的 <安装包>.sig)。签名不是机密，但它是
+# 发布产物、跟安装包一起传到 admin 后台，不是源码。
+*.sig
 
 # Qt Creator 工程文件
 .qtcreator/

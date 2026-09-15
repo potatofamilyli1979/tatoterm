@@ -41,6 +41,8 @@ QString updatesDir()
 
 QString extensionFor(const QString &packageFormat)
 {
+    if (packageFormat == QStringLiteral("exe"))
+        return QStringLiteral("exe");
     return packageFormat == QStringLiteral("deb") ? QStringLiteral("deb") : QStringLiteral("AppImage");
 }
 } // namespace
@@ -259,6 +261,9 @@ void UpdateInstaller::install()
     case UpdateService::InstallKind::Deb:
         installDeb();
         break;
+    case UpdateService::InstallKind::WindowsInstaller:
+        installWindowsSetup();
+        break;
     case UpdateService::InstallKind::Unsupported:
         fail(tr("开发构建不能自动安装，安装包在：%1").arg(m_finalPath));
         break;
@@ -335,4 +340,36 @@ void UpdateInstaller::installDeb()
             fail(tr("启动安装程序失败（没有 pkexec？）"));
     });
     m_process->start(command.takeFirst(), command);
+}
+
+void UpdateInstaller::installWindowsSetup()
+{
+    // Windows 上正在运行的 exe/DLL 被锁着，不能像 AppImage 那样边跑边原子替换，也没有 apt 那种
+    // 外部包管理器。交给 Inno Setup 安装器（packaging/windows/tatoterm.iss）：本进程先退出（跟托盘
+    // "退出"同一套，有活动会话会先让用户确认，用户取消就什么都不发生，包还留在缓存里），退出前
+    // 把安装器拉起来。参数：
+    //   /SILENT /SUPPRESSMSGBOXES /SP-  只显示进度，不问任何问题
+    //   /NORESTART                      不重启系统
+    //   /CLOSEAPPLICATIONS              本进程万一还没退干净，用 Restart Manager 关掉，文件才换得了
+    //   /RELAUNCH=1                     装完重新打开 TatoTerm（iss 里的 ShouldRelaunch，只认这个参数）
+    //   /ALLUSERS | /CURRENTUSER        跟现有安装保持同一个范围：安装器默认按当前用户装，原来是给
+    //                                   所有用户装在 Program Files 下的话，不带 /ALLUSERS 会在另一个
+    //                                   目录再装出一份（/ALLUSERS 会弹 UAC）
+    const QString appDir = QDir::cleanPath(QCoreApplication::applicationDirPath());
+    bool allUsers = false;
+    for (const char *variable : {"ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"}) {
+        const QString dir = QDir::cleanPath(QDir::fromNativeSeparators(qEnvironmentVariable(variable)));
+        if (!dir.isEmpty() && dir != QStringLiteral(".")
+            && appDir.startsWith(dir + QLatin1Char('/'), Qt::CaseInsensitive))
+            allUsers = true;
+    }
+    m_restartProgram = m_finalPath;
+    m_restartArguments = {QStringLiteral("/SILENT"),
+                          QStringLiteral("/SUPPRESSMSGBOXES"),
+                          QStringLiteral("/SP-"),
+                          QStringLiteral("/NORESTART"),
+                          QStringLiteral("/CLOSEAPPLICATIONS"),
+                          QStringLiteral("/RELAUNCH=1"),
+                          allUsers ? QStringLiteral("/ALLUSERS") : QStringLiteral("/CURRENTUSER")};
+    UpdateService::instance()->requestRestart(m_restartProgram, m_restartArguments);
 }

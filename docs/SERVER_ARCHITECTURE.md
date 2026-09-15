@@ -240,7 +240,9 @@ v1 先把"发帖-讨论"这个核心闭环做对，不做点赞/表情/@提醒/�
 客户端替换自己的前提。
 
 **接口**（公开，不要求登录——大多数终端用户不注册账号，也得能收到升级）：
-- `GET /api/releases/check/?channel=stable|beta&platform=linux-x86_64&package=appimage|deb&current=0.1.0`
+- `GET /api/releases/check/?channel=stable|beta&platform=linux-x86_64|windows-x86_64&package=appimage|deb|exe&current=0.1.0`
+  —— 平台和格式必须配对：Linux 只有 appimage/deb，Windows 只有 exe（Inno Setup 安装器；便携版 zip
+  不走在线升级），配错直接 400，上传时也按同一张表拒收（`releases/models.py` 的 `PLATFORM_FORMATS`）。
   —— 参数叫 `package` 不叫 `format`：`format` 是 DRF 的保留参数，会被当成
   "用某个渲染器输出"，直接 404。
 - `GET /api/releases/assets/<id>/download/` —— 记一次下载，302 到 `/media/`
@@ -255,7 +257,12 @@ v1 先把"发帖-讨论"这个核心闭环做对，不做点赞/表情/@提醒/�
 gunicorn 超时提到 120 秒（上传后要算哈希、验签）。`.env` 里要配
 `RELEASE_SIGNING_PUBLIC_KEY`，没配的话后台拒收一切安装包，`deploy.sh` 会提醒。
 
-测试：`python manage.py test releases`（签名、检查规则、下载计数、admin 一次
+**Windows 安装器**：客户端（只有用安装器装的才自动升级，判断依据是 exe 旁有 Inno Setup 的
+`unins000.exe`）下载 exe、验签后先退出自己，再以 `/SILENT /RELAUNCH=1` 静默运行安装器覆盖安装，
+装完由安装器重新打开 TatoTerm。exe 在跑 `sign-release.py` 之前要先做完 Authenticode 代码签名——
+代码签名会改写文件，顺序反了 sha256 就对不上。
+
+测试：`python manage.py test releases`（签名、检查规则、平台/格式配对、下载计数、admin 一次
 提交新建发布并上传安装包）。
 
 ## 6. 部署

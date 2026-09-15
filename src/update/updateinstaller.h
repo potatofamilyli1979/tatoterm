@@ -35,8 +35,8 @@ public:
     explicit UpdateInstaller(const ReleaseInfo &info, QObject *parent = nullptr);
     ~UpdateInstaller() override;
 
-    // 这份构建能不能在程序内完成升级：要有内置公钥，而且安装方式是 AppImage
-    // 或 deb（开发构建不行）。
+    // 这份构建能不能在程序内完成升级：要有内置公钥，而且安装方式是 AppImage、
+    // deb 或 Windows 安装器（开发构建、Windows 便携版不行）。
     static bool isSupported();
     // 内置的公钥（base64）。测试可以用 setPublicKeyForTesting() 换掉。
     static QString publicKey();
@@ -58,6 +58,7 @@ public:
     // 装完之后该启动哪个程序（AppImage 是被替换的那个文件，deb 是 /usr/bin 下
     // 那个）。
     QString restartProgram() const { return m_restartProgram; }
+    QStringList restartArguments() const { return m_restartArguments; }
 
     void startDownload();
     void cancel(); // 只在下载中有效；安装一旦开始不能取消
@@ -77,6 +78,7 @@ private:
     bool reuseVerifiedDownload();
     void installAppImage();
     void installDeb();
+    void installWindowsSetup();
 
     ReleaseInfo m_info;
     State m_state = State::Idle;
@@ -84,6 +86,7 @@ private:
     QString m_partPath;
     QString m_finalPath;
     QString m_restartProgram;
+    QStringList m_restartArguments;
 
     QNetworkAccessManager *m_network = nullptr;
     QPointer<QNetworkReply> m_reply;

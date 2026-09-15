@@ -237,10 +237,13 @@ int main(int argc, char *argv[])
     // 升级装好后的"重启应用"：跟托盘"退出"走同一套——有活动会话先让用户确认，
     // 用户在确认框里取消就不重启。先把新进程拉起来再退出：拉不起来的话至少
     // 旧版还开着，不会让用户面对一个什么都没有的桌面。
-    QObject::connect(UpdateService::instance(), &UpdateService::restartRequested, &app, [&](const QString &program) {
+    // Windows 上 program 是新版安装器(带静默安装参数)，同样是"先拉起来再退出"：安装器靠
+    // /CLOSEAPPLICATIONS 等本进程退干净再换文件，装完自己把新版打开。
+    QObject::connect(UpdateService::instance(), &UpdateService::restartRequested, &app,
+                     [&](const QString &program, const QStringList &arguments) {
         if (!window.isNull() && !window->prepareToQuit())
             return;
-        if (!QProcess::startDetached(program, {})) {
+        if (!QProcess::startDetached(program, arguments)) {
             qWarning() << "[update] 启动新版本失败:" << program;
             return;
         }

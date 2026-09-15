@@ -60,7 +60,12 @@ UpgradeDialog::UpgradeDialog(const ReleaseInfo &info, QWidget *parent) : Framele
     if (UpdateInstaller::publicKey().isEmpty()) {
         m_unsupportedReason = tr("这份构建没有内置升级签名公钥，无法校验安装包，只能用浏览器下载");
     } else if (UpdateService::installKind() == UpdateService::InstallKind::Unsupported) {
+#ifdef Q_OS_WIN
+        // Windows：便携版（zip 解压出来的目录）和开发构建都走这里，见 UpdateService::installKind()。
+        m_unsupportedReason = tr("便携版和开发构建不能自动安装，将用浏览器下载安装包");
+#else
         m_unsupportedReason = tr("开发构建不能自动安装，将用浏览器下载安装包");
+#endif
     } else {
         m_installer = new UpdateInstaller(m_info, this);
         connect(m_installer, &UpdateInstaller::stateChanged, this, &UpgradeDialog::refreshFooter);
@@ -285,6 +290,13 @@ void UpgradeDialog::refreshFooter()
         m_primaryButton->setEnabled(false);
         break;
     case State::Ready:
+        if (UpdateService::installKind() == UpdateService::InstallKind::WindowsInstaller) {
+            // Windows 不能边跑边换文件：安装在 TatoTerm 退出之后进行，装完由安装器重新打开。
+            m_hintLabel->setText(tr("已下载并通过签名校验 · TatoTerm 会先退出，安装完成后自动重新打开"));
+            m_secondaryButton->setText(tr("稍后"));
+            m_primaryButton->setText(tr("退出并安装"));
+            break;
+        }
         m_hintLabel->setText(UpdateService::installKind() == UpdateService::InstallKind::Deb
                                  ? tr("已下载并通过签名校验 · 安装时需要系统授权")
                                  : tr("已下载并通过签名校验"));

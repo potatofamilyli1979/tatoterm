@@ -42,9 +42,33 @@ powershell -ExecutionPolicy Bypass -File packaging\windows\package.ps1
 - 构建会重新链接 `tatoterm.exe`，打包前先退出正在运行的 TatoTerm。
 - 包里不带 `.pdb`。需要符号时用构建目录里的 `tatoterm.pdb`（跟同一次构建对应）。
 
+## 安装器
+
+装了 Inno Setup 6（`winget install JRSoftware.InnoSetup --scope user`）时，`package.ps1` 会用
+`tatoterm.iss` 把同一个安装目录做成 `TatoTerm-<版本>-windows-x64-setup.exe`：默认按当前用户安装
+（不需要管理员），可选为所有用户安装；开始菜单快捷方式、可选桌面快捷方式、卸载项；覆盖升级前清掉
+上一版的 DLL/插件目录；卸载时删掉"开机自动启动"写的注册表值。`AppId` 永远不要改。
+
+## 在线升级
+
+- 服务端平台 `windows-x86_64`、格式 `exe`（`server/releases`）。
+- 只有**用安装器装的**客户端会自动升级（exe 旁有 `unins000.exe`）；便携版和开发构建只提示新版本、
+  给浏览器下载地址。
+- 流程：下载 → SHA-256 + Ed25519 验签 → 点"退出并安装" → TatoTerm 退出（有活动会话先确认）→
+  以 `/SILENT /CLOSEAPPLICATIONS /RELAUNCH=1 /CURRENTUSER|/ALLUSERS` 运行安装器 → 装完重新打开。
+
+## 发布签名（两层，顺序不能反）
+
+1. **Authenticode 代码签名**（给 Windows 看：SmartScreen、UAC 里的发布者名）。需要 CA 签发的代码签名
+   证书，私钥按 CA/B 论坛要求放在硬件令牌或云 HSM 里。对 `tatoterm.exe` 和 `setup.exe` 用 `signtool`
+   签（带 RFC 3161 时间戳），Inno Setup 可以用 `SignTool` 指令顺带把卸载程序也签了。
+2. **Ed25519 发布签名**（给 TatoTerm 客户端看）：`sign-release.py sign --version <版本> <setup.exe>`，
+   平台/格式按扩展名推断。**必须在第 1 步之后**：代码签名会改写 exe，先签这一步 sha256 就对不上。
+
+没有 Authenticode 证书时第 2 步照样成立，在线升级也照样校验得住；只是用户手动下载运行安装器时，
+SmartScreen 会提示"未知发布者"。
+
 ## 还没做
 
-- 安装器（计划用 Inno Setup：开始菜单/桌面快捷方式、卸载项、升级时覆盖安装）
-- 代码签名（没有证书时 SmartScreen 会提示"未知发布者"）
-- 在线升级：服务端 `server/releases` 目前只有 `linux-x86_64` 平台
+- Authenticode 代码签名（等证书；见上面）
 - UsbDk 驱动不随包：SPICE 的 USB 重定向需要用户自己装

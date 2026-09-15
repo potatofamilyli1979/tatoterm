@@ -41,9 +41,9 @@ void UpdateService::setInstallKindForTesting(InstallKind kind)
     installKindOverride() = kind;
 }
 
-void UpdateService::requestRestart(const QString &program)
+void UpdateService::requestRestart(const QString &program, const QStringList &arguments)
 {
-    emit restartRequested(program);
+    emit restartRequested(program, arguments);
 }
 
 UpdateService *UpdateService::instance()
@@ -70,6 +70,14 @@ UpdateService::InstallKind UpdateService::installKind()
 {
     if (installKindOverride().has_value())
         return *installKindOverride();
+#ifdef Q_OS_WIN
+    // Windows：用 Inno Setup 安装器装的，exe 旁边一定有它的卸载程序 unins000.exe
+    // （packaging/windows/tatoterm.iss）。便携版 zip 解压出来的目录、开发构建都没有，归到
+    // Unsupported——便携版是用户自己挑的目录，升级不该悄悄把它装成另一份"已安装"的程序。
+    if (QFileInfo::exists(QCoreApplication::applicationDirPath() + QStringLiteral("/unins000.exe")))
+        return InstallKind::WindowsInstaller;
+    return InstallKind::Unsupported;
+#else
     // AppImage 运行时会把自己的路径放进 $APPIMAGE——这是 AppImage 规范给的，
     // 也是唯一可靠的判断办法（applicationFilePath() 指向的是挂载出来的临时
     // 目录里的可执行文件，替换它毫无意义）。
@@ -81,15 +89,14 @@ UpdateService::InstallKind UpdateService::installKind()
     if (exe.startsWith(QStringLiteral("/usr/bin/")) && QFileInfo::exists(QStringLiteral("/var/lib/dpkg/info/tatoterm.list")))
         return InstallKind::Deb;
     return InstallKind::Unsupported;
+#endif
 }
 
 QString UpdateService::platformId()
 {
 #ifdef Q_OS_WIN
     // 原来写死 linux-：Windows 版去查会拿到 Linux 的 AppImage 当成"有新版本"。
-    // 服务端 server/releases/models.py 的 Platform 目前只有 linux-x86_64，这个值会被
-    // 拒(400)，手动检查时显示"服务器返回 400"——总比把 Linux 安装包推给 Windows
-    // 用户强。服务端加上 Windows 平台和安装包格式之后这里不用再改。
+    // 服务端对应 server/releases/models.py 的 Platform.WINDOWS_X86_64，只配 exe 格式。
     return QStringLiteral("windows-%1").arg(QSysInfo::currentCpuArchitecture());
 #else
     return QStringLiteral("linux-%1").arg(QSysInfo::currentCpuArchitecture());
@@ -98,9 +105,15 @@ QString UpdateService::platformId()
 
 QString UpdateService::packageFormat()
 {
+#ifdef Q_OS_WIN
+    // Windows 只发安装器。便携版/开发构建也按 exe 去查：至少能告诉用户"有新版本"，升级窗口里
+    // 给浏览器下载地址。
+    return QStringLiteral("exe");
+#else
     // 开发构建没法自动安装，但照样按 AppImage 去查——至少能告诉开发者
     // "服务器上有新版本了"。
     return installKind() == InstallKind::Deb ? QStringLiteral("deb") : QStringLiteral("appimage");
+#endif
 }
 
 QString UpdateService::currentVersion()

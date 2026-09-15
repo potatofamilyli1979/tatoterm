@@ -47,6 +47,11 @@ RdpSession::RdpSession(const RdpConnectParams &params, CredentialStore *credenti
         emit closeRequested();
     });
 
+    // 见 RemoteDisplayView::requestCtrlAltDelete() 的注释。
+    auto *cadButton = m_toolbar->addAction(tr("Ctrl+Alt+Del"));
+    cadButton->setToolTip(tr("发送 Ctrl+Alt+Del（快捷键 Ctrl+Alt+End）"));
+    connect(cadButton, &QPushButton::clicked, m_view, &RdpView::requestCtrlAltDelete);
+
     connect(m_client, &RdpClient::connected, this, &RdpSession::handleConnected);
     connect(m_client, &RdpClient::disconnected, this, &RdpSession::handleDisconnected);
     connect(m_client, &RdpClient::errorOccurred, this, &RdpSession::handleError);

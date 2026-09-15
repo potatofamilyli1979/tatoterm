@@ -89,6 +89,17 @@ public:
 
     // 按 QSettings 里的当前值把上面几项设一遍。
     void applyDisplaySettings();
+
+    // 悬浮工具条"Ctrl+Alt+Del"按钮用。键盘上的 Ctrl+Alt+Del 永远到不了这里
+    // ——Windows 上是系统安全序列，Linux 桌面一般也被会话管理器占着——远端
+    // Windows 锁屏界面没有别的办法解锁，所以除了 Ctrl+Alt+End 快捷键还要有
+    // 一个按钮。点按钮会把焦点从画面抢到按钮上(进而释放键盘抓取)，发完把
+    // 焦点还回来。不支持的协议(VNC)是基类的空实现，调用无害。
+    void requestCtrlAltDelete()
+    {
+        sendCtrlAltDelete();
+        setFocus(Qt::OtherFocusReason);
+    }
     // 顶层窗口进/出全屏时由 SessionWindow 调——"仅全屏时"这个抓取模式要靠
     // 它才完整（进全屏时焦点可能本来就在这个 widget 上，不会再来 focusIn）。
     void handleWindowFullscreenChanged();

@@ -100,6 +100,14 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
 `pacman -Syu` 升级过 spice-gtk 之后，仓库里的旧 `.lib` 会和新 DLL 对不上，症状是
 链接期一切正常、运行时找不到符号。现场生成保证两者永远同源。
 
+### 坑：基名要用 `NAME_WLE`，不能用 `NAME_WE`
+
+`get_filename_component(... NAME_WE)` 从**第一个**点截断：`libspice-client-glib-2.0-8.dll` 会变成
+`libspice-client-glib-2`，于是去找 `libspice-client-glib-2.def`，而 gendef 实际写出的是
+`libspice-client-glib-2.0-8.def`，配置期报「gendef 处理失败」——gendef 本身退出码是 0、文件也生成了，
+很容易误判成 gendef 的问题。`libglib-2.0-0` 和 `libgobject-2.0-0` 也会各自塌成 `-2` 结尾的名字。
+`NAME_WLE`（只去掉最后一个扩展名）要 CMake 3.14，项目最低 3.16，满足。
+
 ## 4. 协议开关
 
 `cmake/Dependencies.cmake` 里三个选项，默认全开（Linux 完整构建与移植前一致）：
@@ -133,18 +141,38 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
 | `app/sessionwindow.cpp` | **最大化后画面没铺满、按钮错位、新旧画面重叠**。布局本身是对的（临时日志确认：最大化后边距确实变 0，shell/卡片确实铺满），问题出在上屏：主窗口是 `WA_TranslucentBackground`，Windows 上 Qt 用 `UpdateLayeredWindowIndirect` 提交每一帧，而 `QGraphicsDropShadowEffect` 的重绘范围会在 shell 四周各扩出一个模糊半径（32）。边距为 0 时这一圈整个落在窗口外，脏区域越界，系统调用失败：`UpdateLayeredWindowIndirect failed ... size=(2880x1704), dirty=(3008x1832 -64, -64)`，整帧被丢掉，屏幕上留着旧画面，之后只有不越界的小块重绘能提交成功，于是新旧拼在一起。X11/Wayland 合成器会自己裁掉越界区域，所以 Linux 上没有这个问题。修法：新增 `syncWindowShadow()`，**仅 Windows**：最大化和全屏会话时关掉投影（铺满屏幕时阴影本就无处可画），退出时先 `activate()` 让 24px 边距立即生效再打开投影，并强制整窗重绘。普通状态下模糊半径（32）虽然也大于边距（24），但实测改窗口尺寸不会触发失败，所以阴影参数不改。验证：连续两次最大化/还原，日志无任何提交失败，截图铺满、无重叠；标题栏最大化按钮、RDP 全屏进出（含先最大化再全屏）实测均正常 |
 | `core/proxydialer.*` | **SSH 走代理的 WinSock 实现**（原来 Windows 上直接返回「暂不支持」）。头文件加 `ProxySocket` 别名：Windows 上是 `qintptr`（`SOCKET` 是 64 位，存 `int` 会截断；`INVALID_SOCKET` 按有符号正好是 -1），Linux 上仍是 `int`。SOCKS5 / HTTP CONNECT 握手两个平台共用一份，平台差异收拢到 `errnoText` / `sendAll` / `recvExact` / `recvSome` / 超时设置 / `connectToProxyHost` / `closeSocket` 这几个函数里。Windows 侧与 POSIX 的实质差异：非阻塞 connect 失败时 `select` 报在**异常集**而不是可写集；不用 `WSAPoll`（较早的 Win10 上连接失败不报事件）；`SO_RCVTIMEO` 收 DWORD 毫秒而不是 `timeval`，超时报 `WSAETIMEDOUT`；解析用 `GetAddrInfoW`；错误描述用 `FormatMessageW`（`gai_strerror` 在 Windows 上非线程安全）；首次使用前 `WSAStartup`。验证：独立测试程序经本机 Clash 跑 8 个用例全部符合预期——SOCKS5/HTTP × 域名/IP 字面量都读到目标 SSH 欢迎串（IPv4 字节序正确），连未监听端口 2 秒内报「连接被拒绝」而非卡满超时。接入 tatoterm 后实测：SSH 经 Clash 分别走 SOCKS5 与 HTTP CONNECT 连远端服务器，均正常。两点说明：① Windows 上连接被拒绝要约 2 秒，是系统收到 RST 后重发两次 SYN 的行为，Linux 上是立刻返回；② Clash 在真正连上目标之前就回复成功，所以「目标不通」时的代理报错翻译没有被实际跑到，这种代理下用户看到的是 libssh 层的超时/断开。**POSIX 分支未在本机编译过**（结构有调整：返回类型、`closeSocket`、`recvSome`），合回 main 前需在 Linux 上编一次 |
 | `vnc/vncrelay.*` | **VNC 走代理的 WinSock 实现**（原来 Windows 上直接返回「暂不支持」）。libvncclient 只肯连 `serverHost:serverPort`，所以代理靠本机回环中继（原因见头文件注释）。中继逻辑两个平台共用一份，平台差异收拢到 `nativeSocket` / `closeSocket` / `sendAll` / `recvSome` / `waitReadable` / `setListenAddressOption` / `socketErrorText` / `ensureWinsock` 这几个函数里，`relayLoop` 的监听句柄改成 `ProxySocket`。Windows 侧的实质差异：`poll` 换成 `select`；**监听口不能用 `SO_REUSEADDR`**——它在 Windows 上的语义是允许别的 socket 抢绑同一端口，本机任何进程都能借此劫持中继口，改用 `SO_EXCLUSIVEADDRUSE`；监听口在 `dialThroughProxy()` 之前创建，要自己保证 `WSAStartup`；`send` 不需要 `MSG_NOSIGNAL`。句柄继承不用额外处理：ConPTY 起 shell 时 `bInheritHandles=FALSE`。验证：独立测试程序直接编这份 `vncrelay.cpp`，经本机 Clash 连 `192.168.100.62:5901`——SOCKS5 与 HTTP CONNECT 都经中继读到 `RFB 003.008`；第二条连接被拒绝（只接受一条）；`stop()` 后 50ms 内断开；另经中继连一台 SSH 服务器，欢迎串完整；代理端口不通时 `lastError()` 报「连不上代理服务器」；等待连接阶段调 `stop()`，监听口在一轮内关闭。**POSIX 分支未在本机编译过**（内联的 `poll`/`close` 改成了平台层函数），合回 main 前需在 Linux 上编一次 |
+| `spice/spiceview.cpp` | **键盘扫描码**，与 `rdp/rdpview.cpp` 同一个问题、同一个修法：原代码 `nativeScanCode() - 8` 再查 evdev 表是 X11 规则，Windows 上 `nativeScanCode() & 0x1FF` 就是 Set-1 扫描码 + 扩展位 0x100，正好是 `spice_inputs_channel_key_press()` 要的编码。抽成 `spiceScancodeForEvent()`，按下/松开共用，evdev 表只在非 Windows 下编译，Linux 逻辑不变。实测：连 Windows Server 虚拟机（QEMU/KVM SPICE），连接、密码、画面、键鼠正常 |
+| `remotedisplay/remotedisplayview.h` + `spice/spicesession.cpp` + `rdp/rdpsession.cpp` | **悬浮工具条加「Ctrl+Alt+Del」按钮**（SPICE、RDP；VNC 没有这个语义，不加）。本机键盘上的 Ctrl+Alt+Del 在 Windows 上是系统安全序列，永远到不了应用，远端 Windows 锁屏只能靠 Ctrl+Alt+End 快捷键，工具条上没有入口。按钮走的是快捷键同一个 `sendCtrlAltDelete()`（新增公有的 `requestCtrlAltDelete()` 包一层），点击会把焦点抢到按钮上、进而释放键盘抓取，发完把焦点还给画面。**不是 Windows 特有**：两个平台共用的代码，Linux 版同样会有这个按钮。实测：SPICE 连 Windows Server 锁屏界面，点按钮可以解锁 |
 | `CMakeLists.txt` | `WIN32_EXECUTABLE ON`。不加的话 tatoterm.exe 是控制台子系统：从资源管理器双击会多弹一个黑色控制台窗口，且进程自带控制台，正是 ConPTY 子进程绕开伪控制台的诱因之一。其它平台忽略该属性 |
 | `core/localshell.*`（新增） | 本地终端启动哪个 shell。Linux 看 `$SHELL`、退回 `/bin/bash`；Windows 按 `pwsh` > Windows PowerShell > `%COMSPEC%` 探。**必须返回绝对路径**，ConPTY 会拒掉相对路径 |
 
 ## 6. 已知的 Windows 特有问题
 
-- **SPICE 的 USB 重定向需要 UsbDk 驱动**。运行探针时库自己报了
-  `UsbDk driver is not installed`。安装包要么捆绑它、要么这个功能得优雅降级。
-  Linux 版没有这一条。
-- **分发要带 spice 那条 DLL 链**：约 20 个（glib/gobject/gio、pixman、openssl、opus、
-  lz4、libjpeg、json-glib、soup、sasl、cacard、phodav，外加 gstreamer 5 个）。
-  **不需要带 gtk3**——`libspice-client-glib` 不依赖它，装 gtk3 只是因为 MSYS2 把
-  client-glib 和 GTK widget 打在同一个包里。
+- **SPICE 的 USB 重定向需要 UsbDk 驱动**（Linux 版没有这一条）。spice-gtk 启动时查 `UsbDk` 服务，查不到就打印
+  `GSpice-WARNING: UsbDk driver is not installed`，USB 重定向不可用，其余功能不受影响。**注意「装了」和「装好了」
+  不是一回事**：本机实测有 `C:\Program Files\UsbDk Runtime Library\UsbDkHelper.dll`，但 `sc query UsbDk` 报 1060
+  （服务不存在）、`drivers\UsbDk.sys` 也不存在，spice-gtk 照样报未安装——驱动那一步没有真正完成（需要管理员权限
+  重装 MSI，可能要重启）。安装包要么捆绑它、要么这个功能得优雅降级。
+- **分发要带 spice 那条 DLL 链**：从 `libspice-client-glib-2.0-8.dll` 起在 `ucrt64/bin` 里递归 `objdump -p` 求依赖闭包，
+  实测 **46 个**（glib/gobject/gio/gmodule、pixman、opus、lz4、libjpeg-8、json-glib、soup-3、sasl2、cacard、phodav、
+  usbredir、libusb、nss/nspr、gstreamer 6 个、libgcc_s/libwinpthread 等）。**其中 OpenSSL 两个不拷**：MSYS2 与 vcpkg
+  的 `libcrypto-3-x64.dll` / `libssl-3-x64.dll` **同名**，只能留一份；两边实测都是 OpenSSL 3.6.4，且 spice 导入的
+  78 个 OpenSSL 符号在 vcpkg 那份里全部存在，所以共用 vcpkg 的。以后两边版本分叉时要重新核对。其余 44 个拷进
+  exe 目录后，从 `tatoterm.exe` 起的整棵依赖树（61 个模块）没有缺失。**不需要带 gtk3**——`libspice-client-glib`
+  不依赖它，装 gtk3 只是因为 MSYS2 把 client-glib 和 GTK widget 打在同一个包里。
+- **SPICE 音频还没接通**：spice-gtk 的播放/录音走 GStreamer（`spice-gstaudio`，要 `autoaudiosink`/`autoaudiosrc`、
+  `appsrc`、`audioconvert`、`audioresample`）。MSYS2 目前只装了 gst-plugins-base，**没有 `autodetect` 插件、也没有
+  任何 Windows 音频 sink**（directsound/wasapi），所以远端声音大概率静默失效，画面不受影响。补法是装
+  `mingw-w64-ucrt-x86_64-gst-plugins-good`（连依赖 14 个包、约 8.7 MiB），并把插件目录一起部署（GStreamer 在
+  Windows 上按 `libgstreamer` DLL 所在位置的 `../lib/gstreamer-1.0` 找插件，或者设 `GST_PLUGIN_PATH`）。H.264 视频流
+  还要 gst-plugins-bad + gst-libav（后者拉整套 ffmpeg），默认的 MJPEG 用不到，暂不考虑。
+- **SPICE 动态分辨率要求客户机装 agent**：分辨率跟随（刚连上、改窗口大小、全屏）靠 `spice_main_channel_update_display()`
+  + `send_monitor_config()`，服务端 agent 不在时 spice-gtk 静默丢弃请求，不报错。实测 Windows Server 客户机没装
+  spice-guest-tools 时远端始终停在 1024x768；装上之后 agent 就绪即补发，远端依次切到 1280x698、全屏 1440x900。
+  代码两个平台完全一样，发的是 widget **逻辑**尺寸（200% 缩放下 1280x698 而不是 2560x1396），与 RDP 默认的「逻辑尺寸」一致。
+  「目录映射」同理需要客户机里的 spice-webdavd。
+- **启动时 `GSpice-WARNING: SpiceSession:gl-scanout is only available on Unix`** 是 spice-gtk 自己在 Windows 上打印的，
+  tatoterm 没有设这个属性，无害。
 - **SSH 基本功能实测正常**（Ubuntu 24.04 / OpenSSH 9.6，密码认证）：首次连接弹主机指纹确认、终端输入输出与中文、
   窗口尺寸同步到远端（`stty size` 前后一致变化）、SFTP 面板浏览远端目录，均正常。
 - **SFTP「跟随 cd」依赖远端上报工作目录，不是 Windows 问题**。唯一信息来源是远端 shell 发的 OSC 7 或 OSC 3008；
@@ -157,10 +185,6 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
   只能用私钥文件或密码认证，`ssh_userauth_publickey_auto()` 里的 agent 那一步不会拿到任何密钥。这是 libssh 的限制。
 - **「SSH agent 转发」开关在所有平台上都没有接上**。`security/sshAgentForwarding` 只有设置页在读写，SSH 连接代码
   从未使用（没有 `ssh_channel_request_auth_agent` 调用），git 历史里也没有相关实现。不是移植引入的问题。
-- **SPICE 的键盘处理同样假设了 X11，接入时必须一起改**。RDP、VNC 已经修了（见第 5 节）。
-  `spice/spiceview.cpp` 是 `nativeScanCode() - 8` 再查 evdev 表——Windows 上 `nativeScanCode()` 是
-  Set-1 扫描码 + 扩展位 0x100，不带 +8 偏移，照搬的话每个键都错位（A 会变成 U）。这类错误编译期
-  完全看不出来，只有连上真实服务器敲键盘才暴露。
 - **Linux 版 VNC 的 CapsLock 很可能有同样的问题（推断，未在 Linux 上测试）**。Windows 上的根因（见第 5 节
   `vnc/vncview.*`）是「发出去的 keysym 已经带了本地 CapsLock 的大小写，又把 `XK_Caps_Lock` 本身转发给远端」。
   Linux 分支用 `nativeVirtualKey()`，Qt 的 xcb 插件里它来自 `xkb_state_key_get_one_sym()`，而 xkbcommon 文档
@@ -206,7 +230,7 @@ cmake --build qtkeychain-build && cmake --install qtkeychain-build
 # 3. tatoterm（在 vcvars64 环境里）
 cmake -S . -B build-win -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
       "-DCMAKE_PREFIX_PATH=D:/Qt/6.11.2/msvc2022_64;D:/dev/vcpkg/installed/x64-windows;D:/dev/deps/qtkeychain" \
-      -DTATOTERM_WITH_SPICE=OFF -DTATOTERM_WITH_VNC=ON -DTATOTERM_WITH_RDP=ON
+      -DTATOTERM_WITH_SPICE=ON -DTATOTERM_WITH_VNC=ON -DTATOTERM_WITH_RDP=ON
 cmake --build build-win
 ```
 
@@ -228,6 +252,9 @@ cmake --build build-win
 （通道都静态编进了 `freerdp-client3.dll`，不需要单独的插件 DLL）。开 VNC 时再加 vcpkg 的 `jpeg62.dll`
 （libvncclient 是静态库，zlib/OpenSSL 与上面共用）。VNC 需要先按下面的步骤编好 libvncclient，默认前缀
 `D:/dev/deps/libvncserver`，别处用 `-DTATOTERM_LIBVNC_PREFIX=` 指定。
+
+开 SPICE 时再加 MSYS2 `ucrt64/bin` 下 `libspice-client-glib-2.0-8.dll` 的依赖闭包（见第 6 节，44 个，OpenSSL 两个用
+vcpkg 的不拷）。前提是 MSYS2 装了 `mingw-w64-ucrt-x86_64-spice-gtk` 和提供 `gendef` 的 `mingw-w64-ucrt-x86_64-tools-git`。
 
 ### libvncclient：MSVC 从源码编客户端静态库
 

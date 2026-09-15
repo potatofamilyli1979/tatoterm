@@ -24,7 +24,10 @@ function(tatoterm_make_import_lib dll_path out_var)
         message(FATAL_ERROR "生成导入库失败：找不到 DLL ${dll_path}")
     endif()
 
-    get_filename_component(_base "${dll_path}" NAME_WE)
+    # NAME_WLE 而不是 NAME_WE：NAME_WE 从**第一个**点截断，libspice-client-glib-2.0-8.dll
+    # 会变成 libspice-client-glib-2，找不到 gendef 实际写出的 .def 而误报失败；
+    # libglib-2.0-0 和 libgobject-2.0-0 也会各自塌成 "-2" 结尾的名字。
+    get_filename_component(_base "${dll_path}" NAME_WLE)
     set(_dir "${CMAKE_BINARY_DIR}/implib")
     set(_def "${_dir}/${_base}.def")
     set(_lib "${_dir}/${_base}.lib")

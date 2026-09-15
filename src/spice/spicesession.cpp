@@ -42,6 +42,10 @@ SpiceSession::SpiceSession(const SpiceConnectParams &params, CredentialStore *cr
         emit closeRequested();
     });
 
+    auto *cadButton = m_toolbar->addAction(tr("Ctrl+Alt+Del"));
+    cadButton->setToolTip(tr("发送 Ctrl+Alt+Del（快捷键 Ctrl+Alt+End）"));
+    connect(cadButton, &QPushButton::clicked, m_view, &SpiceView::requestCtrlAltDelete);
+
     auto *usbButton = m_toolbar->addAction(tr("USB 重定向"));
     connect(usbButton, &QPushButton::clicked, this, [this]() {
         auto *dialog = new UsbRedirectDialog(m_client, this);

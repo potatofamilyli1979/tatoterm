@@ -228,6 +228,7 @@ void SpiceView::applyRelativeMouseMode(bool relative)
 // 已经或过 0x100 的扩展扫描码。
 namespace
 {
+#ifndef Q_OS_WIN
 constexpr quint32 kBaseScancodeMax = 0x58; // F12
 
 quint32 extendedScancodeForEvdevKeycode(quint32 evdevKeycode)
@@ -252,6 +253,28 @@ quint32 extendedScancodeForEvdevKeycode(quint32 evdevKeycode)
     case 139: return 0x5D | 0x100; // KEY_COMPOSE(菜单键)
     default:  return 0;
     }
+}
+#endif
+
+// 这次按键要发给 inputs channel 的扫描码，0 表示不认识、不发。
+quint32 spiceScancodeForEvent(const QKeyEvent *event)
+{
+#ifdef Q_OS_WIN
+    // Windows 上 nativeScanCode() 取的是 WM_KEYDOWN lParam 的扫描码位段(Qt 用
+    // 0x1FF 掩码)：低 8 位是 Set-1 扫描码，第 8 位是"扩展键"标志——正好就是
+    // spice_inputs_channel_key_press() 要的"去掉 0xE0 前缀、或上 0x100"编码，
+    // 不用换算。跟 rdp/rdpview.cpp 的 Windows 分支同一个结论。
+    //
+    // 上面那套"减 8 再查 evdev 表"是 X11 的规则，原样搬到 Windows 上每个键都会
+    // 错位：按 A(0x1E) 会发出 0x16，也就是 U。
+    return event->nativeScanCode() & 0x1FF;
+#else
+    const quint32 x11Keycode = event->nativeScanCode();
+    const quint32 xtScancode = x11Keycode - 8;
+    if (xtScancode >= 1 && xtScancode <= kBaseScancodeMax)
+        return xtScancode;
+    return extendedScancodeForEvdevKeycode(xtScancode);
+#endif
 }
 } // namespace
 
@@ -289,17 +312,9 @@ void SpiceView::keyPressEvent(QKeyEvent *event)
         return;
     }
 
-    const quint32 x11Keycode = event->nativeScanCode();
-    const quint32 xtScancode = x11Keycode - 8;
-
-    if (xtScancode >= 1 && xtScancode <= kBaseScancodeMax) {
-        if (m_client)
-            m_client->sendKeyPress(xtScancode);
-    } else {
-        const quint32 extended = extendedScancodeForEvdevKeycode(xtScancode);
-        if (extended != 0 && m_client)
-            m_client->sendKeyPress(extended);
-    }
+    const quint32 scancode = spiceScancodeForEvent(event);
+    if (scancode != 0 && m_client)
+        m_client->sendKeyPress(scancode);
     // 不调用 QWidget::keyPressEvent，避免这个按键被本地当成 Tab/快捷键处理掉。
 }
 
@@ -308,17 +323,9 @@ void SpiceView::keyReleaseEvent(QKeyEvent *event)
     if (event->isAutoRepeat())
         return;
 
-    const quint32 x11Keycode = event->nativeScanCode();
-    const quint32 xtScancode = x11Keycode - 8;
-
-    if (xtScancode >= 1 && xtScancode <= kBaseScancodeMax) {
-        if (m_client)
-            m_client->sendKeyRelease(xtScancode);
-    } else {
-        const quint32 extended = extendedScancodeForEvdevKeycode(xtScancode);
-        if (extended != 0 && m_client)
-            m_client->sendKeyRelease(extended);
-    }
+    const quint32 scancode = spiceScancodeForEvent(event);
+    if (scancode != 0 && m_client)
+        m_client->sendKeyRelease(scancode);
 }
 
 void SpiceView::sendCtrlAltDelete()

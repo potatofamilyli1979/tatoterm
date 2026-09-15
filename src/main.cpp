@@ -96,6 +96,21 @@ int main(int argc, char *argv[])
         appFont.setHintingPreference(QFont::PreferNoHinting);
         QApplication::setFont(appFont);
     }
+#ifdef TATOTERM_WITH_SPICE
+    // SPICE 的远程音频走 GStreamer(spice-gtk 的 spice-gstaudio)，插件是运行时按目录
+    // 扫描加载的。Windows 上 GStreamer 默认去 libgstreamer DLL 所在位置的
+    // ../lib/gstreamer-1.0 找——DLL 跟 exe 放在一起时那是 exe 的**上一级**目录，
+    // 不在分发目录里。所以显式指到 exe 旁边的 gstreamer-1.0/，并且用 SYSTEM_PATH
+    // (替换而不是追加)，免得机器上别处装的 GStreamer 插件被混着加载进来。
+    // 分发里不带 gst-plugin-scanner.exe，关掉 fork 扫描、直接在进程内扫。
+    // 必须在 spice-gtk 第一次初始化 GStreamer(建 playback 通道)之前设；用户自己
+    // 设了环境变量的话尊重用户的。
+    if (!qEnvironmentVariableIsSet("GST_PLUGIN_SYSTEM_PATH_1_0"))
+        qputenv("GST_PLUGIN_SYSTEM_PATH_1_0",
+                (QCoreApplication::applicationDirPath() + QStringLiteral("/gstreamer-1.0")).toUtf8());
+    if (!qEnvironmentVariableIsSet("GST_REGISTRY_FORK"))
+        qputenv("GST_REGISTRY_FORK", "no");
+#endif
 #endif
     theme::watchColorScheme(app);
     theme::applyBasePalette(app);

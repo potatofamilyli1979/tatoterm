@@ -410,6 +410,9 @@ void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId)
         if (tabId == m_activeTabId)
             m_statusBar->setSessionInfo(SessionView::protocolCode(view->protocol()), view->tabTitle(), state);
     };
+    // 5d0d250（远程协助）重构这个 lambda 时把这一行一起删掉了：之后所有协议的 tab
+    // 状态文字和状态栏都停在创建时的"连接中"，连上/失败/断开都不再刷新。
+    connect(view, &SessionView::stateChanged, this, handleStateChange);
     // 本地终端/SSH(TerminalSessionBase::configureAndStart())在构造函数里就
     // 同步把状态设成 Connected 了——发生在 createSessionForProfile() 里的
     // `new SshSession(...)`，早于这个函数把 stateChanged 接上监听，那次
@@ -993,6 +996,15 @@ void SessionWindow::handleActiveTabChanged(int tabId)
         m_statusBar->clear();
         return;
     }    if (SessionEntry *entry = findSession(tabId)) {
+        // 先清掉上一个 tab 遗留的抓取提示，**再换页、再 setFocus()**。换页本身就可能
+        // 把焦点交给新 view：焦点原本在 m_stack 里被隐藏的那一页时，
+        // QStackedWidget::setCurrentWidget() 会把焦点移到新页(经 focus proxy 落到
+        // RemoteDisplayView)，同步触发 focusInEvent() -> captureChanged(true)。清提示
+        // 要是排在换页之后，就会把这次更新抹掉；随后的 setFocus() 因为已经有焦点
+        // 不会再来 focusIn，m_captured 也已经是 true 不会再 emit——提示就再也出不来，
+        // 点画面也没用，只有 Ctrl+Alt+Enter 显式切换才能让它重新显示(实测日志：
+        // setCaptureHintVisible(true) 之后 2ms 紧跟一次 false)。
+        m_statusBar->setCaptureHintVisible(false);
         entry->view->setRenderingPaused(false);
         m_stack->setCurrentWidget(entry->view);
         m_statusBar->setSessionInfo(SessionView::protocolCode(entry->view->protocol()), entry->view->tabTitle(),
@@ -1000,12 +1012,6 @@ void SessionWindow::handleActiveTabChanged(int tabId)
         m_statusBar->setSidePanelToggle(entry->view->hasSidePanel(), entry->view->sidePanelVisible());
         m_statusBar->setExtraStatus(entry->view->extraStatus());
         m_statusBar->setTransfer(entry->view->transferText(), entry->view->transferPercent());
-        // 先清掉上一个 tab 遗留的抓取提示，再 setFocus()——顺序不能反：
-        // 如果先 setFocus() 再清，会把 setFocus() 同步触发的
-        // RemoteDisplayView::focusInEvent() -> captureChanged(true) 那次
-        // 更新也一并清掉，状态栏最终永远显示"未抓取"，之前就是这么栽的
-        // (跟 Wayland/X11 焦点机制没关系，纯粹是这两行写反了)。
-        m_statusBar->setCaptureHintVisible(false);
         // 切过去之后要能直接打字，不然每次切 tab 都得先点一下终端才能输入。
         // TerminalSessionBase 构造函数里把 QTermWidget 设成了
         // setFocusProxy()，所以给 SessionView 本身 setFocus() 就够了，会自动

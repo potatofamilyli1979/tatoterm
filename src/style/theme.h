@@ -195,6 +195,20 @@ constexpr int kFontSizeStep = 1;
 
 QFont monoFont(int pointSize = 9);
 QFont headingFont(int pointSize = 11, int weight = QFont::DemiBold);
+// 品牌字标(连接 tab 上的 TATOTERM)专用：**固定 Barlow Condensed**，不跟"界面字体"
+// 设置、也不跟平台默认字体走——Windows 默认界面字体改成系统字体之后，字标仍要
+// 保持设计稿的样子。字号规则跟 headingFont() 一样(kFontSizeStep + 缩放)。
+QFont brandFont(int pointSize = 13, int weight = QFont::Bold);
+
+// 用户没在"外观 · 界面字体 / 中文字体"里选过时的平台默认。
+//   Linux   空字符串——不插入任何族，走 QSS/headingFont() 原有的 Barlow Condensed +
+//           内置中文字体(未来荧黑)，即设计稿的样子。
+//   Windows "Segoe UI" + "Microsoft YaHei UI"——内置那两款都是压缩体、笔画细，
+//           DirectWrite 下画得比 Linux 淡，同字号还显得小；对比微软雅黑之后决定
+//           Windows 默认跟系统字体走。内置中文字体仍接在回退链最后兜底。
+// 设置页的两个字体下拉框拿它当"没选过时"的显示值。
+QString platformDefaultUiFontFamily();
+QString platformDefaultCjkFontFamily();
 
 // 设置页"外观 · 界面字体"——只影响 headingFont()(UI 标题/品牌字重那一路，
 // 见上面那个函数的注释)，不影响 monoFont()(终端字体是"终端"分页单独配的，

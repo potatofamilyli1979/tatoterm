@@ -23,8 +23,17 @@
 // 不需要(字体自己就声明 Normal)、或者做不到(定位不到字体文件、字体是字体集合
 // ttc/网页字体 woff)时安静地什么都不做，行为退回改动之前。内置中文字体定位不到的话
 // 会退回内置那款，不会因此出问题。
+#include <QByteArray>
+
 namespace theme {
 
 void normalizeCjkFontWidth();
+
+#ifdef Q_OS_WIN
+// Windows 专用：内置中文字体规范化之后的完整数据(OS/2 宽度改成 Normal + name 表去掉
+// "Compressed")。theme::registerBundledFonts() 在 Windows 上直接注册这一份、**不注册
+// 原版**(原因见那边的注释)。资源读不出、没有 OS/2 表时返回空，调用方退回注册原版。
+QByteArray normalizedBundledCjkFontData();
+#endif
 
 } // namespace theme

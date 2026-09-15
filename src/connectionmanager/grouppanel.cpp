@@ -33,7 +33,12 @@ GroupPanel::GroupPanel(ProfileStore *store, QWidget *parent) : QWidget(parent), 
     setObjectName(QStringLiteral("GroupPanel"));
 
     auto *outer = new QVBoxLayout(this);
-    outer->setContentsMargins(0, 0, 0, 0);
+    // 右边留出 1px 给 QSS 里 #GroupPanel 的 border-right(分组和连接列表之间那条竖线)。
+    // QSS 边框画在这个 widget 自己的矩形里，但普通 QWidget 的布局不会因为边框自动
+    // 缩进内容区——边距是 0 的话，下面那个 QScrollArea 铺满整个宽度，它的 viewport
+    // 自己填底色，正好把最右边那一列边框像素盖掉，竖线就只剩搜索框那一小段(或者
+    // 整条都看不见)。这里的 1 要跟 QSS 里边框宽度一致。
+    outer->setContentsMargins(0, 0, 1, 0);
     outer->setSpacing(0);
 
     auto *searchWrap = new QWidget(this);

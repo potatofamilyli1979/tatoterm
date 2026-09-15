@@ -3,22 +3,51 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QStringList>
+
+#ifdef Q_OS_WIN
+#include <QCoreApplication>
+#include <QSettings>
+#else
 #include <QSaveFile>
 #include <QStandardPaths>
-#include <QStringList>
 #include <QTextStream>
+#endif
 
 namespace
 {
 
-// Exec= 行里可执行文件之后那一段(带前导空格)。应用菜单条目
-// (assets/tatoterm.desktop)故意不带它，只有自启动条目带——见
+// Exec= 行(Linux) / Run 值(Windows)里可执行文件之后那一段(带前导空格)。应用
+// 菜单条目(assets/tatoterm.desktop)故意不带它，只有自启动条目带——见
 // autostart::kTrayFlag 的注释。
 QString execArguments()
 {
     return QLatin1Char(' ') + QString::fromLatin1(autostart::kTrayFlag);
 }
 
+#ifdef Q_OS_WIN
+// Windows：HKCU\Software\Microsoft\Windows\CurrentVersion\Run 下的一个字符串值，
+// 登录时由 Explorer 按值里的命令行启动。每用户、不需要管理员权限，是 Windows 上
+// "开机自启动"最常规的做法——任务管理器的"启动应用"页会列出来，用户也能在那里
+// 关掉(关掉只是在另一个键里记一笔"已禁用"，这个值本身还在，所以设置页的开关
+// 那种情况下仍会显示为开着；这是系统层面的开关，不去读它)。
+constexpr const char *kRunKey = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+constexpr const char *kRunValue = "TatoTerm";
+
+QString runValueName()
+{
+    return QString::fromLatin1(kRunValue);
+}
+
+// 路径带引号：exe 很可能装在 "C:\Program Files\..." 下，不加引号 Explorer 会按
+// 空格把命令行切开。用当前进程的绝对路径——Windows 上没有 PATH 里的 "tatoterm"
+// 这种约定，Linux 那边 Exec=tatoterm 靠的是 /usr/bin。
+QString runCommand()
+{
+    return QLatin1Char('"') + QDir::toNativeSeparators(QCoreApplication::applicationFilePath()) + QLatin1Char('"') +
+        execArguments();
+}
+#else
 QString fileContents()
 {
     return QStringLiteral("[Desktop Entry]\n"
@@ -51,12 +80,56 @@ bool saveLines(const QStringList &lines)
     out.flush();
     return file.commit();
 }
+#endif
 
 } // namespace
 
 namespace autostart
 {
 
+#ifdef Q_OS_WIN
+QString filePath()
+{
+    return QString::fromLatin1(kRunKey) + QLatin1Char('\\') + runValueName();
+}
+
+bool exists()
+{
+    return QSettings(QString::fromLatin1(kRunKey), QSettings::NativeFormat).contains(runValueName());
+}
+
+bool writeFile()
+{
+    QSettings run(QString::fromLatin1(kRunKey), QSettings::NativeFormat);
+    run.setValue(runValueName(), runCommand());
+    run.sync();
+    return run.status() == QSettings::NoError && exists();
+}
+
+bool removeFile()
+{
+    QSettings run(QString::fromLatin1(kRunKey), QSettings::NativeFormat);
+    run.remove(runValueName());
+    run.sync();
+    return run.status() == QSettings::NoError && !exists();
+}
+
+bool upgradeLegacyEntry()
+{
+    // 跟 Linux 版同一个原则：只补 --tray，不改路径。值里的路径可能是用户自己改的，
+    // 也可能指向另一份安装——开发构建从别的目录跑起来时，不能顺手把自启动改指
+    // 到自己身上。
+    QSettings run(QString::fromLatin1(kRunKey), QSettings::NativeFormat);
+    if (!run.contains(runValueName()))
+        return false;
+    const QString command = run.value(runValueName()).toString();
+    if (command.isEmpty() || command.contains(QString::fromLatin1(kTrayFlag)))
+        return false;
+    run.setValue(runValueName(), command + execArguments());
+    run.sync();
+    return run.status() == QSettings::NoError;
+}
+#else
 QString filePath()
 {
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) +
@@ -79,11 +152,6 @@ bool removeFile()
 {
     QFile file(filePath());
     return !file.exists() || file.remove();
-}
-
-bool setEnabled(bool enabled)
-{
-    return enabled ? writeFile() : removeFile();
 }
 
 bool upgradeLegacyEntry()
@@ -115,6 +183,12 @@ bool upgradeLegacyEntry()
         return false;
 
     return saveLines(lines);
+}
+#endif
+
+bool setEnabled(bool enabled)
+{
+    return enabled ? writeFile() : removeFile();
 }
 
 } // namespace autostart

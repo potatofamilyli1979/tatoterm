@@ -75,7 +75,10 @@ QWidget *makeAboutRow(QWidget *parent, const QString &label, const QString &valu
 // 目录行多一个"打开"链接——ClickableLabel 手法照抄
 // team/teamdetailpanel.cpp，这里直接内联一个 QPushButton(Ghost 变体)更省事，
 // 不需要专门做成可点文字。
-QWidget *makeDirectoryRow(QWidget *parent, const QString &label, const QString &path, bool last = false)
+// openable=false：path 不是一个能在文件管理器里打开的目录(Windows 上的注册表
+// 位置)，只显示文字、不给"打开"按钮。
+QWidget *makeDirectoryRow(QWidget *parent, const QString &label, const QString &path, bool last = false,
+                          bool openable = true)
 {
     auto *row = new QWidget(parent);
     row->setAttribute(Qt::WA_StyledBackground, true);
@@ -94,6 +97,8 @@ QWidget *makeDirectoryRow(QWidget *parent, const QString &label, const QString &
     auto *pathWidget = new QLabel(path, row);
     pathWidget->setProperty("mono", true);
     layout->addWidget(pathWidget, 1);
+    if (!openable)
+        return row;
     // 这是匿名命名空间里的自由函数，没有 tr() 的上下文；用 translate() 显式
     // 给出跟类内其它条目一样的 context，译文才落在同一处。
     auto *openButton = new QPushButton(QCoreApplication::translate("SettingsAboutPage", "打开"), row);
@@ -231,8 +236,20 @@ SettingsAboutPage::SettingsAboutPage(QWidget *parent) : QWidget(parent)
     // 文件真正所在的位置多一层——QSettings 用的是 ~/.config/TatoTerm/TatoTerm.conf，
     // 也就是 ~/.config/TatoTerm。直接问 QSettings 自己的文件在哪，取它的目录，
     // 这样不管以后换了格式/作用域都还是对的。
+#ifdef Q_OS_WIN
+    // Windows 上 QSettings 默认存注册表(NativeFormat)，fileName() 是
+    // "\HKEY_CURRENT_USER\Software\TatoTerm\TatoTerm" 这样的注册表路径，不是文件——
+    // 照上面取目录会拼出 C:/HKEY_CURRENT_USER/... 这种不存在的路径，"打开"按钮会
+    // 建出一串空目录再打开它。直接显示注册表位置，不给打开按钮。
+    QString settingsLocation = QSettings().fileName();
+    if (settingsLocation.startsWith(QLatin1Char('\\')))
+        settingsLocation.remove(0, 1);
+    dirRows->addWidget(makeDirectoryRow(this, tr("配置"), tr("注册表 %1").arg(settingsLocation),
+                                         /*last=*/false, /*openable=*/false));
+#else
     dirRows->addWidget(makeDirectoryRow(this, tr("配置"),
                                          QFileInfo(QSettings().fileName()).absolutePath()));
+#endif
     dirRows->addWidget(makeDirectoryRow(
         this, tr("知识库"),
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/knowledgebase")));

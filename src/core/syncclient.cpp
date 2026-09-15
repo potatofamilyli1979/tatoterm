@@ -270,9 +270,16 @@ void SyncClient::checkServerReachable()
     // /api/auth/token/ 只收 POST，GET 会回 405——但只要收到了 HTTP 响应就
     // 说明连得通，不需要专门开一个健康检查端点；DNS 解析失败/连接被拒/
     // 超时这些走 network-level error，不会有 HttpStatusCodeAttribute。
+    //
+    // 记下发请求时的地址：用户可能在结果回来之前又改了一次地址(设置页改完就会
+    // 立刻重新检测)，旧地址那条请求晚到的话会把新地址的结果盖掉——比如先填错
+    // 一个连不上的地址、马上改对，最后界面停在"无法连接"、登录按钮灰着。
+    const QString checkedBaseUrl = serverBaseUrl();
     QNetworkReply *reply = m_network->get(jsonRequest(QStringLiteral("/api/auth/token/")));
-    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, checkedBaseUrl]() {
         reply->deleteLater();
+        if (checkedBaseUrl != serverBaseUrl())
+            return; // 地址已经换了，这个结果不再有意义
         const bool reachable = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).isValid();
         emit serverReachabilityChecked(reachable);
     });

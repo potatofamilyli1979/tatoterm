@@ -13,6 +13,7 @@
 #include <QStyle>
 #include <QWidget>
 
+#include "style/cjkfontnormalizer.h"
 #include "style/colorschemewatcher.h"
 
 namespace theme
@@ -83,18 +84,46 @@ double zoomFactor()
 
 // 同样懒加载缓存——headingFont() 跟 zoomFactor() 一样在每次 QFont 构造时
 // 都会被调用，缓存掉重复的 QSettings 读取。
+// Windows 上内置中文字体只注册了去掉 "Compressed" 的副本(见 registerBundledFonts())，
+// "Glow Sans SC Compressed"/"未来荧黑 Compressed" 这两个族名在字体数据库里已经不存在。
+// 以前存下来的设置(或者从 Linux 那边带过来的配置)按去掉后缀的名字用，不然这个选择
+// 会悄悄落空、退回兜底。只认这两个名字，不碰用户系统里别的 "... Compressed" 字体。
+QString canonicalFontFamily(const QString &family)
+{
+#ifdef Q_OS_WIN
+    static const QString kSuffix = QStringLiteral(" Compressed");
+    if (family == QStringLiteral("Glow Sans SC Compressed") || family == QStringLiteral("未来荧黑 Compressed"))
+        return family.left(family.size() - kSuffix.size());
+#endif
+    return family;
+}
+
 QString &uiHeadingFontFamilyFlag()
 {
-    static QString family =
-        QSettings().value(QStringLiteral("appearance/headingFontFamily")).toString().trimmed();
+    static QString family = canonicalFontFamily(
+        QSettings().value(QStringLiteral("appearance/headingFontFamily")).toString().trimmed());
     return family;
 }
 
 QString &uiCjkFontFamilyFlag()
 {
     static QString family =
-        QSettings().value(QStringLiteral("appearance/cjkFontFamily")).toString().trimmed();
+        canonicalFontFamily(QSettings().value(QStringLiteral("appearance/cjkFontFamily")).toString().trimmed());
     return family;
+}
+
+// 实际生效的界面字体/中文字体：设置里选过的优先，否则平台默认(见
+// platformDefaultUiFontFamily() 的注释；Linux 上平台默认是空，行为跟以前一样)。
+QString effectiveHeadingFontFamily()
+{
+    const QString chosen = uiHeadingFontFamilyFlag();
+    return chosen.isEmpty() ? platformDefaultUiFontFamily() : chosen;
+}
+
+QString effectiveCjkFontFamily()
+{
+    const QString chosen = uiCjkFontFamilyFlag();
+    return chosen.isEmpty() ? platformDefaultCjkFontFamily() : chosen;
 }
 
 // 同上，设置页"外观 · 文档字体"(知识库文档普通模式/源码模式共用的字体)。
@@ -137,7 +166,19 @@ void registerBundledFonts()
     // applyFontFamilyOverride() 与 defaultCjkFontFamily()）。
     // 注意这里用 fromLatin1 不是 QStringLiteral：QStringLiteral 只吃字面量，
     // 吃不下 kCjkFontResource 这种常量名。
+#ifdef Q_OS_WIN
+    // Windows 上**只注册规范化过的副本**，原版不进字体数据库。原版带着
+    // "Glow Sans SC Compressed"/"未来荧黑 Compressed" 两个族名，DirectWrite 看到名字里的
+    // Compressed 就按窄体处理、回退渲染时横向拉伸(见 cjkfontnormalizer.cpp 顶部)。
+    // 以前是原版照注册、再补一份去掉名字的副本：界面默认用的族名命中副本没问题，但
+    // 设置页字体下拉框里仍会列出带 Compressed 的两个族名，选了就拿到原版、汉字又变宽。
+    const QByteArray normalizedCjk = normalizedBundledCjkFontData();
+    const int cjkId = normalizedCjk.isEmpty()
+                          ? QFontDatabase::addApplicationFont(QString::fromLatin1(kCjkFontResource))
+                          : QFontDatabase::addApplicationFontFromData(normalizedCjk);
+#else
     const int cjkId = QFontDatabase::addApplicationFont(QString::fromLatin1(kCjkFontResource));
+#endif
     if (cjkId < 0) {
         qWarning() << "[theme] 内置中文字体注册失败:" << kCjkFontResource;
     } else {
@@ -228,7 +269,7 @@ QFont monoFont(int pointSize)
 QFont headingFont(int pointSize, int weight)
 {
     QStringList families;
-    const QString override = uiHeadingFontFamilyFlag();
+    const QString override = effectiveHeadingFontFamily();
     if (!override.isEmpty())
         families << override;
     families << QStringLiteral("Barlow Condensed") << QStringLiteral("Barlow") << QStringLiteral("Arial Narrow");
@@ -236,7 +277,7 @@ QFont headingFont(int pointSize, int weight)
     // Barlow Condensed。顺序反过来的话整段文字都会用中文字体里的拉丁字形。
     // 内置那款**始终接在后面**（即使已经选了别的）：用户选过的字体后来被卸载、
     // 或者换了台机器只带走了配置没带走字体时，有它在就不至于悄悄退到 Noto。
-    const QString cjk = uiCjkFontFamilyFlag();
+    const QString cjk = effectiveCjkFontFamily();
     const QString bundledCjk = defaultCjkFontFamily();
     if (!cjk.isEmpty())
         families << cjk;
@@ -245,6 +286,33 @@ QFont headingFont(int pointSize, int weight)
     QFont f(families, qRound((pointSize + kFontSizeStep) * zoomFactor()));
     f.setWeight(QFont::Weight(weight));
     return f;
+}
+
+QFont brandFont(int pointSize, int weight)
+{
+    // 不看"界面字体"设置、也不接中文族：字标只有 TATOTERM 这几个拉丁字母。
+    QFont f(QStringList{QStringLiteral("Barlow Condensed"), QStringLiteral("Barlow"), QStringLiteral("Arial Narrow")},
+            qRound((pointSize + kFontSizeStep) * zoomFactor()));
+    f.setWeight(QFont::Weight(weight));
+    return f;
+}
+
+QString platformDefaultUiFontFamily()
+{
+#ifdef Q_OS_WIN
+    return QStringLiteral("Segoe UI");
+#else
+    return QString();
+#endif
+}
+
+QString platformDefaultCjkFontFamily()
+{
+#ifdef Q_OS_WIN
+    return QStringLiteral("Microsoft YaHei UI");
+#else
+    return QString();
+#endif
 }
 
 void paintHairlineBorder(QPainter &painter, const QRect &rect)
@@ -418,10 +486,10 @@ QString applyZoomToFontSizes(const QString &qss)
 // 即使两个都没设也还有内置那款要插（内置字体没注册成功时才会原样返回）。
 QString applyFontFamilyOverride(const QString &qss)
 {
-    const QString heading = uiHeadingFontFamilyFlag();
+    const QString heading = effectiveHeadingFontFamily();
     // 中文部分：用户选的那款排前面，**内置那款始终接在后面**当兜底（用户选的
     // 字体后来被卸载、或者换机器只带走了配置时，不至于悄悄退到 Noto）。
-    const QString chosen = uiCjkFontFamilyFlag();
+    const QString chosen = effectiveCjkFontFamily();
     const QString bundled = defaultCjkFontFamily();
     if (heading.isEmpty() && chosen.isEmpty() && bundled.isEmpty())
         return qss;
@@ -433,6 +501,17 @@ QString applyFontFamilyOverride(const QString &qss)
         matches.append(it.next());
     for (auto matchIt = matches.rbegin(); matchIt != matches.rend(); ++matchIt) {
         const QRegularExpressionMatch &match = *matchIt;
+        // 品牌字标(关于页的 TATOTERM，#AboutName)不改写：跟连接 tab 上的字标一样固定
+        // Barlow Condensed(见 theme::brandFont())，不跟界面字体设置/平台默认字体走。
+        // 按这条声明所在规则的选择器判断——从匹配处往前找到规则开头的 "{"，再往前到
+        // 上一条规则结尾的 "}"，中间那段就是选择器。
+        const int braceOpen = qss.lastIndexOf(QLatin1Char('{'), match.capturedStart());
+        if (braceOpen >= 0) {
+            const int prevClose = qss.lastIndexOf(QLatin1Char('}'), braceOpen);
+            const QString selector = qss.mid(prevClose + 1, braceOpen - prevClose - 1);
+            if (selector.contains(QStringLiteral("#AboutName")))
+                continue;
+        }
         QStringList latin;
         QStringList rest;
         for (const QString &raw : match.captured(1).split(QLatin1Char(','))) {
@@ -493,6 +572,30 @@ QString applyDocumentFontOverride(const QString &qss)
                    families.join(QStringLiteral(", ")));
     return result;
 }
+
+// Windows：QSS 里二十来处 "IBM Plex Mono", monospace(地址/端口/说明文字这类标签)。
+// IBM Plex Mono 没随包分发、Windows 上一般也没装，退到 monospace 之后汉字只能交给
+// 系统回退，实测回退到的是宋体(衬线体)，跟界面其它地方的微软雅黑放在一起很突兀。
+// 在 monospace 前面接上 Consolas(Windows 自带等宽)和当前中文字体。Linux 上
+// fontconfig 的 monospace 一般解析到 Noto 系列、汉字本来就是无衬线，不改。
+// 排在 applyDocumentFontOverride() 之后：那条改写过的文档字体声明如果仍以
+// "IBM Plex Mono", monospace 结尾，也一并补上，效果一样。
+QString applyMonoFallbackOverride(const QString &qss)
+{
+#ifdef Q_OS_WIN
+    const QString cjk = effectiveCjkFontFamily();
+    QString replacement = QStringLiteral("\"IBM Plex Mono\", \"Consolas\", ");
+    if (!cjk.isEmpty())
+        replacement += QStringLiteral("\"%1\", ").arg(cjk);
+    replacement += QStringLiteral("monospace");
+    static const QRegularExpression pattern(QStringLiteral("\"IBM Plex Mono\",\\s*monospace"));
+    QString result = qss;
+    result.replace(pattern, replacement);
+    return result;
+#else
+    return qss;
+#endif
+}
 } // namespace
 
 void applyStyleSheet(QApplication &app)
@@ -511,7 +614,8 @@ void applyStyleSheet(QApplication &app)
         QString qss = readResourceFile(QStringLiteral(":/qss/tatoterm-light.qss"));
         if (darkModeFlag())
             qss += readResourceFile(QStringLiteral(":/qss/tatoterm-dark.qss"));
-        app.setStyleSheet(applyDocumentFontOverride(applyFontFamilyOverride(applyZoomToFontSizes(qss))));
+        app.setStyleSheet(
+            applyMonoFallbackOverride(applyDocumentFontOverride(applyFontFamilyOverride(applyZoomToFontSizes(qss)))));
     };
     rebuild();
     QObject::connect(&watcher, &ColorSchemeWatcher::darkChanged, &app, [rebuild](bool) { rebuild(); });
@@ -578,7 +682,7 @@ int zoomPercent()
 
 void setUiHeadingFontFamily(const QString &family)
 {
-    const QString normalized = family.trimmed();
+    const QString normalized = canonicalFontFamily(family.trimmed());
     QSettings().setValue(QStringLiteral("appearance/headingFontFamily"), normalized);
     uiHeadingFontFamilyFlag() = normalized;
 }
@@ -590,7 +694,7 @@ QString uiHeadingFontFamily()
 
 void setUiCjkFontFamily(const QString &family)
 {
-    const QString normalized = family.trimmed();
+    const QString normalized = canonicalFontFamily(family.trimmed());
     QSettings().setValue(QStringLiteral("appearance/cjkFontFamily"), normalized);
     uiCjkFontFamilyFlag() = normalized;
 }

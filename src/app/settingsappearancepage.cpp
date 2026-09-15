@@ -141,8 +141,14 @@ SettingsAppearancePage::SettingsAppearancePage(QWidget *parent) : QWidget(parent
     // "Barlow"本身等价于不设覆盖(它就是原候选族第一位)，不用特殊处理。
     auto *fontCombo = new QFontComboBox(this);
     settingswidgets::applyFontPreviewDelegate(fontCombo);
+    // 没选过时显示真正生效的那一款：平台默认(Windows 是 Segoe UI)，没有平台默认
+    // (Linux)时是 Barlow Condensed。
     const QString savedFamily = theme::uiHeadingFontFamily();
-    fontCombo->setCurrentFont(QFont(savedFamily.isEmpty() ? QStringLiteral("Barlow Condensed") : savedFamily));
+    const QString effectiveFamily =
+        !savedFamily.isEmpty() ? savedFamily
+                               : (!theme::platformDefaultUiFontFamily().isEmpty() ? theme::platformDefaultUiFontFamily()
+                                                                                  : QStringLiteral("Barlow Condensed"));
+    fontCombo->setCurrentFont(QFont(effectiveFamily));
     connect(fontCombo, &QFontComboBox::currentFontChanged, this,
             [](const QFont &font) { theme::setUiHeadingFontFamily(font.family()); });
     uiRows->addWidget(settingswidgets::makeSettingsRow(this, tr("界面字体"),
@@ -160,8 +166,11 @@ SettingsAppearancePage::SettingsAppearancePage(QWidget *parent) : QWidget(parent
     cjkCombo->setWritingSystem(QFontDatabase::SimplifiedChinese);
     settingswidgets::applyFontPreviewDelegate(cjkCombo);
     const QString savedCjk = theme::uiCjkFontFamily();
-    const QString effectiveCjk =
-        savedCjk.isEmpty() ? theme::defaultCjkFontFamily() : savedCjk;
+    // 没选过时：平台默认(Windows 是微软雅黑)优先，Linux 没有平台默认，显示内置那款。
+    const QString effectiveCjk = !savedCjk.isEmpty() ? savedCjk
+                                 : !theme::platformDefaultCjkFontFamily().isEmpty()
+                                     ? theme::platformDefaultCjkFontFamily()
+                                     : theme::defaultCjkFontFamily();
     cjkCombo->setCurrentFont(QFont(effectiveCjk.isEmpty() ? QStringLiteral("Noto Sans CJK SC")
                                                             : effectiveCjk));
     connect(cjkCombo, &QFontComboBox::currentFontChanged, this,

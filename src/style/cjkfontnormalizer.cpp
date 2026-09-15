@@ -394,6 +394,29 @@ void normalizeAndRegister(const FontSource &source, const QString &reportFamily)
 
 } // namespace
 
+#ifdef Q_OS_WIN
+QByteArray theme::normalizedBundledCjkFontData()
+{
+    QByteArray data = readAll(QString::fromLatin1(theme::kCjkFontResource));
+    const int os2 = os2TableOffset(data);
+    const quint16 widthClass = widthClassOf(data, os2);
+    if (os2 < 0 || widthClass == 0) {
+        qWarning() << "[theme] 内置中文字体没有可改写的 OS/2 表，退回注册原版:" << theme::kCjkFontResource;
+        return QByteArray();
+    }
+    if (widthClass != kWidthClassNormal) {
+        data[os2 + 6] = 0;
+        data[os2 + 7] = char(kWidthClassNormal);
+    }
+    const QByteArray stripped = stripWidthWordFromNames(data);
+    if (stripped == data)
+        qWarning() << "[theme] 内置中文字体 name 表没能去掉 \"Compressed\"，汉字可能仍被横向拉伸";
+    qInfo() << "[theme] 内置中文字体只注册规范化副本(Windows):"
+            << QStringLiteral("usWidthClass %1 -> %2").arg(widthClass).arg(kWidthClassNormal);
+    return stripped;
+}
+#endif
+
 void theme::normalizeCjkFontWidth()
 {
     // 跟 theme.cpp 读的是同一个 key——这里直接读 QSettings，不动 theme.cpp 里那份
@@ -401,6 +424,15 @@ void theme::normalizeCjkFontWidth()
     // 期一次性动作不是一回事)。
     const QString chosen =
         QSettings().value(QStringLiteral("appearance/cjkFontFamily")).toString().trimmed();
+#ifdef Q_OS_WIN
+    // Windows：内置那款在 registerBundledFonts() 里已经**只注册了规范化副本**，这里
+    // 不再注册第二份。用户选的是系统里别的字体时，没有 fontconfig 定位不到字体文件，
+    // 不做规范化——非压缩体(微软雅黑之类)本来就不会被拉伸。原来这里一律按 Linux 的
+    // 路子走，结果连"选的就是内置那款(未来荧黑)"也报成"在本机找不到"。
+    if (!chosen.isEmpty())
+        qInfo() << "[theme] 中文字体:" << chosen << "(Windows 上只对内置中文字体做宽度规范化)";
+    return;
+#else
     const QString bundledFamily = theme::defaultCjkFontFamily();
 
     // 先注册内置那款，再注册用户选的那款——**顺序有讲究**：同族名时晚注册的赢，
@@ -423,4 +455,5 @@ void theme::normalizeCjkFontWidth()
             normalizeAndRegister({path, readAll(path)}, chosen);
         }
     }
+#endif
 }

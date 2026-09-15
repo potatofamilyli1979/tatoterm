@@ -107,6 +107,17 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
         m_serverStatusLabel->setStyleSheet(QStringLiteral("color: %1;").arg(theme::accent700().name()));
     });
     statusRowLayout->addWidget(m_serverStatusLabel);
+    // 手动重测。检测原来只在面板建好、退出登录、改服务器地址时自动跑——服务器
+    // 是后来才起来的(或者网络刚恢复)，用户只能关掉设置窗口再打开才能让登录
+    // 按钮亮起来。不走 refreshMode()：那会顺手清掉已经输入的密码。
+    auto *recheckButton = new QPushButton(tr("重新检测"), statusRow);
+    theme::styleButton(recheckButton, theme::ButtonVariant::Ghost);
+    connect(recheckButton, &QPushButton::clicked, this, [this]() {
+        m_serverStatusLabel->setText(tr("检测中…"));
+        m_loginButton->setEnabled(false);
+        m_syncClient->checkServerReachable();
+    });
+    statusRowLayout->addWidget(recheckButton);
     loginLayout->addWidget(statusRow);
 
     m_emailEdit = new QLineEdit(m_loginPage);
@@ -261,6 +272,10 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
         }
     });
     connect(m_syncClient, &SyncClient::logoutFinished, this, &AccountSyncPanel::refreshMode);
+    // 改了服务器地址要立刻按新地址重新检测。原来没接这个信号：没登录的时候改地址
+    // 不会触发退出登录，也就没有任何东西去重测，状态和登录按钮停在旧地址的结果上，
+    // 只能关掉设置窗口再打开(重建这个面板)才会重新检测。
+    connect(m_syncClient, &SyncClient::serverBaseUrlChanged, this, &AccountSyncPanel::refreshMode);
     connect(m_syncClient, &SyncClient::profileUpdated, this, &AccountSyncPanel::refreshAccountHeader);
     connect(m_syncClient, &SyncClient::serverReachabilityChecked, this, [this](bool reachable) {
         m_serverStatusLabel->setText(reachable ? tr("已连通") : tr("无法连接"));

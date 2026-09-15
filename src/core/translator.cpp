@@ -94,15 +94,37 @@ void translator::install(QApplication &app)
         qWarning() << "[translator] 没有这个语言的翻译文件(构建里少了 .qm?):" << path;
     }
 
-    // 2) Qt 自带控件的翻译（标准对话框按钮、QFileDialog 内部文字……），来自
-    //    系统 Qt 的 translations 目录，不是我们打的包。
-    const QString qtPath = QLibraryInfo::path(QLibraryInfo::TranslationsPath)
-                           + QStringLiteral("/qtbase_%1.qm").arg(code);
-    if (QFile::exists(qtPath)) {
-        auto *qtTranslator = new QTranslator(&app);
-        if (qtTranslator->load(qtPath))
-            app.installTranslator(qtTranslator);
+    // 2) Qt 自带控件的翻译（标准对话框按钮"是/否"、QFileDialog 内部文字……）。
+    //    Linux 上来自系统 Qt 的 translations 目录，文件是 qtbase_<code>.qm。
+    //    Windows 上两处都不一样：QLibraryInfo 算出来的是 Qt 安装前缀(随包分发时
+    //    exe 旁边根本没有这个目录)，windeployqt 部署的是 exe 旁 translations/ 下
+    //    合并好的 qt_<code>.qm(qt_ 在 Qt 安装目录里只是个 99 字节的目录文件，
+    //    部署出来的才是真内容)。所以按"exe 旁边优先、Qt 前缀其次"、"qtbase_ 优先、
+    //    qt_ 其次"找第一个能装上的。以前只认 Qt 前缀下的 qtbase_，Windows 上
+    //    一个都找不到，确认框的按钮一直是英文 Yes/No。
+    const QStringList qtDirs = {QCoreApplication::applicationDirPath() + QStringLiteral("/translations"),
+                                QLibraryInfo::path(QLibraryInfo::TranslationsPath)};
+    const QStringList qtNames = {QStringLiteral("qtbase_%1.qm").arg(code), QStringLiteral("qt_%1.qm").arg(code)};
+    bool qtLoaded = false;
+    for (const QString &dir : qtDirs) {
+        for (const QString &name : qtNames) {
+            const QString qtPath = dir + QLatin1Char('/') + name;
+            if (!QFile::exists(qtPath))
+                continue;
+            auto *qtTranslator = new QTranslator(&app);
+            if (qtTranslator->load(qtPath)) {
+                app.installTranslator(qtTranslator);
+                qInfo() << "[translator] Qt 自带翻译:" << qtPath;
+                qtLoaded = true;
+                break;
+            }
+            delete qtTranslator;
+        }
+        if (qtLoaded)
+            break;
     }
+    if (!qtLoaded && code != QLatin1String(kEnglish))
+        qWarning() << "[translator] 没找到 Qt 自带控件的翻译，标准对话框按钮会是英文:" << qtDirs;
 
     // 3) 区域设置跟着语言走：QLocale() 用到的日期/数字/文件大小格式（比如
     //    upgradedialog 里的 formattedDataSize）才不会跟界面语言打架。

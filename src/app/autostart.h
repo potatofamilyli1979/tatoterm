@@ -2,9 +2,13 @@
 
 #include <QString>
 
-// 开机自启动(设置 · 通用 · 开机自动启动)——写 XDG autostart 条目
-// ~/.config/autostart/tatoterm.desktop。纯 Linux 实现、零平台分支，见
-// docs/ARCHITECTURE.md 第 8 节"开机自启动是纯 Linux 实现"那一条。
+// 开机自启动(设置 · 通用 · 开机自动启动)。
+//   Linux   写 XDG autostart 条目 ~/.config/autostart/tatoterm.desktop，见
+//           docs/ARCHITECTURE.md 第 8 节。
+//   Windows 写 HKCU\Software\Microsoft\Windows\CurrentVersion\Run 下的 "TatoTerm"
+//           值(命令行 "exe 绝对路径" --tray)，见 docs/PORTING_WINDOWS.md。
+// 下面几个函数名(filePath/writeFile/removeFile)沿用 Linux 版的叫法，Windows 上
+// "文件"指的是那个注册表值。
 //
 // 单独拆成一个模块(而不是继续留在 settingsgeneralpage.cpp 的匿名命名空间里)
 // 是因为同一份内容有两个使用者，两边必须完全一致：

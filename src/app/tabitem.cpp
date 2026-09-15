@@ -97,7 +97,7 @@ QSize TabItem::sizeHint() const
     if (m_kind == Kind::Connection) {
         // 宽度跟着字标实际渲染宽度走，不用写死的常量——换了界面字体或者开了
         // 缩放之后，写死的宽度会把字裁掉。
-        const QFontMetrics fm(theme::headingFont(13, QFont::Bold));
+        const QFontMetrics fm(theme::brandFont(13, QFont::Bold));
         const int content = kHPad() * 2 + fm.horizontalAdvance(QStringLiteral("TATOTERM"));
         return QSize(qMax(theme::kConnectionTabWidth, content), theme::kTopBarHeight);
     }
@@ -177,10 +177,10 @@ void TabItem::paintEvent(QPaintEvent * /*event*/)
         // 因为要一直当字标用，**不再有收起态**——收起了就看不到名字，那这次
         // 改动的意义就没了。
         p.setOpacity(contentOpacity);
-        QFont f = theme::headingFont(13, QFont::Bold);
-        // 字标本身要的是 Barlow Condensed（headingFont 的首选族就是它）。
-        // 用户在设置页换过界面字体的话这里会跟着换——跟"关于"页的品牌名
-        // 是同一个处理，保持一致。
+        // 字标固定用 Barlow Condensed(theme::brandFont())，不跟"界面字体"设置、也不跟
+        // 平台默认字体走：Windows 上默认界面字体是系统字体(Segoe UI)，字标仍保持设计稿
+        // 的样子。上面 sizeHint() 量宽度用的是同一个字体，两边必须一致，否则字会被裁。
+        QFont f = theme::brandFont(13, QFont::Bold);
         p.setFont(f);
         p.setPen(theme::text());
         p.drawText(r, Qt::AlignCenter, QStringLiteral("TATOTERM"));

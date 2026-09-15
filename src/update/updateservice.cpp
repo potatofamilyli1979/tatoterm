@@ -85,7 +85,15 @@ UpdateService::InstallKind UpdateService::installKind()
 
 QString UpdateService::platformId()
 {
+#ifdef Q_OS_WIN
+    // 原来写死 linux-：Windows 版去查会拿到 Linux 的 AppImage 当成"有新版本"。
+    // 服务端 server/releases/models.py 的 Platform 目前只有 linux-x86_64，这个值会被
+    // 拒(400)，手动检查时显示"服务器返回 400"——总比把 Linux 安装包推给 Windows
+    // 用户强。服务端加上 Windows 平台和安装包格式之后这里不用再改。
+    return QStringLiteral("windows-%1").arg(QSysInfo::currentCpuArchitecture());
+#else
     return QStringLiteral("linux-%1").arg(QSysInfo::currentCpuArchitecture());
+#endif
 }
 
 QString UpdateService::packageFormat()

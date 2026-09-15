@@ -381,7 +381,7 @@ void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId)
         case ConnectionState::Failed:
             // Phase 5：三种"没连上"的状态都在 tab 上打个文字标记，不能只
             // 靠状态点的颜色区分——Failed 尤其重要，配合
-            // RemoteDisplayView::setErrorMessage() 画在黑屏上的具体原因，
+            // RemoteDisplayView::showEndedBar() 显示在画面底部的具体原因，
             // 之前这两处都是空的，出错时用户完全看不出发生了什么。
             statusText = connectionStateLabel(state);
             break;
@@ -821,9 +821,19 @@ void SessionWindow::reconnectSessionTab(int tabId)
     m_stack->addWidget(replacement);
     wireSession(replacement, tabId, entry->profileId);
     m_topBar->tabBar()->setTabTitle(tabId, replacement->tabTitle());
-    m_topBar->tabBar()->setTabStatusText(tabId, QString());
+    // tab 上的状态文字要走 entry->stateText + refreshTabStatusText()(见 wireSession
+    // 里的说明)，直接写 tab 会被下一次刷新覆盖。新会话此刻还在"连接中"，要显示
+    // 出来——远程桌面重连要握手好几秒，什么都不显示看起来像点了没反应。
+    entry->stateText = replacement->state() == ConnectionState::Connected
+                           ? QString()
+                           : connectionStateLabel(replacement->state());
+    refreshTabStatusText(tabId);
     m_topBar->tabBar()->setTabConnected(tabId, replacement->state() == ConnectionState::Connected);
     if (wasActive) {
+        // 先清抓取提示、再换页，原因见 handleActiveTabChanged()。
+        m_statusBar->setCaptureHintVisible(false);
+        m_statusBar->setSessionInfo(SessionView::protocolCode(replacement->protocol()), replacement->tabTitle(),
+                                     replacement->state());
         m_stack->setCurrentWidget(replacement);
         replacement->setFocus();
     }

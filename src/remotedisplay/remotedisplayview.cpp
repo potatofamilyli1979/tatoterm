@@ -2,13 +2,16 @@
 
 #include <QEnterEvent>
 #include <QFocusEvent>
-#include <QFont>
+#include <QHBoxLayout>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QSettings>
 #include <QPointer>
+#include <QPushButton>
 #include <QTimer>
+#include <QVBoxLayout>
 #include <QWheelEvent>
 
 #include <cmath>
@@ -34,6 +37,35 @@ RemoteDisplayView::RemoteDisplayView(QWidget *parent) : QWidget(parent)
     m_grabWatchdog = new QTimer(this);
     m_grabWatchdog->setSingleShot(true);
     connect(m_grabWatchdog, &QTimer::timeout, this, &RemoteDisplayView::forceReleaseHeldButtons);
+
+    // 会话结束提示条(见头文件 showEndedBar() 的注释)。用布局把它钉在底部，
+    // 而不是在 resizeEvent 里手算位置——SpiceView 等子类重写 resizeEvent 时调的是
+    // QWidget::resizeEvent，基类这里的 resizeEvent 根本不会被调到；布局由
+    // QApplication 在分发 Resize 事件时直接驱动，不依赖任何一层的 resizeEvent。
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    layout->addStretch(1);
+    m_endedBar = new QWidget(this);
+    m_endedBar->setObjectName(QStringLiteral("SessionEndedBar"));
+    // 画面上把系统指针藏掉了(见上面)，提示条上得换回箭头，不然按钮点不准。
+    m_endedBar->setCursor(Qt::ArrowCursor);
+    auto *barLayout = new QHBoxLayout(m_endedBar);
+    barLayout->setContentsMargins(theme::kSpace4(), theme::kSpace2(), theme::kSpace4(), theme::kSpace2());
+    barLayout->setSpacing(theme::kSpace3());
+    m_endedLabel = new QLabel(m_endedBar);
+    m_endedLabel->setWordWrap(true);
+    barLayout->addWidget(m_endedLabel, 1);
+    auto *reconnectButton = new QPushButton(tr("重连"), m_endedBar);
+    theme::styleButton(reconnectButton, theme::ButtonVariant::Primary);
+    connect(reconnectButton, &QPushButton::clicked, this, &RemoteDisplayView::reconnectRequested);
+    barLayout->addWidget(reconnectButton);
+    auto *closeButton = new QPushButton(tr("关闭"), m_endedBar);
+    theme::styleButton(closeButton, theme::ButtonVariant::Ghost);
+    connect(closeButton, &QPushButton::clicked, this, &RemoteDisplayView::closeRequested);
+    barLayout->addWidget(closeButton);
+    m_endedBar->hide();
+    layout->addWidget(m_endedBar);
 }
 
 void RemoteDisplayView::setFrame(const QImage &frame)
@@ -119,10 +151,15 @@ void RemoteDisplayView::setCursorHidden()
     update();
 }
 
-void RemoteDisplayView::setErrorMessage(const QString &message)
+void RemoteDisplayView::showEndedBar(const QString &message)
 {
-    m_errorMessage = message;
-    update();
+    m_endedLabel->setText(message);
+    m_endedBar->show();
+}
+
+void RemoteDisplayView::hideEndedBar()
+{
+    m_endedBar->hide();
 }
 
 void RemoteDisplayView::setCaptured(bool captured)
@@ -255,17 +292,8 @@ void RemoteDisplayView::paintEvent(QPaintEvent * /*event*/)
 {
     QPainter painter(this);
     if (m_frame.isNull()) {
+        // 失败原因不再画在这里，改由底部提示条显示(见 showEndedBar())。
         painter.fillRect(rect(), Qt::black);
-        if (!m_errorMessage.isEmpty()) {
-            painter.setPen(Qt::white);
-            QFont font = painter.font();
-            // +theme::kFontSizeStep：跟界面其它字号一样跟着"整体加大一档"走
-            // (见 theme.h 里那个常量的说明)。
-            font.setPointSize(12 + theme::kFontSizeStep);
-            painter.setFont(font);
-            const QRect textRect = rect().adjusted(40, 40, -40, -40);
-            painter.drawText(textRect, Qt::AlignCenter | Qt::TextWordWrap, m_errorMessage);
-        }
     } else {
         // 画面占的矩形由 frameRect() 统一决定，widgetToVmCoords() 换算鼠标
         // 坐标走的是同一个矩形——两边必须一致，不然画面和点击位置会对不上。

@@ -37,10 +37,11 @@ SpiceSession::SpiceSession(const SpiceConnectParams &params, CredentialStore *cr
     m_toolbar->setTitle(m_title);
     m_toolbar->attachTo(m_view);
     connect(m_toolbar, &FloatingToolbar::fullscreenToggleRequested, this, &SpiceSession::toggleFullscreen);
-    connect(m_toolbar, &FloatingToolbar::disconnectRequested, this, [this]() {
-        m_client->disconnectFromHost();
-        emit closeRequested();
-    });
+    // 只发关闭请求，**不在这里先断**：SessionWindow::closeSessionTab() 对还连着的
+    // 会话会先弹确认，用户点"是"之后才调 disconnectSession() 断开。原来这里先
+    // disconnectFromHost() 再发请求，确认框弹出来的时候连接已经断了，点"否"也
+    // 回不去。
+    connect(m_toolbar, &FloatingToolbar::disconnectRequested, this, &SessionView::closeRequested);
 
     auto *cadButton = m_toolbar->addAction(tr("Ctrl+Alt+Del"));
     cadButton->setToolTip(tr("发送 Ctrl+Alt+Del（快捷键 Ctrl+Alt+End）"));
@@ -58,6 +59,10 @@ SpiceSession::SpiceSession(const SpiceConnectParams &params, CredentialStore *cr
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->show();
     });
+
+    // 会话内"已断开/连接失败"提示条上的两个按钮，见 RemoteDisplayView::showEndedBar()。
+    connect(m_view, &RemoteDisplayView::reconnectRequested, this, &SessionView::reconnectRequested);
+    connect(m_view, &RemoteDisplayView::closeRequested, this, &SessionView::closeRequested);
 
     connect(m_client, &SpiceClient::connected, this, &SpiceSession::handleConnected);
     connect(m_client, &SpiceClient::disconnected, this, &SpiceSession::handleDisconnected);
@@ -100,7 +105,7 @@ SpiceSession::SpiceSession(const SpiceConnectParams &params, CredentialStore *cr
 
 void SpiceSession::startConnect(const QString &password)
 {
-    m_view->setErrorMessage(QString()); // 清掉上一次失败(如果有)留下的提示文字
+    m_view->hideEndedBar(); // 清掉上一次失败(如果有)留下的提示条
     SpiceClient::ConnectParams connectParams;
     connectParams.host = m_params.host;
     connectParams.port = m_params.port;
@@ -119,8 +124,14 @@ void SpiceSession::handleConnected()
 
 void SpiceSession::handleDisconnected()
 {
-    setState(ConnectionState::Closed);
     m_toolbar->setConnected(false);
+    // 已经是 Failed(先报了错)就保持：不能被随后这次断开改写成"已退出"，提示条
+    // 上也要留着失败原因。VNC/RDP 的 worker 失败时都是先 errorOccurred 再
+    // disconnected；SPICE 目前实测是二选一，同样处理，免得以后顺序变了又踩。
+    if (m_state == ConnectionState::Failed)
+        return;
+    setState(ConnectionState::Closed);
+    m_view->showEndedBar(tr("连接已断开"));
 }
 
 void SpiceSession::handleError(const QString &message)
@@ -130,7 +141,8 @@ void SpiceSession::handleError(const QString &message)
     // 路径(在连接管理器里双击同一条 profile 重新发起、或编辑它)已经够用，
     // 不重复造一遍。
     setState(ConnectionState::Failed);
-    m_view->setErrorMessage(message);
+    m_toolbar->setConnected(false);
+    m_view->showEndedBar(message);
     qWarning() << "[spicesession]" << message;
 }
 

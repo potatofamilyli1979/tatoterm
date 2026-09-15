@@ -7,6 +7,7 @@
 #include <QWidget>
 
 class QTimer;
+class QLabel;
 class QPainter;
 class QKeyEvent;
 class QFocusEvent;
@@ -108,14 +109,22 @@ public slots:
     void setFrame(const QImage &frame);
     void setCursorShape(const QImage &image, int hotspotX, int hotspotY);
     void setCursorHidden();
-    // 连接失败/还没连上时(m_frame 还是空的)，黑屏上叠一行文字说明原因——
-    // 之前 SPICE/VNC/RDP 连接失败时只有黑屏+日志里一行 qWarning，用户在
-    // 界面上完全看不出发生了什么(RDP 端口填错那次就是这么被发现的)。空
-    // 字符串 = 不显示(正常连接中，还没到"确定失败了"这一步)。
-    void setErrorMessage(const QString &message);
+    // 会话失败/断开后贴在画面底部的提示条：原因 + 「重连」「关闭」。跟终端会话
+    // 的"会话已结束"条同一个样式(#SessionEndedBar)、同一条交互规格(状态只在
+    // tab 标记、状态栏、会话内提示三处表达，不弹全局对话框)。
+    // 取代了原来"还没有画面时往黑屏上画一行失败原因"的做法——那条路只在
+    // m_frame 为空时画，连上之后再断开根本不显示，画面停在最后一帧，用户
+    // 看不出已经断了，也没有重连的入口。
+    void showEndedBar(const QString &message);
+    void hideEndedBar();
 
 signals:
     void captureChanged(bool captured);
+    // 提示条上两个按钮。会话(SpiceSession/VncSession/RdpSession)转发成
+    // SessionView::reconnectRequested/closeRequested，重连由 SessionWindow 用
+    // 原始 profile 重建会话、换进同一个 tab。
+    void reconnectRequested();
+    void closeRequested();
 
 protected:
     // ---- 子类必须实现：把本地事件转成协议消息发出去 ----
@@ -191,7 +200,8 @@ private:
     bool m_framePendingWhilePaused = false;
 
     QImage m_frame;
-    QString m_errorMessage;
+    QWidget *m_endedBar = nullptr;
+    QLabel *m_endedLabel = nullptr;
 
     QImage m_cursorImage;
     QPoint m_cursorHotspot;

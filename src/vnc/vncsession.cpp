@@ -33,10 +33,12 @@ VncSession::VncSession(const VncConnectParams &params, CredentialStore *credenti
     m_toolbar->setTitle(m_title);
     m_toolbar->attachTo(m_view);
     connect(m_toolbar, &FloatingToolbar::fullscreenToggleRequested, this, &VncSession::toggleFullscreen);
-    connect(m_toolbar, &FloatingToolbar::disconnectRequested, this, [this]() {
-        m_client->disconnectFromHost();
-        emit closeRequested();
-    });
+    // 只发关闭请求，确认之后由 SessionWindow 断开，见 SpiceSession 构造函数里的注释。
+    connect(m_toolbar, &FloatingToolbar::disconnectRequested, this, &SessionView::closeRequested);
+
+    // 会话内"已断开/连接失败"提示条上的两个按钮，见 RemoteDisplayView::showEndedBar()。
+    connect(m_view, &RemoteDisplayView::reconnectRequested, this, &SessionView::reconnectRequested);
+    connect(m_view, &RemoteDisplayView::closeRequested, this, &SessionView::closeRequested);
 
     connect(m_client, &VncClient::connected, this, &VncSession::handleConnected);
     connect(m_client, &VncClient::disconnected, this, &VncSession::handleDisconnected);
@@ -63,7 +65,7 @@ VncSession::VncSession(const VncConnectParams &params, CredentialStore *credenti
 
 void VncSession::startConnect(const QString &password)
 {
-    m_view->setErrorMessage(QString()); // 清掉上一次失败(如果有)留下的提示文字
+    m_view->hideEndedBar(); // 清掉上一次失败(如果有)留下的提示条
     VncClient::ConnectParams connectParams;
     connectParams.host = m_params.host;
     connectParams.port = m_params.port;
@@ -83,15 +85,21 @@ void VncSession::handleConnected(int width, int height)
 
 void VncSession::handleDisconnected()
 {
-    setState(ConnectionState::Closed);
     m_toolbar->setConnected(false);
+    // 连接失败时 VncWorker 是先 errorOccurred 再 disconnected：已经是 Failed 就
+    // 保持，见 SpiceSession::handleDisconnected() 的注释。
+    if (m_state == ConnectionState::Failed)
+        return;
+    setState(ConnectionState::Closed);
+    m_view->showEndedBar(tr("连接已断开"));
 }
 
 void VncSession::handleError(const QString &message)
 {
     // Phase 5：见 SpiceSession::handleError() 的注释，同一套处理。
     setState(ConnectionState::Failed);
-    m_view->setErrorMessage(message);
+    m_toolbar->setConnected(false);
+    m_view->showEndedBar(message);
     qWarning() << "[vncsession]" << message;
 }
 

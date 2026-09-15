@@ -42,15 +42,17 @@ RdpSession::RdpSession(const RdpConnectParams &params, CredentialStore *credenti
     m_toolbar->setTitle(m_title);
     m_toolbar->attachTo(m_view);
     connect(m_toolbar, &FloatingToolbar::fullscreenToggleRequested, this, &RdpSession::toggleFullscreen);
-    connect(m_toolbar, &FloatingToolbar::disconnectRequested, this, [this]() {
-        m_client->disconnectFromHost();
-        emit closeRequested();
-    });
+    // 只发关闭请求，确认之后由 SessionWindow 断开，见 SpiceSession 构造函数里的注释。
+    connect(m_toolbar, &FloatingToolbar::disconnectRequested, this, &SessionView::closeRequested);
 
     // 见 RemoteDisplayView::requestCtrlAltDelete() 的注释。
     auto *cadButton = m_toolbar->addAction(tr("Ctrl+Alt+Del"));
     cadButton->setToolTip(tr("发送 Ctrl+Alt+Del（快捷键 Ctrl+Alt+End）"));
     connect(cadButton, &QPushButton::clicked, m_view, &RdpView::requestCtrlAltDelete);
+
+    // 会话内"已断开/连接失败"提示条上的两个按钮，见 RemoteDisplayView::showEndedBar()。
+    connect(m_view, &RemoteDisplayView::reconnectRequested, this, &SessionView::reconnectRequested);
+    connect(m_view, &RemoteDisplayView::closeRequested, this, &SessionView::closeRequested);
 
     connect(m_client, &RdpClient::connected, this, &RdpSession::handleConnected);
     connect(m_client, &RdpClient::disconnected, this, &RdpSession::handleDisconnected);
@@ -83,7 +85,7 @@ RdpSession::RdpSession(const RdpConnectParams &params, CredentialStore *credenti
 
 void RdpSession::startConnect(const QString &password)
 {
-    m_view->setErrorMessage(QString()); // 清掉上一次失败(如果有)留下的提示文字
+    m_view->hideEndedBar(); // 清掉上一次失败(如果有)留下的提示条
     RdpClient::ConnectParams connectParams;
     connectParams.host = m_params.host;
     connectParams.port = m_params.port;
@@ -146,15 +148,21 @@ void RdpSession::handleConnected(int width, int height)
 
 void RdpSession::handleDisconnected()
 {
-    setState(ConnectionState::Closed);
     m_toolbar->setConnected(false);
+    // 连接失败时 RdpWorker 是先 errorOccurred 再 disconnected：已经是 Failed 就
+    // 保持，见 SpiceSession::handleDisconnected() 的注释。
+    if (m_state == ConnectionState::Failed)
+        return;
+    setState(ConnectionState::Closed);
+    m_view->showEndedBar(tr("连接已断开"));
 }
 
 void RdpSession::handleError(const QString &message)
 {
     // Phase 5：见 SpiceSession::handleError() 的注释，同一套处理。
     setState(ConnectionState::Failed);
-    m_view->setErrorMessage(message);
+    m_toolbar->setConnected(false);
+    m_view->showEndedBar(message);
     qWarning() << "[rdpsession]" << message;
 }
 

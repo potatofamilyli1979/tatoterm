@@ -17,7 +17,6 @@
 #include <QScreen>
 #include <QScrollArea>
 #include <QSettings>
-#include <QStandardPaths>
 #include <QVBoxLayout>
 
 #include "core/credentialstore.h"
@@ -210,14 +209,6 @@ void ConnectionDialog::buildUi()
         m_savePasswordCheck->setEnabled(false);
     }
     passwordLayout->addWidget(m_savePasswordCheck);
-    // 只有 SSH 密码认证走 sshpass 自动登录这条路(见 sshsession.cpp)，
-    // RDP/SPICE/VNC 是直接把密码传给各自协议库，不需要 sshpass，这条提示
-    // 只在 SSH 时可能显示(applyProtocolVisibility() 按协议+是否装了
-    // sshpass 决定要不要显示)。
-    m_sshPasswordHint = makeCaption(
-        tr("系统未安装 sshpass，保存的密码不会自动填入，仍需手动在终端里输入"), m_passwordRow);
-    m_sshPasswordHint->setWordWrap(true);
-    passwordLayout->addWidget(m_sshPasswordHint);
     layout->addWidget(m_passwordRow);
 
     // ---- 跳板机(仅 SSH) ----
@@ -398,13 +389,6 @@ void ConnectionDialog::applyProtocolVisibility()
         isSsh && m_authMethodCombo->currentData().toInt() == static_cast<int>(SshAuthMethod::PrivateKey);
     m_privateKeyRow->setVisible(sshWantsPrivateKey);
     m_passwordRow->setVisible(isPasswordOnlyProtocol || (isSsh && !sshWantsPrivateKey));
-    // 只在 SSH 密码认证 + 系统没装 sshpass 时提示——RDP/SPICE/VNC 不需要
-    // sshpass(直接传密码给协议库)，装了 sshpass 就不用提醒，见
-    // sshsession.cpp/credentialstore.h 的注释。QStandardPaths::findExecutable()
-    // 每次都现查，不缓存——这是设置页之外唯一会用到这个判断的地方，装/卸
-    // sshpass 不频繁，没必要为这一次性判断加缓存。
-    m_sshPasswordHint->setVisible(isSsh && !sshWantsPrivateKey &&
-                                   QStandardPaths::findExecutable(QStringLiteral("sshpass")).isEmpty());
     m_jumpHostRow->setVisible(isSsh);
     m_loginCommandRow->setVisible(isSsh || isLocal);
     // 代理那几行的显隐 + 与跳板机的互斥都在这里统一算（applyProxyVisibility()

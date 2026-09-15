@@ -64,7 +64,6 @@ private:
     QLineEdit *m_privateKeyEdit = nullptr;
     QLineEdit *m_passwordEdit = nullptr;
     QCheckBox *m_savePasswordCheck = nullptr;
-    QLabel *m_sshPasswordHint = nullptr; // 只在"SSH+密码认证"且系统没装 sshpass 时显示，见 applyProtocolVisibility()
     QComboBox *m_jumpHostCombo = nullptr;
     // 代理(仅 SSH，与跳板机二选一)。类型/地址/端口/账号写进
     // protocol_options["proxy"]，密码进系统密钥链，见 core/proxyconfig.h。

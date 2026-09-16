@@ -89,6 +89,9 @@ set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/tatoterm/tatoterm")
 # 2. **运行时按名字加载、ldd 看不到的插件手写在下面。**
 #    - libqt6sql6-sqlite：连接列表(ProfileStore)和证书信任库(TrustStore)都是
 #      QSqlDatabase("QSQLITE")，没有这个驱动插件数据库打不开。
+#    - qt6-svg-plugins：界面图标(左侧图标栏那一排)都是 :/icons/*.svg，没有这个包里的
+#      SVG 图片格式插件和图标引擎，图标全是空白。它只是 libqt6gui6 的 Recommends，
+#      用 --no-install-recommends 装的环境里不会有。
 #    - libqt6waylandclient6(推荐)：Wayland 会话下的原生平台插件；没有的话 Qt
 #      退回 XWayland(xcb)，也能用，所以只放 Recommends。
 #
@@ -97,7 +100,7 @@ set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/tatoterm/tatoterm")
 # 符号版本，依赖写得再低，装到 Debian 13(glibc 2.41 / Qt 6.8)上也启动不了；
 # 反过来 Debian 13 上打的包在更新的系统上一般能用。
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
-set(CPACK_DEBIAN_PACKAGE_DEPENDS "libqt6sql6-sqlite")
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "libqt6sql6-sqlite, qt6-svg-plugins")
 set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "libqt6waylandclient6")
 
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)

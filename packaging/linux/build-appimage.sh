@@ -15,7 +15,11 @@
 # 产出——复用 cmake/Install.cmake 里的 install() 规则，不在这个脚本里手工
 # cp 任何文件，保证"哪些文件会被打包"只有一份真相(cmake/Install.cmake)。
 #
-# 依赖 FreeRDP3/spice-client-glib/libvncclient/qtermwidget6/qt6keychain 这些
+# **发布用的 AppImage 由 packaging/linux/build-deb13.sh 在 debian:13 容器里调用本脚本打出**：
+# AppImage 不打包 glibc，在哪台机器上构建，就要求目标机器的 glibc 不低于它实际用到的
+# 版本。在开发机(sid)上直接跑本脚本打出的包，只适合本机自测。
+#
+# 依赖 FreeRDP3/spice-client-glib/libvncclient/libssh/qt6keychain 这些
 # 非标准库——linuxdeploy 按 ldd 输出扫描可执行文件的依赖并打包进 AppDir/usr/lib，
 # 只有内核级别的系统库(libc/libm/libGL 等驱动强相关的库)会被排除在外，交由
 # 目标机器自带。脚本最后会打印一次 AppImage 里 usr/lib 下实际打包了哪些 .so，
@@ -25,10 +29,13 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-BUILD_DIR="$REPO_ROOT/build"
-APPDIR="$SCRIPT_DIR/AppDir"
-DIST_DIR="$SCRIPT_DIR/dist"
-CACHE_DIR="$SCRIPT_DIR/.cache"
+# 四个目录都可以用同名环境变量覆盖。packaging/linux/build-deb13.sh 在 debian:13 容器
+# 里调用本脚本时靠这个：源码只读挂载，构建目录用容器那份(Debian 13 的库)，AppDir
+# 放容器自己的临时目录——它开头要 rm -rf，挂载点删不掉。
+BUILD_DIR="${BUILD_DIR:-$REPO_ROOT/build}"
+APPDIR="${APPDIR:-$SCRIPT_DIR/AppDir}"
+DIST_DIR="${DIST_DIR:-$SCRIPT_DIR/dist}"
+CACHE_DIR="${CACHE_DIR:-$SCRIPT_DIR/.cache}"
 
 ARCH="x86_64"
 
@@ -106,7 +113,8 @@ find_tool() {
   fi
   mkdir -p "$CACHE_DIR"
   log "$name 未安装，从 $url 下载到 $cached ..."
-  curl -fL --retry 3 -o "$cached" "$url"
+  # DOWNLOAD_WRAPPER：比如 "proxychains4 -q"，GitHub 要走代理时由调用方传进来。
+  ${DOWNLOAD_WRAPPER:-} curl -fL --retry 3 -o "$cached" "$url"
   chmod +x "$cached"
   echo "$cached"
 }
@@ -203,7 +211,42 @@ if [ -n "$WAYLAND_PLATFORMS" ]; then
   done
 fi
 
+# iconengines：QIcon 加载 .svg 走的是 SVG 图标引擎(libqsvgicon.so)。linuxdeploy-plugin-qt
+# 只部署 imageformats 那一组，不带这个目录——界面上那些 :/icons/*.svg 图标在 AppImage 里
+# 因此可能画不出来(实测 Ubuntu 24.04 上侧边栏图标全空白，起因是构建镜像连 qt6-svg-plugins
+# 都没装；补上包之后 imageformats/libqsvg.so 有了，iconengines 仍然是空的)。
+copy_qt_plugin_dir iconengines
+
 export PATH="$(dirname "$LINUXDEPLOY_PLUGIN_QT"):$PATH"
+
+# ---------------------------------------------------------------------------
+# 5c. 被 linuxdeploy 排除名单挡掉、但必须随包带的库
+#
+# linuxdeploy 默认不打包一批"系统一定有"的库(glibc、GL、X11、fontconfig……)，运行时
+# 用目标机器自带的。大多数没问题，但有的库版本跟构建机差太多时，打进包里的其它库会
+# 调到目标机器上没有的新函数。实测(Debian 13 构建，Ubuntu 24.04 运行)：
+#   libgcrypt.so.20(打包了，Debian 13 版) 调用 gpgrt_add_post_log_func，而
+#   libgpg-error.so.0(被排除，用 Ubuntu 24.04 自带的旧版) 里没有这个函数，
+#   启动直接 "symbol lookup error"。
+# 做法：跑 linuxdeploy 之前自己把这些库复制进 AppDir/usr/lib。linuxdeploy 只是不主动
+# 部署它们，不会删掉已经在 AppDir 里的文件；打包进来的 libgcrypt 按 $ORIGIN 找依赖，
+# 会优先用包里这份新版。以后遇到同类问题往下面列表里加。
+#
+# 核对办法(README 里有完整命令)：在目标系统上把包里所有 ELF 需要的外部符号，跟
+# "包内库 + 系统库"导出的符号比一遍，找不到定义的必须是 0 个。
+# ---------------------------------------------------------------------------
+
+FORCE_BUNDLE_LIBS=(libgpg-error.so.0)
+mkdir -p "$APPDIR/usr/lib"
+for soname in "${FORCE_BUNDLE_LIBS[@]}"; do
+  src="$(ldd "$BUILD_DIR/tatoterm" | awk -v n="$soname" '$1==n{print $3}')"
+  if [ -z "$src" ] || [ ! -f "$src" ]; then
+    log "警告: 程序的依赖里没有 $soname，跳过强制打包"
+    continue
+  fi
+  cp -L "$src" "$APPDIR/usr/lib/$soname"
+  log "强制打包(排除名单里的库): $soname <- $src"
+done
 
 # ---------------------------------------------------------------------------
 # 6. 跑 linuxdeploy，生成 AppImage
@@ -247,8 +290,8 @@ log "完成: $FINAL"
 
 log "AppDir/usr/lib 下打包的第三方库:"
 if [ -d "$APPDIR/usr/lib" ]; then
-  ls "$APPDIR/usr/lib" | grep -Ei 'freerdp|winpr|spice|vnc|keychain|qtermwidget' || \
-    log "警告: 在 AppDir/usr/lib 里没看到 FreeRDP/SPICE/VNC/qtkeychain/qtermwidget 相关的库，需要人工检查是不是被漏掉了"
+  ls "$APPDIR/usr/lib" | grep -Ei 'freerdp|winpr|spice|vnc|keychain|ssh' || \
+    log "警告: 在 AppDir/usr/lib 里没看到 FreeRDP/SPICE/VNC/qtkeychain/libssh 相关的库，需要人工检查是不是被漏掉了"
 else
   log "警告: $APPDIR/usr/lib 不存在"
 fi

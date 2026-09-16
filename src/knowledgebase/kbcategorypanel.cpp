@@ -33,7 +33,10 @@ KbCategoryPanel::KbCategoryPanel(KbDocumentStore *store, QWidget *parent) : QWid
     setObjectName(QStringLiteral("GroupPanel"));
 
     auto *outer = new QVBoxLayout(this);
-    outer->setContentsMargins(0, 0, 0, 0);
+    // 右边留 1px 给 QSS 里 #GroupPanel 的 border-right(分类和文档列表之间那条竖线)——
+    // 跟连接管理器的分组面板同一个问题：边距是 0 的话，下面那个 QScrollArea 的 viewport
+    // 自己填底色，正好盖掉最右边那一列边框像素，竖线就看不见了。宽度要跟 QSS 一致。
+    outer->setContentsMargins(0, 0, 1, 0);
     outer->setSpacing(0);
 
     auto *searchWrap = new QWidget(this);

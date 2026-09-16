@@ -361,7 +361,14 @@ void KbEditorView::updateHeadingActionsChecked()
 
 void KbEditorView::openDocument(const QString &id, bool focusTitle)
 {
-    if (!m_currentId.isEmpty() && m_currentId != id)
+    // **只在真有未保存改动时才保存上一篇。** 以前这里是无条件 save()，而 save() 会把
+    // sidecar 的 updatedAt 打成"现在"——于是"点开另一篇"这个纯读取动作，反而把上一篇
+    // 的修改时间刷新了。列表默认按修改时间倒序，保存完又 emit documentSaved -> 列表
+    // refresh()，结果就是：点第一条打开 A，上一篇 B 被刷新跳到第一条；再点第一条其实是
+    // B，又把 A 刷新跳回来——两篇文档在第一条位置反复互换(用户报的就是这个)。
+    // 顺带还会让这两篇一直显示成"待同步"(unsynced() 看 updatedAt > syncedAt)、每轮同步
+    // 都被重新上传一次。
+    if (!m_currentId.isEmpty() && m_currentId != id && m_dirty)
         save();
 
     m_currentId = id;

@@ -210,6 +210,13 @@ QString KbDocumentStore::loadBody(const QString &id) const
 
 bool KbDocumentStore::saveBody(const QString &id, const QString &markdown)
 {
+    // 内容跟盘上那份一模一样就什么都不做。**尤其是不能刷新 updatedAt**：调用方
+    // (KbEditorView::save())有好几条"顺手保存一下"的路径(切换文档、标题框失焦、
+    // Ctrl+S 连按)，内容没变还打新时间的话，文档会无缘无故跳到"按修改时间"列表
+    // 最前面，也会被同步当成有改动重新上传一遍。
+    if (loadBody(id) == markdown && sidecarExists(id))
+        return true;
+
     QFile f(bodyPath(id));
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
         return false;
@@ -226,6 +233,12 @@ bool KbDocumentStore::saveBody(const QString &id, const QString &markdown)
 bool KbDocumentStore::updateMetadata(const QString &id, const KbDocument &meta)
 {
     KbDocument doc = readSidecar(id);
+    // 同 saveBody()：这几个字段一个都没变就别写，免得平白刷新 updatedAt。
+    if (doc.title == meta.title && doc.categoryPath == meta.categoryPath && doc.tags == meta.tags
+        && doc.sourceHost == meta.sourceHost && doc.shareScope == meta.shareScope
+        && doc.sharedTeamId == meta.sharedTeamId && doc.sharedEditable == meta.sharedEditable)
+        return true;
+
     doc.title = meta.title;
     doc.categoryPath = meta.categoryPath;
     doc.tags = meta.tags;

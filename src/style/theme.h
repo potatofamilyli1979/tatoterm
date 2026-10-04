@@ -126,20 +126,31 @@ constexpr int kCornerRadius = 0;
 
 // --shadow-lg 对应的阴影色(color-mix(#2b2b2d 22%, transparent) 近似)。设计
 // token 原文是"0 12px 32px"(向下偏移)，但实测反馈窗口/弹窗的阴影不应该偏向
-// 一侧，改成四周均匀扩散——SessionWindow/FramelessDialog 都用
-// QGraphicsDropShadowEffect 复现：setOffset(0, kWindowShadowOffsetY)、
-// setBlurRadius(kWindowShadowBlurRadius)、setColor(shadowLgColor())，
-// kWindowShadowOffsetY 因此固定是 0，不是抄 token 那个 12。
+// 一侧，改成四周均匀扩散——怎么画见下面的 paintWindowShadow()。
 inline QColor shadowLgColor() { return QColor(0x2b, 0x2b, 0x2d, static_cast<int>(255 * 0.22)); }
-constexpr int kWindowShadowBlurRadius = 32;
-constexpr int kWindowShadowOffsetY = 0;
 
 // SessionWindow 是 WA_TranslucentBackground 的无边框窗口，真正可见的内容
-// (TopBar+tab 内容)包在里面一层 m_card 里，四周留出这一圈透明边距给阴影
-// "溢出"用，否则 QGraphicsDropShadowEffect 画出来的模糊范围会被窗口自己
-// 的矩形边界裁掉。同时这圈透明边距也是可拖拽缩放窗口的抓取区(GNOME/Mutter
-// 对无边框窗口不会自己补一圈这个东西，见 sessionwindow.cpp 的 edgeAt())。
+// (TopBar+tab 内容)包在里面一层 m_card 里，四周留出这一圈透明边距——阴影就
+// 画在这一圈里(见 paintWindowShadow)，它同时也是可拖拽缩放窗口的抓取区
+// (GNOME/Mutter 对无边框窗口不会自己补一圈这个东西，见 sessionwindow.cpp 的
+// edgeAt())。最大化时这圈边距会变成 0：贴着屏幕边缘本来也没有阴影可画。
 constexpr int kWindowShadowMargin = 24;
+
+// 画无边框窗口的投影：把 cardRect 四周 margin 宽的那一圈涂上去，离卡片边缘 d
+// 像素处的不透明度是 shadowLgColor() 的 alpha 乘以 (1 - d/margin)²。
+//
+// **必须画在窗口自己的 paintEvent 里，不能用 QGraphicsDropShadowEffect。**
+// 实测(2026-10-04，KDE Plasma 6.7 / Wayland / DPR=2)：effect 画的阴影**根本
+// 不会出现在屏幕上**——离屏 QWidget::grab() 里有、真实合成里没有。于是窗口四周
+// 那圈透明边距就裸露成"一圈壁纸"：GNOME 下壁纸颜色深、看不出来，KDE 默认壁纸是
+// 亮的紫蓝渐变，看着就成了"窗口外面多了一条半透明边框"。用纯红阴影做过对照：
+// effect 版在卡片周围一个红像素都没有，下面这个自绘版有 2 万多个。
+//
+// （Windows 上还有另一笔账：effect 的重绘范围会往 shell 外扩一个模糊半径，边距
+// 为 0 时整个越界、UpdateLayeredWindowIndirect 直接失败，之前靠
+// SessionWindow::syncWindowShadow() 在最大化时关掉 effect 绕过去。自绘阴影不
+// 会越界，那套绕行也一并去掉了，见 docs/PORTING_WINDOWS.md。）
+void paintWindowShadow(QPainter &painter, const QRect &cardRect, int margin);
 
 // 绘制 Industry 设计系统里 .blueprint 卡片的招牌视觉——1px 发线边框 + 四角
 // "+"形注册标记(对应 styles.css 的 .blueprint/.corner:11x11px 标记，中心在

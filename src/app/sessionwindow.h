@@ -24,7 +24,6 @@ class SessionStatusBar;
 class TabPreviewPopup;
 class QStackedWidget;
 class QVBoxLayout;
-class QGraphicsDropShadowEffect;
 class QCloseEvent;
 struct ConnectionProfile;
 
@@ -97,6 +96,10 @@ protected:
     void changeEvent(QEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
+    // 窗口投影画在这里(theme::paintWindowShadow)：**不能用
+    // QGraphicsDropShadowEffect**，它在 Wayland/KDE 下根本不会出现在屏幕上，
+    // 见那个函数的注释。
+    void paintEvent(QPaintEvent *event) override;
 
 private:
     struct SessionEntry
@@ -187,14 +190,12 @@ private:
     KbDocumentStore m_kbStore; // 知识库本地存储，构造时 open()，见 .cpp
     TopBar *m_topBar = nullptr;
     QStackedWidget *m_stack = nullptr;
-    // 真正可见的窗口内容包在 shell(挂 QGraphicsDropShadowEffect) 里面的
-    // m_card(挂 #sessionWindowCard 背景)，四周跟 SessionWindow 之间隔着
-    // theme::kWindowShadowMargin 的透明边距(给阴影溢出+拖拽缩放抓取区用，
-    // 见 theme.h 里那个常量的注释)。
+    // 真正可见的窗口内容包在 shell 里面的 m_card(挂 #sessionWindowCard
+    // 背景 + 1px 发线边框)，四周跟 SessionWindow 之间隔着
+    // theme::kWindowShadowMargin 的透明边距——阴影就画在这一圈里(见
+    // SessionWindow::paintEvent())，同时它也是拖拽缩放的抓取区。
     QWidget *m_card = nullptr;
     QVBoxLayout *m_outerLayout = nullptr;
-    // 挂在 shell 上的窗口投影，syncWindowShadow() 要按窗口状态开关它。
-    QGraphicsDropShadowEffect *m_shadow = nullptr;
     ConnectionManagerView *m_connectionManager = nullptr;
     SessionStatusBar *m_statusBar = nullptr;
     ShortcutRouter *m_shortcuts = nullptr;

@@ -367,6 +367,35 @@ void paintBlueprintFrame(QPainter &painter, const QRect &rect)
     painter.restore();
 }
 
+void paintWindowShadow(QPainter &painter, const QRect &cardRect, int margin)
+{
+    if (margin <= 0 || cardRect.isEmpty())
+        return;
+
+    const QColor base = shadowLgColor();
+    // 目标强度 A(d) = base.alpha * (1 - d/margin)^2，d = 离卡片边缘的像素数。
+    // 画法是"叠 margin 个半透明方框"：距卡片 d 处的像素会被所有 i>=d 的框盖到，
+    // 所以第 i 个框要加的 alpha 是 a(i) = A(i-1) - A(i)（差分）——一层层叠出来
+    // 正好等于 A(d)。单层 alpha 只有 0~5，不会叠饱和，也就没有可见的色阶。
+    const auto strength = [&base, margin](int d) {
+        const qreal t = 1.0 - qreal(d) / qreal(margin);
+        return base.alpha() * t * t;
+    };
+
+    painter.save();
+    // 关掉抗锯齿：方框边都是整数像素，开抗锯齿反而会让边缘发虚。
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    painter.setPen(Qt::NoPen);
+    for (int i = 1; i <= margin; ++i) {
+        const int alpha = qRound(strength(i - 1) - strength(i));
+        if (alpha <= 0)
+            continue;
+        painter.setBrush(QColor(base.red(), base.green(), base.blue(), alpha));
+        painter.drawRect(cardRect.adjusted(1 - i, 1 - i, i - 1, i - 1));
+    }
+    painter.restore();
+}
+
 void styleButton(QPushButton *button, ButtonVariant variant)
 {
     // 不再自己拼 QSS 字符串——assets/qss/tatoterm-light.qss 里

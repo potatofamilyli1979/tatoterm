@@ -2,10 +2,6 @@
 
 #include <QFrame>
 
-// 无边框窗口的"卡片"层——主窗口(SessionWindow)和所有弹窗(FramelessDialog)
-// 都是同一套结构：顶层(WA_TranslucentBackground + kWindowShadowMargin 边距)
-// → shell(挂 QGraphicsDropShadowEffect) → card(就是本控件)。
-//
 // 铺满整个卡片、只画 1px 发线边框的透明覆盖层(BlueprintFrame 的内部件)。
 // 鼠标事件穿透，所以窗口边缘的拖拽缩放不受影响。
 class BorderLayer : public QWidget
@@ -23,8 +19,8 @@ protected:
 };
 
 // 无边框窗口的"卡片"层——主窗口(SessionWindow)和所有弹窗(FramelessDialog)
-// 都是同一套结构：顶层(WA_TranslucentBackground + kWindowShadowMargin 边距)
-// → shell(挂 QGraphicsDropShadowEffect) → card(就是本控件)。
+// 都是同一套结构：顶层(WA_TranslucentBackground + kWindowShadowMargin 的透明
+// 边距，阴影由窗口自己的 paintEvent 画在这一圈里) → shell → card(就是本控件)。
 //
 // 背景色仍由 QSS 提供（#sessionWindowCard / #DialogCard），**1px 发线边框由
 // 里面那层 BorderLayer 画**。为什么不直接画在 card 或顶层窗口上：

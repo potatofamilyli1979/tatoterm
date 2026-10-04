@@ -25,6 +25,9 @@ public:
 protected:
     QVBoxLayout *bodyLayout() const { return m_bodyLayout; }
     void changeEvent(QEvent *event) override;
+    // 窗口投影画在这里(theme::paintWindowShadow)：不能用
+    // QGraphicsDropShadowEffect，见那个函数的注释。
+    void paintEvent(QPaintEvent *event) override;
 
 private:
     QLabel *m_titleLabel = nullptr;

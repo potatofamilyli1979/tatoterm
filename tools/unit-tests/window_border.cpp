@@ -7,7 +7,8 @@
 // 这个测试分两半：
 //
 //   A. 合成探针——把窗口结构照抄一遍（顶层透明窗口 + 边距 → shell 挂
-//      QGraphicsDropShadowEffect → card），用四种画法各画一次 1px 边框，逐边数
+//      QGraphicsDropShadowEffect 也不行——它在 Wayland/KDE 下压根不会出现在屏幕
+//      上）→ card），用四种画法各画一次 1px 边框，逐边数那 1px 还剩多少。
 //      那 1px 活下来多少。它钉住的是"边框画在哪一层"这件事：
 //        画在顶层窗口上          -> 右/下整条被 card 盖掉（当年那个现象）
 //        画在 card 自己 paintEvent 里 -> 会被铺到边缘的子控件(TopBar 等)盖掉一段
@@ -29,7 +30,6 @@
 //   QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=1.5  XDG_DATA_HOME=/tmp/wb-data /tmp/window_border
 //   QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=2    XDG_DATA_HOME=/tmp/wb-data /tmp/window_border
 #include <QApplication>
-#include <QGraphicsDropShadowEffect>
 #include <QImage>
 #include <QPainter>
 #include <QTimer>
@@ -131,8 +131,10 @@ static EdgeHits measureEdges(const QImage &img, const QPoint &cardTopLeft, const
     return hits;
 }
 
-// 抓图 + 阴影自检：卡片之外还有多少非全透明像素（有 -> QGraphicsDropShadowEffect
-// 在这条渲染路径里真的生效，测出来的"边框丢了"才是可信的结论）
+// 抓图 + 阴影自检：卡片之外还有多少非全透明像素（有 -> 窗口投影真的画出来了。
+// 投影现在是 SessionWindow/FramelessDialog 自己画的，见 theme::paintWindowShadow；
+// 早先用 QGraphicsDropShadowEffect 时这里也有，但那个在 KDE/Wayland 下只存在于
+// 离屏 grab 里、真实屏幕上根本没有，所以这条自检不能当成"屏幕上也有"的证据）。
 static QImage grabWindow(QWidget *w, const QPoint &cardTopLeft, const QSize &cardSize)
 {
     const QImage img = w->grab().toImage();
@@ -255,11 +257,6 @@ public:
         outer->setSpacing(0);
 
         auto *shell = new QWidget(this);
-        auto *shadow = new QGraphicsDropShadowEffect(shell);
-        shadow->setBlurRadius(theme::kWindowShadowBlurRadius);
-        shadow->setOffset(0, theme::kWindowShadowOffsetY);
-        shadow->setColor(theme::shadowLgColor());
-        shell->setGraphicsEffect(shadow);
         outer->addWidget(shell);
 
         auto *shellLayout = new QVBoxLayout(shell);
@@ -297,12 +294,18 @@ protected:
     // 画在顶层窗口（不在挂阴影的 shell 子树里）的两种写法
     void paintEvent(QPaintEvent *) override
     {
+        QPainter p(this);
+        // 窗口投影：与真实窗口一致，画在外圈透明边距里（见 theme::paintWindowShadow）
+        theme::paintWindowShadow(
+            p, rect().adjusted(theme::kWindowShadowMargin, theme::kWindowShadowMargin,
+                               -theme::kWindowShadowMargin, -theme::kWindowShadowMargin),
+            theme::kWindowShadowMargin);
+
         if (m_mode != TopPaint && m_mode != TopPaintMapped)
             return;
         QRect r = m_card->geometry();
         if (m_mode == TopPaintMapped)
             r = QRect(m_card->mapTo(this, QPoint(0, 0)), m_card->size());
-        QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing, false);
         p.setPen(QPen(kProbeBorder, 1));
         p.setBrush(Qt::NoBrush);

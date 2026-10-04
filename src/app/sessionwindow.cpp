@@ -2,12 +2,12 @@
 
 #include <QApplication>
 #include <QCloseEvent>
-#include <QGraphicsDropShadowEffect>
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QMessageBox>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QSet>
 #include <QSettings>
 #include <QShortcut>
@@ -101,9 +101,10 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
                                        theme::kWindowShadowMargin, theme::kWindowShadowMargin);
     m_outerLayout->setSpacing(0);
 
-    // 阴影和背景分两层：shell 单独扛 QGraphicsDropShadowEffect，m_card 单独
-    // 扛 QSS 背景 + 1px 发线边框——shell 没有任何自己的样式，效果只处理"整个
-    // m_card 子树"这一份已经画好的位图去叠阴影，互不干扰。
+    // 阴影和背景分两层：窗口投影由 SessionWindow::paintEvent() 自己画在外圈那
+    // 圈透明边距里（不能用 QGraphicsDropShadowEffect，它在 Wayland/KDE 下根本
+    // 不会出现在屏幕上，见 theme::paintWindowShadow 的注释）；shell 只当"卡片
+    // 子树"的容器，m_card 单独扛 QSS 背景 + 1px 发线边框，互不干扰。
     //
     // 边框(BlueprintFrame::paintEvent 里画)曾经搁置过一段时间，当时的结论
     // 是"这台机器上边框在效果子树里会画不出来"——那个结论是错的。真正的原因
@@ -112,12 +113,6 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
     // 边距上的上/左两条边看着正常，于是表现成"边线只有半边"。
     // 复现与四边满格的对照在 tools/unit-tests/window_border.cpp。
     auto *shell = new QWidget(this);
-    auto *shadow = new QGraphicsDropShadowEffect(shell);
-    shadow->setBlurRadius(theme::kWindowShadowBlurRadius);
-    shadow->setOffset(0, theme::kWindowShadowOffsetY);
-    shadow->setColor(theme::shadowLgColor());
-    shell->setGraphicsEffect(shadow);
-    m_shadow = shadow;
     m_outerLayout->addWidget(shell);
 
     auto *shellLayout = new QVBoxLayout(shell);
@@ -1098,34 +1093,28 @@ void SessionWindow::handleCloseCurrentTab()
     closeSessionTab(active);
 }
 
-// Windows 上窗口铺满屏幕(最大化 / 全屏会话)时关掉投影，离开时再打开。
+// 窗口铺满屏幕(最大化 / 全屏会话)时阴影无处可画——边距会变成 0(见
+// changeEvent())，这里只需要重画一帧。
 //
-// 现象(实测)：最大化后看起来没铺满、窗口按钮错位、新旧两套画面叠在一起。布局本身
-// 是对的——临时日志确认最大化后边距确实变成 0、shell 和卡片确实铺满——问题出在上屏：
-// 这个窗口是 WA_TranslucentBackground，Windows 上 Qt 用 UpdateLayeredWindowIndirect
-// 提交每一帧，而 QGraphicsDropShadowEffect 的重绘范围会在 shell 四周各扩出一个模糊
-// 半径。边距为 0 时扩出去的这一圈整个落在窗口外面，脏区域越界，系统调用直接失败：
-//     UpdateLayeredWindowIndirect failed ... size=(2880x1704), dirty=(3008x1832 -64, -64)
-// 整帧被丢掉，屏幕上留着最大化之前的旧画面；之后只有不越界的小块重绘能提交成功，于是
-// 新旧拼在一起。X11/Wayland 的合成器会自己裁掉越界区域，所以 Linux 上没有这个问题，
-// 这里也只在 Windows 上做。
-//
-// 铺满屏幕时阴影本来就无处可画，关掉不损失任何东西。普通状态下模糊半径(32)其实也比
-// 边距(24)大，但实测改窗口尺寸不会触发提交失败——越界只有 8px 时不出事，边距为 0、
-// 越界整整一个模糊半径才会——所以阴影参数保持设计稿的值，不为此改动。
-//
-// 打开阴影之前先 activate() 让新边距立刻落到几何上：不然还原的那一刻 shell 还是铺满
-// 的尺寸，这时打开阴影又会越界一次。最后强制整窗重绘，确保提交的是一帧完整的新画面。
+// 历史：以前阴影是挂在 shell 上的 QGraphicsDropShadowEffect，Windows 上窗口铺满时
+// 它的重绘范围会往 shell 外各扩一个模糊半径，脏区域整个越出窗口，
+// UpdateLayeredWindowIndirect 直接失败(整帧被丢、屏幕上留着铺满之前的旧画面，
+// 之后只有不越界的小块重绘能提交成功，新旧拼在一起)，当时靠在这个函数里把 effect
+// 关掉绕过。阴影改成自绘之后(theme::paintWindowShadow)，绘制范围永远在窗口矩形
+// 内，那个坑从根上没有了。
 void SessionWindow::syncWindowShadow()
 {
-#ifdef Q_OS_WIN
-    const bool enable = !(m_fullscreenSessionActive || isMaximized());
-    if (!m_shadow || m_shadow->isEnabled() == enable)
-        return;
-    m_outerLayout->activate();
-    m_shadow->setEnabled(enable);
     update();
-#endif
+}
+
+void SessionWindow::paintEvent(QPaintEvent *)
+{
+    QPainter painter(this);
+    // 阴影画在那圈透明边距里；最大化边距为 0 时这个函数直接返回。
+    const QMargins margins = m_outerLayout->contentsMargins();
+    theme::paintWindowShadow(painter, rect().adjusted(margins.left(), margins.top(), -margins.right(),
+                                                     -margins.bottom()),
+                             margins.left());
 }
 
 void SessionWindow::changeEvent(QEvent *event)

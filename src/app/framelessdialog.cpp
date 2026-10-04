@@ -1,10 +1,10 @@
 #include "app/framelessdialog.h"
 
 #include <QEvent>
-#include <QGraphicsDropShadowEffect>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWindow>
@@ -75,15 +75,11 @@ FramelessDialog::FramelessDialog(QWidget *parent) : QDialog(parent)
                                      theme::kWindowShadowMargin, theme::kWindowShadowMargin);
     outerLayout->setSpacing(0);
 
-    // 阴影单独扛在 shell 身上，不跟 #DialogCard 的 QSS 边框挤在同一个
-    // widget 上——两个叠一起时实测边框整个画不出来，见
-    // sessionwindow.cpp 里 shell/m_card 那处同款拆分的完整注释。
+    // 阴影由 FramelessDialog::paintEvent() 自己画在那圈透明边距里（不能用
+    // QGraphicsDropShadowEffect，见 theme::paintWindowShadow 的注释）；
+    // shell 只当"卡片子树"的容器，#DialogCard 的 QSS 边框也就不会被效果
+    // 子树吃掉。
     auto *shell = new QWidget(this);
-    auto *shadow = new QGraphicsDropShadowEffect(shell);
-    shadow->setBlurRadius(theme::kWindowShadowBlurRadius);
-    shadow->setOffset(0, theme::kWindowShadowOffsetY);
-    shadow->setColor(theme::shadowLgColor());
-    shell->setGraphicsEffect(shadow);
     outerLayout->addWidget(shell);
 
     auto *shellLayout = new QVBoxLayout(shell);
@@ -134,4 +130,13 @@ void FramelessDialog::changeEvent(QEvent *event)
     QDialog::changeEvent(event);
     if (event->type() == QEvent::WindowTitleChange)
         m_titleLabel->setText(windowTitle());
+}
+
+void FramelessDialog::paintEvent(QPaintEvent *)
+{
+    QPainter painter(this);
+    theme::paintWindowShadow(painter,
+                             rect().adjusted(theme::kWindowShadowMargin, theme::kWindowShadowMargin,
+                                             -theme::kWindowShadowMargin, -theme::kWindowShadowMargin),
+                             theme::kWindowShadowMargin);
 }

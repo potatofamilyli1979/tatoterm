@@ -51,6 +51,10 @@ private:
 
     SpiceClient *m_client = nullptr;
 
+    // Shift+Tab 被 Qt 归一成 Key_Backtab 后，修饰键要我们自己补发（见 .cpp 里
+    // keyPressEvent() 那段）——这个标记保证松开时补发的顺序对得上。
+    bool m_backtabSynthesized = false;
+
     // 相对鼠标模式相关状态——跟基类的 m_mouseGrabbed(按键拖拽期间的临时
     // 抓取)是两套独立的抓取，这里是"整段相对模式会话"级别的持续抓取。
     bool m_relativeMode = false;

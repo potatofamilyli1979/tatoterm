@@ -31,4 +31,7 @@ protected:
 
 private:
     RdpClient *m_client = nullptr;
+    // Shift+Tab 被 Qt 归一成 Key_Backtab 后，修饰键要我们自己补发（见 .cpp 里那段）——
+    // 这个标记用来保证松开时补发的顺序对得上。
+    bool m_backtabSynthesized = false;
 };

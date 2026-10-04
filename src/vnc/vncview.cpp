@@ -15,6 +15,10 @@ quint32 qtKeyToKeysymFallback(int qtKey)
     switch (qtKey) {
     case Qt::Key_Backspace: return XK_BackSpace;
     case Qt::Key_Tab: return XK_Tab;
+    // Shift+Tab：Qt 用的是 Key_Backtab(X11 下 nativeVirtualKey() 给 0 ✗)，
+    // RFB 这边本来就是 X11 keysym，直接发 ISO_Left_Tab——这是 X11 里
+    // "Shift 按着的 Tab"的标准 keysym，不需要自己合成 Shift。
+    case Qt::Key_Backtab: return XK_ISO_Left_Tab;
     case Qt::Key_Return:
     case Qt::Key_Enter: return XK_Return;
     case Qt::Key_Escape: return XK_Escape;
@@ -52,6 +56,13 @@ quint32 qtKeyToKeysymFallback(int qtKey)
 #ifndef Q_OS_WIN
 quint32 keysymForEvent(QKeyEvent *event)
 {
+    // Shift+Tab 先短路掉：不能指望 nativeVirtualKey()，X11 下它对 Tab 类按键
+    // 给的是 XK_Tab，Shift 的语义就丢了(远端收到裸 Tab，vim 里往前跳而不是
+    // 缩进)。ISO_Left_Tab 才是 X11 里"Shift 按着的 Tab"那个标准 keysym，RFB
+    // 直接照发即可，不需要自己合成一个 Shift。
+    if (event->key() == Qt::Key_Backtab)
+        return XK_ISO_Left_Tab;
+
     // X11/XCB 平台插件下，nativeVirtualKey() 返回的就是真正的 X11
     // keysym——VNC(RFB)协议要的正好是这个，不需要任何转换表。这是目前
     // 唯一支持的平台(Windows 移植单独立项，见 docs/ARCHITECTURE.md)，

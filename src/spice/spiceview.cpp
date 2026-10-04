@@ -256,6 +256,12 @@ quint32 extendedScancodeForEvdevKeycode(quint32 evdevKeycode)
 }
 #endif
 
+// PC/AT Set-1 扫描码：Tab 与左 Shift。Shift+Tab 在 Qt 里被归一成 Key_Backtab
+// （Shift 修饰位被清掉），而 SPICE 这边修饰键是单独发的，所以这两个码要自己合成
+// 一对按下/松开——见 keyPressEvent()。
+constexpr quint32 kScancodeTab = 0x0F;
+constexpr quint32 kScancodeShiftLeft = 0x2A;
+
 // 这次按键要发给 inputs channel 的扫描码，0 表示不认识、不发。
 quint32 spiceScancodeForEvent(const QKeyEvent *event)
 {
@@ -312,6 +318,17 @@ void SpiceView::keyPressEvent(QKeyEvent *event)
         return;
     }
 
+    if (event->key() == Qt::Key_Backtab) {
+        // Shift+Tab：同 RdpView——Qt 把 Shift 修饰位清掉了，而 SPICE 这边修饰
+        // 键是单独发的，不补的话远端收到的是裸 Tab。
+        if (m_client) {
+            m_client->sendKeyPress(kScancodeShiftLeft);
+            m_client->sendKeyPress(kScancodeTab);
+            m_backtabSynthesized = true;
+        }
+        return;
+    }
+
     const quint32 scancode = spiceScancodeForEvent(event);
     if (scancode != 0 && m_client)
         m_client->sendKeyPress(scancode);
@@ -322,6 +339,15 @@ void SpiceView::keyReleaseEvent(QKeyEvent *event)
 {
     if (event->isAutoRepeat())
         return;
+
+    if (event->key() == Qt::Key_Backtab && m_backtabSynthesized) {
+        m_backtabSynthesized = false;
+        if (m_client) {
+            m_client->sendKeyRelease(kScancodeTab);
+            m_client->sendKeyRelease(kScancodeShiftLeft);
+        }
+        return;
+    }
 
     const quint32 scancode = spiceScancodeForEvent(event);
     if (scancode != 0 && m_client)

@@ -293,7 +293,7 @@ QT_QPA_PLATFORM=offscreen /tmp/sync_refresh
 
 ```bash
 cmake --build build -j8
-for t in settings_layout settings_search rdp_desktop_size bundled_font document_font profile_refresh sync_refresh upgrade_window; do
+for t in settings_layout settings_search rdp_desktop_size bundled_font document_font profile_refresh sync_refresh upgrade_window session_tab_key; do
   bash tools/build_against_app.sh tools/unit-tests/$t.cpp /tmp/$t
 done
 QT_QPA_PLATFORM=offscreen /tmp/settings_layout /tmp
@@ -306,6 +306,7 @@ QT_QPA_PLATFORM=offscreen /tmp/document_font chosen
 QT_QPA_PLATFORM=offscreen /tmp/profile_refresh
 QT_QPA_PLATFORM=offscreen /tmp/sync_refresh
 QT_QPA_PLATFORM=offscreen /tmp/upgrade_window
+QT_QPA_PLATFORM=offscreen /tmp/session_tab_key
 ```
 
 ## `upgrade_window.cpp` —— 左栏"升级"图标点一下会开出两个窗口
@@ -339,3 +340,25 @@ QPointer` 记着当前那一个：同一版本就 `raise()+activateWindow()`，�
 反过来验过这个测试真的钉得住：先把测试编出来、**不重编应用**（链接到的还是旧目标
 代码）跑一遍，正好重现用户的现象（第二下变 2 个窗口、关于页那条变 3 个）；重编应用
 之后再跑全过。
+
+## `session_tab_key.cpp` —— Tab 不该被本地焦点链吃掉
+
+用户反馈：在会话里按 Tab 想补全命令，焦点反而从会话里切了出去（终端、远程桌面
+(RDP/VNC/SPICE) 都是）。
+
+根因不在各个子类的 `keyPressEvent`——那些里都写着“不调用 `QWidget::keyPressEvent`，
+避免这个按键被本地当成 Tab 处理掉”，那句话描述的现象是真的，但防的是另一回事。
+**Tab 是在 `QWidget::event()` 里由 `focusNextPrevChild()` 消费掉的**，它返回 true
+时这个按键就变成了“切换焦点”、**根本走不到 `keyPressEvent`**。修法是在基类那一层
+堵住：`RemoteDisplayView::focusNextPrevChild()` 返回 false（RDP/VNC/SPICE 共用）；
+终端侧的 `TermWidget` 本来就是这么做的。
+
+测试走**真实的 QWidget 焦点机制**（会话控件和普通控件放同一个窗口，发一个 Tab 后断言
+焦点没动），而不是去检查源码里有没有那几行。关键的一条是**对照组**：普通控件按 Tab
+**必须**真的被切走，否则说明 offscreen 下这套窗口根本切不动焦点，后面那些“没切走”
+就都只是假通过。
+
+Shift+Tab 另算一段：Qt 把它归一成 `Qt::Key_Backtab` 并且把 ShiftModifier 清掉了，
+各协议都得自己补——所以这里用 libvterm 实测了字节序列：Tab 是 `\t`，Shift+Tab 必须
+是 CSI Z（`1b 5b 5a`）而不是裸 Tab（如果在远端变成裸 Tab，用户在 vim 里按 Shift+Tab
+会往前跳而不是缩进）。10 项断言。

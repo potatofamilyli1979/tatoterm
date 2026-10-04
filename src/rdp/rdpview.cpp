@@ -45,6 +45,12 @@ quint32 extendedScancodeForEvdevKeycode(quint32 evdevKeycode)
 }
 #endif // !Q_OS_WIN
 
+// PC/AT Set-1 扫描码：Tab 与左 Shift。Shift+Tab 在 Qt 里被归一成 Key_Backtab
+// （Shift 修饰位被清掉），而 RDP 这边修饰键是单独发的，所以这两个码要自己合成
+// 一对按下/松开——见 keyPressEvent()。
+constexpr quint32 kScancodeTab = 0x0F;
+constexpr quint32 kScancodeShiftLeft = 0x2A;
+
 // 把按键事件换算成 RDP 扫描码(PC/AT Set-1，扩展键带 KBDEXT=0x100)；换算不出
 // 返回 0，调用方就不发。
 quint32 rdpScancodeForEvent(const QKeyEvent *event)
@@ -132,6 +138,18 @@ void RdpView::keyPressEvent(QKeyEvent *event)
     if (event->isAutoRepeat())
         return; // 不转发按键自动重复，只发首次按下/松开
 
+    if (event->key() == Qt::Key_Backtab) {
+        // Shift+Tab：Qt 把它归一成 Key_Backtab 并且把 ShiftModifier 清掉了，而
+        // RDP 这边修饰键是**单独发**的（按 Shift 时会另发一个 Key_Shift
+        // 事件），归一之后那个事件就没了——不补的话远端收到的是裸 Tab。
+        if (m_client) {
+            m_client->sendKeyEvent(kScancodeShiftLeft, true);
+            m_client->sendKeyEvent(kScancodeTab, true);
+            m_backtabSynthesized = true;
+        }
+        return;
+    }
+
     if (!m_client)
         return;
     const quint32 scancode = rdpScancodeForEvent(event);
@@ -144,6 +162,15 @@ void RdpView::keyReleaseEvent(QKeyEvent *event)
 {
     if (event->isAutoRepeat())
         return;
+
+    if (event->key() == Qt::Key_Backtab && m_backtabSynthesized) {
+        m_backtabSynthesized = false;
+        if (m_client) {
+            m_client->sendKeyEvent(kScancodeTab, false);
+            m_client->sendKeyEvent(kScancodeShiftLeft, false);
+        }
+        return;
+    }
 
     if (!m_client)
         return;

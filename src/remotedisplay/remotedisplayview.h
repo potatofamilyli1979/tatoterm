@@ -136,6 +136,19 @@ protected:
     void keyPressEvent(QKeyEvent *event) override = 0;
     void keyReleaseEvent(QKeyEvent *event) override = 0;
 
+    // Tab / Shift+Tab 不参与本地的焦点切换：远程桌面里 Tab 是最常用的键
+    // 之一(远程 shell 补全、远程对话框里换控件)，必须原样送给远端。
+    //
+    // **只在子类的 keyPressEvent 里"不调用 QWidget::keyPressEvent"是挡不住
+    // 它的**：Tab 是在 QWidget::event() 里由 focusNextPrevChild() 处理的，
+    // 一旦它返回 true，事件就变成一个焦点切换、根本走不到 keyPressEvent
+    // (RdpView/SpiceView/VncView 的 keyPressEvent 里都写着"不调用
+    // QWidget::keyPressEvent，避免这个按键被本地当成 Tab/快捷键处理掉"，
+    // 那句话描述的现象是对的，但那行代码防的是另一回事)。所以要在这一层
+    // 堵住：返回 false ="这个键别拿去做焦点切换"，事件就会落到
+    // keyPressEvent 里被子类转发出去。
+    bool focusNextPrevChild(bool next) override;
+
     // 子类 keyPressEvent() 开头调用：命中 Ctrl+Alt+Enter(固定组合，交互
     // 规格标了"不开放改键")就切换抓取状态、返回 true(调用方直接 return，
     // 不再往下转发这个按键给远端)。

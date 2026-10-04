@@ -1156,6 +1156,12 @@ void TermWidget::keyPressEvent(QKeyEvent *event)
     case Qt::Key_Tab:
         vterm_keyboard_key(m_vterm, VTERM_KEY_TAB, mod);
         break;
+    case Qt::Key_Backtab:
+        // Shift+Tab：Qt 把它归一成 Key_Backtab(而且不带 ShiftModifier)，终端里
+        // 要发的是 CSI Z。libvterm 没有单独的 BACKTAB 键，它认的是"TAB + SHIFT
+        // 修饰"，所以这里显式传 VTERM_MOD_SHIFT，不能沿用上面那几个修饰位。
+        vterm_keyboard_key(m_vterm, VTERM_KEY_TAB, VTERM_MOD_SHIFT);
+        break;
     case Qt::Key_Escape:
         vterm_keyboard_key(m_vterm, VTERM_KEY_ESCAPE, mod);
         break;

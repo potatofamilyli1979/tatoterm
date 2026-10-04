@@ -223,6 +223,13 @@ bool RemoteDisplayView::event(QEvent *event)
     return QWidget::event(event);
 }
 
+bool RemoteDisplayView::focusNextPrevChild(bool)
+{
+    // Tab / Shift+Tab 留给会话内容，不参与本地的焦点切换——为什么必须在这一层
+    // 堵（而不是在 keyPressEvent 里）见头文件。
+    return false;
+}
+
 void RemoteDisplayView::focusInEvent(QFocusEvent *event)
 {
     QWidget::focusInEvent(event);

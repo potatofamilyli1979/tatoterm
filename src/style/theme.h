@@ -129,11 +129,9 @@ constexpr int kCornerRadius = 0;
 // 实测反馈窗口/弹窗的阴影不应该偏向一侧，改成四周均匀扩散——怎么画见
 // paintWindowShadow()。
 //
-// **强度现在是 0 = 不画投影**。原因：投影就是"把窗口四周那圈背景压暗"，在
-// 深色/纯色壁纸上看不出来，但压在照片这类有细节的壁纸上就是一圈很明显的灰带
-// (用户原话"窗口外侧出现了一圈半透明边框")。窗口外面要么干净、要么有投影，
-// 没有中间状态——想要立体感就把这个值改回 0.10~0.22 左右。
-constexpr double kWindowShadowStrength = 0.0;
+// 改这个值之前先看一眼下面 kWindowShadowMargin 那段：KDE 下"窗口外那圈"很可能
+// 根本不是我们画的，而是 Kvantum 之类的 QStyle 主题引擎画在窗口绘制区里的。
+constexpr double kWindowShadowStrength = 0.22;
 inline QColor shadowLgColor()
 {
     return QColor(0x2b, 0x2b, 0x2d, static_cast<int>(255 * kWindowShadowStrength));
@@ -143,13 +141,18 @@ inline QColor shadowLgColor()
 // (TopBar+tab 内容)包在里面一层 m_card 里，四周留出这一圈透明边距——它是可
 // 拖拽缩放窗口的抓取区(GNOME/Mutter 对无边框窗口不会自己补一圈这个东西，见
 // sessionwindow.cpp 的 edgeAt()，那边直接拿这个常量当 kResizeMargin)，投影
-// (如果开的话，见 kWindowShadowStrength)也画在这一圈里。
+// (见 kWindowShadowStrength)也画在这一圈里。
 //
-// **只要这圈大于 0，投影就会把里面的桌面压暗**，壁纸颜色深时看不出来，照片
-// 壁纸下就是很明显的一圈。原来留 24px(投影半径 32 的那种效果)，2026-10-04 先
-// 收到 10px，随后把投影强度改成 0——那圈于是彻底看不见，而 10px 仍然留给
-// 拖拽缩放用（与 cmcc-spice-poc 的抓取区一致）。
-constexpr int kWindowShadowMargin = 10;
+// 留多宽曾经被折腾过一轮（24 -> 10 -> 又回到 24）：用户看到"窗口外侧多了一圈
+// 半透明边框"，在 GNOME 下正常、KDE 下明显，而且改这个常量那圈的宽窄会跟着变
+// （大边/小边），所以当时当成我们自己的投影在改。**后来查明真凶是 Kvantum 主题
+// 引擎**：它是 QStyle，画的窗口阴影落在**窗口自己的绘制区域**里，也就是我们留的
+// 这圈透明边距上——于是改边距确实会改那圈的宽窄，但根本不关我们投影的事。
+//
+// 教训（下次别再白改）：这类"窗口外多出来的东西"先在**用户的真实启动路径**下测
+// （从 KDE 菜单启动，环境里带那套 QStyle 主题；从终端直接跑是
+// QT_QPA_PLATFORMTHEME=qt6ct + style=Breeze，Kvantum 不生效，怎么测都测不出来）。
+constexpr int kWindowShadowMargin = 24;
 
 // 画无边框窗口的投影：把 cardRect 四周 margin 宽的那一圈涂上去，离卡片边缘 d
 // 像素处的不透明度是 shadowLgColor() 的 alpha 乘以 (1 - d/margin)²。

@@ -131,11 +131,11 @@ static EdgeHits measureEdges(const QImage &img, const QPoint &cardTopLeft, const
     return hits;
 }
 
-// 抓图 + 阴影自检：卡片之外还有多少非全透明像素。投影由窗口自己画
-// (theme::paintWindowShadow)，但强度默认为 0（不画）——所以这里通常是 0，
-// 打了非 0 说明有人把 kWindowShadowStrength 调上去了。**这条不能用来证明
-// "屏幕上也有阴影"**：早先用 QGraphicsDropShadowEffect 时离屏 grab 里有、
-// 真实合成里没有（KDE/Wayland 实测）。
+// 抓图 + 阴影自检：卡片之外还有多少非全透明像素（有 -> 窗口投影真的画出来了）。
+// **这条不能用来证明"屏幕上也有阴影"**：早先用 QGraphicsDropShadowEffect 时离屏
+// grab 里有、真实合成里没有（KDE/Wayland 实测）。
+// 另外注意：KDE 下"窗口外那圈"很可能是 Kvantum 之类的 QStyle 画的，本地从终端跑
+// （style=Breeze）重现不出来，见 theme.h 里 kWindowShadowMargin 的注释。
 static QImage grabWindow(QWidget *w, const QPoint &cardTopLeft, const QSize &cardSize)
 {
     const QImage img = w->grab().toImage();

@@ -62,11 +62,13 @@ UI 设计定稿见 `design/TatoTerm 跨平台工具设计/`（下称"设计稿"�
   `A(d)=alpha·(1-d/margin)²` 的衰减），绘制范围永远在窗口矩形内，顺带把 Windows 上 effect 脏
   区域越界导致 `UpdateLayeredWindowIndirect` 失败那个绕行（`SessionWindow::syncWindowShadow()`）
   也去掉了，见 `docs/PORTING_WINDOWS.md`。
-  ④ **投影强度目前是 0（`theme::kWindowShadowStrength`）**，即外面不画任何东西。因为投影就是
-  "把窗口四周那圈背景压暗"——深色/纯色壁纸上看不出来，压在照片这类有细节的壁纸上就是一圈很
-  明显的灰带（用户原话"窗口外侧出现了一圈半透明边框"，实际就是窗口自己那圈透明边距里的投影）。
-  边距（`kWindowShadowMargin`=10px）仍留着：它是拖拽缩放的抓取区，只是里面不再画东西。想要
-  立体感就把 `kWindowShadowStrength` 改回 0.10~0.22。
+  ④ **"窗口外侧多出一圈半透明边框"不是我们画的**（2026-10-04 查清）：真凶是 **Kvantum 主题
+  引擎**——它是 QStyle，画的窗口阴影落在**窗口自己的绘制区域**里，也就是我们留的那圈透明边距
+  上，所以改 `kWindowShadowMargin` 那圈会跟着变宽变窄（24px 是"大边"、10px 是"小边"），看着
+  像我们的投影，实那么回事。也是为什么从终端跑测不出来：那里的环境是 `QT_QPA_PLATFORMTHEME=
+  qt6ct` + `style=Breeze`，Kvantum 不生效，得从 KDE 菜单启动（或带上 `QT_STYLE_OVERRIDE=
+  kvantum`）才会重现。边距与投影强度已经改回原值（`kWindowShadowMargin`=24、
+  `kWindowShadowStrength`=0.22）。以后再碰到这类"窗口外多出来的东西"，先照这条路查一遍。
   回归测试 `tools/unit-tests/window_border.cpp`：合成探针复现上面①②（画在顶层的两种写法在
   卡边只活下来 48 与 1 个像素、阴影自检也在），再拿真 `FramelessDialog` / 真 `SessionWindow`
   在 DPR 1 / 1.25 / 1.5 / 2 下逐边断言那 1px 真的连到两头。

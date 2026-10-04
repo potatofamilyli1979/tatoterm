@@ -43,7 +43,7 @@ UI 设计定稿见 `design/TatoTerm 跨平台工具设计/`（下称"设计稿"�
 - **凭据流程**（交互规格 04）：首次连接需要密码时在会话区内联询问（不弹独立窗口），默认勾选
   "保存到系统密钥链"；密钥链未解锁时先提示解锁、解锁后自动继续，拒绝则退回手输一次且不保存。
 - **无边框窗口的 chrome 是三层：透明边距 → shell → card(`BlueprintFrame`)**。
-  最外层是 `WA_TranslucentBackground` 的窗口 + 一圈 `kWindowShadowMargin`(24px) 的透明边距，
+  最外层是 `WA_TranslucentBackground` 的窗口 + 一圈 `kWindowShadowMargin`（10px）的透明边距，
   **窗口投影就画在这一圈里、由窗口自己的 `paintEvent` 画**（`theme::paintWindowShadow()`）；
   card 的背景来自 QSS（`#sessionWindowCard` / `#DialogCard`），**1px 发线边框由 card 上面那层
   铺满、置顶、鼠标穿透的透明覆盖层画**（`src/app/blueprintframe.h` 里的 `BorderLayer`）。

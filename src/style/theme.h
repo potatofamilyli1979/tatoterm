@@ -133,8 +133,14 @@ inline QColor shadowLgColor() { return QColor(0x2b, 0x2b, 0x2d, static_cast<int>
 // (TopBar+tab 内容)包在里面一层 m_card 里，四周留出这一圈透明边距——阴影就
 // 画在这一圈里(见 paintWindowShadow)，它同时也是可拖拽缩放窗口的抓取区
 // (GNOME/Mutter 对无边框窗口不会自己补一圈这个东西，见 sessionwindow.cpp 的
-// edgeAt())。最大化时这圈边距会变成 0：贴着屏幕边缘本来也没有阴影可画。
-constexpr int kWindowShadowMargin = 24;
+// edgeAt()，那边直接拿这个常量当 kResizeMargin)。
+//
+// **这圈留得越宽，在亮壁纸上越像"窗口外面多了一条边框"**：那圈里显示的是桌面
+// 背景，只有靠近卡片的那几像素被阴影压暗，其余部分就是裸露的壁纸；壁纸颜色深
+// (GNOME 下常见)时看不出来，KDE 的亮紫蓝渐变壁纸下就成了很明显的一圈。原来是
+// 24px，2026-10-04 收到 10px —— 跟 cmcc-spice-poc 的抓取区一致，抓拽缩放还
+// 够用，而外圈只剩 10px 的投影，看着就是贴着窗口的阴影了。
+constexpr int kWindowShadowMargin = 10;
 
 // 画无边框窗口的投影：把 cardRect 四周 margin 宽的那一圈涂上去，离卡片边缘 d
 // 像素处的不透明度是 shadowLgColor() 的 alpha 乘以 (1 - d/margin)²。

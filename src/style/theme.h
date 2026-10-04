@@ -124,22 +124,31 @@ constexpr int kMinWindowHeight = 600;
 // 见文件顶部说明——这里就不重复定义 --radius-sm/md/lg 三档了，全局用 0。
 constexpr int kCornerRadius = 0;
 
-// --shadow-lg 对应的阴影色(color-mix(#2b2b2d 22%, transparent) 近似)。设计
-// token 原文是"0 12px 32px"(向下偏移)，但实测反馈窗口/弹窗的阴影不应该偏向
-// 一侧，改成四周均匀扩散——怎么画见下面的 paintWindowShadow()。
-inline QColor shadowLgColor() { return QColor(0x2b, 0x2b, 0x2d, static_cast<int>(255 * 0.22)); }
+// --shadow-lg 对应的阴影色(color-mix(#2b2b2d NN%, transparent) 近似)，NN 就是
+// 下面的 kWindowShadowStrength。设计 token 原文是"0 12px 32px"(向下偏移)，但
+// 实测反馈窗口/弹窗的阴影不应该偏向一侧，改成四周均匀扩散——怎么画见
+// paintWindowShadow()。
+//
+// **强度现在是 0 = 不画投影**。原因：投影就是"把窗口四周那圈背景压暗"，在
+// 深色/纯色壁纸上看不出来，但压在照片这类有细节的壁纸上就是一圈很明显的灰带
+// (用户原话"窗口外侧出现了一圈半透明边框")。窗口外面要么干净、要么有投影，
+// 没有中间状态——想要立体感就把这个值改回 0.10~0.22 左右。
+constexpr double kWindowShadowStrength = 0.0;
+inline QColor shadowLgColor()
+{
+    return QColor(0x2b, 0x2b, 0x2d, static_cast<int>(255 * kWindowShadowStrength));
+}
 
 // SessionWindow 是 WA_TranslucentBackground 的无边框窗口，真正可见的内容
-// (TopBar+tab 内容)包在里面一层 m_card 里，四周留出这一圈透明边距——阴影就
-// 画在这一圈里(见 paintWindowShadow)，它同时也是可拖拽缩放窗口的抓取区
-// (GNOME/Mutter 对无边框窗口不会自己补一圈这个东西，见 sessionwindow.cpp 的
-// edgeAt()，那边直接拿这个常量当 kResizeMargin)。
+// (TopBar+tab 内容)包在里面一层 m_card 里，四周留出这一圈透明边距——它是可
+// 拖拽缩放窗口的抓取区(GNOME/Mutter 对无边框窗口不会自己补一圈这个东西，见
+// sessionwindow.cpp 的 edgeAt()，那边直接拿这个常量当 kResizeMargin)，投影
+// (如果开的话，见 kWindowShadowStrength)也画在这一圈里。
 //
-// **这圈留得越宽，在亮壁纸上越像"窗口外面多了一条边框"**：那圈里显示的是桌面
-// 背景，只有靠近卡片的那几像素被阴影压暗，其余部分就是裸露的壁纸；壁纸颜色深
-// (GNOME 下常见)时看不出来，KDE 的亮紫蓝渐变壁纸下就成了很明显的一圈。原来是
-// 24px，2026-10-04 收到 10px —— 跟 cmcc-spice-poc 的抓取区一致，抓拽缩放还
-// 够用，而外圈只剩 10px 的投影，看着就是贴着窗口的阴影了。
+// **只要这圈大于 0，投影就会把里面的桌面压暗**，壁纸颜色深时看不出来，照片
+// 壁纸下就是很明显的一圈。原来留 24px(投影半径 32 的那种效果)，2026-10-04 先
+// 收到 10px，随后把投影强度改成 0——那圈于是彻底看不见，而 10px 仍然留给
+// 拖拽缩放用（与 cmcc-spice-poc 的抓取区一致）。
 constexpr int kWindowShadowMargin = 10;
 
 // 画无边框窗口的投影：把 cardRect 四周 margin 宽的那一圈涂上去，离卡片边缘 d

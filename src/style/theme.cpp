@@ -369,10 +369,10 @@ void paintBlueprintFrame(QPainter &painter, const QRect &rect)
 
 void paintWindowShadow(QPainter &painter, const QRect &cardRect, int margin)
 {
-    if (margin <= 0 || cardRect.isEmpty())
-        return;
-
     const QColor base = shadowLgColor();
+    // 强度为 0（当前默认）时什么都不画——窗口外面就是桌面本身，那圈投影看不见。
+    if (margin <= 0 || cardRect.isEmpty() || base.alpha() == 0)
+        return;
     // 目标强度 A(d) = base.alpha * (1 - d/margin)^2，d = 离卡片边缘的像素数。
     // 画法是"叠 margin 个半透明方框"：距卡片 d 处的像素会被所有 i>=d 的框盖到，
     // 所以第 i 个框要加的 alpha 是 a(i) = A(i-1) - A(i)（差分）——一层层叠出来

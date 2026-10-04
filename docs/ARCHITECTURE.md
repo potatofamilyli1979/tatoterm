@@ -56,11 +56,17 @@ UI 设计定稿见 `design/TatoTerm 跨平台工具设计/`（下称"设计稿"�
   不见；正解是**半像素内缩的 `QRectF`**（`theme::paintHairlineBorder()`）；
   ③ **投影不能用 `QGraphicsDropShadowEffect`**：实测（KDE Plasma 6.7 / Wayland / DPR=2）它画的
   阴影**根本不会出现在屏幕上**——离屏 `QWidget::grab()` 里有、真实合成里没有（纯红阴影的对照
-  实验：effect 版卡片周围一个红像素都没有，自绘版两万多个）。于是那圈透明边距裸露成"一圈
-  壁纸"：GNOME 下壁纸颜色深看着没事，KDE 默认壁纸是亮的紫蓝渐变，就成了"窗口外多一圈半透明
-  边框"。改用窗口自绘（多层半透明方框叠出 `A(d)=alpha·(1-d/margin)²` 的衰减）之后，绘制范围
-  永远在窗口矩形内，顺带把 Windows 上 effect 脏区域越界导致 `UpdateLayeredWindowIndirect` 失败
-  那个绕行（`SessionWindow::syncWindowShadow()`）也去掉了，见 `docs/PORTING_WINDOWS.md`。
+  实验：effect 版卡片周围一个红像素都没有，自绘版两万多个；同一台机器上 Qt 6.10.2 却是正常的，
+  所以这是 6.11 的行为变化）。
+  投影现在由窗口自绘（`theme::paintWindowShadow()`，多层半透明方框叠出
+  `A(d)=alpha·(1-d/margin)²` 的衰减），绘制范围永远在窗口矩形内，顺带把 Windows 上 effect 脏
+  区域越界导致 `UpdateLayeredWindowIndirect` 失败那个绕行（`SessionWindow::syncWindowShadow()`）
+  也去掉了，见 `docs/PORTING_WINDOWS.md`。
+  ④ **投影强度目前是 0（`theme::kWindowShadowStrength`）**，即外面不画任何东西。因为投影就是
+  "把窗口四周那圈背景压暗"——深色/纯色壁纸上看不出来，压在照片这类有细节的壁纸上就是一圈很
+  明显的灰带（用户原话"窗口外侧出现了一圈半透明边框"，实际就是窗口自己那圈透明边距里的投影）。
+  边距（`kWindowShadowMargin`=10px）仍留着：它是拖拽缩放的抓取区，只是里面不再画东西。想要
+  立体感就把 `kWindowShadowStrength` 改回 0.10~0.22。
   回归测试 `tools/unit-tests/window_border.cpp`：合成探针复现上面①②（画在顶层的两种写法在
   卡边只活下来 48 与 1 个像素、阴影自检也在），再拿真 `FramelessDialog` / 真 `SessionWindow`
   在 DPR 1 / 1.25 / 1.5 / 2 下逐边断言那 1px 真的连到两头。

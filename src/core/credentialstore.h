@@ -16,8 +16,8 @@
 // 切到 KDE 之后，之前存在 gnome-keyring 里的密码在 KWallet 里并不存在，load()
 // 会返回空——而调用方把"空密码"当成"没保存过密码"原样发给服务器，界面上只看到
 // 一句笼统的"认证失败"(实测：切到 KDE 后所有 SSH 连接都认证失败)。
-// 所以 load() 在当前后端读不到时，会直接用 DBus 问一次 Secret Service，读到就
-// 顺手写回当前后端(首次使用即完成迁移)，并把结果记进日志。
+// 所以 load() 在当前后端读不到时，会直接用 DBus 问另外那个密钥库(Secret Service 与
+// KWallet 两个方向都查)，读到就顺手写回当前后端(首次使用即完成迁移)，并记进日志。
 class CredentialStore : public QObject
 {
     Q_OBJECT
@@ -47,9 +47,13 @@ public:
     QString loadSync(const QString &key);
 
 private:
-    // Secret Service(gnome-keyring 等)直读兜底，见上面的说明。读不到返回空字符串。
-    // 非 Linux 构建里是个永远返回空的桩。
+    // 另一个密钥库里的直读兜底，见上面的说明：先 Secret Service 后 KWallet，两个方向
+    // 都覆盖。读不到返回空字符串；非 Linux 构建里是永远返回空的桩。
+    // source 回填读到密码的那个密钥库名字，只用于日志（日志写死成某一个的话，
+    // 排查时会把来源看反——实测反方向那次就被写成了 Secret Service）。
+    static QString readFromOtherKeychain(const QString &key, QString *source);
     static QString readFromSecretService(const QString &key);
+    static QString readFromKWallet(const QString &key);
 
     // 固定的 service 名字空间——qtkeychain 的 service 参数用来在同一个
     // 系统密钥链里区分不同应用，所有 TatoTerm 的凭据都落在这一个 service

@@ -95,9 +95,10 @@ void CredentialStore::load(const QString &key, std::function<void(bool ok, QStri
 
         // 当前后端里没有——可能是换过桌面环境，密码还留在另一个密钥库里。
         // 见头文件里的说明。
-        const QString migrated = readFromSecretService(key);
+        QString source;
+        const QString migrated = readFromOtherKeychain(key, &source);
         if (!migrated.isEmpty()) {
-            qInfo() << "[credentials] 当前密钥链里没有这条密码，从 Secret Service 读到并写回:" << key;
+            qInfo() << "[credentials] 当前密钥链里没有这条密码，从" << source << "读到并写回:" << key;
             // fire-and-forget：写回失败也不影响这次取用，下次再试一遍。
             store(key, migrated, [key](bool stored, QString error) {
                 if (!stored)
@@ -116,8 +117,35 @@ void CredentialStore::load(const QString &key, std::function<void(bool ok, QStri
     job->start();
 }
 
-// 直接按 Secret Service 的 DBus 接口读一条密码。读不到(服务不在、条目不存在、
-// 集合锁着且需要弹框解锁)一律返回空字符串，调用方按"没有保存过密码"处理。
+// 绕过 qtkeychain，直接问两个密钥库要一条密码：先 Secret Service(gnome-keyring 等)，
+// 再 KWallet。两个方向都要有——从 GNOME 切到 KDE 的用户密码在 Secret Service 里，
+// 反过来从 KDE 切回 GNOME 的在 KWallet 里。当前后端那一个在这之前已经失败过了，
+// 再问一次也只是多一次本机 DBus 调用，不值得为"跳过它"引入桌面环境判断。
+//
+// 读不到(服务不在、条目不存在、需要弹框解锁)一律返回空字符串，调用方按"没有保存过
+// 密码"处理。
+QString CredentialStore::readFromOtherKeychain(const QString &key, QString *source)
+{
+#ifdef TATOTERM_HAVE_DBUS
+    const QString fromSecretService = readFromSecretService(key);
+    if (!fromSecretService.isEmpty()) {
+        if (source != nullptr)
+            *source = QStringLiteral("Secret Service");
+        return fromSecretService;
+    }
+    const QString fromKWallet = readFromKWallet(key);
+    if (!fromKWallet.isEmpty() && source != nullptr)
+        *source = QStringLiteral("KWallet");
+    return fromKWallet;
+#else
+    Q_UNUSED(key);
+    Q_UNUSED(source);
+    return QString();
+#endif
+}
+
+// Secret Service(org.freedesktop.secrets)。属性名跟 qtkeychain 自己写入时一致：
+// server=服务名、user=键名。
 QString CredentialStore::readFromSecretService(const QString &key)
 {
 #ifdef TATOTERM_HAVE_DBUS
@@ -174,6 +202,49 @@ QString CredentialStore::readFromSecretService(const QString &key)
     QDBusInterface session(QStringLiteral("org.freedesktop.secrets"), sessionPath.path(),
                            QStringLiteral("org.freedesktop.Secret.Session"), bus);
     session.call(QStringLiteral("Close"));
+    return secret;
+#else
+    Q_UNUSED(key);
+    return QString();
+#endif
+}
+
+// KWallet(org.kde.kwalletd6)。qtkeychain 的 KWallet 后端把条目放在以服务名命名的
+// 文件夹下，键名就是 credentialRef，所以这里按同样的位置取。
+QString CredentialStore::readFromKWallet(const QString &key)
+{
+#ifdef TATOTERM_HAVE_DBUS
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected())
+        return QString();
+    QDBusInterface wallet(QStringLiteral("org.kde.kwalletd6"), QStringLiteral("/modules/kwalletd6"),
+                          QStringLiteral("org.kde.KWallet"), bus);
+    if (!wallet.isValid())
+        return QString(); // 没有 KWallet(纯 GNOME 环境很常见)
+
+    QDBusReply<QString> nameReply = wallet.call(QStringLiteral("networkWallet"));
+    const QString walletName = nameReply.isValid() ? nameReply.value() : QStringLiteral("kdewallet");
+
+    // **钱包没打开就不碰**：open() 在钱包锁着时会弹系统解锁框，而取密码发生在建立
+    // 连接的同步路径上(loadSync)，弹框会把界面卡住。跟上面"锁着的 Secret Service
+    // 条目不解锁"是同一条原则——用户自己解锁过之后，下次连接自然就读到了。
+    QDBusReply<bool> openReply = wallet.call(QStringLiteral("isOpen"), walletName);
+    if (!openReply.isValid() || !openReply.value())
+        return QString();
+
+    QDBusReply<int> handleReply = wallet.call(QStringLiteral("open"), walletName, qlonglong(0), kService);
+    if (!handleReply.isValid() || handleReply.value() < 0)
+        return QString();
+    const int handle = handleReply.value();
+
+    QString secret;
+    QDBusReply<bool> hasFolder = wallet.call(QStringLiteral("hasFolder"), handle, kService, kService);
+    if (hasFolder.isValid() && hasFolder.value()) {
+        QDBusReply<QString> read = wallet.call(QStringLiteral("readPassword"), handle, kService, key, kService);
+        if (read.isValid())
+            secret = read.value();
+    }
+    wallet.call(QStringLiteral("close"), handle, false, kService);
     return secret;
 #else
     Q_UNUSED(key);

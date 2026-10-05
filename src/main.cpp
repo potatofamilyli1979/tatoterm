@@ -197,6 +197,12 @@ int main(int argc, char *argv[])
         SessionWindow *w = ensureWindow();
         QTimer::singleShot(0, w, [w]() { w->openLocalTerminal(); });
     });
+    // 托盘左键单击：已经有本地终端就切过去，没有才新建，见
+    // SessionWindow::activateOrOpenLocalTerminal()。
+    QObject::connect(&tray, &TrayIcon::openLocalTerminalRequested, &app, [&]() {
+        SessionWindow *w = ensureWindow();
+        QTimer::singleShot(0, w, [w]() { w->activateOrOpenLocalTerminal(); });
+    });
     // 直接调 QApplication::quit() 会整个跳过 SessionWindow::closeEvent()
     // (那只在真的收到 QCloseEvent 时才跑，托盘菜单"退出"这个动作根本不会
     // 关闭/触发任何窗口的 close())——"有活动会话时逐条确认/转后台保持"这

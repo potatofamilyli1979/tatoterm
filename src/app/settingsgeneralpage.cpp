@@ -97,7 +97,10 @@ SettingsGeneralPage::SettingsGeneralPage(QWidget *parent) : QWidget(parent)
 
     auto *trayClickCombo = new QComboBox(this);
     trayClickCombo->addItem(tr("打开连接管理器"), QStringLiteral("openManager"));
-    trayClickCombo->addItem(tr("新建本地终端"), QStringLiteral("newTerminal"));
+    // 文案是"打开"不是"新建"：已经有本地终端时会切到最近那个，不再开新的
+    // (见 SessionWindow::activateOrOpenLocalTerminal())。设置键沿用 newTerminal，
+    // 改键名会让老用户的这项设置失效。
+    trayClickCombo->addItem(tr("打开本地终端"), QStringLiteral("newTerminal"));
     const QString savedTrayClick =
         settings.value(QStringLiteral("app/trayLeftClick"), QStringLiteral("openManager")).toString();
     const int trayClickIndex = trayClickCombo->findData(savedTrayClick);
@@ -107,7 +110,7 @@ SettingsGeneralPage::SettingsGeneralPage(QWidget *parent) : QWidget(parent)
         s.setValue(QStringLiteral("app/trayLeftClick"), trayClickCombo->itemData(index).toString());
     });
     trayRows->addWidget(settingswidgets::makeSettingsRow(
-        this, tr("托盘左键单击"), tr("有窗口时一律激活置前，此项只管无窗口的情形"),
+        this, tr("托盘左键单击"), tr("有窗口时一律激活置前，此项只管无窗口的情形；已有本地终端时切过去，不新建"),
         trayClickCombo));
 
     const QString closeAction =

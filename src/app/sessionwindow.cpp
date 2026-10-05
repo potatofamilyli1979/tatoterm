@@ -247,6 +247,24 @@ void SessionWindow::openLocalTerminal()
     addSession(new LocalTerminalSession(this));
 }
 
+// 托盘左键单击走这条路：**已经有本地终端就切过去，不再新建**。左键是随手点的
+// 动作，原来每点一次就开一个一模一样的空终端，攒一堆没有意义(用户反馈)。
+// 菜单里的"新建本地终端"仍然调 openLocalTerminal() 每次都新建——那一项的名字
+// 就是"新建"，行为不该变。
+//
+// 选**最近开的那个**(从后往前找)：多开着几个终端时，用户心里想的通常是刚才那个。
+void SessionWindow::activateOrOpenLocalTerminal()
+{
+    for (int i = m_sessions.size() - 1; i >= 0; --i) {
+        const SessionEntry &entry = m_sessions.at(i);
+        if (entry.view != nullptr && entry.view->protocol() == SessionView::Protocol::Local) {
+            m_topBar->tabBar()->setActiveTab(entry.tabId);
+            return;
+        }
+    }
+    openLocalTerminal();
+}
+
 QVector<qint64> SessionWindow::restorableSessionProfileIds() const
 {
     QVector<qint64> ids;

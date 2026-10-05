@@ -30,6 +30,10 @@ public:
 
 signals:
     void newLocalTerminalRequested();
+    // 托盘左键单击("托盘左键单击 = 打开本地终端"时)。跟菜单里的"新建本地终端"分开：
+    // 菜单那一项顾名思义每次都新建，而左键是随手点的，已经有终端开着就该切过去，
+    // 不然点几次就攒出几个一模一样的空终端。
+    void openLocalTerminalRequested();
     void openConnectionManagerRequested();
     void quitRequested();
     // 右键菜单真正弹出之前触发——main.cpp 借这个时机调

@@ -48,6 +48,8 @@ public:
     // 复用"逻辑)——托盘菜单、连接管理器里明确点"本地终端"都走这一个方法，
     // 这几处都是用户明确要本地终端的意思，不受"默认新建"设置影响。
     void openLocalTerminal();
+    // 托盘左键用：已经有本地终端 tab 就切到最近开的那个，没有才新建。见实现处。
+    void activateOrOpenLocalTerminal();
 
     // 临时/实验性入口——开一个用 ExperimentalLocalSession(ptyqt + libvterm，
     // 不是 QTermWidget)承载的本地终端 tab，用来在真实窗口里对比新终端组件

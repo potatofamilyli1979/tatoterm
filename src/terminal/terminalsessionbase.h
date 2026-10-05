@@ -34,6 +34,7 @@ class TerminalSessionBase : public SessionView
 
 public:
     explicit TerminalSessionBase(QWidget *parent = nullptr);
+    ~TerminalSessionBase() override;
 
     QString tabTitle() const override { return m_title; }
     ConnectionState state() const override { return m_state; }

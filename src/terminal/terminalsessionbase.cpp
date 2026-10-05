@@ -19,6 +19,19 @@ TerminalSessionBase::TerminalSessionBase(QWidget *parent) : SessionView(parent)
     buildUi();
 }
 
+// 析构途中还会收到一次"终端进程退出"：~TermWidget() 里 kill() 掉 shell，
+// QProcess::finished 是同步发出来的，于是 notifySessionFinished() ->
+// setState() -> stateChanged -> SessionWindow 里刷新 tab/状态栏的那个 lambda
+// 全都在这时候跑。而此刻这个会话的派生部分已经析构完、窗口往往也正在销毁，
+// 实测必然段错误(关闭还开着本地终端的窗口，退出码 139)。
+//
+// m_finishHandled 本来就是"结束只处理一次"的标记，这里提前置上，把那次迟到的
+// 信号挡在源头——比在 SessionWindow 那边逐处判断对象是否还活着可靠。
+TerminalSessionBase::~TerminalSessionBase()
+{
+    m_finishHandled = true;
+}
+
 void TerminalSessionBase::buildUi()
 {
     auto *layout = new QVBoxLayout(this);

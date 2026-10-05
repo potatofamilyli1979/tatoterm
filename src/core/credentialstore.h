@@ -4,16 +4,20 @@
 #include <QString>
 #include <functional>
 
-// 系统密钥链(Linux libsecret / Windows Credential Manager，通过 qtkeychain
-// 统一接口)的薄封装。ConnectionProfile::credentialRef 存的就是这里用的
-// key，profile 本身永远不直接存密码明文。
+// 系统密钥链(Linux 的 Secret Service/KWallet、Windows 的凭据管理器，通过
+// qtkeychain 统一接口)的薄封装。ConnectionProfile::credentialRef 存的就是这里
+// 用的 key，profile 本身永远不直接存密码明文。
 //
-// 调用方：connectiondialog.cpp(密码认证时"保存到系统密钥链")；
-// RDP/SPICE/VNC 自己实现协议握手，直接调 load() 把密码传给对应协议库；
-// SshSession 是 spawn 系统 `ssh` 命令接到 PTY 上(见 terminal/sshsession.h)，
-// 不能像协议库那样直接把密码传参——改用 loadSync() + `sshpass -e`(通过
-// 环境变量喂给子进程，见 sshsession.cpp)，系统没装 sshpass 时退回原来的
-// "ssh 自己在终端里交互式询问"。
+// 调用方：connectiondialog.cpp(密码认证时"保存到系统密钥链")；各协议客户端
+// (SSH/RDP/SPICE/VNC)在建立连接前用 load()/loadSync() 取出密码传给协议库。
+//
+// **Linux 上后端是按桌面环境选的，换桌面会读不到旧密码**：qtkeychain 检测到
+// KDE 就用 KWallet，其余桌面用 Secret Service(gnome-keyring 等)。用户从 GNOME
+// 切到 KDE 之后，之前存在 gnome-keyring 里的密码在 KWallet 里并不存在，load()
+// 会返回空——而调用方把"空密码"当成"没保存过密码"原样发给服务器，界面上只看到
+// 一句笼统的"认证失败"(实测：切到 KDE 后所有 SSH 连接都认证失败)。
+// 所以 load() 在当前后端读不到时，会直接用 DBus 问一次 Secret Service，读到就
+// 顺手写回当前后端(首次使用即完成迁移)，并把结果记进日志。
 class CredentialStore : public QObject
 {
     Q_OBJECT
@@ -43,6 +47,10 @@ public:
     QString loadSync(const QString &key);
 
 private:
+    // Secret Service(gnome-keyring 等)直读兜底，见上面的说明。读不到返回空字符串。
+    // 非 Linux 构建里是个永远返回空的桩。
+    static QString readFromSecretService(const QString &key);
+
     // 固定的 service 名字空间——qtkeychain 的 service 参数用来在同一个
     // 系统密钥链里区分不同应用，所有 TatoTerm 的凭据都落在这一个 service
     // 下，靠 key(=credentialRef) 互相区分。

@@ -2,6 +2,7 @@
 
 #include <QAction>
 #include <QCoreApplication>
+#include <QDebug>
 #include <QLocale>
 #include <QSettings>
 #include <QMenu>
@@ -9,6 +10,7 @@
 
 #include "ssh/sftppanel.h"
 #include "ssh/shellintegration.h"
+#include "ssh/sshjumpauth.h"
 #include "ssh/sshworker.h"
 #include "terminal/experimental/termwidget.h"
 
@@ -36,19 +38,7 @@ QString formatTransfer(bool upload, const QString &name, quint64 done, quint64 t
     return text;
 }
 
-// 跳板机目标的字符串形式。libssh 的 SSH_OPTIONS_PROXYJUMP 收的就是 OpenSSH
-// `-J` 那套语法：[user@]host[:port]。
-QString formatJumpTarget(const QString &username, const QString &host, quint16 port)
-{
-    QString dest;
-    if (!username.isEmpty())
-        dest += username + QStringLiteral("@");
-    dest += host;
-    if (port != 0 && port != 22)
-        dest += QStringLiteral(":") + QString::number(port);
-    return dest;
-}
-
+// 跳板机目标的字符串形式见 ssh/sshjumpauth.h（跟「测试连接」共用同一份拼法）。
 QString displayTarget(const QString &username, const QString &host, quint16 port)
 {
     QString dest;
@@ -67,8 +57,8 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
     // 见 TerminalSessionBase::setAutoCloseTabOnFinish() 的注释。
     setAutoCloseTabOnFinish(false);
 
-    const QString title =
-        params.displayName.isEmpty() ? displayTarget(params.username, params.host, params.port) : params.displayName;
+    const QString logTarget = displayTarget(params.username, params.host, params.port);
+    const QString title = params.displayName.isEmpty() ? logTarget : params.displayName;
     startExternalStream(title);
 
     SshWorker::ConnectParams wp;
@@ -81,7 +71,7 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
     wp.proxy = params.proxy;
     wp.proxyPassword = params.proxyPassword;
     if (params.hasJumpHost) {
-        wp.jumpHost = formatJumpTarget(params.jumpUsername, params.jumpHost, params.jumpPort);
+        wp.jumpHost = sshJumpTarget(params.jumpUsername, params.jumpHost, params.jumpPort);
         wp.jumpPrivateKeyPath = params.jumpPrivateKeyPath;
         wp.jumpPassword = params.jumpPassword;
     }
@@ -105,17 +95,22 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
     connect(term, &TermWidget::resizeRequested, this,
             [this](int cols, int rows) { m_worker->resizePty(cols, rows); });
 
-    connect(m_worker, &SshWorker::connected, this, [this]() {
+    connect(m_worker, &SshWorker::connected, this, [this, logTarget]() {
+        qInfo().noquote() << "[sshsession] 已连接:" << logTarget;
         setState(ConnectionState::Connected);
         // 用户显式开过 shell 集成才注入。默认关——往别人的 shell 里敲东西不是
         // 可以顺手替他决定的事。见 ssh/shellintegration.h。
         if (QSettings().value(QStringLiteral("ssh/shellIntegration"), false).toBool())
             m_worker->sendData(shellintegration::promptCommandLine().toUtf8());
     });
-    connect(m_worker, &SshWorker::errorOccurred, this, [this, term](const QString &message) {
+    connect(m_worker, &SshWorker::errorOccurred, this, [this, term, logTarget](const QString &message) {
         // 错误直接画进终端画面，而不是弹对话框——交互规格要求状态只在 tab 标记、
         // 状态栏、会话内提示三处表达。红色 + 换行，跟远端输出区分开。
         term->feedIncoming(QStringLiteral("\r\n\033[1;31m%1\033[0m\r\n").arg(message).toUtf8());
+        // 同时落一份到应用日志：原来只有终端画面里有原因，tab 一关就查不到了，
+        // 用户反馈"连接失败"时日志里一条线索都没有。只记目标(不含任何凭据)和
+        // libssh 的原始错误文本。
+        qWarning().noquote() << "[sshsession] 连接失败:" << logTarget << "-" << message;
         setState(ConnectionState::Failed);
     });
     // 用 lambda 而不是直接接 &TerminalSessionBase::notifySessionFinished：

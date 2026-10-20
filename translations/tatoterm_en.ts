@@ -927,6 +927,18 @@
         <source>保存失败：%1</source>
         <translation>Saving failed: %1</translation>
     </message>
+    <message>
+        <source>测试连接</source>
+        <translation>Test connection</translation>
+    </message>
+    <message>
+        <source>请先填写主机地址。</source>
+        <translation>Enter the host address first.</translation>
+    </message>
+    <message>
+        <source>要经代理测试，请先填写代理主机和端口。</source>
+        <translation>To test through a proxy, enter the proxy host and port first.</translation>
+    </message>
 </context>
 <context>
     <name>ConnectionManagerView</name>
@@ -4173,6 +4185,137 @@ After you change the shared folder, a network drive that is already mounted in t
     </message>
 </context>
 <context>
+    <name>SshConnectionTester</name>
+    <message>
+        <source>未知错误</source>
+        <translation>Unknown error</translation>
+    </message>
+    <message>
+        <source>开始测试 %1</source>
+        <translation>Starting test %1</translation>
+    </message>
+    <message>
+        <source>测试已取消</source>
+        <translation>Test cancelled</translation>
+    </message>
+    <message>
+        <source>连接成功 · 总耗时 %1 秒</source>
+        <translation>Connected · %1 s total</translation>
+    </message>
+    <message>
+        <source>无法创建 SSH 会话</source>
+        <translation>Cannot create an SSH session</translation>
+    </message>
+    <message>
+        <source>读取 ~/.ssh/config 失败，忽略：%1</source>
+        <translation>Failed to read ~/.ssh/config, ignoring: %1</translation>
+    </message>
+    <message>
+        <source>经代理 %1 连接 %2:%3 …</source>
+        <translation>Connecting to %2:%3 through proxy %1 …</translation>
+    </message>
+    <message>
+        <source>通过代理连接失败：%1</source>
+        <translation>Connection through the proxy failed: %1</translation>
+    </message>
+    <message>
+        <source>代理握手完成</source>
+        <translation>Proxy handshake completed</translation>
+    </message>
+    <message>
+        <source>无法把代理连接交给 libssh：%1</source>
+        <translation>Cannot hand the proxy connection to libssh: %1</translation>
+    </message>
+    <message>
+        <source>经跳板机 %1 连接 …</source>
+        <translation>Connecting through jump host %1 …</translation>
+    </message>
+    <message>
+        <source>无法连接到 %1:%2：%3</source>
+        <translation>Cannot connect to %1:%2: %3</translation>
+    </message>
+    <message>
+        <source>TCP 连接与 SSH 握手完成（%1 ms）%2</source>
+        <translation>TCP connection and SSH handshake completed (%1 ms)%2</translation>
+    </message>
+    <message>
+        <source>主机指纹已验证（known_hosts）%1</source>
+        <translation>Host key verified (known_hosts)%1</translation>
+    </message>
+    <message>
+        <source>主机指纹校验出错：%1</source>
+        <translation>Host key verification failed: %1</translation>
+    </message>
+    <message>
+        <source>主机指纹需要确认：%1</source>
+        <translation>Host key needs confirmation: %1</translation>
+    </message>
+    <message>
+        <source>已取消：未确认主机指纹</source>
+        <translation>Cancelled: host key not confirmed</translation>
+    </message>
+    <message>
+        <source>写入 known_hosts 失败：%1</source>
+        <translation>Failed to write known_hosts: %1</translation>
+    </message>
+    <message>
+        <source>主机指纹已写入 known_hosts</source>
+        <translation>Host key written to known_hosts</translation>
+    </message>
+    <message>
+        <source>服务器允许免认证登录（none 方式通过）</source>
+        <translation>The server allows login without authentication (none method succeeded)</translation>
+    </message>
+    <message>
+        <source>服务器允许的认证方式：%1</source>
+        <translation>Authentication methods offered by the server: %1</translation>
+    </message>
+    <message>
+        <source>使用私钥：%1</source>
+        <translation>Using private key: %1</translation>
+    </message>
+    <message>
+        <source>公钥认证成功（%1 ms）</source>
+        <translation>Public key authentication succeeded (%1 ms)</translation>
+    </message>
+    <message>
+        <source>公钥认证未通过：%1</source>
+        <translation>Public key authentication failed: %1</translation>
+    </message>
+    <message>
+        <source>没有可用的密码，跳过密码认证</source>
+        <translation>No password available, skipping password authentication</translation>
+    </message>
+    <message>
+        <source>密码认证成功（%1 ms）</source>
+        <translation>Password authentication succeeded (%1 ms)</translation>
+    </message>
+    <message>
+        <source>密码认证未通过：%1</source>
+        <translation>Password authentication failed: %1</translation>
+    </message>
+    <message>
+        <source>键盘交互认证成功（%1 ms）</source>
+        <translation>Keyboard-interactive authentication succeeded (%1 ms)</translation>
+    </message>
+    <message>
+        <source>认证失败：%1（请检查用户名、私钥路径/权限，或者密码）</source>
+        <translation>Authentication failed: %1 (check the username, private key path/permissions, or password)</translation>
+    </message>
+    <message>
+        <source>无法创建会话通道：%1</source>
+        <translation>Cannot create a session channel: %1</translation>
+    </message>
+    <message>
+        <source>认证已通过，但服务器不允许打开会话通道：%1</source>
+        <translation>Authentication succeeded, but the server refused to open a session channel: %1</translation>
+    </message>
+    <message>
+        <source>会话通道可用（%1 ms）</source>
+        <translation>Session channel is usable (%1 ms)</translation>
+    </message>
+</context>
+<context>
     <name>SshSession</name>
     <message>
         <location filename="../src/terminal/sshsession.cpp" line="35" />
@@ -4257,6 +4400,93 @@ This may also be a man-in-the-middle. Continue?</translation>
         <location filename="../src/terminal/sshsession.cpp" line="260" />
         <source>主机身份确认</source>
         <translation>Host identity confirmation</translation>
+    </message>
+</context>
+<context>
+    <name>SshTestDialog</name>
+    <message>
+        <source>测试连接</source>
+        <translation>Test connection</translation>
+    </message>
+    <message>
+        <source>测试目标：%1</source>
+        <translation>Target: %1</translation>
+    </message>
+    <message>
+        <source>重新测试</source>
+        <translation>Test again</translation>
+    </message>
+    <message>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>正在测试连接…</source>
+        <translation>Testing connection…</translation>
+    </message>
+    <message>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>测试已取消</source>
+        <translation>Test cancelled</translation>
+    </message>
+    <message>
+        <source>✓ 连接成功</source>
+        <translation>✓ Connected</translation>
+    </message>
+    <message>
+        <source>✗ 连接失败</source>
+        <translation>✗ Connection failed</translation>
+    </message>
+    <message>
+        <source>正在取消…</source>
+        <translation>Cancelling…</translation>
+    </message>
+    <message>
+        <source>第一次连接这台主机，无法验证它的身份。
+
+指纹：%1
+
+要信任并继续吗？</source>
+        <translation>Connecting to this host for the first time; its identity cannot be verified.
+
+Fingerprint: %1
+
+Trust it and continue?</translation>
+    </message>
+    <message>
+        <source>⚠ 这台主机的指纹**变了**。
+
+新指纹：%1
+
+这可能是服务器重装过，也可能是有人在中间冒充它。不确定的话请先跟管理员核对指纹，不要继续。</source>
+        <translation>⚠ The host key of this machine **changed**.
+
+New fingerprint: %1
+
+This may mean the server was reinstalled, or someone may be impersonating it. If unsure, check the fingerprint with your administrator first and do not continue.</translation>
+    </message>
+    <message>
+        <source>这台主机换了一种密钥类型，本地记录的是另一种。
+
+指纹：%1
+
+同样可能是中间人。要继续吗？</source>
+        <translation>This host now offers a different key type than the one recorded locally.
+
+Fingerprint: %1
+
+This may also be a man-in-the-middle. Continue?</translation>
+    </message>
+    <message>
+        <source>无法校验主机指纹。要继续吗？</source>
+        <translation>Cannot verify the host key. Continue?</translation>
+    </message>
+    <message>
+        <source>主机身份确认</source>
+        <translation>Confirm host identity</translation>
     </message>
 </context>
 <context>

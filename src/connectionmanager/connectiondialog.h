@@ -4,6 +4,7 @@
 
 #include "app/framelessdialog.h"
 #include "core/connectionprofile.h"
+#include "ssh/sshconnectiontester.h"
 
 class ProfileStore;
 class CredentialStore;
@@ -45,6 +46,10 @@ private:
     void fillFromProfile(const ConnectionProfile &profile);
     ConnectionProtocol selectedProtocol() const;
     bool trySave(bool alsoConnect);
+    // 「测试连接」：把表单里当前填的内容拼成一份连接参数交给测试弹窗，
+    // **不落盘、不改 profile**——用户填错了还能回来接着改。
+    SshConnectionTester::TestParams testParams() const;
+    void testConnection();
     void browsePrivateKey();
 
     ProfileStore *m_store = nullptr;
@@ -82,6 +87,8 @@ private:
     QLineEdit *m_tagsEdit = nullptr;
     QCheckBox *m_favoriteCheck = nullptr;
     QLineEdit *m_loginCommandEdit = nullptr;
+    // 只有 SSH 才显示（见 applyProtocolVisibility()），别的协议没有"测试"这回事。
+    QPushButton *m_testButton = nullptr;
 
     // 按协议显隐的整行(label+input 一起)。
     QWidget *m_hostRow = nullptr;

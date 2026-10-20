@@ -591,6 +591,29 @@ serializer 都不用改），密码单独进系统密钥链，见 `core/proxycon
   证书主机名，而这里只能是 127.0.0.1，所以那种服务器配上代理会因主机名不匹配
   而失败；明文 / AnonTLS 的 VNC（绝大多数部署）不受影响。
 
+### 已实现：新建/编辑 SSH 连接里的「测试连接」（2026-10-20）
+
+**为什么**：连接信息填错（主机/端口/用户名/私钥路径/密码/代理/跳板机）时，只有
+"保存并连接"之后才会在终端里看到一句笼统的"认证失败"，再回表单重填一遍很麻烦。
+现在 SSH 表单底部有「测试连接」，点开弹窗逐行显示每一步的过程与结果，随时关掉、
+表单内容原样保留，改完可以再点一次。
+
+**测什么**（`src/ssh/sshconnectiontester.{h,cpp}`，跑在自己的线程里，逐行日志经
+`logLine()` 回 GUI）：TCP 连接 + SSH 握手（带服务器 banner）、主机指纹（查
+known_hosts；未知/变化时弹确认框，取舍跟正常连接一致）、认证（公钥 → 密码 →
+keyboard-interactive，顺序和 `SshWorker::authenticate()` 相同）、最后开一个空的
+session channel 确认服务器允许开会话。**不启 pty、不跑 shell、不执行"登录后执行"
+里的命令**——测试不在远端留下登录会话，也不产生副作用。
+
+**和真连接共用同一份参数拼法**：`~/.ssh/config`、代理（`SSH_OPTIONS_FD`）、跳板机
+（`SSH_OPTIONS_PROXYJUMP` 及其认证/指纹回调，回调实现抽到
+`src/ssh/sshjumpauth.{h,cpp}` 与 `SshWorker` 共用）、以及 `ConnectionDialog` 的表单
+取值规则。测试本身不落盘：密码优先用表单里刚输入的，其次用这条 profile 已保存的
+密钥链条目；代理密码同理。指纹确认框里接受首次连接时才会写 known_hosts。
+
+**代价**：取消不能立刻生效——libssh 的 `ssh_connect()` 是阻塞的，点了"取消"要等它
+自己超时回来（`SSH_OPTIONS_TIMEOUT` 设成 10 秒），期间弹窗显示"正在取消…"。
+
 ### 实现前必须先定的事：SSH 要不要整体换成 libssh
 
 现在 `SshSession` 是 spawn 系统 `ssh` 接到 PTY 上（理由见 `terminal/sshsession.h`），

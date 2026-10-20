@@ -927,6 +927,18 @@
         <source>保存失败：%1</source>
         <translation>儲存失敗：%1</translation>
     </message>
+    <message>
+        <source>测试连接</source>
+        <translation>測試連線</translation>
+    </message>
+    <message>
+        <source>请先填写主机地址。</source>
+        <translation>請先填寫主機位址。</translation>
+    </message>
+    <message>
+        <source>要经代理测试，请先填写代理主机和端口。</source>
+        <translation>要經代理測試，請先填寫代理主機和連接埠。</translation>
+    </message>
 </context>
 <context>
     <name>ConnectionManagerView</name>
@@ -4173,6 +4185,137 @@
     </message>
 </context>
 <context>
+    <name>SshConnectionTester</name>
+    <message>
+        <source>未知错误</source>
+        <translation>未知錯誤</translation>
+    </message>
+    <message>
+        <source>开始测试 %1</source>
+        <translation>開始測試 %1</translation>
+    </message>
+    <message>
+        <source>测试已取消</source>
+        <translation>測試已取消</translation>
+    </message>
+    <message>
+        <source>连接成功 · 总耗时 %1 秒</source>
+        <translation>連線成功 · 總耗時 %1 秒</translation>
+    </message>
+    <message>
+        <source>无法创建 SSH 会话</source>
+        <translation>無法建立 SSH 工作階段</translation>
+    </message>
+    <message>
+        <source>读取 ~/.ssh/config 失败，忽略：%1</source>
+        <translation>讀取 ~/.ssh/config 失敗，忽略：%1</translation>
+    </message>
+    <message>
+        <source>经代理 %1 连接 %2:%3 …</source>
+        <translation>經代理 %1 連線 %2:%3 …</translation>
+    </message>
+    <message>
+        <source>通过代理连接失败：%1</source>
+        <translation>經代理連線失敗：%1</translation>
+    </message>
+    <message>
+        <source>代理握手完成</source>
+        <translation>代理握手完成</translation>
+    </message>
+    <message>
+        <source>无法把代理连接交给 libssh：%1</source>
+        <translation>無法把代理連線交給 libssh：%1</translation>
+    </message>
+    <message>
+        <source>经跳板机 %1 连接 …</source>
+        <translation>經跳板機 %1 連線 …</translation>
+    </message>
+    <message>
+        <source>无法连接到 %1:%2：%3</source>
+        <translation>無法連線到 %1:%2：%3</translation>
+    </message>
+    <message>
+        <source>TCP 连接与 SSH 握手完成（%1 ms）%2</source>
+        <translation>TCP 連線與 SSH 握手完成（%1 ms）%2</translation>
+    </message>
+    <message>
+        <source>主机指纹已验证（known_hosts）%1</source>
+        <translation>主機指紋已驗證（known_hosts）%1</translation>
+    </message>
+    <message>
+        <source>主机指纹校验出错：%1</source>
+        <translation>主機指紋驗證出錯：%1</translation>
+    </message>
+    <message>
+        <source>主机指纹需要确认：%1</source>
+        <translation>主機指紋需要確認：%1</translation>
+    </message>
+    <message>
+        <source>已取消：未确认主机指纹</source>
+        <translation>已取消：未確認主機指紋</translation>
+    </message>
+    <message>
+        <source>写入 known_hosts 失败：%1</source>
+        <translation>寫入 known_hosts 失敗：%1</translation>
+    </message>
+    <message>
+        <source>主机指纹已写入 known_hosts</source>
+        <translation>主機指紋已寫入 known_hosts</translation>
+    </message>
+    <message>
+        <source>服务器允许免认证登录（none 方式通过）</source>
+        <translation>伺服器允許免認證登入（none 方式通過）</translation>
+    </message>
+    <message>
+        <source>服务器允许的认证方式：%1</source>
+        <translation>伺服器允許的認證方式：%1</translation>
+    </message>
+    <message>
+        <source>使用私钥：%1</source>
+        <translation>使用私鑰：%1</translation>
+    </message>
+    <message>
+        <source>公钥认证成功（%1 ms）</source>
+        <translation>公開金鑰認證成功（%1 ms）</translation>
+    </message>
+    <message>
+        <source>公钥认证未通过：%1</source>
+        <translation>公開金鑰認證未通過：%1</translation>
+    </message>
+    <message>
+        <source>没有可用的密码，跳过密码认证</source>
+        <translation>沒有可用的密碼，跳過密碼認證</translation>
+    </message>
+    <message>
+        <source>密码认证成功（%1 ms）</source>
+        <translation>密碼認證成功（%1 ms）</translation>
+    </message>
+    <message>
+        <source>密码认证未通过：%1</source>
+        <translation>密碼認證未通過：%1</translation>
+    </message>
+    <message>
+        <source>键盘交互认证成功（%1 ms）</source>
+        <translation>鍵盤互動認證成功（%1 ms）</translation>
+    </message>
+    <message>
+        <source>认证失败：%1（请检查用户名、私钥路径/权限，或者密码）</source>
+        <translation>認證失敗：%1（請檢查使用者名稱、私鑰路徑/權限，或密碼）</translation>
+    </message>
+    <message>
+        <source>无法创建会话通道：%1</source>
+        <translation>無法建立工作階段通道：%1</translation>
+    </message>
+    <message>
+        <source>认证已通过，但服务器不允许打开会话通道：%1</source>
+        <translation>認證已通過，但伺服器不允許開啟工作階段通道：%1</translation>
+    </message>
+    <message>
+        <source>会话通道可用（%1 ms）</source>
+        <translation>工作階段通道可用（%1 ms）</translation>
+    </message>
+</context>
+<context>
     <name>SshSession</name>
     <message>
         <location filename="../src/terminal/sshsession.cpp" line="35" />
@@ -4255,6 +4398,93 @@
     </message>
     <message>
         <location filename="../src/terminal/sshsession.cpp" line="260" />
+        <source>主机身份确认</source>
+        <translation>主機身分確認</translation>
+    </message>
+</context>
+<context>
+    <name>SshTestDialog</name>
+    <message>
+        <source>测试连接</source>
+        <translation>測試連線</translation>
+    </message>
+    <message>
+        <source>测试目标：%1</source>
+        <translation>測試目標：%1</translation>
+    </message>
+    <message>
+        <source>重新测试</source>
+        <translation>重新測試</translation>
+    </message>
+    <message>
+        <source>取消</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>正在测试连接…</source>
+        <translation>正在測試連線…</translation>
+    </message>
+    <message>
+        <source>关闭</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <source>测试已取消</source>
+        <translation>測試已取消</translation>
+    </message>
+    <message>
+        <source>✓ 连接成功</source>
+        <translation>✓ 連線成功</translation>
+    </message>
+    <message>
+        <source>✗ 连接失败</source>
+        <translation>✗ 連線失敗</translation>
+    </message>
+    <message>
+        <source>正在取消…</source>
+        <translation>正在取消…</translation>
+    </message>
+    <message>
+        <source>第一次连接这台主机，无法验证它的身份。
+
+指纹：%1
+
+要信任并继续吗？</source>
+        <translation>第一次連線這台主機，無法驗證它的身分。
+
+指紋：%1
+
+要信任並繼續嗎？</translation>
+    </message>
+    <message>
+        <source>⚠ 这台主机的指纹**变了**。
+
+新指纹：%1
+
+这可能是服务器重装过，也可能是有人在中间冒充它。不确定的话请先跟管理员核对指纹，不要继续。</source>
+        <translation>⚠ 這台主機的指紋**變了**。
+
+新指紋：%1
+
+這可能是伺服器重裝過，也可能是有人在中間冒充它。不確定的話請先跟管理員核對指紋，不要繼續。</translation>
+    </message>
+    <message>
+        <source>这台主机换了一种密钥类型，本地记录的是另一种。
+
+指纹：%1
+
+同样可能是中间人。要继续吗？</source>
+        <translation>這台主機換了一種金鑰類型，本機記錄的是另一種。
+
+指紋：%1
+
+同樣可能是中間人。要繼續嗎？</translation>
+    </message>
+    <message>
+        <source>无法校验主机指纹。要继续吗？</source>
+        <translation>無法驗證主機指紋。要繼續嗎？</translation>
+    </message>
+    <message>
         <source>主机身份确认</source>
         <translation>主機身分確認</translation>
     </message>

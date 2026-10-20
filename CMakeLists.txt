@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.16)
 # C：给 vterm 静态库用(libvterm 是纯 C 源码)——不声明这个语言，CMake 不会
 # 报错，只会静默把 .c 源文件从目标里丢掉，链接 tatoterm 时才会冒出一堆
 # vterm_* 符号未定义的错误，排查过一次，见 git log 里这一行的提交说明。
-project(tatoterm VERSION 0.7.3 LANGUAGES CXX C)
+project(tatoterm VERSION 0.7.4 LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -172,6 +172,10 @@ add_executable(tatoterm
     src/ssh/sftppanel.cpp
     src/ssh/sftppanel.h
     src/ssh/shellintegration.h
+    src/ssh/sshconnectiontester.cpp
+    src/ssh/sshconnectiontester.h
+    src/ssh/sshjumpauth.cpp
+    src/ssh/sshjumpauth.h
     src/ssh/sshworker.cpp
     src/ssh/sshworker.h
     src/terminal/sshsession.cpp
@@ -201,6 +205,8 @@ add_executable(tatoterm
     src/connectionmanager/detailpanel.cpp
     src/connectionmanager/connectiondialog.h
     src/connectionmanager/connectiondialog.cpp
+    src/connectionmanager/sshtestdialog.h
+    src/connectionmanager/sshtestdialog.cpp
     src/connectionmanager/quickconnectdialog.h
     src/connectionmanager/quickconnectdialog.cpp
     src/knowledgebase/kbdocument.h

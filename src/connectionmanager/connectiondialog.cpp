@@ -19,9 +19,11 @@
 #include <QSettings>
 #include <QVBoxLayout>
 
+#include "connectionmanager/sshtestdialog.h"
 #include "core/credentialstore.h"
 #include "core/profilestore.h"
 #include "core/proxyconfig.h"
+#include "ssh/sshjumpauth.h"
 #include "style/theme.h"
 
 namespace
@@ -338,6 +340,13 @@ void ConnectionDialog::buildUi()
     theme::styleButton(cancelButton, theme::ButtonVariant::Ghost);
     connect(cancelButton, &QPushButton::clicked, this, &ConnectionDialog::reject);
     footerLayout->addWidget(cancelButton);
+
+    // 测试连接放在左边、跟"取消"一组：它不产生保存结果，语义上属于"先试试
+    // 再决定"，跟右边两个落盘动作分开。
+    m_testButton = new QPushButton(tr("测试连接"), footer);
+    theme::styleButton(m_testButton, theme::ButtonVariant::Ghost);
+    connect(m_testButton, &QPushButton::clicked, this, &ConnectionDialog::testConnection);
+    footerLayout->addWidget(m_testButton);
     footerLayout->addStretch(1);
 
     auto *saveButton = new QPushButton(tr("保存"), footer);
@@ -391,6 +400,7 @@ void ConnectionDialog::applyProtocolVisibility()
     m_passwordRow->setVisible(isPasswordOnlyProtocol || (isSsh && !sshWantsPrivateKey));
     m_jumpHostRow->setVisible(isSsh);
     m_loginCommandRow->setVisible(isSsh || isLocal);
+    m_testButton->setVisible(isSsh);
     // 代理那几行的显隐 + 与跳板机的互斥都在这里统一算（applyProxyVisibility()
     // 会顺带处理"配了代理才展开地址/账号行"）。
     applyProxyJumpExclusivity();
@@ -512,6 +522,82 @@ void ConnectionDialog::fillFromProfile(const ConnectionProfile &profile)
     m_favoriteCheck->setChecked(profile.favorite);
     m_loginCommandEdit->setText(profile.loginCommand);
     applyProtocolVisibility();
+}
+
+SshConnectionTester::TestParams ConnectionDialog::testParams() const
+{
+    SshConnectionTester::TestParams params;
+    params.host = m_hostEdit->text().trimmed();
+    params.port = m_portEdit->text().toUShort();
+    if (params.port == 0)
+        params.port = 22;
+    params.username = m_usernameEdit->text().trimmed();
+    if (m_privateKeyRow->isVisible())
+        params.privateKeyPath = m_privateKeyEdit->text().trimmed();
+
+    // 密码优先用表单里刚输入的；没输入就用这条连接（编辑模式）已经存在密钥链
+    // 里的那一份——不然"只想验证一下老连接"还得把密码重新打一遍。
+    if (m_passwordRow->isVisible() && !m_passwordEdit->text().isEmpty()) {
+        params.password = m_passwordEdit->text();
+    } else if (m_editing.authMethod == SshAuthMethod::Password && !m_editing.credentialRef.isEmpty()) {
+        params.password = m_credentials->loadSync(m_editing.credentialRef);
+    }
+
+    // 代理：类型/地址/端口/用户名以表单为准，密码同理（新输入优先，其次用
+    // 编辑模式下这条 profile 已保存的代理密码）。
+    const ProxyConfig savedProxy = proxyConfigFromOptions(m_editing.protocolOptions);
+    params.proxy.type = static_cast<ProxyType>(m_proxyTypeCombo->currentData().toInt());
+    if (params.proxy.isEnabled()) {
+        params.proxy.host = m_proxyHostEdit->text().trimmed();
+        params.proxy.port = static_cast<quint16>(m_proxyPortEdit->text().toUInt());
+        params.proxy.username = m_proxyUsernameEdit->text().trimmed();
+        params.proxy.credentialRef = savedProxy.credentialRef;
+        if (!m_proxyPasswordEdit->text().isEmpty())
+            params.proxyPassword = m_proxyPasswordEdit->text();
+        else if (!savedProxy.credentialRef.isEmpty())
+            params.proxyPassword = m_credentials->loadSync(savedProxy.credentialRef);
+    } else {
+        params.proxy = ProxyConfig();
+    }
+
+    // 跳板机与代理二选一，取舍跟 SessionWindow::createSessionForProfile() 一致：
+    // 两条都配着时以代理为准（libssh 的 ProxyJump 不走我们的代理）。
+    if (!params.proxy.isEnabled()) {
+        const qint64 jumpId = m_jumpHostCombo->currentData().toLongLong();
+        if (jumpId != 0) {
+            if (const auto jump = m_store->findProfile(jumpId)) {
+                params.jumpHost = sshJumpTarget(jump->username, jump->host, jump->port != 0 ? jump->port : 22);
+                if (jump->authMethod == SshAuthMethod::PrivateKey) {
+                    params.jumpPrivateKeyPath = jump->privateKeyPath;
+                } else if (!jump->credentialRef.isEmpty()) {
+                    params.jumpPassword = m_credentials->loadSync(jump->credentialRef);
+                }
+            }
+        }
+    }
+    return params;
+}
+
+void ConnectionDialog::testConnection()
+{
+    if (selectedProtocol() != ConnectionProtocol::Ssh)
+        return;
+
+    // 只做"测之前必须有的东西"的校验，其它一律交给测试过程去发现——测试的
+    // 意义就是把填错的地方指出来，这里多拦一道反而让人不知道错在哪。
+    if (m_hostEdit->text().trimmed().isEmpty()) {
+        QMessageBox::warning(this, tr("测试连接"), tr("请先填写主机地址。"));
+        return;
+    }
+    const bool proxyOn = m_proxyTypeCombo->currentData().toInt() != static_cast<int>(ProxyType::None);
+    if (proxyOn &&
+        (m_proxyHostEdit->text().trimmed().isEmpty() || m_proxyPortEdit->text().toUShort() == 0)) {
+        QMessageBox::warning(this, tr("测试连接"), tr("要经代理测试，请先填写代理主机和端口。"));
+        return;
+    }
+
+    SshTestDialog dialog(testParams(), this);
+    dialog.exec();
 }
 
 bool ConnectionDialog::trySave(bool alsoConnect)

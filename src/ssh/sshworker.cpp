@@ -9,6 +9,7 @@
 #include <QThread>
 
 #include "core/proxydialer.h"
+#include "ssh/sshjumpauth.h"
 
 #include <libssh/callbacks.h>
 #include <libssh/libssh.h>
@@ -295,45 +296,16 @@ bool SshWorker::dialProxyConnection(QString *error)
 int SshWorker::jumpAuthenticate(ssh_session_struct *session, void *userdata)
 {
     auto *self = static_cast<SshWorker *>(userdata);
-    // 跟主 session 同样的顺序：先公钥（包括下面显式加进去的那把），再密码。
-    // 显式导入指定的私钥并用它认证。
-    //
-    // **不能只靠 ssh_options_set(SSH_OPTIONS_ADD_IDENTITY) + publickey_auto。**
-    // 这个回调拿到的 session 已经连上了，identity 列表在那之前就定下来了，
-    // 这时候再 ADD_IDENTITY 不生效——实测 publickey_auto 返回 SSH_AUTH_DENIED，
-    // 而外面看到的现象是 "Socket error: 连接被对方重置"，完全看不出是认证问题。
-    if (!self->m_params.jumpPrivateKeyPath.isEmpty()) {
-        ssh_key key = nullptr;
-        const QByteArray path = self->m_params.jumpPrivateKeyPath.toUtf8();
-        if (ssh_pki_import_privkey_file(path.constData(), nullptr, nullptr, nullptr, &key) == SSH_OK) {
-            const int rc = ssh_userauth_publickey(session, nullptr, key);
-            ssh_key_free(key);
-            if (rc == SSH_AUTH_SUCCESS)
-                return 0;
-        }
-    }
-    // 没指定私钥（或者那把不管用）时再试 agent 和 ~/.ssh 下的默认 key。
-    if (ssh_userauth_publickey_auto(session, nullptr, nullptr) == SSH_AUTH_SUCCESS)
-        return 0;
-    if (!self->m_params.jumpPassword.isEmpty()) {
-        const QByteArray password = self->m_params.jumpPassword.toUtf8();
-        if (ssh_userauth_password(session, nullptr, password.constData()) == SSH_AUTH_SUCCESS)
-            return 0;
-    }
-    return -1;
+    // 认证顺序和"跳板机必须已经在 known_hosts 里"的取舍见 ssh/sshjumpauth.h，
+    // 「测试连接」那条路用的是同一份实现，不能各写一套。
+    const SshJumpCredentials credentials{self->m_params.jumpPrivateKeyPath, self->m_params.jumpPassword};
+    return sshJumpAuthenticate(session, credentials);
 }
 
 int SshWorker::jumpVerifyKnownHost(ssh_session_struct *session, void *userdata)
 {
     Q_UNUSED(userdata)
-    // 跳板机的指纹这一轮只做"认识就过、不认识就拒"，**不弹确认框**。
-    //
-    // 弹框需要在工作线程和 GUI 之间再走一轮握手，而这个回调是在 libssh 建立
-    // 跳板连接的内部流程里被调用的，跟主 session 的指纹确认是两个不同的时机，
-    // 混在一起容易出"两个框叠着弹"这种状态。先做保守的一半：跳板机必须事先
-    // 在 known_hosts 里（用系统 ssh 连一次就有了），否则明确拒绝而不是默默
-    // 放行——放行等于对跳板机完全不做身份校验。
-    return ssh_session_is_known_server(session) == SSH_KNOWN_HOSTS_OK ? 0 : -1;
+    return sshJumpVerifyKnownHost(session);
 }
 
 bool SshWorker::verifyHostKey(QString *error)

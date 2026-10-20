@@ -4,7 +4,8 @@ Linux 先行、Windows 单独立项，见 `ARCHITECTURE.md` 第 1 节表格最�
 Windows 这一侧的**工具链决定和依赖来源**，以及每个决定背后实测出来的依据——不重复
 `ARCHITECTURE.md` 里已有的架构说明。
 
-分支：`windows-port`。Linux 侧继续在 `main` 上开发，两边定期合。
+分支：Windows 侧和 Linux 侧现在都在 `main` 上开发。`windows-port` 是早期留下的别名
+（停在 `67589c1`，相对 main 没有任何独有提交），不需要再单独更新它。
 
 ## 1. 工具链：MSVC 主工程 + SPICE 走 MinGW 预编译 DLL
 

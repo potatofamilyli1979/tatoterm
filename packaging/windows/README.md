@@ -9,6 +9,18 @@
 libvncclient、MSYS2 的路径，以及 SPICE/VNC/RDP 开关）。脚本不替你配置——这些依赖
 在每台机器上装的位置都不一样。
 
+在一台干净的 Windows（包括虚拟机）上打包前，先逐项确认这些东西都在：
+
+- **Visual Studio 2022 + MSVC（C++ 桌面开发）+ Windows SDK**、CMake、Ninja；
+- **Qt 6.11.2 msvc2022_64**（跟 qtkeychain 用的是同一份）；
+- **vcpkg**：`libssh:x64-windows`、`openssl:x64-windows`、`freerdp[client]:x64-windows`；
+- **qtkeychain**：自己对着上面那份 Qt 编出来（不能用 vcpkg 的 port，见 PORTING_WINDOWS 第 3 节）；
+- 开 VNC 时还要 **MSYS2 编译的 libvncclient 0.9.15**，开 SPICE 时还要 **GStreamer**；
+- 生成 `setup.exe` 需要 **Inno Setup 6**（`winget install JRSoftware.InnoSetup --scope user`）。
+
+缺哪一项通常在 CMake 配置阶段就会报出来，不用等打包到一半。版本号取自 `CMakeLists.txt`
+的 `project(tatoterm VERSION ...)`，目前是 `0.7.4`，产物名会自动带上它。
+
 **发布包必须带发布公钥**：配置时加 `-DTATOTERM_RELEASE_PUBKEY=<公钥>`（跟服务器 `.env` 里的
 `RELEASE_SIGNING_PUBLIC_KEY` 是同一把，公钥不是秘密；它存在构建目录的 CMakeCache 里，配一次即可）。
 没配的构建照样能打包，但装上之后不能程序内升级，`package.ps1` 会给出警告。

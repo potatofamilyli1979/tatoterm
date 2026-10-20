@@ -7,6 +7,22 @@
 #include <QThread>
 #include <atomic>
 
+// freerdp/rail.h 里有一组 NIIF_* 枚举值(通知区气泡提示图标)，而 Windows SDK 的
+// shellapi.h 把同样这几个名字定义成了宏，宏替换之后那几行变成 `0 = 0x00000000,`，
+// 报 C2059。windows.h 一般是间接进来的(libssh 头 -> winsock2.h -> windows.h ->
+// shellapi.h)：只要某个编译单元先碰到 libssh、再 include 本头文件，就必然中招——
+// 实测是 moc 汇总文件(sshtestdialog 的 moc 排在 rdp 之前)。
+// 跟 termwidget.h 里 `#undef small` 是同一类问题。本项目没有代码用这几个宏，
+// RDP 侧用的是 FreeRDP 的 TS_RAIL_NIIF 枚举。
+#ifdef NIIF_NONE
+#undef NIIF_NONE
+#undef NIIF_INFO
+#undef NIIF_WARNING
+#undef NIIF_ERROR
+#undef NIIF_NOSOUND
+#undef NIIF_LARGE_ICON
+#endif
+
 #include <freerdp/freerdp.h>
 
 #include "core/proxyconfig.h"

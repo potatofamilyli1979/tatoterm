@@ -38,6 +38,36 @@ void TerminalSessionBase::buildUi()
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
 
+    // 终端**不要贴着卡片边缘**。终端自己的底是深色的(#1d2d3d)，紧贴卡片那条
+    // 1px 发线边框时，一是跟窗口外的投影连成一片、看不出边界（用户反馈"终端
+    // 两侧没有阴影"），二是深色块直接顶到边框上显得脏。
+    //
+    // 左右各让出 **1px 分隔线**，直接贴着终端：上下两侧本来就是这样收住的
+    // （tab 条的下边框、状态栏的上边框，见 QSS 的 #TitleBar border-bottom /
+    // #StatusBar border-top），两侧补上同色的一条，终端才像一个被框住的面板。
+    //
+    // 为什么不留底色：先试过"2px 底色"，看着像终端装在一个相框里，还白丢列宽
+    // ——终端是靠边到边体现可用宽度的；也试过"1px 底色 + 1px 线"，那两像素
+    // 都是浅色、连成一条 2px 的浅带，反而看不出是条线。
+    constexpr int kTerminalEdgeLine = 1;
+    auto *content = new QWidget(this);
+    auto *contentLayout = new QVBoxLayout(content);
+    contentLayout->setContentsMargins(0, 0, 0, 0);
+    contentLayout->setSpacing(0);
+
+    // 1px 竖线。颜色跟 QSS 里 #TitleBar 的下边框 / #StatusBar 的上边框一致
+    // （theme::dividerColor()），深浅色主题切换时由 styleDynamic 自动重刷。
+    const auto makeEdgeLine = [this]() {
+        auto *line = new QWidget(this);
+        line->setFixedWidth(kTerminalEdgeLine);
+        line->setAttribute(Qt::WA_StyledBackground, true);
+        theme::styleDynamic(line, [line]() {
+            line->setStyleSheet(
+                QStringLiteral("background: %1;").arg(theme::cssRgba(theme::dividerColor())));
+        });
+        return line;
+    };
+
     // 终端和侧面板放在一个 splitter 里——设计稿要求文件面板可拖宽。没有面板
     // 时 splitter 里只有终端，行为跟直接放终端一样。
     m_splitter = new QSplitter(Qt::Horizontal, this);
@@ -52,7 +82,14 @@ void TerminalSessionBase::buildUi()
     });
     m_term = new TermWidget(m_splitter);
     m_splitter->addWidget(m_term);
-    layout->addWidget(m_splitter, 1);
+
+    auto *terminalRow = new QHBoxLayout();
+    terminalRow->setContentsMargins(0, 0, 0, 0);
+    terminalRow->setSpacing(0);
+    terminalRow->addWidget(makeEdgeLine());
+    terminalRow->addWidget(m_splitter, 1);
+    terminalRow->addWidget(makeEdgeLine());
+    contentLayout->addLayout(terminalRow, 1);
 
     // 字体/配色/光标/回滚/选中即复制/粘贴确认/IME/选区/复制粘贴快捷键都由
     // TermWidget 自己读同一套 QSettings 处理，这里不再逐项转发——原来那一大段
@@ -84,7 +121,9 @@ void TerminalSessionBase::buildUi()
     connect(closeButton, &QPushButton::clicked, this, &SessionView::closeRequested);
     barLayout->addWidget(closeButton);
     m_endedBar->hide();
-    layout->addWidget(m_endedBar);
+    contentLayout->addWidget(m_endedBar);
+
+    layout->addWidget(content, 1);
 
     setFocusProxy(m_term);
 }

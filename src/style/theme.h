@@ -129,9 +129,12 @@ constexpr int kCornerRadius = 0;
 // 实测反馈窗口/弹窗的阴影不应该偏向一侧，改成四周均匀扩散——怎么画见
 // paintWindowShadow()。
 //
+// 强度从 0.22 调到 0.16(用户反馈"阴影有点大")：扩散半径同时收到 14px，叠在一
+// 起才够"小一号"。只减强度会显得灰而不窄，只收范围又会在同一个距离上更浓。
+//
 // 改这个值之前先看一眼下面 kWindowShadowMargin 那段：KDE 下"窗口外那圈"很可能
 // 根本不是我们画的，而是 Kvantum 之类的 QStyle 主题引擎画在窗口绘制区里的。
-constexpr double kWindowShadowStrength = 0.22;
+constexpr double kWindowShadowStrength = 0.16;
 inline QColor shadowLgColor()
 {
     return QColor(0x2b, 0x2b, 0x2d, static_cast<int>(255 * kWindowShadowStrength));
@@ -149,13 +152,21 @@ inline QColor shadowLgColor()
 // 引擎**：它是 QStyle，画的窗口阴影落在**窗口自己的绘制区域**里，也就是我们留的
 // 这圈透明边距上——于是改边距确实会改那圈的宽窄，但根本不关我们投影的事。
 //
+// 2026-10-20 从 24 收到 14（中间试过 16、10）：这次是明确的观感要求，跟上面那次
+// 误判无关。真正让用户觉得"阴影不自然"的其实是**衰减曲线**（二次 → 高斯，见
+// paintWindowShadow()），半径只是顺手收紧。**代价**是边缘拖拽缩放区跟着变成
+// 14px(sessionwindow.h 的 kResizeMargin 直接等于这个值)——再窄下去就该把两个值
+// 拆开了。
+//
 // 教训（下次别再白改）：这类"窗口外多出来的东西"先在**用户的真实启动路径**下测
 // （从 KDE 菜单启动，环境里带那套 QStyle 主题；从终端直接跑是
 // QT_QPA_PLATFORMTHEME=qt6ct + style=Breeze，Kvantum 不生效，怎么测都测不出来）。
-constexpr int kWindowShadowMargin = 24;
+constexpr int kWindowShadowMargin = 14;
 
 // 画无边框窗口的投影：把 cardRect 四周 margin 宽的那一圈涂上去，离卡片边缘 d
-// 像素处的不透明度是 shadowLgColor() 的 alpha 乘以 (1 - d/margin)²。
+// 像素处的不透明度按**高斯**衰减(peak = shadowLgColor() 的 alpha，σ = margin/2.6)，
+// 到 margin 处正好归零。为什么要高斯、以及逐层 source-over 的 alpha 怎么反解，
+// 见 theme.cpp 里 paintWindowShadow() 的注释。
 //
 // **必须画在窗口自己的 paintEvent 里，不能用 QGraphicsDropShadowEffect。**
 // 实测(2026-10-04，KDE Plasma 6.7 / Wayland / DPR=2)：effect 画的阴影**根本

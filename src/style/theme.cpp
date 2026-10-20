@@ -13,6 +13,8 @@
 #include <QStyle>
 #include <QWidget>
 
+#include <cmath>
+
 #include "style/cjkfontnormalizer.h"
 #include "style/colorschemewatcher.h"
 
@@ -370,29 +372,76 @@ void paintBlueprintFrame(QPainter &painter, const QRect &rect)
 void paintWindowShadow(QPainter &painter, const QRect &cardRect, int margin)
 {
     const QColor base = shadowLgColor();
-    // 强度为 0（当前默认）时什么都不画——窗口外面就是桌面本身，那圈投影看不见。
+    // margin 为 0(最大化/全屏会话时外圈边距会被收掉)或者强度配成 0 时不画。
     if (margin <= 0 || cardRect.isEmpty() || base.alpha() == 0)
         return;
-    // 目标强度 A(d) = base.alpha * (1 - d/margin)^2，d = 离卡片边缘的像素数。
-    // 画法是"叠 margin 个半透明方框"：距卡片 d 处的像素会被所有 i>=d 的框盖到，
-    // 所以第 i 个框要加的 alpha 是 a(i) = A(i-1) - A(i)（差分）——一层层叠出来
-    // 正好等于 A(d)。单层 alpha 只有 0~5，不会叠饱和，也就没有可见的色阶。
-    const auto strength = [&base, margin](int d) {
-        const qreal t = 1.0 - qreal(d) / qreal(margin);
-        return base.alpha() * t * t;
+    // 目标不透明度 A(d)，d = 离卡片边缘的像素数。
+    //
+    // **曲线必须是高斯的，不能是 (1-d/margin)^2。** 二次曲线在边缘处斜率高、
+    // 最外一两像素就掉到 0，实际看到的是"贴边一圈 4~5px 的深色 + 外面什么都没有"，
+    // 中间那几像素的差值只有 3~5/255，肉眼分辨不出来——用户反馈"深浅都一样"就是
+    // 这个（改半径/改深浅都救不了，改的是这条曲线）。高斯从边缘开始缓慢下降，
+    // 过渡铺满整个 margin，才是常见的那种柔和投影。
+    //
+    // peak 取阴影色自身的 alpha(见 shadowLgColor())；末尾减掉 margin 处的余量，
+    // 让 A(margin) 正好归零，否则外面会出现一条边。
+    const qreal peak = base.alpha() / 255.0;
+    const qreal sigma = qreal(margin) / 2.6;
+    const qreal tail = peak * std::exp(-qreal(margin) * margin / (2 * sigma * sigma));
+    const auto alphaAt = [peak, sigma, tail, margin](qreal d) {
+        if (d >= margin)
+            return 0.0;
+        return qBound(0.0, peak * std::exp(-d * d / (2 * sigma * sigma)) - tail, 1.0);
+    };
+    const auto colorAt = [&base, &alphaAt](qreal d) {
+        return QColor(base.red(), base.green(), base.blue(), qRound(alphaAt(d) * 255.0));
     };
 
+    // 四条边用线性渐变、四个角用**以卡片角为圆心的径向渐变**。
+    //
+    // 之前是"叠 margin 个方框"，方框是矩形，角落就是两条边阴影的直角并集，
+    // 看上去像两条边的投影硬拼在一起(用户反馈"四个角最不自然")。改成按到
+    // 角落的**欧氏距离**算 alpha 之后，角落自然过渡成圆弧，跟边上的曲线是
+    // 同一条。渐变的 stop 直接按窗口的逻辑坐标给，DPR 不为 1 时也由 Qt
+    // 自己取整，不会出现逐层叠 alpha 那种累计误差。
+    const int left = cardRect.left();
+    const int top = cardRect.top();
+    const int right = cardRect.right() + 1;   // QRect 的 right()/bottom() 是闭区间
+    const int bottom = cardRect.bottom() + 1;
+
     painter.save();
-    // 关掉抗锯齿：方框边都是整数像素，开抗锯齿反而会让边缘发虚。
     painter.setRenderHint(QPainter::Antialiasing, false);
     painter.setPen(Qt::NoPen);
-    for (int i = 1; i <= margin; ++i) {
-        const int alpha = qRound(strength(i - 1) - strength(i));
-        if (alpha <= 0)
-            continue;
-        painter.setBrush(QColor(base.red(), base.green(), base.blue(), alpha));
-        painter.drawRect(cardRect.adjusted(1 - i, 1 - i, i - 1, i - 1));
-    }
+
+    const auto makeLinear = [&](const QPointF &inner, const QPointF &outer) {
+        QLinearGradient gradient(inner, outer);
+        for (int d = 0; d <= margin; ++d)
+            gradient.setColorAt(qreal(d) / margin, colorAt(d));
+        return gradient;
+    };
+    const auto makeRadial = [&](const QPointF &center) {
+        QRadialGradient gradient(center, margin);
+        for (int d = 0; d <= margin; ++d)
+            gradient.setColorAt(qreal(d) / margin, colorAt(d));
+        return gradient;
+    };
+
+    // 边：从卡片边缘(inner)指向最外圈(outer)，只铺卡片那一段长度，角落留给下面。
+    painter.fillRect(QRectF(left, top - margin, right - left, margin),
+                     makeLinear(QPointF(left, top), QPointF(left, top - margin)));           // 上
+    painter.fillRect(QRectF(left, bottom, right - left, margin),
+                     makeLinear(QPointF(left, bottom), QPointF(left, bottom + margin)));     // 下
+    painter.fillRect(QRectF(left - margin, top, margin, bottom - top),
+                     makeLinear(QPointF(left, top), QPointF(left - margin, top)));           // 左
+    painter.fillRect(QRectF(right, top, margin, bottom - top),
+                     makeLinear(QPointF(right, top), QPointF(right + margin, top)));         // 右
+
+    // 角：圆心就是卡片那个角，半径 margin。方块里超出半径的部分 alpha 为 0。
+    painter.fillRect(QRectF(left - margin, top - margin, margin, margin), makeRadial(QPointF(left, top)));
+    painter.fillRect(QRectF(right, top - margin, margin, margin), makeRadial(QPointF(right, top)));
+    painter.fillRect(QRectF(left - margin, bottom, margin, margin), makeRadial(QPointF(left, bottom)));
+    painter.fillRect(QRectF(right, bottom, margin, margin), makeRadial(QPointF(right, bottom)));
+
     painter.restore();
 }
 

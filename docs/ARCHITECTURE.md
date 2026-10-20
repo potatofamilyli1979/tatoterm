@@ -43,7 +43,7 @@ UI 设计定稿见 `design/TatoTerm 跨平台工具设计/`（下称"设计稿"�
 - **凭据流程**（交互规格 04）：首次连接需要密码时在会话区内联询问（不弹独立窗口），默认勾选
   "保存到系统密钥链"；密钥链未解锁时先提示解锁、解锁后自动继续，拒绝则退回手输一次且不保存。
 - **无边框窗口的 chrome 是三层：透明边距 → shell → card(`BlueprintFrame`)**。
-  最外层是 `WA_TranslucentBackground` 的窗口 + 一圈 `kWindowShadowMargin`（10px）的透明边距，
+  最外层是 `WA_TranslucentBackground` 的窗口 + 一圈 `kWindowShadowMargin`（14px）的透明边距，
   **窗口投影就画在这一圈里、由窗口自己的 `paintEvent` 画**（`theme::paintWindowShadow()`）；
   card 的背景来自 QSS（`#sessionWindowCard` / `#DialogCard`），**1px 发线边框由 card 上面那层
   铺满、置顶、鼠标穿透的透明覆盖层画**（`src/app/blueprintframe.h` 里的 `BorderLayer`）。
@@ -59,7 +59,7 @@ UI 设计定稿见 `design/TatoTerm 跨平台工具设计/`（下称"设计稿"�
   实验：effect 版卡片周围一个红像素都没有，自绘版两万多个；同一台机器上 Qt 6.10.2 却是正常的，
   所以这是 6.11 的行为变化）。
   投影现在由窗口自绘（`theme::paintWindowShadow()`，多层半透明方框叠出
-  `A(d)=alpha·(1-d/margin)²` 的衰减），绘制范围永远在窗口矩形内，顺带把 Windows 上 effect 脏
+  高斯衰减），绘制范围永远在窗口矩形内，顺带把 Windows 上 effect 脏
   区域越界导致 `UpdateLayeredWindowIndirect` 失败那个绕行（`SessionWindow::syncWindowShadow()`）
   也去掉了，见 `docs/PORTING_WINDOWS.md`。
   ④ **"窗口外侧多出一圈半透明边框"不是我们画的**（2026-10-04 查清）：真凶是 **Kvantum 主题
@@ -67,8 +67,10 @@ UI 设计定稿见 `design/TatoTerm 跨平台工具设计/`（下称"设计稿"�
   上，所以改 `kWindowShadowMargin` 那圈会跟着变宽变窄（24px 是"大边"、10px 是"小边"），看着
   像我们的投影，实那么回事。也是为什么从终端跑测不出来：那里的环境是 `QT_QPA_PLATFORMTHEME=
   qt6ct` + `style=Breeze`，Kvantum 不生效，得从 KDE 菜单启动（或带上 `QT_STYLE_OVERRIDE=
-  kvantum`）才会重现。边距与投影强度已经改回原值（`kWindowShadowMargin`=24、
-  `kWindowShadowStrength`=0.22）。以后再碰到这类"窗口外多出来的东西"，先照这条路查一遍。
+  kvantum`）才会重现。2026-10-20 按用户要求"阴影小一点"，边距与强度再各收一档
+  （`kWindowShadowMargin` 24→14、`kWindowShadowStrength` 0.22→0.16，见 `style/theme.h`
+  里的注释），这次是明确的观感调整、不是又一次误诊。以后再碰到这类"窗口外多出来的东西"，
+  先照这条路查一遍。
   回归测试 `tools/unit-tests/window_border.cpp`：合成探针复现上面①②（画在顶层的两种写法在
   卡边只活下来 48 与 1 个像素、阴影自检也在），再拿真 `FramelessDialog` / 真 `SessionWindow`
   在 DPR 1 / 1.25 / 1.5 / 2 下逐边断言那 1px 真的连到两头。

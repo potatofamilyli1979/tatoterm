@@ -209,6 +209,17 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
 - **别在 exFAT 盘上放仓库或构建目录**。外接盘是 exFAT：不支持符号链接和可执行位
   （拷贝会丢），簇大小 1 MB——`.git` 实际 22 MB 会占掉 2.4 GB，`server/.venv` 更是
   占到 9.4 GB。仓库现在在 `D:`（NTFS）。
+- **改头文件后增量构建不会重编**（简中 VS 上的 `/showIncludes` 前缀）。CMake 探测这个
+  前缀时把 cl 输出的 UTF-8 按系统代码页（936）解码，写进 `CMakeFiles/rules.ninja` 的
+  是一串乱码 `msvc_deps_prefix = 娉ㄦ剰: 鍖呭惈鏂囦欢:`；ninja 拿它跟 cl 真正打印的
+  UTF-8 前缀按字节比，永远对不上，于是 `.ninja_deps` 里每个对象都是 `#deps 0`——
+  **改了 .h 也不触发重编，编出来的还是旧 exe**（实测：改 `src/core/serverurl.h` 后
+  `cmake --build` 报 `ninja: no work to do`，exe 里仍是旧地址）。`chcp 65001`、
+  `VSLANG=1033`、在 CMakeLists 里覆盖 `CMAKE_CXX_CL_SHOWINCLUDES_PREFIX` 都试过，
+  都不改变 cl 的实际输出或已生成的规则。对策：**动过 .h 就全量重建**
+  （`cmake --build build-win --clean-first`，或者删掉构建目录里的 `CMakeFiles`/`CMakeCache.txt`
+  重配）；怀疑构建是旧的时用 `ninja -t deps CMakeFiles/tatoterm.dir/src/core/syncclient.cpp.obj`
+  看一眼，`#deps 0` 就是没在跟踪头文件。
 
 ## 8. 构建与运行（本机实测跑通的步骤）
 

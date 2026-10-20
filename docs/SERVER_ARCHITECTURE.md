@@ -163,9 +163,11 @@ queryset 原来没有按 `owner` 过滤——不是"理论上存在"，实测验
   回来的旧版本覆盖掉"。
 - `IconRail`(见 `connectionmanager/connectionmanagerview.cpp`)新增一个入口图标，
   点开 `AccountSyncDialog` 登录/查看同步状态/手动同步。
-- 服务器地址：`syncclient.cpp` 的 `kDefaultServerBaseUrl` 是默认值，QSettings 的
-  `sync/serverUrl` 覆盖它，设置页"账号与同步 · 服务器地址"那一行可改(改完会先
-  退登录——旧服务器签的 token 和本地缓存的 `server_id` 对新服务器都无效)。
+- 服务器地址：`core/serverurl.h` 的 `kDefaultServerBaseUrl` 是默认值（线上
+  `http://49.232.32.237:8086`，还没有域名和 TLS），QSettings 的 `sync/serverUrl`
+  覆盖它，设置页"账号与同步 · 服务器地址"那一行可改(改完会先退登录——旧服务器
+  签的 token 和本地缓存的 `server_id` 对新服务器都无效)。本地跑 dev 服务器时就是
+  靠这一行指到 `http://127.0.0.1:8811`。
   **这是过渡手段**：计划是注册正式域名之后把域名写回那个常量，这一行到时候
   可以去掉。别在这基础上叠"多服务器切换""地址历史"之类的东西。
 

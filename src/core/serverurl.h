@@ -9,7 +9,11 @@
 namespace serverconfig
 {
 inline constexpr const char *kServerUrlKey = "sync/serverUrl";
-inline constexpr const char *kDefaultServerBaseUrl = "http://127.0.0.1:8811";
+// 线上服务器：阿里云单机，nginx 在 8086(容器里仍监听 80，见 server/.env.example 的
+// NGINX_PORT)，还没有域名和 TLS 证书，所以这里只能是 http + IP:端口。
+// 本地起 dev 服务器(tools/assist-tests/README.md 里的 127.0.0.1:8811)时用设置页
+// 把地址改过去，那一份存在 QSettings 的 sync/serverUrl 里，不会改到这里的默认值。
+inline constexpr const char *kDefaultServerBaseUrl = "http://49.232.32.237:8086";
 
 inline QString baseUrl()
 {

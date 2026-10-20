@@ -1,4 +1,4 @@
-proxychains cmake -DTATOTERM_RELEASE_PUBKEY=3Ha9KJ3RYVx0a01k9feWC4CtUZfY8lIwL41t5XzhMPI= -S . -B build
+proxychains cmake -DTATOTERM_RELEASE_PUBKEY=3Ha9KJ3RYVx0a01k9feWC4CtUZfY8lIwL41t5XzhMPI= -DCMAKE_BUILD_TYPE=Release -S . -B build
 cmake --build build -j8
 cd build
 cpack -G DEB

@@ -42,6 +42,9 @@ SetupIconFile=..\..\assets\icons\tatoterm.ico
 UninstallDisplayIcon={app}\tatoterm.exe
 UninstallDisplayName=TatoTerm
 WizardStyle=modern
+; 只有一种语言匹配、或者系统语言跟两种都不沾边时直接按语言装，不再先弹"选择语言"——
+; 中文 Windows 上安装向导从标题到按钮全是中文，英文系统仍然拿到英文。
+ShowLanguageDialog=auto
 Compression=lzma2/max
 SolidCompression=yes
 ; 升级时 TatoTerm 还开着(包括只驻留在托盘里)：用 Restart Manager 提示关闭，不然 exe 和 DLL
@@ -50,11 +53,12 @@ CloseApplications=yes
 RestartApplications=no
 
 [Languages]
+; 中文包不是 Inno Setup 官方随附的(6 版的 Languages 目录里没有，7 版才带)，所以把
+; 6.5.0+ 那份翻译原件放进仓库(见该文件头的维护者信息，296 条消息与 6.5/7 的 Default.isl
+; 完全一致)，跟着脚本走——换台机器打包不用先手动装语言包。
+; 中文放第一条：系统语言一个都对不上时，Inno 回退到第一条。
+Name: "chinesesimplified"; MessagesFile: "languages\ChineseSimplified.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
-; 简体中文翻译不在 Inno Setup 官方随附的语言里，装了才用。
-#if FileExists(AddBackslash(CompilerPath) + "Languages\ChineseSimplified.isl")
-Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
-#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

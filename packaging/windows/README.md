@@ -16,7 +16,8 @@ libvncclient、MSYS2 的路径，以及 SPICE/VNC/RDP 开关）。脚本不替�
 - **vcpkg**：`libssh:x64-windows`、`openssl:x64-windows`、`freerdp[client]:x64-windows`；
 - **qtkeychain**：自己对着上面那份 Qt 编出来（不能用 vcpkg 的 port，见 PORTING_WINDOWS 第 3 节）；
 - 开 VNC 时还要 **MSYS2 编译的 libvncclient 0.9.15**，开 SPICE 时还要 **GStreamer**；
-- 生成 `setup.exe` 需要 **Inno Setup 6**（`winget install JRSoftware.InnoSetup --scope user`）。
+- 生成 `setup.exe` 需要 **Inno Setup 6.5+ 或 7**（`winget install JRSoftware.InnoSetup`）。中文语言包
+  **不用另外装**：`packaging/windows/languages/ChineseSimplified.isl` 跟着仓库走，脚本直接引用它。
 
 缺哪一项通常在 CMake 配置阶段就会报出来，不用等打包到一半。版本号取自 `CMakeLists.txt`
 的 `project(tatoterm VERSION ...)`，目前是 `0.7.4`，产物名会自动带上它。
@@ -60,10 +61,14 @@ powershell -ExecutionPolicy Bypass -File packaging\windows\package.ps1
 
 ## 安装器
 
-装了 Inno Setup 6（`winget install JRSoftware.InnoSetup --scope user`）时，`package.ps1` 会用
+装了 Inno Setup 6.5+/7（`winget install JRSoftware.InnoSetup`）时，`package.ps1` 会用
 `tatoterm.iss` 把同一个安装目录做成 `TatoTerm-<版本>-windows-x64-setup.exe`：默认按当前用户安装
 （不需要管理员），可选为所有用户安装；开始菜单快捷方式、可选桌面快捷方式、卸载项；覆盖升级前清掉
 上一版的 DLL/插件目录；卸载时删掉"开机自动启动"写的注册表值。`AppId` 永远不要改。
+
+安装向导的语言：中文 Windows 上整套界面是中文（`languages\ChineseSimplified.isl`，Inno 6 的
+Languages 目录里没有这份，所以放在仓库里），英文系统仍然是英文；系统语言两种都对不上时才会先弹
+"选择语言"。`ShowLanguageDialog=auto`，中文是第一条（Inno 回退到第一条）。
 
 ## 在线升级
 

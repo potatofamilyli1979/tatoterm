@@ -1,8 +1,9 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有八个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有十个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
-`upgrade_window.cpp`（另有 `autostart_entry.cpp`，只测文件读写）。
+`upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`
+（另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
 
@@ -362,3 +363,25 @@ Shift+Tab 另算一段：Qt 把它归一成 `Qt::Key_Backtab` 并且把 ShiftMod
 各协议都得自己补——所以这里用 libvterm 实测了字节序列：Tab 是 `\t`，Shift+Tab 必须
 是 CSI Z（`1b 5b 5a`）而不是裸 Tab（如果在远端变成裸 Tab，用户在 vim 里按 Shift+Tab
 会往前跳而不是缩进）。10 项断言。
+
+## `terminal_selection.cpp` —— 折行显示的一行，复制出去还得是一行
+
+用户反馈：选中一条长到要折行的输出，复制/中键粘贴之后看起来变成两行；但按 Home
+又回到行首——说明回车键没真按下去，shell 的输入缓冲区里多了一个 `\n`（bracketed
+paste 下 readline 把它当输入内容）。
+
+根因：`TermWidget::selectedText()` 按**屏幕行**拼文本，每行之间无条件加 `'\n'`，
+把"自动换行"当成了"硬换行"。修法是用 libvterm 的 `lineinfo.continuation` 判断：
+被折行接上来的那一行前面不写换行。回滚缓冲区里的历史行也得带这个标记，所以推入
+回调从旧版 `sb_pushline` 换成了 `sb_pushline4`（旧接口拿不到它）。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/terminal_selection.cpp /tmp/terminal_selection
+/tmp/terminal_selection
+```
+
+覆盖：60 字符长行折成两行（无换行）、两条真独立行（有换行）、**正好占满一行再回车**
+（不能被误判成折行，这条挡的是"只看上一行是否满"那种偷懒判法）、折行处的真实空格
+不能被裁掉、宽字符跨不过行尾时 libvterm 留下的空白占位不能多复制一个空格、中文
+整行折行、逻辑行尾的空白仍然照旧裁掉、以及滚进回滚缓冲区之后的折行。10 项断言。
+（测试里换行用 `\r\n`：单独的 `\n` 只下移一行、不回列首。）

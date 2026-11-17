@@ -249,6 +249,9 @@ void TermWidget::initVterm()
     m_vterm = vterm_new(m_rows, m_cols);
     vterm_set_utf8(m_vterm, 1);
     m_vtermScreen = vterm_obtain_screen(m_vterm);
+    // 跟 screen 内部是同一个 state（vterm_obtain_state() 只在第一次建），
+    // 拿它查 lineinfo.continuation，见 isRowContinuation()。
+    m_vtermState = vterm_obtain_state(m_vterm);
     vterm_screen_enable_altscreen(m_vtermScreen, 1);
     applyColorScheme();
 
@@ -259,13 +262,13 @@ void TermWidget::initVterm()
         &TermWidget::cbSettermprop,
         &TermWidget::cbBell,
         nullptr, // resize——resize 是我们主动发起的(resizeEvent里调 vterm_set_size)，不需要反向回调
-        &TermWidget::cbSbPushline,
+        nullptr, // sb_pushline——被下面的 sb_pushline4 取代：旧接口拿不到
+                 // "这一行是不是自动换行接上来的"，而复制选区需要它。
         &TermWidget::cbSbPopline,
         nullptr, // sb_clear——回滚缓冲区被应用主动清空时的回调，不处理：缓冲区
                  // 里残留的旧内容继续可以往回滚，只是理论上"clear"之后应该
                  // 连回滚一起清掉，这轮先不做，接受这个简化。
-        nullptr, // sb_pushline4——只有调用 vterm_screen_callbacks_has_pushline4()
-                 // 才会用这个代替 sb_pushline，我们没调，保持用旧版单参数回调。
+        &TermWidget::cbSbPushline4,
     };
     // 让 libvterm 自己先把 damage 合并成整行再报给我们，而不是逐格报告。
     // 默认档位是 VTERM_DAMAGE_CELL(每个格子一次回调)，实测跑一次 `history`
@@ -276,6 +279,8 @@ void TermWidget::initVterm()
     vterm_screen_set_damage_merge(m_vtermScreen, VTERM_DAMAGE_ROW);
 
     vterm_screen_set_callbacks(m_vtermScreen, &callbacks, this);
+    // 声明"这个回调结构体是带 sb_pushline4 的新 ABI"，libvterm 才会走它。
+    vterm_screen_callbacks_has_pushline4(m_vtermScreen);
 
     // libvterm 自己认识的 OSC 只有 0/1/2(标题)、10-12(颜色查询)、52(剪贴板)
     // 那几个；OSC 7 和 OSC 3008 属于"不认识"，只能从 unrecognised fallback
@@ -639,10 +644,10 @@ bool TermWidget::getCellAt(int viewRow, int col, VTermScreenCell &out) const
         const int sbIndex = sbSize + logicalRow;
         if (sbIndex < 0 || sbIndex >= sbSize)
             return false;
-        const QVector<VTermScreenCell> &line = m_scrollback.at(static_cast<size_t>(sbIndex));
-        if (col >= line.size())
+        const ScrollbackLine &line = m_scrollback.at(static_cast<size_t>(sbIndex));
+        if (col >= line.cells.size())
             return false;
-        out = line.at(col);
+        out = line.cells.at(col);
         return true;
     }
     if (!m_vtermScreen)
@@ -763,31 +768,71 @@ QByteArray TermWidget::snapshotAnsi() const
     return out;
 }
 
+bool TermWidget::isRowContinuation(int viewRow) const
+{
+    const int logicalRow = viewRow - m_scrollOffset;
+    if (logicalRow < 0) {
+        // 历史行：标记在推入回滚缓冲区时一起存下来了，见 cbSbPushline4()。
+        const int sbSize = static_cast<int>(m_scrollback.size());
+        const int sbIndex = sbSize + logicalRow;
+        if (sbIndex < 0 || sbIndex >= sbSize)
+            return false;
+        return m_scrollback.at(static_cast<size_t>(sbIndex)).continuation;
+    }
+    if (m_vtermState == nullptr || logicalRow >= m_rows)
+        return false;
+    return vterm_state_get_lineinfo(m_vtermState, logicalRow)->continuation != 0;
+}
+
 QString TermWidget::selectedText() const
 {
     if (!m_hasSelection)
         return QString();
-    VTermPos a = m_selStart;
-    VTermPos b = m_selEnd;
+    return debugSelectionText(m_selStart, m_selEnd);
+}
+
+QString TermWidget::debugSelectionText(VTermPos start, VTermPos end) const
+{
+    VTermPos a = start;
+    VTermPos b = end;
     if (vterm_pos_cmp(a, b) > 0)
         std::swap(a, b);
 
-    QStringList lines;
+    // 一条逻辑行被自动折成几行显示时，屏幕上的行边界**不是**文本里的换行。
+    // 之前每行都无条件拼一个 '\n'，于是复制出去的内容粘回 shell 就多出真换行
+    // (bracketed paste 下 readline 把它当输入缓冲区里的换行：看起来是两行、
+    // 按 Home 却回到整个缓冲区的行首，用户看到的就是这个)。现在按 libvterm 的
+    // lineinfo.continuation 判断：被折行接上来的那一行前面不写换行。
+    QString out;
     for (int row = a.row; row <= b.row; ++row) {
+        if (row != a.row && !isRowContinuation(row))
+            out += QLatin1Char('\n');
+
         const int startCol = (row == a.row) ? a.col : 0;
         const int endCol = (row == b.row) ? (b.col + 1) : m_cols;
         QString line;
+        bool lastCellBlank = false;
         for (int col = startCol; col < endCol && col < m_cols; ++col) {
             VTermScreenCell cell;
             if (!getCellAt(row, col, cell) || isContinuationCell(cell))
                 continue;
+            lastCellBlank = cell.chars[0] == 0;
             line += cellText(cell);
         }
-        while (line.endsWith(QLatin1Char(' ')))
-            line.chop(1);
-        lines += line;
+        if (isRowContinuation(row + 1)) {
+            // 这一行是被自动换行折出来的、后面还有同一行的内容：中间的空白
+            // 一律保留(裁掉等于改坏原文，比如对齐的表格)。**只**处理一种例外：
+            // 宽字符正好跨不过行尾时 libvterm 会在最后一格留一个空白占位，那
+            // 不是原文内容，多复制出来会让粘贴结果多一个空格。
+            if (endCol >= m_cols && lastCellBlank && line.endsWith(QLatin1Char(' ')))
+                line.chop(1);
+        } else {
+            while (line.endsWith(QLatin1Char(' ')))
+                line.chop(1);
+        }
+        out += line;
     }
-    return lines.join(QLatin1Char('\n'));
+    return out;
 }
 
 void TermWidget::copySelection()
@@ -1659,12 +1704,15 @@ int TermWidget::cbBell(void *)
     return 1;
 }
 
-int TermWidget::cbSbPushline(int cols, const VTermScreenCell *cells, void *user)
+int TermWidget::cbSbPushline4(int cols, const VTermScreenCell *cells, bool continuation, void *user)
 {
     auto *self = static_cast<TermWidget *>(user);
-    QVector<VTermScreenCell> line(cols);
+    ScrollbackLine line;
+    line.cells.resize(cols);
     for (int i = 0; i < cols; ++i)
-        line[i] = cells[i];
+        line.cells[i] = cells[i];
+    // 自动换行标记跟着一起存——复制跨到历史行时同样要靠它决定要不要写换行。
+    line.continuation = continuation;
     self->m_scrollback.push_back(std::move(line));
     while (static_cast<int>(self->m_scrollback.size()) > self->m_scrollbackMaxLines)
         self->m_scrollback.pop_front();
@@ -1676,7 +1724,7 @@ int TermWidget::cbSbPopline(int cols, VTermScreenCell *cells, void *user)
     auto *self = static_cast<TermWidget *>(user);
     if (self->m_scrollback.empty())
         return 0;
-    const QVector<VTermScreenCell> line = std::move(self->m_scrollback.back());
+    const QVector<VTermScreenCell> line = std::move(self->m_scrollback.back().cells);
     self->m_scrollback.pop_back();
     const int n = qMin(cols, static_cast<int>(line.size()));
     for (int i = 0; i < n; ++i)

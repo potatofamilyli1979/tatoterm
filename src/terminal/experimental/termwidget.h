@@ -181,6 +181,10 @@ public:
     // 同样的用法。
     bool hasSelection() const { return m_hasSelection; }
     QString selectedText() const;
+    // 自动化测试用：取"视图坐标 a..b(含两端)"这段区间会复制出来的文本，
+    // selectedText() 就是拿当前选区调它——自动换行出来的那些行之间不该有换行，
+    // 这条行为只能靠程序断言(肉眼看着"两行"，按 Home 又回到行首，很容易误判)。
+    QString debugSelectionText(VTermPos a, VTermPos b) const;
     void copySelection();
     void pasteFromClipboard();
 
@@ -205,6 +209,10 @@ private:
     // 只取实时屏幕那一行(回滚缓冲区里的历史行不支持双击选词，用户拖动选取
     // 依然能选中，只是双击这个便利手势缩小到当前视口内)。
     QString rowPlainText(int row) const;
+    // 这一视图行是不是"上一行自动换行接过来的"（libvterm 的 lineinfo.continuation）。
+    // 复制选区时靠它决定行间要不要写换行：一条被换行显示的逻辑行，复制出去必须
+    // 还是一条（否则粘回去就多出一个真换行，shell 直接执行掉前半句）。
+    bool isRowContinuation(int viewRow) const;
     // 统一的"取某个视图行(考虑了回滚偏移量)第 col 格"入口，paintEvent()/
     // debugScreenText() 都改用这个而不是直接调 vterm_screen_get_cell()——
     // m_scrollOffset==0 时两者等价，>0 时从 m_scrollback 里取。见 Phase 3
@@ -232,14 +240,18 @@ private:
     static int cbBell(void *user);
     // OSC 7 / OSC 3008 —— libvterm 不认识这两个，从 unrecognised fallback 接。
     static int cbOsc(int command, VTermStringFragment frag, void *user);
-    static int cbSbPushline(int cols, const VTermScreenCell *cells, void *user);
     static int cbSbPopline(int cols, VTermScreenCell *cells, void *user);
+    // 带 continuation 标志的推入回调（旧版 sb_pushline 没有这个信息）。
+    static int cbSbPushline4(int cols, const VTermScreenCell *cells, bool continuation, void *user);
 
     IPtyProcess *m_pty = nullptr;
     // true = 外部字节流模式(没有 m_pty)，见 startExternal() 的注释。
     bool m_externalMode = false;
     VTerm *m_vterm = nullptr;
     VTermScreen *m_vtermScreen = nullptr;
+    // vterm_obtain_state() 拿到的就是 screen 内部在用的那个 state，用来查每一行
+    // 的 lineinfo(自动换行标记)。没有公开接口能从 screen 反查 state，只能自己留着。
+    VTermState *m_vtermState = nullptr;
 
     QFont m_font;
     // 粗体/斜体的字体变体——预先算好、缓存住，不是每次画一个 run 才临时
@@ -336,7 +348,14 @@ private:
     // 用 std::deque 而不是 QList——裁掉超出上限的最老行是 pop_front()，容量
     // 上万行时 QList::removeFirst() 每次都要整体搬移(Qt6 里 QList 是数组
     // 实现)，deque 的头部弹出是真正 O(1)，大量输出滚屏时不会退化成 O(n²)。
-    std::deque<QVector<VTermScreenCell>> m_scrollback;
+    // 回滚行连同它的"自动换行接续"标记一起存：选区跨到历史行时，这个标记同样
+    // 决定行间要不要写换行。
+    struct ScrollbackLine
+    {
+        QVector<VTermScreenCell> cells;
+        bool continuation = false;
+    };
+    std::deque<ScrollbackLine> m_scrollback;
     int m_scrollbackMaxLines = 10000;
     int m_scrollOffset = 0; // 0=停在最新输出，>0=往上翻了多少行
     QScrollBar *m_scrollBar = nullptr;

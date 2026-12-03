@@ -30,11 +30,12 @@ QT_QPA_PLATFORM=offscreen /tmp/snapshot_test
 两个客户端在同一个进程里，但彼此之间**只有网络这一条路**，没有任何进程内捷径。
 
 ```bash
-# 1) 起服务端（dev 设置，ASGI 才带 WebSocket）
-server/.venv/bin/python server/manage.py runserver 127.0.0.1:8811 --settings=config.settings.dev --noreload &
+# 1) 起服务端（dev 设置，ASGI 才带 WebSocket）——在 tatoterm-server 仓库根目录
+./.venv/bin/python manage.py runserver 127.0.0.1:8811 --settings=config.settings.dev --noreload &
 
 # 2) 准备固定装置：两个用户 + 一个团队 + 双方偏好，末尾打印 JSON
-cd server && ./.venv/bin/python manage.py shell --settings=config.settings.dev < ../tools/assist-tests/e2e_setup.py
+#    （脚本在服务端仓库：tatoterm-server/scripts/assist_e2e_setup.py）
+./.venv/bin/python manage.py shell --settings=config.settings.dev < scripts/assist_e2e_setup.py
 
 # 3) 跑（参数用上一步打印出来的 team/邮箱，密码固定是 e2e-assist-2026）
 tools/build_against_app.sh tools/assist-tests/share_e2e.cpp /tmp/share_e2e
@@ -93,8 +94,9 @@ bash tools/assist-tests/run_dialogs.sh <同样的五个参数>   # 它拉起两�
 邀请只推给"发出去那一刻在线"的通知口，反过来的话邀请就推进了空气里——第一版脚本
 就是这么写的，测试直接翻车，反倒把"离线邀请送不到"这个真问题撞了出来（见下表）。
 
-> 三个端到端测试都靠 `run_e2e.sh` 的第一条环境准备（登录/固定装置）；`e2e_setup.py`
-> 会把上一轮留下的邀请清掉，跑测试前建议先跑它一遍（见上面的"固定装置"步骤）。
+> 三个端到端测试都靠 `run_e2e.sh` 的第一条环境准备（登录/固定装置）；
+> `assist_e2e_setup.py` 已经挪到服务端仓库（`tatoterm-server/scripts/`），
+> 它会把上一轮留下的邀请清掉，跑测试前建议先在服务端仓库跑它一遍。
 
 ## 这套东西抓到过什么（都是"不崩但对不上"的那一类）
 

@@ -63,6 +63,58 @@ QString inlineFormat(const QString &raw, const markdownrender::Style &style)
     return masked;
 }
 
+
+QStringList splitTableRow(const QString &line)
+{
+    QString text = line.trimmed();
+    if (text.startsWith(QLatin1Char('|')))
+        text.remove(0, 1);
+    if (text.endsWith(QLatin1Char('|')))
+        text.chop(1);
+    QStringList cells;
+    QString current;
+    bool inCode = false;
+    for (int i = 0; i < text.size(); ++i) {
+        const QChar c = text.at(i);
+        if (c == QLatin1Char('\\') && i + 1 < text.size() && text.at(i + 1) == QLatin1Char('|')) {
+            current += QLatin1Char('|');
+            ++i;
+            continue;
+        }
+        if (c == QLatin1Char('`'))
+            inCode = !inCode;
+        if (c == QLatin1Char('|') && !inCode) {
+            cells << current.trimmed();
+            current.clear();
+            continue;
+        }
+        current += c;
+    }
+    cells << current.trimmed();
+    return cells;
+}
+
+bool isTableSeparator(const QStringList &cells)
+{
+    static const QRegularExpression cellRe(QStringLiteral(R"(^:?-{3,}:?$)"));
+    for (const QString &cell : cells) {
+        if (!cellRe.match(cell).hasMatch())
+            return false;
+    }
+    return !cells.isEmpty();
+}
+
+QString cellAlign(const QString &separatorCell)
+{
+    const bool left = separatorCell.startsWith(QLatin1Char(':'));
+    const bool right = separatorCell.endsWith(QLatin1Char(':'));
+    if (left && right)
+        return QStringLiteral("center");
+    if (right)
+        return QStringLiteral("right");
+    return QStringLiteral("left");
+}
+
 QString codeBlockHtml(const QStringList &lines, const markdownrender::Style &style)
 {
     QString body;
@@ -128,8 +180,8 @@ QString markdownrender::toHtml(const QString &markdown, const Style &style)
     static const QRegularExpression olRe(QStringLiteral(R"(^\s*\d+[.)]\s+(.*)$)"));
     static const QRegularExpression quoteRe(QStringLiteral(R"(^\s*>\s?(.*)$)"));
 
-    for (const QString &rawLine : lines) {
-        const QString line = rawLine;
+    for (int lineIndex = 0; lineIndex < lines.size(); ++lineIndex) {
+        const QString line = lines.at(lineIndex);
 
         // 围栏代码块：开/合都切换状态；代码块内部不做任何格式解析。
         if (line.trimmed().startsWith(QLatin1String("```"))) {
@@ -152,6 +204,45 @@ QString markdownrender::toHtml(const QString &markdown, const Style &style)
             flushParagraph();
             flushList();
             continue;
+        }
+
+        // GitHub 表格：`| a | b |` 后面紧跟 `|---|:--:|` 才算，否则按普通段落。
+        if (line.trimmed().startsWith(QLatin1Char('|')) && lineIndex + 1 < lines.size()) {
+            const QStringList header = splitTableRow(line);
+            const QStringList separator = splitTableRow(lines.at(lineIndex + 1));
+            if (separator.size() == header.size() && isTableSeparator(separator)) {
+                flushParagraph();
+                flushList();
+                html += QStringLiteral("<table border=\"1\" cellspacing=\"0\" cellpadding=\"5\""
+                                       " style=\"border-collapse:collapse; border-color:%1; margin:6px 0;\">")
+                            .arg(style.muted.name());
+                auto appendRow = [&](const QStringList &cells, bool headerRow) {
+                    html += QStringLiteral("<tr>");
+                    for (int c = 0; c < header.size(); ++c) {
+                        const QString tag = headerRow ? QStringLiteral("th") : QStringLiteral("td");
+                        const QString align = cellAlign(separator.value(c));
+                        html += QStringLiteral("<%1 align=\"%2\"%3 style=\"padding:4px 6px; color:%4;\">%5</%1>")
+                                    .arg(tag, align,
+                                         headerRow ? QStringLiteral(" bgcolor=\"%1\"").arg(style.codeBackground.name())
+                                                   : QString(),
+                                         style.text.name(), inlineFormat(cells.value(c), style));
+                    }
+                    html += QStringLiteral("</tr>");
+                };
+                appendRow(header, true);
+                int row = lineIndex + 2;
+                for (; row < lines.size(); ++row) {
+                    if (!lines.at(row).trimmed().startsWith(QLatin1Char('|')))
+                        break;
+                    QStringList cells = splitTableRow(lines.at(row));
+                    while (cells.size() < header.size())
+                        cells << QString();
+                    appendRow(cells, false);
+                }
+                html += QStringLiteral("</table>");
+                lineIndex = row - 1; // 外层 ++ 后指向表格后的第一行
+                continue;
+            }
         }
 
         const QRegularExpressionMatch heading = headingRe.match(line);

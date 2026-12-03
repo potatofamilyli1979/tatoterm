@@ -96,7 +96,30 @@ int main(int argc, char **argv)
         check(html.contains(QStringLiteral("&lt;script&gt;")), QStringLiteral("转义后的 tag 还在"));
     }
 
-    // 7. 引用与分隔线不崩，且标记被吃掉。
+    // 7. GitHub 表格。
+    {
+        const QString html = markdownrender::toHtml(
+            QStringLiteral("| 项目 | 状态 |\n|---|---|\n| CPU | 正常 |\n| 磁盘 | `85%` |"), style);
+        check(html.contains(QStringLiteral("<table")), QStringLiteral("表格渲染"));
+        check(html.contains(QStringLiteral("<th")), QStringLiteral("表头单元格"));
+        check(html.count(QStringLiteral("<tr>")) == 3, QStringLiteral("表头 + 两行数据"),
+              QString::number(html.count(QStringLiteral("<tr>"))));
+        check(!html.contains(QStringLiteral("| 项目 |")), QStringLiteral("表格竖线标记被吃掉"));
+        check(html.contains(QStringLiteral("85%")), QStringLiteral("单元格内的行内代码"));
+
+        const QString aligned = markdownrender::toHtml(
+            QStringLiteral("| 左 | 中 | 右 |\n|:---|:---:|---:|\n| a | b | c |"), style);
+        check(aligned.contains(QStringLiteral("align=\"center\"")), QStringLiteral("居中对齐"));
+        check(aligned.contains(QStringLiteral("align=\"right\"")), QStringLiteral("右对齐"));
+
+        // 单元格里的 | 如果被反引号包着，不应该被切成两列。
+        const QString pipes = markdownrender::toHtml(
+            QStringLiteral("| 命令 | 说明 |\n|---|---|\n| `a | b` | 管道 |"), style);
+        check(pipes.count(QStringLiteral("<td")) == 2, QStringLiteral("代码里的竖线不拆列"),
+              QString::number(pipes.count(QStringLiteral("<td"))));
+    }
+
+    // 8. 引用与分隔线不崩，且标记被吃掉。
     {
         const QString html = markdownrender::toHtml(QStringLiteral("> 引用\n\n---"), style);
         check(html.contains(QStringLiteral("引用")), QStringLiteral("引用内容在"));

@@ -1,42 +1,127 @@
 # TatoTerm
 
-跨平台终端 + 远程连接工具：本地终端、SSH（SFTP / 端口转发 / 系统探测 / 会话监控）、
-RDP、VNC、SPICE，外加知识库、团队、账号同步、远程协助和内置 AI 助手。
+把「连服务器、传文件、开远程桌面、查文档、问 AI」放进同一个窗口的跨平台运维工具。
+Qt 6 / C++，单进程常驻托盘，不依赖任何服务端 agent。
 
-## 功能一览
+![TatoTerm 主界面](docs/images/overview.png)
 
-- **终端**：本地 shell 与 SSH 会话、分屏、远程文件管理、跟随 cd
-- **端口转发**：本地 / 远程 / 动态 SOCKS5，规则跟着会话走
-- **系统探测**：连上 SSH 自动识别发行版、内核、包管理器
-- **会话监控**：状态栏 CPU / 内存 / 磁盘 / 网速（无 agent，走 SSH 采样）
-- **远程桌面**：RDP / VNC / SPICE，带远端标识（证书 / 桌面名 / 分辨率）
-- **AI 助手**：OpenAI 兼容接口，终端上下文、解释报错、命令建议（只插入不执行）
-- **知识库**：Markdown 编辑、分类/标签、共享到团队、跨设备同步
-- **团队与消息**：成员管理、邀请/申请、站内消息
-- **远程协助**：把终端会话共享给队友
+## 它解决什么问题
+
+连上一台服务器之后，真正要做的事往往散在四五个工具里：终端里敲命令、FTP 工具传文件、
+远程桌面客户端开 Windows、笔记软件记操作、浏览器查文档、再开一个 AI 网页问报错。
+TatoTerm 把这些收进一个窗口，并且尽量复用**你已经有的那条 SSH 连接**——系统探测、
+会话监控、端口转发都不需要在目标机上装任何东西。
+
+## 功能
+
+### 连接管理
+
+- 本地 SQLite 存储，分组树、标签、收藏、搜索、按最近使用/名称排序；
+- 连接类型：**本地终端 / SSH / RDP / VNC / SPICE**；
+- 跳板机与代理（SOCKS5 / HTTP CONNECT），主机指纹 TOFU + 变更阻断 + 本地审计日志；
+- 密码和私钥口令存系统密钥链（Linux Secret Service / Windows Credential Manager），
+  不明文落盘、不参与账号同步；
+- 连上 SSH 自动探测目标系统（发行版 / 内核 / 架构 / 包管理器 / 是否容器），
+  列表里显示发行版图标；RDP/VNC/SPICE 显示协议图标和「远端标识」
+  （证书 CN / VNC 桌面名 / 分辨率 / SPICE agent 状态）。
+
+### 终端与 SSH
+
+- 自绘终端（libvterm）：字体 / 配色 / 回滚 / 选中即复制 / 多行粘贴确认 / IME；
+- 多 tab，标题固定为连接名（不会被远端 `PS1` 顶掉），断线保留画面并可重连；
+- **SFTP 远程文件面板**：上传、下载、新建、重命名、删除、递归目录，跟随终端 `cd`；
+- **端口转发**：本地转发、远程转发、动态 SOCKS5，规则跟着会话走，带连接数/流量/状态；
+- **会话内监控**：状态栏显示 CPU / 内存 / 磁盘 / 上下行（走 SSH 采样，无 agent）；
+- **Shell 集成（可选）**：注入一行设置，上报工作目录（OSC 7）和每条命令的退出码
+  （OSC 133），不写远端文件、断开即失效。
+
+### 远程桌面
+
+- **RDP**（FreeRDP 3）、**VNC**（libvncclient）、**SPICE**（spice-gtk）；
+- 缩放模式、键鼠抓取、全屏、多显示器尺寸适配；
+- SPICE 额外支持剪贴板、USB 重定向、目录映射；
+- 连接失败/断开在会话内提示原因，不弹全局对话框。
+
+### AI 助手
+
+- 使用你自己配置的 OpenAI 兼容接口（DeepSeek / 通义 / 智谱 / Ollama 等），应用不内置任何 key；
+- 与「远程文件」共用右侧抽屉，边看终端边问；
+- 自动附带上下文：选中内容 + 最近 60 行输出 + 目标系统信息（可关）；
+- 回答里的命令**只插入输入行、不自动执行**；
+- 配合 Shell 集成：命令非零退出时状态栏出现「命令失败 · 问 AI」，一键带着退出码和最近输出提问。
+
+### 知识库 / 团队 / 账号同步
+
+- Markdown 双模式编辑（所见即所得 / 源码）、分类、标签、附件、搜索；
+- 共享范围：仅自己 / 团队只读或可编辑 / 公开只读；文档内讨论与评论；
+- 团队、成员、邀请与申请、站内消息与私信；
+- 账号同步：连接、知识库、团队跨设备同步（LWW + 删除墓碑），支持设备管理与撤销；
+- 终端里选中文字可一键「保存到知识库」。
+
+### 远程协助
+
+- 把自己的终端会话共享给队友，协助方可以查看（或经允许操作），主人在状态栏常驻提示。
+
+## 安装
+
+- **Linux**：deb 包 / AppImage，见 Releases；
+- **Windows**：移植进行中（ConPTY 终端、凭据管理器、安装器），暂未提供正式安装包。
+
+系统依赖（Linux）：Qt 6、libssh、FreeRDP 3、libvncclient、spice-client-glib、qtkeychain、
+libsecret 等；打包脚本见 `packaging/`。
 
 ## 构建
-
-Qt 6 + C++17，Linux 为当前主要平台（Windows 移植在推进）。依赖、目录结构和设计
-决策见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
-./build.sh          # 生成 deb 包（需要 cpack）
+./build.sh          # 生成 deb（需要 cpack）
 ```
 
-单元测试在 `tools/unit-tests/`，跑法见该目录的 README；不需要服务端，也不需要真机。
+单元测试在 `tools/unit-tests/`，纯函数/纯界面，不需要服务端也不需要真机：
+
+```bash
+tools/build_against_app.sh tools/unit-tests/host_facts.cpp /tmp/host_facts
+/tmp/host_facts
+```
+
+## 仓库结构
+
+```
+src/
+  app/            主窗口、tab、设置、托盘
+  terminal/       终端控件（libvterm + ptyqt）与会话基类
+  ssh/            libssh 工作线程、SFTP、端口转发、系统探测
+  rdp/ vnc/ spice/ 远程桌面三协议
+  connectionmanager/ 连接列表、分组、详情
+  knowledgebase/  知识库
+  team/ messages/ 团队与站内消息
+  ai/             AI 助手（OpenAI 兼容流式客户端 + 面板）
+  core/           配置存储、凭据、同步、主机事实、监控解析
+docs/             架构、服务端协议、远程协助、Windows 移植
+tools/            单元测试与端到端测试
+design/           UI 设计稿与设计系统
+```
+
+更细的选型、目录约定和每个阶段的实现记录见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
 
 ## 服务端
 
-账号同步、团队、知识库共享、客户端升级这些功能依赖服务端。**服务端代码在独立的
-私有仓库**：<https://github.com/potatofamilyli1979/tatoterm-server>（本仓库不包含
-`server/`）。协议与数据模型说明见 [`docs/SERVER_ARCHITECTURE.md`](docs/SERVER_ARCHITECTURE.md)。
+账号同步、团队、知识库共享、客户端升级依赖服务端。**服务端代码在独立的私有仓库**：
+<https://github.com/potatofamilyli1979/tatoterm-server>（本仓库不包含 `server/`）。
+协议与数据模型见 [`docs/SERVER_ARCHITECTURE.md`](docs/SERVER_ARCHITECTURE.md)。
 
 ## 文档
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)——技术选型、目录结构、各阶段实现记录
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)——技术选型、目录结构、实现记录
 - [`docs/SERVER_ARCHITECTURE.md`](docs/SERVER_ARCHITECTURE.md)——同步协议与数据模型
 - [`docs/REMOTE_ASSIST.md`](docs/REMOTE_ASSIST.md)——远程协助
 - [`docs/PORTING_WINDOWS.md`](docs/PORTING_WINDOWS.md)——Windows 移植
+- [`tools/unit-tests/README.md`](tools/unit-tests/README.md)——单元测试清单
+
+## 已知限制
+
+- Windows 版本仍在移植，暂未发布安装包；
+- AI 套件部署（自然语言生成部署计划）在规划中，当前只有 AI 对话/解释；
+- AI 助手需要自备 API key；
+- RDP 的剪贴板共享尚未实现（SPICE/VNC 支持）。

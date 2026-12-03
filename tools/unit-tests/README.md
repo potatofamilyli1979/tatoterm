@@ -1,11 +1,78 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有十个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有十七个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
-`upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`
+`upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
+`kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
+
+## `host_facts.cpp` —— 目标系统探测的解析
+
+SSH 连上之后会开一条独立 exec 通道跑一段只读脚本（`src/ssh/sshworker.cpp` 的
+`kHostFactsProbeScript`），输出 `TT_KEY=value`，由 `core/hostfacts.cpp` 解析成
+`HostFacts`（连接列表的发行版图标、详情面板「系统」一节、以及后面套件部署要用的
+facts 都读它）。
+
+这个测试只测解析（纯函数），覆盖：Ubuntu/Debian/Rocky/openEuler/Alpine/Kylin
+的家族映射、`ID` 大小写、缺字段时的退化（只剩 `uname` 也算有效）、CRLF、乱序与
+多余行、空输出/命令失败输出。真实服务器上的边界在脚本那头（`/etc/os-release`
+缺失、登录 shell 是 fish、exec 被禁），那些要靠真机验证，不是这个测试的范围。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/host_facts.cpp /tmp/host_facts
+/tmp/host_facts
+```
+
+## `osc133.cpp` —— Shell 集成：从字节流里捞命令退出码
+
+远端 shell 被注入一行设置后，每条命令结束会发 `OSC 133;D;<exit>`。TermWidget
+在 libvterm 的 unrecognised-OSC 回调节点解析它，`shellCommandFinished(int)` 往
+上抛；状态栏据此显示「命令失败 · 问 AI」。
+
+这个测试直接喂字节断言信号：标准 D、裸 D（约定 -1 而不是 0）、A/B/C 不误
+触发、普通文本不触发、OSC 被拆成两次 write 也能拼起来、标题 OSC 不受影响。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/osc133.cpp /tmp/osc133
+QT_QPA_PLATFORM=offscreen /tmp/osc133
+```
+
+## `kb_delete_tombstone.cpp`、`osc133.cpp` —— 删掉的文档不能被云端版本复活
+
+用户反馈"删除文档弹冲突框，选保留云端/保留本地都删不掉"。根因是一条链：
+pull 把刚删掉的文档又落回本地 → 同一批 push 里既推文档又推墓碑 → 服务端按
+`updated_at` 判冲突 → 客户端**无条件**清墓碑，删除意图丢失。
+
+修法：有墓碑的 id 不再出现在 `documentsChangedSince()` 里；`applyRemoteDocument()`
+遇到墓碑直接拒绝复活（云端更新更晚时把墓碑顶到它之后，让下一轮删除赢）；
+SyncClient 只清"服务端真的 applied 了"的墓碑，并立即重推一次。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/kb_delete_tombstone.cpp /tmp/kb_delete_tombstone
+QT_QPA_PLATFORM=offscreen /tmp/kb_delete_tombstone
+```
+
+覆盖：删除后文件消失且留墓碑、墓碑文档不进待推送列表、云端版本落不回来、
+墓碑被顶到云端时间之后、冲突后删除意图仍在。
+
+## `monitor_stats.cpp` —— 会话内监控的采样解析
+
+SSH 连上之后会开一条常驻 exec 通道跑采样脚本（`src/ssh/sshworker.cpp` 的
+`kMonitorScript`），每 ~2 秒吐一个数据块：`/proc/stat` 第一行、MemTotal/
+MemAvailable、`/proc/net/dev`、`df -P -k /`。`core/monitorstats.cpp` 把相邻两次
+采样做差，算出 CPU 占用和网速，状态栏那一行摘要就来自它。
+
+钉住的是几个容易算错的地方：第一次采样算不出 CPU%（给 -1 而不是 0）、内存用
+Total−Available（不是 MemFree）、`lo` 不计入网速、计数器回绕给 0、垃圾块
+valid=false 不崩。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/monitor_stats.cpp /tmp/monitor_stats
+/tmp/monitor_stats
+```
 
 ## `rdp_desktop_size.cpp` —— RDP 请求的桌面尺寸
 
@@ -385,3 +452,65 @@ tools/build_against_app.sh tools/unit-tests/terminal_selection.cpp /tmp/terminal
 不能被裁掉、宽字符跨不过行尾时 libvterm 留下的空白占位不能多复制一个空格、中文
 整行折行、逻辑行尾的空白仍然照旧裁掉、以及滚进回滚缓冲区之后的折行。10 项断言。
 （测试里换行用 `\r\n`：单独的 `\n` 只下移一行、不回列首。）
+
+## `kb_sync_state.cpp` —— 未确认的文档不能被水位线挡在推送之外
+
+用户反馈"几篇文档一直显示未同步，手动点同步也不行"。那四篇是换登录账号前建的，服务端
+每轮都以 `id belongs to another account` 拒收；而 `performKbPush()` 选文档只看
+`updatedAt > sync/kbLastSyncedAt`，水位线取自服务端 `server_time` 且每轮都在前进——于是
+它们的 `updatedAt` 落到水位线之下之后，push 选不中、pull 用的又是同一个 `since`，界面就
+永远停在"待同步"。修法是在 `KbDocumentStore::documentsChangedSince()` 里补上
+`|| doc.unsynced()`：只要本地还没被服务端确认过，每轮都重试（服务端把归属改对之后下一轮
+就能上去，不用重启应用）。同时 `SyncClient` 对同一个 id 的 rejected 日志只打一次，免得
+每 5 分钟刷四行把别的原因淹掉。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/kb_sync_state.cpp /tmp/kb_sync_state
+/tmp/kb_sync_state
+```
+
+覆盖：已同步且老于水位线不重复推送、未确认且老于水位线仍然推送（核心，去掉修复后这条
+断言确实失败）、水位线之后的新改动照常推送。
+
+## `kb_footer_sync_state.cpp` —— 底部"待同步/已同步"必须反映真实状态
+
+用户反馈"右下角仍然显示待同步，重新保存和点立即同步都一样"。同步本身是好的（四篇文档的
+`syncedAt` 已经被服务端确认过），坏在 `KbEditorView::updateSaveState()` 那一行是 Phase 8b
+的占位实现——写死 `setText("本地 · 待同步")`，注释还留着"这轮 syncedAt 恒为 0"，接上真实
+同步之后没人改，于是**任何文档、任何时候**都显示待同步。修法：按 store 里的
+`unsynced()`/`serverId` 算；另外 push 成功只推进 `syncedAt`、不改 `updatedAt`，
+`refreshFromStoreIfUnmodified()` 里的"内容变了才重载"会直接早退，所以在那个函数开头补一次
+标签刷新，同步完成后标签才跟着变。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/kb_footer_sync_state.cpp /tmp/kb_footer_sync_state
+QT_QPA_PLATFORM=offscreen /tmp/kb_footer_sync_state
+```
+
+覆盖：已同步的文档显示「已同步」、本地有未确认改动显示「本地 · 待同步」、切回另一篇时标签
+跟着变（不是一次性）。真 `KbEditorView` + 临时目录里的真 `KbDocumentStore`，不碰用户数据。
+
+## `sync_stats_split.cpp` —— 同步条数要按"连接 / 知识库"分开算
+
+用户反馈"账号界面的同步显示的条数是连接的数量，应该区分显示"。原来统计卡片只有一行
+`连接 N 条 · M 条待同步`：N 是连接数，M 却把分组/标签也算进去，知识库完全不显示——
+两个数字对不上，也看不出知识库同步没有。现在卡片是两行 × 三列（总数 / 已同步 / 待同步）：
+
+- **连接与分组**：总数 = 连接 + 分组 + 标签；待同步 = 晚于 `sync/lastSyncedAt` 的这三类
+  （跟 `performPush()` 选条逻辑一致）。
+- **知识库**：总数 = 文档数；待同步 = `unsynced()`/没 serverId 的文档 + 还没推上去的
+  删除墓碑（跟文档列表那个小方块、左栏角标同一个判据）。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/sync_stats_split.cpp /tmp/sync_stats_split
+QT_QPA_PLATFORM=offscreen /tmp/sync_stats_split
+```
+
+真 `AccountSyncPanel` + 假同步服务端（`fakesyncserver.h`）：连接与分组总数按三类相加、
+知识库总数按文档数、已同步 + 待同步 = 总数、新建文档后总数与待同步各 +1 而已同步不变。
+`/tmp/sync_stats_split.png` 是它抓的一张图，改样式时可以直接看排版。
+
+**踩过的样式坑**：卡片原来在 `theme::styleDynamic()` 里裸写 `border: 1px solid …`，Qt 会把
+这条声明套到**所有子控件**上，网格里每个数字各画一圈边框；改成
+`QWidget#SyncStatsCard { … }` 才只画外框。另外卡片要 `QSizePolicy::Fixed` 竖向，否则外层
+布局把两行数字撑得上下全是空白。

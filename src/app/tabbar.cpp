@@ -124,6 +124,12 @@ void TabBar::setTabTitle(int tabId, const QString &title)
         e->item->setTitleText(title);
 }
 
+void TabBar::setTabOsIcon(int tabId, const QString &osId)
+{
+    if (Entry *e = findEntry(tabId))
+        e->item->setOsIcon(osId);
+}
+
 void TabBar::setTabConnected(int tabId, bool connected)
 {
     if (Entry *e = findEntry(tabId))

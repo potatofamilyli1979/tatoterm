@@ -108,8 +108,11 @@ constexpr int kStatusBarHeight = 28;
 
 constexpr int kConnectionTabWidth = 90;
 constexpr int kConnectionTabCollapsedWidth = 36;
-constexpr int kSessionTabMinWidth = 140;
-constexpr int kSessionTabMaxWidth = 260;
+// tab 里多了一个 14px 的发行版图标（见 app/tabitem.cpp），下限跟着加宽
+// ——不然 "SSH + 图标 + 四个汉字" 就顶到下限，标题会被省略成"腾…量"。
+// 上限也放宽一点：连接名通常比 user@host 长，260 时稍长的中文名就开始省略。
+constexpr int kSessionTabMinWidth = 160;
+constexpr int kSessionTabMaxWidth = 280;
 constexpr int kNewTabButtonWidth = 30;
 
 constexpr int kWindowButtonWidth = 28;

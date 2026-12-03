@@ -13,6 +13,7 @@
 #include <QVBoxLayout>
 
 #include "app/settingsaboutpage.h"
+#include "app/settingsaipage.h"
 #include "app/settingsaccountpage.h"
 #include "app/settingsappearancepage.h"
 #include "app/settingsgeneralpage.h"
@@ -61,8 +62,8 @@ SettingsDialog::SettingsDialog(ProfileStore *store, CredentialStore *credentials
 
     m_pageNames = {
         tr("通用"),      tr("外观"),         tr("终端"),
-        tr("远程桌面"),  tr("快捷键"),       tr("账号与同步"),
-        tr("安全与密钥链"), tr("关于"),
+        tr("AI 助手"),   tr("远程桌面"),     tr("快捷键"),
+        tr("账号与同步"), tr("安全与密钥链"), tr("关于"),
     };
 
     m_nav = new QListWidget(navPanel);
@@ -112,6 +113,7 @@ SettingsDialog::SettingsDialog(ProfileStore *store, CredentialStore *credentials
     m_stack->addWidget(settingswidgets::wrapScrollablePage(new SettingsGeneralPage(), m_stack));
     m_stack->addWidget(settingswidgets::wrapScrollablePage(new SettingsAppearancePage(), m_stack));
     m_stack->addWidget(settingswidgets::wrapScrollablePage(new SettingsTerminalPage(), m_stack));
+    m_stack->addWidget(settingswidgets::wrapScrollablePage(new SettingsAiPage(credentials, m_stack), m_stack));
     m_stack->addWidget(settingswidgets::wrapScrollablePage(new SettingsRemoteDesktopPage(), m_stack));
     m_stack->addWidget(settingswidgets::wrapScrollablePage(new SettingsShortcutsPage(), m_stack));
     m_stack->addWidget(
@@ -221,4 +223,15 @@ void SettingsDialog::jumpToHit(int index)
                 area->verticalScrollBar()->setValue(0);
         });
     }
+}
+
+void SettingsDialog::selectPage(const QString &name)
+{
+    const int index = m_pageNames.indexOf(name);
+    if (index < 0)
+        return;
+    // 搜索状态下结果列表盖着导航，先把搜索清掉再切页。
+    m_search->clear();
+    m_nav->setCurrentRow(index);
+    m_stack->setCurrentIndex(index);
 }

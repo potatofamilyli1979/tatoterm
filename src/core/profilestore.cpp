@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QJsonDocument>
 #include <QPair>
+#include <QSet>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QStandardPaths>
@@ -114,6 +115,43 @@ bool ProfileStore::ensureSchema()
                 entity_type TEXT NOT NULL,
                 server_id TEXT NOT NULL,
                 deleted_at INTEGER NOT NULL
+            )
+        )"),
+        // 目标系统的探测缓存——连接成功后由 SshWorker 的只读探测脚本产出，
+        // 只在本机使用，不参与账号同步（理由见 profilestore.h 里 saveHostFacts
+        // 上面那段）。连接删掉时跟着级联删除（foreign_keys 已在 open() 里打开）。
+        // 远程桌面协议握手里能拿到的远端标识（证书 CN / desktop name /
+        // 分辨率 / agent 状态）——跟 host_facts 一样是纯本机缓存。
+        QStringLiteral(R"(
+            CREATE TABLE IF NOT EXISTS remote_identity (
+                connection_id INTEGER PRIMARY KEY REFERENCES connections(id) ON DELETE CASCADE,
+                protocol TEXT NOT NULL,
+                desktop_name TEXT,
+                cert_common_name TEXT,
+                width INTEGER NOT NULL DEFAULT 0,
+                height INTEGER NOT NULL DEFAULT 0,
+                agent_connected INTEGER NOT NULL DEFAULT 0,
+                agent_known INTEGER NOT NULL DEFAULT 0,
+                observed_at INTEGER NOT NULL DEFAULT 0
+            )
+        )"),
+        QStringLiteral(R"(
+            CREATE TABLE IF NOT EXISTS host_facts (
+                connection_id INTEGER PRIMARY KEY REFERENCES connections(id) ON DELETE CASCADE,
+                os_id TEXT,
+                os_name TEXT,
+                pretty_name TEXT,
+                version TEXT,
+                codename TEXT,
+                family TEXT,
+                sys_name TEXT,
+                kernel TEXT,
+                arch TEXT,
+                init TEXT,
+                package_manager TEXT,
+                has_sudo INTEGER NOT NULL DEFAULT 0,
+                is_container INTEGER NOT NULL DEFAULT 0,
+                detected_at INTEGER NOT NULL DEFAULT 0
             )
         )"),
     };
@@ -317,6 +355,12 @@ bool ProfileStore::updateProfile(const ConnectionProfile &profile)
     if (profile.id == 0)
         return false;
 
+    // 换了目标主机之后，缓存的系统信息属于上一台机器，必须丢掉；只改名字/
+    // 分组/标签时保留，否则用户改个名列表图标就没了。必须在 UPDATE 之前判断
+    // ——targetChanged() 读的是数据库里还没被覆盖的旧值。
+    if (targetChanged(profile.id, profile.host, profile.port, profile.username))
+        dropObservations(profile.id);
+
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral(
         "UPDATE connections SET name=?, protocol=?, host=?, port=?, username=?, auth_method=?, "
@@ -355,6 +399,188 @@ void ProfileStore::touchLastConnected(qint64 id)
     q.addBindValue(id);
     if (!q.exec())
         m_errorString = q.lastError().text();
+}
+
+bool ProfileStore::setFavorite(qint64 id, bool favorite)
+{
+    if (id == 0)
+        return false;
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("UPDATE connections SET favorite=?, updated_at=? WHERE id=?"));
+    q.addBindValue(favorite ? 1 : 0);
+    q.addBindValue(nowEpochMs());
+    q.addBindValue(id);
+    if (!q.exec()) {
+        m_errorString = q.lastError().text();
+        return false;
+    }
+    return true;
+}
+
+bool ProfileStore::saveHostFacts(qint64 connectionId, const HostFacts &facts)
+{
+    if (connectionId == 0)
+        return false;
+    QSqlQuery q(m_db);
+    // INSERT OR REPLACE：同一个 connection_id 只有一行，重新探测就是整行覆盖。
+    // 不涉及任何指向 host_facts 的外键，所以 REPLACE 的"先删后插"没有副作用。
+    q.prepare(QStringLiteral(
+        "INSERT OR REPLACE INTO host_facts (connection_id, os_id, os_name, pretty_name, version, codename, "
+        "family, sys_name, kernel, arch, init, package_manager, has_sudo, is_container, detected_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+    q.addBindValue(connectionId);
+    q.addBindValue(facts.osId);
+    q.addBindValue(facts.osName);
+    q.addBindValue(facts.prettyName);
+    q.addBindValue(facts.version);
+    q.addBindValue(facts.codename);
+    q.addBindValue(facts.family);
+    q.addBindValue(facts.sysName);
+    q.addBindValue(facts.kernel);
+    q.addBindValue(facts.arch);
+    q.addBindValue(facts.init);
+    q.addBindValue(facts.packageManager);
+    q.addBindValue(facts.hasSudo ? 1 : 0);
+    q.addBindValue(facts.isContainer ? 1 : 0);
+    q.addBindValue(facts.detectedAt);
+    if (!q.exec()) {
+        m_errorString = q.lastError().text();
+        return false;
+    }
+    return true;
+}
+
+namespace
+{
+// 列序跟 saveHostFacts()/hostFacts()/allHostFacts() 的 SELECT 保持一致。
+// offset 是 os_id 在结果里的下标——allHostFacts() 比单条查询多一列
+// connection_id 在开头。
+HostFacts hostFactsFromRow(const QSqlQuery &q, int offset)
+{
+    HostFacts facts;
+    facts.osId = q.value(offset + 0).toString();
+    facts.osName = q.value(offset + 1).toString();
+    facts.prettyName = q.value(offset + 2).toString();
+    facts.version = q.value(offset + 3).toString();
+    facts.codename = q.value(offset + 4).toString();
+    facts.family = q.value(offset + 5).toString();
+    facts.sysName = q.value(offset + 6).toString();
+    facts.kernel = q.value(offset + 7).toString();
+    facts.arch = q.value(offset + 8).toString();
+    facts.init = q.value(offset + 9).toString();
+    facts.packageManager = q.value(offset + 10).toString();
+    facts.hasSudo = q.value(offset + 11).toInt() != 0;
+    facts.isContainer = q.value(offset + 12).toInt() != 0;
+    facts.detectedAt = q.value(offset + 13).toLongLong();
+    return facts;
+}
+} // namespace
+
+std::optional<HostFacts> ProfileStore::hostFacts(qint64 connectionId) const
+{
+    if (connectionId == 0)
+        return std::nullopt;
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral(
+        "SELECT os_id, os_name, pretty_name, version, codename, family, sys_name, kernel, arch, init, "
+        "package_manager, has_sudo, is_container, detected_at FROM host_facts WHERE connection_id=?"));
+    q.addBindValue(connectionId);
+    if (!q.exec() || !q.next())
+        return std::nullopt;
+    HostFacts facts = hostFactsFromRow(q, 0);
+    if (!facts.isValid())
+        return std::nullopt;
+    return facts;
+}
+
+QHash<qint64, HostFacts> ProfileStore::allHostFacts() const
+{
+    QHash<qint64, HostFacts> result;
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral(
+        "SELECT connection_id, os_id, os_name, pretty_name, version, codename, family, sys_name, kernel, arch, "
+        "init, package_manager, has_sudo, is_container, detected_at FROM host_facts"));
+    if (!q.exec())
+        return result;
+    while (q.next()) {
+        const qint64 connectionId = q.value(0).toLongLong();
+        const HostFacts facts = hostFactsFromRow(q, 1);
+        if (facts.isValid())
+            result.insert(connectionId, facts);
+    }
+    return result;
+}
+
+bool ProfileStore::saveRemoteIdentity(qint64 connectionId, const RemoteIdentity &identity)
+{
+    if (connectionId == 0 || !identity.isValid())
+        return false;
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral(
+        "INSERT OR REPLACE INTO remote_identity (connection_id, protocol, desktop_name, cert_common_name, "
+        "width, height, agent_connected, agent_known, observed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+    q.addBindValue(connectionId);
+    q.addBindValue(identity.protocol);
+    q.addBindValue(identity.desktopName);
+    q.addBindValue(identity.certCommonName);
+    q.addBindValue(identity.width);
+    q.addBindValue(identity.height);
+    q.addBindValue(identity.agentConnected ? 1 : 0);
+    q.addBindValue(identity.agentKnown ? 1 : 0);
+    q.addBindValue(identity.observedAt);
+    if (!q.exec()) {
+        m_errorString = q.lastError().text();
+        return false;
+    }
+    return true;
+}
+
+std::optional<RemoteIdentity> ProfileStore::remoteIdentity(qint64 connectionId) const
+{
+    if (connectionId == 0)
+        return std::nullopt;
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral(
+        "SELECT protocol, desktop_name, cert_common_name, width, height, agent_connected, agent_known, "
+        "observed_at FROM remote_identity WHERE connection_id=?"));
+    q.addBindValue(connectionId);
+    if (!q.exec() || !q.next())
+        return std::nullopt;
+    RemoteIdentity identity;
+    identity.protocol = q.value(0).toString();
+    identity.desktopName = q.value(1).toString();
+    identity.certCommonName = q.value(2).toString();
+    identity.width = q.value(3).toInt();
+    identity.height = q.value(4).toInt();
+    identity.agentConnected = q.value(5).toInt() != 0;
+    identity.agentKnown = q.value(6).toInt() != 0;
+    identity.observedAt = q.value(7).toLongLong();
+    if (!identity.isValid())
+        return std::nullopt;
+    return identity;
+}
+
+bool ProfileStore::targetChanged(qint64 id, const QString &host, quint16 port, const QString &username) const
+{
+    QSqlQuery q(m_db);
+    q.prepare(QStringLiteral("SELECT host, port, username FROM connections WHERE id=?"));
+    q.addBindValue(id);
+    if (!q.exec() || !q.next())
+        return false;
+    return q.value(0).toString() != host || q.value(1).toInt() != static_cast<int>(port)
+           || q.value(2).toString() != username;
+}
+
+void ProfileStore::dropObservations(qint64 connectionId)
+{
+    for (const QString &sql : {QStringLiteral("DELETE FROM host_facts WHERE connection_id=?"),
+                               QStringLiteral("DELETE FROM remote_identity WHERE connection_id=?")}) {
+        QSqlQuery q(m_db);
+        q.prepare(sql);
+        q.addBindValue(connectionId);
+        if (!q.exec())
+            m_errorString = q.lastError().text();
+    }
 }
 
 bool ProfileStore::removeProfile(qint64 id)
@@ -405,7 +631,52 @@ qint64 ProfileStore::addGroup(const QString &name, qint64 parentId)
 
 bool ProfileStore::removeGroup(qint64 id)
 {
-    recordTombstoneIfSynced(QStringLiteral("groups"), id, QStringLiteral("group"));
+    if (id == 0)
+        return false;
+
+    // 整棵子树都要处理：数据库里 parent_id 是 ON DELETE CASCADE，删父分组
+    // 会连子分组一起没，但"同步墓碑"和"组内连接改到未分组"这两件事不会跟着
+    // 级联发生，必须对每个后代各做一遍。
+    const QVector<ConnectionGroup> groups = listGroups();
+    QHash<qint64, QVector<qint64>> children;
+    for (const ConnectionGroup &g : groups)
+        children[g.parentId].append(g.id);
+
+    QVector<qint64> subtree;
+    QSet<qint64> visited;
+    QVector<qint64> stack{id};
+    while (!stack.isEmpty()) {
+        const qint64 current = stack.takeLast();
+        if (visited.contains(current))
+            continue; // 防御环形 parent_id（正常不该出现）
+        visited.insert(current);
+        subtree.append(current);
+        stack += children.value(current);
+    }
+
+    // 组内连接改到"未分组"。**必须同时顶 updated_at**：账号同步的增量 push
+    // 只看 updated_at，不动它的话别的设备上这些连接还挂在一个已经不存在的
+    // 分组上，界面上看起来"分组没了但设备还在里面"。
+    QStringList placeholders;
+    placeholders.reserve(subtree.size());
+    for (int i = 0; i < subtree.size(); ++i)
+        placeholders << QStringLiteral("?");
+    QSqlQuery move(m_db);
+    move.prepare(QStringLiteral("UPDATE connections SET group_id=NULL, updated_at=? WHERE group_id IN (%1)")
+                     .arg(placeholders.join(QStringLiteral(", "))));
+    move.addBindValue(nowEpochMs());
+    for (qint64 groupId : subtree)
+        move.addBindValue(groupId);
+    if (!move.exec()) {
+        m_errorString = move.lastError().text();
+        return false;
+    }
+
+    // 每个后代分组各留一条墓碑（从没同步过的没有 server_id，不会产生墓碑，
+    // 见 recordTombstoneIfSynced）。必须在真正 DELETE 之前读 server_id。
+    for (qint64 groupId : subtree)
+        recordTombstoneIfSynced(QStringLiteral("groups"), groupId, QStringLiteral("group"));
+
     QSqlQuery q(m_db);
     q.prepare(QStringLiteral("DELETE FROM groups WHERE id = ?"));
     q.addBindValue(id);
@@ -750,6 +1021,9 @@ bool ProfileStore::applyRemoteProfile(const ConnectionProfile &remote, const QSt
 
     QSqlQuery q(m_db);
     if (localId != 0) {
+        // 另一台设备把连接改到了别的目标——本机缓存的系统信息同样作废。
+        if (targetChanged(localId, remote.host, remote.port, remote.username))
+            dropObservations(localId);
         q.prepare(QStringLiteral(
             "UPDATE connections SET name=?, protocol=?, host=?, port=?, username=?, auth_method=?, "
             "private_key_path=?, group_id=?, favorite=?, login_command=?, terminal_color_scheme=?, "

@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.16)
 # C：给 vterm 静态库用(libvterm 是纯 C 源码)——不声明这个语言，CMake 不会
 # 报错，只会静默把 .c 源文件从目标里丢掉，链接 tatoterm 时才会冒出一堆
 # vterm_* 符号未定义的错误，排查过一次，见 git log 里这一行的提交说明。
-project(tatoterm VERSION 0.7.5 LANGUAGES CXX C)
+project(tatoterm VERSION 0.9.0 LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -109,12 +109,18 @@ add_executable(tatoterm
     assets/icons.qrc
     assets/qss.qrc
     src/main.cpp
+    src/ai/aiclient.h
+    src/ai/aiclient.cpp
+    src/ai/aipanel.h
+    src/ai/aipanel.cpp
     src/style/theme.h
     src/style/theme.cpp
     src/style/cjkfontnormalizer.h
     src/style/cjkfontnormalizer.cpp
     src/style/colorschemewatcher.h
     src/style/colorschemewatcher.cpp
+    src/style/osicons.h
+    src/style/osicons.cpp
     src/core/logging.h
     src/core/localshell.h
     src/core/localshell.cpp
@@ -131,6 +137,10 @@ add_executable(tatoterm
     src/core/sessionview.cpp
     src/core/connectionprofile.h
     src/core/connectionprofile.cpp
+    src/core/hostfacts.h
+    src/core/hostfacts.cpp
+    src/core/monitorstats.h
+    src/core/monitorstats.cpp
     src/core/profilestore.h
     src/core/profilestore.cpp
     src/core/credentialstore.h
@@ -178,6 +188,10 @@ add_executable(tatoterm
     src/ssh/sshjumpauth.h
     src/ssh/sshworker.cpp
     src/ssh/sshworker.h
+    src/ssh/tunneldialog.h
+    src/ssh/tunneldialog.cpp
+    src/ssh/tunnelmanager.h
+    src/ssh/tunnelmanager.cpp
     src/terminal/sshsession.cpp
     src/terminal/experimental/termwidget.h
     src/terminal/experimental/termwidget.cpp
@@ -223,6 +237,8 @@ add_executable(tatoterm
     src/knowledgebase/normaltextedit.cpp
     src/knowledgebase/kbeditorview.h
     src/knowledgebase/kbeditorview.cpp
+    src/knowledgebase/kbdiscussionpanel.h
+    src/knowledgebase/kbdiscussionpanel.cpp
     src/knowledgebase/kbcategorypanel.h
     src/knowledgebase/kbcategorypanel.cpp
     src/knowledgebase/kbdoclistmodel.h
@@ -263,6 +279,8 @@ add_executable(tatoterm
     src/app/settingssearch.h
     src/app/settingsgeneralpage.h
     src/app/settingsgeneralpage.cpp
+    src/app/settingsaipage.h
+    src/app/settingsaipage.cpp
     src/app/settingsappearancepage.h
     src/app/settingsappearancepage.cpp
     src/app/settingsterminalpage.h
@@ -303,6 +321,8 @@ add_executable(tatoterm
     src/messages/messagerowwidget.cpp
     src/messages/messagecenterdialog.h
     src/messages/messagecenterdialog.cpp
+    src/messages/directmessagedialog.h
+    src/messages/directmessagedialog.cpp
     src/app/topbar.h
     src/app/topbar.cpp
     src/app/sessionstatusbar.h

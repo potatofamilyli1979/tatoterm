@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
+#include <QPair>
 #include <QThread>
 
 #include "core/proxydialer.h"
@@ -33,6 +34,33 @@ constexpr int kTransferChunk = 128 * 1024;
 // 进度信号的最小间隔。传一个大文件时每块都发一次的话，跨线程队列连接会往
 // GUI 线程灌几千个信号，状态栏那行字也跳得没法读。
 constexpr int kProgressIntervalMs = 120;
+
+// 目标系统探测脚本——**只读、不 sudo、不写任何东西**。输出一律
+// `TT_KEY=value`，解析在 core/hostfacts.cpp（纯函数，有单元测试）。
+//
+// 为什么包一层 `sh -c '...'`：sshd 是用**登录 shell**执行 exec 命令的，用户
+// 完全可能把登录 shell 设成 fish/csh，`for ... do ... done` 那种语法会直接
+// 报错。包一层 sh 之后，不管登录 shell 是什么都能跑。脚本内容里刻意没有
+// 单引号字符，外面这层单引号因此不会被截断。
+//
+// os-release 用 `.` source 而不是 grep：值里可能带空格和引号
+// （`PRETTY_NAME="Ubuntu 24.04.1 LTS"`），source 之后 shell 已经去掉了引号，
+// grep 还得再解一层转义。极简系统可能没有 /etc/os-release，退到
+// /usr/lib/os-release。
+//
+// 顺手把部署要用的 family/包管理器/init/容器 一起采了——同一个脚本多跑几个
+// 只读命令，成本基本为零，等到做套件部署时再连一次完全不值得。
+const char kHostFactsProbeScript[] = R"SH(sh -c 'for f in /etc/os-release /usr/lib/os-release; do if [ -r "$f" ]; then . "$f"; break; fi; done; printf "TT_OS_ID=%s\n" "$ID"; printf "TT_OS_NAME=%s\n" "$NAME"; printf "TT_OS_PRETTY=%s\n" "$PRETTY_NAME"; printf "TT_OS_VERSION=%s\n" "$VERSION_ID"; printf "TT_OS_CODENAME=%s\n" "$VERSION_CODENAME"; printf "TT_SYS=%s\n" "$(uname -s)"; printf "TT_KERNEL=%s\n" "$(uname -r)"; printf "TT_ARCH=%s\n" "$(uname -m)"; printf "TT_INIT=%s\n" "$(cat /proc/1/comm 2>/dev/null)"; for p in apt-get dnf yum zypper apk pacman; do command -v "$p" >/dev/null 2>&1 && { printf "TT_PKG=%s\n" "$p"; break; }; done; command -v sudo >/dev/null 2>&1 && printf "TT_SUDO=1\n"; if [ -f /.dockerenv ] || [ -f /run/.containerenv ]; then printf "TT_CONTAINER=1\n"; fi')SH";
+
+// 会话内监控的采样脚本。**只读 /proc，不装任何东西、不需要 sudo**。
+// 起止标记让 C++ 侧能把"两块之间"的内容整块切出来；解析器只认自己认识的
+// 行，多余输出（比如 df 的表头）会被忽略。
+//
+// 为什么走一条常驻通道而不是每 2 秒跑一次 exec：常驻循环只认证/开通道一次，
+// 每轮就是 cat 几个 /proc 文件，开销可以忽略；每 2 秒开一次通道反而更贵。
+const char kMonitorScript[] = R"SH(sh -c 'export LC_ALL=C; while :; do echo "@TT_MON_BEGIN@"; head -n 1 /proc/stat; grep -E "^(MemTotal|MemAvailable):" /proc/meminfo; cat /proc/net/dev; df -P -k / | tail -n 1; echo "@TT_MON_END@"; sleep 2; done')SH";
+const QByteArray kMonitorBegin = QByteArrayLiteral("@TT_MON_BEGIN@");
+const QByteArray kMonitorEnd = QByteArrayLiteral("@TT_MON_END@");
 
 // 远端路径的父目录。QFileInfo 不能用——那是**本地**路径语义，Windows 上会
 // 把 "/" 当成盘符相关的东西处理。
@@ -64,6 +92,7 @@ SshWorker::SshWorker(ConnectParams params, QObject *parent) : QThread(parent), m
     // 静默丢弃（Qt 只在控制台打一行 warning），界面上表现为"点了没反应"。
     qRegisterMetaType<SftpEntry>("SftpEntry");
     qRegisterMetaType<QVector<SftpEntry>>("QVector<SftpEntry>");
+    qRegisterMetaType<HostFacts>("HostFacts");
 }
 
 SshWorker::~SshWorker()
@@ -133,6 +162,42 @@ void SshWorker::cancelSftpTransfers()
     m_cancelTransfers = true;
 }
 
+int SshWorker::openTunnel(const QString &destHost, quint16 destPort)
+{
+    const int id = m_nextTunnelId.fetch_add(1);
+    QMutexLocker lock(&m_tunnelMutex);
+    m_tunnelOpens.append({id, destHost, destPort});
+    return id;
+}
+
+void SshWorker::sendTunnelData(int tunnelId, const QByteArray &data)
+{
+    if (data.isEmpty())
+        return;
+    QMutexLocker lock(&m_tunnelMutex);
+    m_tunnelWrites.append({tunnelId, data});
+}
+
+void SshWorker::closeTunnel(int tunnelId)
+{
+    QMutexLocker lock(&m_tunnelMutex);
+    m_tunnelCloses.append(tunnelId);
+}
+
+int SshWorker::requestRemoteForward(const QString &bindAddress, quint16 bindPort)
+{
+    const int id = m_nextTunnelId.fetch_add(1);
+    QMutexLocker lock(&m_tunnelMutex);
+    m_forwardRequests.append({id, bindAddress, bindPort});
+    return id;
+}
+
+void SshWorker::cancelRemoteForward(int forwardId)
+{
+    QMutexLocker lock(&m_tunnelMutex);
+    m_forwardCancels.append(forwardId);
+}
+
 void SshWorker::enqueueFront(const QVector<SftpTask> &tasks)
 {
     QMutexLocker lock(&m_sftpMutex);
@@ -190,6 +255,10 @@ void SshWorker::run()
     }
 
     emit connected();
+    // 终端已经可以用了，再做系统探测——探测走独立 exec 通道、非阻塞，
+    // 不占用终端那条 channel，也不阻塞用户敲字。见 startHostFactsProbe()。
+    startHostFactsProbe();
+    startMonitor();
     pumpLoop();
     closeSession();
     emit disconnected();
@@ -421,12 +490,336 @@ bool SshWorker::openShell(QString *error)
     return true;
 }
 
+void SshWorker::startHostFactsProbe()
+{
+    // 只在工作线程里调（run() 里、emit connected 之后）。开一条独立的
+    // exec 通道：不开 pty、不写 stdin，命令结束通道自然 EOF。
+    m_probeChannel = ssh_channel_new(m_session);
+    if (m_probeChannel == nullptr)
+        return;
+    if (ssh_channel_open_session(m_probeChannel) != SSH_OK) {
+        ssh_channel_free(m_probeChannel);
+        m_probeChannel = nullptr;
+        return;
+    }
+    if (ssh_channel_request_exec(m_probeChannel, kHostFactsProbeScript) != SSH_OK) {
+        // 有些账号被限制成 sftp-only / 只允许 shell 不允许 exec（authorized_keys
+        // 的 command= 或 sshd 的 ForceCommand）。这不是连接失败——探测拿不到
+        // 就安静收场，终端照常用。
+        ssh_channel_free(m_probeChannel);
+        m_probeChannel = nullptr;
+        return;
+    }
+    m_probeOutput.clear();
+    m_probeDeadlineMs = QDateTime::currentMSecsSinceEpoch() + 5000;
+    m_probeDone = false;
+}
+
+void SshWorker::pumpHostFactsProbe()
+{
+    if (m_probeDone || m_probeChannel == nullptr)
+        return;
+
+    // 非阻塞读，每轮最多搬 kReadBufferSize——探测输出本来就是几百字节，
+    // 这里主要是防御一个坏掉的远端往 stdout 里灌东西。
+    char buffer[kReadBufferSize];
+    while (m_probeOutput.size() < 8192) {
+        const int n = ssh_channel_read_nonblocking(m_probeChannel, buffer, sizeof(buffer), 0);
+        if (n <= 0)
+            break;
+        m_probeOutput.append(buffer, n);
+    }
+
+    const bool timedOut = QDateTime::currentMSecsSinceEpoch() > m_probeDeadlineMs;
+    if (timedOut || m_probeOutput.size() >= 8192 || ssh_channel_is_eof(m_probeChannel)
+        || ssh_channel_is_closed(m_probeChannel)) {
+        finishHostFactsProbe();
+    }
+}
+
+void SshWorker::finishHostFactsProbe()
+{
+    m_probeDone = true;
+    if (m_probeChannel != nullptr) {
+        if (ssh_channel_is_open(m_probeChannel))
+            ssh_channel_close(m_probeChannel);
+        ssh_channel_free(m_probeChannel);
+        m_probeChannel = nullptr;
+    }
+
+    // 超时/被截断时也照样解析——已经收到的 TT_ 行仍然是有效信息（比如
+    // os-release 读到了、uname 还没读到时，至少列表上能有发行版图标）。
+    const HostFacts facts = hostFactsFromProbe(m_probeOutput);
+    m_probeOutput.clear();
+    if (facts.isValid())
+        emit hostFactsDetected(facts);
+}
+
+void SshWorker::drainTunnelRequests()
+{
+    QVector<TunnelOpenRequest> opens;
+    QVector<QPair<int, QByteArray>> writes;
+    QVector<int> closes;
+    QVector<ForwardRequest> forwards;
+    QVector<int> cancels;
+    {
+        QMutexLocker lock(&m_tunnelMutex);
+        opens.swap(m_tunnelOpens);
+        writes.swap(m_tunnelWrites);
+        closes.swap(m_tunnelCloses);
+        forwards.swap(m_forwardRequests);
+        cancels.swap(m_forwardCancels);
+    }
+
+    // 本地转发 / 动态代理：开一条 direct-tcpip 通道。这个调用会等服务端回
+    // 确认（一个 RTT），所以只在用户点"开启"时发生一次；代价是终端会有
+    // 几十毫秒不响应，可以接受——不走它就不会有别的办法（libssh 没有这个
+    // 请求的异步版本）。
+    for (const TunnelOpenRequest &req : opens) {
+        ssh_channel channel = ssh_channel_new(m_session);
+        const QByteArray host = req.host.toUtf8();
+        if (channel == nullptr
+            || ssh_channel_open_forward(channel, host.constData(), req.port, "127.0.0.1", 0) != SSH_OK) {
+            if (channel != nullptr) {
+                if (ssh_channel_is_open(channel))
+                    ssh_channel_close(channel);
+                ssh_channel_free(channel);
+            }
+            emit tunnelOpenFailed(req.id, tr("无法建立转发通道：%1").arg(sshError(m_session)));
+            continue;
+        }
+        TunnelState state;
+        state.channel = channel;
+        m_tunnels.insert(req.id, state);
+        emit tunnelOpened(req.id);
+    }
+
+    for (const QPair<int, QByteArray> &write : writes) {
+        auto it = m_tunnels.find(write.first);
+        if (it == m_tunnels.end())
+            continue;
+        if (it->pending.size() + write.second.size() > kMaxTunnelPending) {
+            closeTunnelChannel(write.first);
+            continue;
+        }
+        it->pending.append(write.second);
+    }
+
+    for (int id : closes)
+        closeTunnelChannel(id);
+
+    // 远程转发：请服务端在远端监听。GatewayPorts/AllowTcpForwarding 关着的
+    // 服务器会直接拒绝，把原因如实报给界面。
+    for (const ForwardRequest &req : forwards) {
+        const QByteArray address = req.address.toUtf8();
+        int boundPort = -1;
+        const int rc = ssh_channel_listen_forward(m_session, address.isEmpty() ? nullptr : address.constData(),
+                                                  req.port, &boundPort);
+        if (rc != SSH_OK || boundPort <= 0) {
+            emit remoteForwardFailed(req.id, tr("服务端不允许在远端监听端口：%1").arg(sshError(m_session)));
+            continue;
+        }
+        m_forwardByPort.insert(quint16(boundPort), req.id);
+        m_forwardPortById.insert(req.id, quint16(boundPort));
+        m_forwardAddressById.insert(req.id, req.address);
+        emit remoteForwardReady(req.id, quint16(boundPort));
+    }
+
+    for (int id : cancels) {
+        const quint16 port = m_forwardPortById.take(id);
+        const QString address = m_forwardAddressById.take(id);
+        if (port != 0)
+            ssh_channel_cancel_forward(m_session, address.toUtf8().constData(), port);
+        m_forwardByPort.remove(port);
+    }
+}
+
+void SshWorker::pumpTunnels()
+{
+    QVector<int> dead;
+    for (auto it = m_tunnels.begin(); it != m_tunnels.end(); ++it) {
+        TunnelState &state = it.value();
+        ssh_channel channel = state.channel;
+        if (channel == nullptr) {
+            dead.append(it.key());
+            continue;
+        }
+
+        // 写：只写对端窗口允许的量。窗口为 0 时留着，下一轮再写——不能直接
+        // ssh_channel_write() 一大块，那会把整个工作线程（连同终端）堵住。
+        if (!state.pending.isEmpty()) {
+            const uint32_t window = ssh_channel_window_size(channel);
+            const int writable = qMin(state.pending.size(), int(window));
+            if (writable > 0) {
+                const int written = ssh_channel_write(channel, state.pending.constData(), writable);
+                if (written == SSH_ERROR) {
+                    dead.append(it.key());
+                    continue;
+                }
+                if (written > 0) {
+                    state.pending.remove(0, written);
+                    state.bytesUp += quint64(written);
+                }
+            }
+        }
+
+        // 读：每轮每个通道最多搬 256KB，避免一条高速隧道把终端饿死。
+        char buffer[32 * 1024];
+        int budget = 256 * 1024;
+        while (budget > 0) {
+            const int n = ssh_channel_read_nonblocking(channel, buffer, sizeof(buffer), 0);
+            if (n <= 0)
+                break;
+            budget -= n;
+            state.bytesDown += quint64(n);
+            emit tunnelData(it.key(), QByteArray(buffer, n));
+        }
+        if (ssh_channel_is_eof(channel) || !ssh_channel_is_open(channel))
+            dead.append(it.key());
+    }
+    for (int id : dead)
+        closeTunnelChannel(id);
+
+    // 远端转发：接受对端连进来的通道。一次最多接 8 条，剩下的下一轮继续，
+    // 别让一大批连接把这一轮占满。
+    for (int i = 0; i < 8; ++i) {
+        int destPort = 0;
+        ssh_channel channel = ssh_channel_accept_forward(m_session, 0, &destPort);
+        if (channel == nullptr)
+            break;
+        const int forwardId = m_forwardByPort.value(quint16(destPort), 0);
+        if (forwardId == 0) {
+            // 不认识的端口（比如用户刚把规则删了、但服务端还有一条在途连接）。
+            if (ssh_channel_is_open(channel))
+                ssh_channel_close(channel);
+            ssh_channel_free(channel);
+            continue;
+        }
+        const int tunnelId = m_nextTunnelId.fetch_add(1);
+        TunnelState state;
+        state.channel = channel;
+        m_tunnels.insert(tunnelId, state);
+        emit remoteForwardIncoming(forwardId, tunnelId);
+    }
+}
+
+void SshWorker::closeTunnelChannel(int tunnelId)
+{
+    auto it = m_tunnels.find(tunnelId);
+    if (it == m_tunnels.end())
+        return;
+    ssh_channel channel = it.value().channel;
+    m_tunnels.erase(it);
+    if (channel != nullptr) {
+        // 会话已经断了就别再发 close——ssh_channel_close() 会等对端回包，
+        // 在一条死连接上可能一直挂到超时，把工作线程堵在退出路径上。
+        if (m_session != nullptr && ssh_is_connected(m_session) && ssh_channel_is_open(channel))
+            ssh_channel_close(channel);
+        ssh_channel_free(channel);
+    }
+    emit tunnelClosed(tunnelId);
+}
+
+void SshWorker::closeAllTunnels()
+{
+    const QList<int> ids = m_tunnels.keys();
+    for (int id : ids)
+        closeTunnelChannel(id);
+
+    if (m_session != nullptr && ssh_is_connected(m_session)) {
+        for (auto it = m_forwardPortById.constBegin(); it != m_forwardPortById.constEnd(); ++it) {
+            const QString address = m_forwardAddressById.value(it.key());
+            ssh_channel_cancel_forward(m_session, address.toUtf8().constData(), it.value());
+        }
+    }
+    m_forwardPortById.clear();
+    m_forwardAddressById.clear();
+    m_forwardByPort.clear();
+
+    QMutexLocker lock(&m_tunnelMutex);
+    m_tunnelOpens.clear();
+    m_tunnelWrites.clear();
+    m_tunnelCloses.clear();
+    m_forwardRequests.clear();
+    m_forwardCancels.clear();
+}
+
+
+void SshWorker::startMonitor()
+{
+    m_monitorChannel = ssh_channel_new(m_session);
+    if (m_monitorChannel == nullptr)
+        return;
+    if (ssh_channel_open_session(m_monitorChannel) != SSH_OK) {
+        ssh_channel_free(m_monitorChannel);
+        m_monitorChannel = nullptr;
+        return;
+    }
+    if (ssh_channel_request_exec(m_monitorChannel, kMonitorScript) != SSH_OK) {
+        // 账号被限制成 sftp-only / 禁止 exec 时拿不到监控——静默失败，
+        // 状态栏只是少一行数字，不影响连接本身。
+        ssh_channel_free(m_monitorChannel);
+        m_monitorChannel = nullptr;
+        return;
+    }
+    m_monitorBuffer.clear();
+}
+
+void SshWorker::pumpMonitor()
+{
+    if (m_monitorChannel == nullptr)
+        return;
+
+    char buffer[16 * 1024];
+    while (true) {
+        const int n = ssh_channel_read_nonblocking(m_monitorChannel, buffer, sizeof(buffer), 0);
+        if (n <= 0)
+            break;
+        m_monitorBuffer.append(buffer, n);
+        if (m_monitorBuffer.size() > 256 * 1024) {
+            // 远端吐了不认识的东西（比如某个 shell 的启动横幅刷屏）——丢掉
+            // 重来，不让缓冲区无限涨。
+            m_monitorBuffer.clear();
+            break;
+        }
+    }
+
+    while (true) {
+        const int begin = m_monitorBuffer.indexOf(kMonitorBegin);
+        const int end = m_monitorBuffer.indexOf(kMonitorEnd);
+        if (begin < 0 || end < 0 || end < begin)
+            break;
+        const int from = begin + kMonitorBegin.size();
+        const QByteArray block = m_monitorBuffer.mid(from, end - from);
+        m_monitorBuffer.remove(0, end + kMonitorEnd.size());
+        emit monitorSample(QString::fromUtf8(block));
+    }
+
+    if (ssh_channel_is_eof(m_monitorChannel) || !ssh_channel_is_open(m_monitorChannel))
+        stopMonitor();
+}
+
+void SshWorker::stopMonitor()
+{
+    if (m_monitorChannel == nullptr)
+        return;
+    if (m_session != nullptr && ssh_is_connected(m_session) && ssh_channel_is_open(m_monitorChannel))
+        ssh_channel_close(m_monitorChannel);
+    ssh_channel_free(m_monitorChannel);
+    m_monitorChannel = nullptr;
+    m_monitorBuffer.clear();
+}
+
 void SshWorker::pumpLoop()
 {
     QByteArray buffer(kReadBufferSize, Qt::Uninitialized);
     while (!m_stopRequested.load()) {
         if (ssh_channel_is_eof(m_channel) || !ssh_channel_is_open(m_channel))
             break;
+
+        // 系统探测每轮顺手推一下——只做一次非阻塞读，探测没完成时几乎不花时间。
+        pumpHostFactsProbe();
+        pumpMonitor();
 
         // 先把待发的字节写出去。整块取走再写，不在持锁期间碰 libssh。
         QByteArray out;
@@ -441,6 +834,9 @@ void SshWorker::pumpLoop()
             ssh_channel_change_pty_size(m_channel, m_pendingCols.load(), m_pendingRows.load());
 
         drainSftpRequests();
+        // 端口转发：先处理 GUI 排进来的请求，再搬通道里的数据。
+        drainTunnelRequests();
+        pumpTunnels();
 
         // 先用 poll 等一小会儿，有数据了再用**非阻塞**读取走。
         //
@@ -918,6 +1314,18 @@ void SshWorker::closeSession()
         sftp_free(m_sftp);
         m_sftp = nullptr;
     }
+    // 端口转发通道和远端监听都在这条连接上，断开前一起收掉。
+    closeAllTunnels();
+    stopMonitor();
+    // 探测通道可能还没跑完（用户在连接后几秒内就关了 tab）。不 close 直接
+    // free 也不会崩，但会在服务端留一个半开的会话通道，所以能关就关一下。
+    if (m_probeChannel != nullptr) {
+        if (ssh_channel_is_open(m_probeChannel))
+            ssh_channel_close(m_probeChannel);
+        ssh_channel_free(m_probeChannel);
+        m_probeChannel = nullptr;
+    }
+    m_probeDone = true;
     if (m_channel != nullptr) {
         if (ssh_channel_is_open(m_channel))
             ssh_channel_close(m_channel);

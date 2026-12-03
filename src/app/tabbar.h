@@ -34,6 +34,8 @@ public:
 
     void setTabProtocolCode(int tabId, const QString &code);
     void setTabTitle(int tabId, const QString &title);
+    // 发行版图标（os-release ID）。空字符串 = 不画。见 TabItem::setOsIcon()。
+    void setTabOsIcon(int tabId, const QString &osId);
     void setTabConnected(int tabId, bool connected);
     void setTabStatusText(int tabId, const QString &text); // 空字符串=清除，改回圆点
 

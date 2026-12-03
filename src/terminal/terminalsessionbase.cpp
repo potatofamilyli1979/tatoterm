@@ -5,18 +5,32 @@
 #include <QSettings>
 #include <QStyle>
 #include <QSplitter>
+#include <QTabBar>
+#include <QTabWidget>
 #include <QLabel>
 #include <QMenu>
 #include <QPushButton>
 #include <QVBoxLayout>
 
+#include "ai/aipanel.h"
 #include "app/shortcutregistry.h"
 #include "style/theme.h"
 #include "terminal/experimental/termwidget.h"
 
-TerminalSessionBase::TerminalSessionBase(QWidget *parent) : SessionView(parent)
+TerminalSessionBase::TerminalSessionBase(CredentialStore *credentials, QWidget *parent)
+    : SessionView(parent), m_credentials(credentials)
 {
     buildUi();
+
+    // AI 面板：只有拿到 CredentialStore（能读 API key）的会话才有。远程协助
+    // 的查看端传 nullptr，不挂这一页。
+    if (m_credentials != nullptr) {
+        m_aiPanel = new AiPanel(m_credentials, this);
+        m_aiPanel->setContextProvider([this]() { return assistantContext(); });
+        connect(m_aiPanel, &AiPanel::insertCommandRequested, this, &TerminalSessionBase::insertAssistantCommand);
+        connect(m_aiPanel, &AiPanel::settingsRequested, this, &SessionView::assistantSettingsRequested);
+        insertSidePanelTab(0, m_aiPanel, tr("AI 助手"));
+    }
 }
 
 // 析构途中还会收到一次"终端进程退出"：~TermWidget() 里 kill() 掉 shell，
@@ -96,6 +110,12 @@ void TerminalSessionBase::buildUi()
     // setTerminalFont/setColorScheme/setHistorySize... 是 QTermWidget 时代
     // 必须的，因为那个控件不认识我们的设置键。
     connect(m_term, &TermWidget::titleChanged, this, &TerminalSessionBase::handleTitleChanged);
+    // shell 集成（OSC 133）：命令结束的退出码原样上报，状态栏据此决定要不要
+    // 显示"命令失败 · 问 AI"。没有注入脚本的 shell 不会发，界面就永远不会出现。
+    connect(m_term, &TermWidget::shellCommandFinished, this, [this](int exitCode) {
+        m_lastExitCode = exitCode;
+        emit shellCommandFinished(exitCode);
+    });
     connect(m_term, &TermWidget::finished, this, &TerminalSessionBase::notifySessionFinished);
 
     m_term->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -172,15 +192,75 @@ void TerminalSessionBase::setSidePanelOnLeft(bool onLeft)
     applySplitterSizes();
 }
 
-void TerminalSessionBase::setSidePanelVisible(bool visible)
+void TerminalSessionBase::ensureSideTabs()
+{
+    if (m_sideTabs != nullptr)
+        return;
+    m_sideTabs = new QTabWidget(this);
+    m_sideTabs->setObjectName(QStringLiteral("SidePanelTabs"));
+    m_sideTabs->setDocumentMode(true);
+    theme::styleDynamic(m_sideTabs, [this]() {
+        m_sideTabs->setStyleSheet(QStringLiteral(
+                                      "QTabWidget::pane { border: none; }"
+                                      "QTabBar::tab { background: transparent; color: %1; padding: 5px 12px;"
+                                      " border: none; border-bottom: 2px solid transparent; }"
+                                      "QTabBar::tab:selected { color: %2; border-bottom: 2px solid %3; }")
+                                      .arg(theme::cssRgba(theme::textAlpha(65)), theme::accent700().name(),
+                                           theme::accent().name()));
+    });
+    setSidePanel(m_sideTabs);
+    connect(m_sideTabs, &QTabWidget::currentChanged, this, [this]() {
+        // 用户点了抽屉里的另一个页签——状态栏两个按钮的勾选状态要跟着换。
+        emit sidePanelVisibilityChanged(m_sidePanel != nullptr && m_sidePanel->isVisible());
+    });
+}
+
+void TerminalSessionBase::insertSidePanelTab(int index, QWidget *page, const QString &title, bool filePanel)
+{
+    ensureSideTabs();
+    index = qBound(0, index, m_sideTabs->count());
+    // 插入点之后的下标整体后移。
+    if (m_fileTabIndex >= index)
+        ++m_fileTabIndex;
+    if (m_aiTabIndex >= index)
+        ++m_aiTabIndex;
+    m_sideTabs->insertTab(index, page, title);
+    // 只有一个页签时不显示页签条：本地终端只有 AI 页，顶着一条"AI 助手"
+    // 的标签条纯属浪费高度；SSH 有两个页签时它才是必要的。
+    m_sideTabs->tabBar()->setVisible(m_sideTabs->count() > 1);
+    if (filePanel)
+        m_fileTabIndex = index;
+    else if (page == m_aiPanel)
+        m_aiTabIndex = index;
+}
+
+void TerminalSessionBase::addSidePanelTab(QWidget *page, const QString &title, bool filePanel)
+{
+    ensureSideTabs();
+    insertSidePanelTab(m_sideTabs->count(), page, title, filePanel);
+}
+
+void TerminalSessionBase::setSidePanelShown(bool shown)
 {
     if (m_sidePanel == nullptr)
         return;
-    if (m_sidePanel->isVisible() == visible)
+    if (m_sidePanel->isVisible() == shown)
         return;
-    m_sidePanel->setVisible(visible);
+    m_sidePanel->setVisible(shown);
     applySplitterSizes();
-    emit sidePanelVisibilityChanged(visible);
+    emit sidePanelVisibilityChanged(shown);
+}
+
+void TerminalSessionBase::setSidePanelVisible(bool visible)
+{
+    if (m_sideTabs == nullptr || m_fileTabIndex < 0)
+        return;
+    if (visible) {
+        m_sideTabs->setCurrentIndex(m_fileTabIndex);
+        setSidePanelShown(true);
+    } else if (m_sideTabs->currentIndex() == m_fileTabIndex) {
+        setSidePanelShown(false);
+    }
 }
 
 void TerminalSessionBase::applySplitterSizes()
@@ -195,7 +275,71 @@ void TerminalSessionBase::applySplitterSizes()
 
 bool TerminalSessionBase::sidePanelVisible() const
 {
-    return m_sidePanel != nullptr && m_sidePanel->isVisible();
+    return m_sidePanel != nullptr && m_sidePanel->isVisible() && m_sideTabs != nullptr
+           && m_fileTabIndex >= 0 && m_sideTabs->currentIndex() == m_fileTabIndex;
+}
+
+bool TerminalSessionBase::assistantVisible() const
+{
+    return m_sidePanel != nullptr && m_sidePanel->isVisible() && m_sideTabs != nullptr
+           && m_aiTabIndex >= 0 && m_sideTabs->currentIndex() == m_aiTabIndex;
+}
+
+void TerminalSessionBase::setAssistantVisible(bool visible)
+{
+    if (m_aiPanel == nullptr || m_sideTabs == nullptr)
+        return;
+    if (visible) {
+        m_sideTabs->setCurrentIndex(m_aiTabIndex);
+        setSidePanelShown(true);
+        m_aiPanel->focusInput();
+    } else if (m_sideTabs->currentIndex() == m_aiTabIndex) {
+        setSidePanelShown(false);
+    }
+}
+
+void TerminalSessionBase::setAssistantNote(const QString &note)
+{
+    m_assistantNote = note;
+}
+
+QString TerminalSessionBase::assistantContext() const
+{
+    QStringList parts;
+    if (!m_assistantNote.isEmpty())
+        parts << QStringLiteral("【目标环境】\n") + m_assistantNote;
+
+    const QString selected = m_term->selectedText().trimmed();
+    if (!selected.isEmpty())
+        parts << QStringLiteral("【选中内容】\n") + selected;
+
+    // 用终端控件自己导出的纯文本（可见屏幕，已去掉行尾空白）。只保留最后
+    // 60 行：终端里可能滚着几万行日志，全发给模型既贵又没用。
+    QString screen = m_term->debugScreenText();
+    const QStringList lines = screen.split(QLatin1Char('\n'));
+    if (lines.size() > 60)
+        screen = lines.mid(lines.size() - 60).join(QLatin1Char('\n'));
+    screen = screen.trimmed();
+    if (!screen.isEmpty())
+        parts << QStringLiteral("【最近终端输出】\n") + screen;
+
+    return parts.join(QStringLiteral("\n\n"));
+}
+
+void TerminalSessionBase::askAssistant(const QString &prefill)
+{
+    if (m_aiPanel == nullptr)
+        return;
+    setAssistantVisible(true);
+    m_aiPanel->prefillQuestion(prefill);
+}
+
+void TerminalSessionBase::insertAssistantCommand(const QString &command)
+{
+    if (m_term == nullptr || command.isEmpty())
+        return;
+    m_term->insertText(command);
+    m_term->setFocus();
 }
 
 void TerminalSessionBase::configureAndStart(const LaunchParams &params)
@@ -266,6 +410,9 @@ void TerminalSessionBase::handleFinished()
 
 void TerminalSessionBase::handleTitleChanged(const QString &title)
 {
+    // 远端 shell 的 OSC 标题对 SSH 来说没有辨识度（见 usesShellTitle()）。
+    if (!usesShellTitle())
+        return;
     if (!title.isEmpty())
         setTitleInternal(title);
 }
@@ -298,14 +445,30 @@ void TerminalSessionBase::showContextMenu(const QPoint &pos)
     menu.addSeparator();
     if (hasSelection) {
         // 新文档反正是刚建的，选中的文字直接写进正文，不用再让用户自己在编辑器
-        // 里 Ctrl+V 一遍。sourceHost 直接用 tabTitle()——SSH 已经是 user@host
-        // 这种形式，本地终端是 shell 标题，都不用另外去查 ConnectionProfile。
+        // 里 Ctrl+V 一遍。sourceHost 直接用 tabTitle()——SSH 现在是连接名
+        // （见 usesShellTitle()），本地终端是 shell 标题；两者都不用另外去查
+        // ConnectionProfile。
         // 顺手也复制一份到系统剪贴板，用户还想粘到别处用得上。
         const QString selectedText = m_term->selectedText();
         connect(menu.addAction(tr("保存到知识库")), &QAction::triggered, this, [this, selectedText]() {
             m_term->copySelection();
             emit kbSaveNewRequested(m_title, selectedText);
         });
+    }
+
+    if (m_aiPanel != nullptr) {
+        menu.addSeparator();
+        QAction *aiAction = menu.addAction(tr("AI 助手"));
+        connect(aiAction, &QAction::triggered, this, [this]() { setAssistantVisible(true); });
+        if (hasSelection) {
+            // 选中内容已经由上下文提供器带上，这里只需要预填问题——不自动
+            // 发送，用户看一眼再决定。
+            QAction *explainAction = menu.addAction(tr("让 AI 解释选中内容"));
+            connect(explainAction, &QAction::triggered, this, [this]() {
+                setAssistantVisible(true);
+                m_aiPanel->prefillQuestion(tr("解释这段内容，如果是报错请给出修复命令。"));
+            });
+        }
     }
 
     appendContextMenuActions(&menu);

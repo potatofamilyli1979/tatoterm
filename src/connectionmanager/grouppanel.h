@@ -16,7 +16,10 @@ class QVBoxLayout;
 // 默认全展开，跟之前行为一致)。
 struct HostFilter
 {
-    enum class Kind { All, Favorite, Recent, Group };
+    // Ungrouped = 内置的"未分组"：所有 group_id 为 0 的连接都归它。它不是一个
+    // 真实的分组行（数据库里没有这条记录），不能删、不能改名，所以单独一个
+    // Kind 而不是 Group + 空集合。
+    enum class Kind { All, Favorite, Recent, Group, Ungrouped };
     Kind kind = Kind::All;
     // Kind::Group 时：这条 profile 的 groupId 只要落在这个集合里就算命中——
     // 集合是"这个分组自己 + 它所有子孙分组"的 id，见 GroupPanel::rebuildRows()。
@@ -45,6 +48,10 @@ public:
 
 signals:
     void filterChanged(const HostFilter &filter);
+    // 右键菜单里点了"删除分组"。确认与落库在 ConnectionManagerView 做——
+    // 只有它同时知道列表、详情和刷新链路。profileCount 是整棵子树（含子分组）
+    // 下的连接数，subGroupCount 是后代分组数。
+    void groupDeleteRequested(qint64 groupId, const QString &name, int profileCount, int subGroupCount);
 
 private:
     struct RowEntry

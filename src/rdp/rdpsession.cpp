@@ -1,6 +1,7 @@
 #include "rdp/rdpsession.h"
 
 #include <QDebug>
+#include <QDateTime>
 #include <QGuiApplication>
 #include <QMessageBox>
 #include <QPointer>
@@ -21,6 +22,7 @@ RdpSession::RdpSession(const RdpConnectParams &params, CredentialStore *credenti
     : SessionView(parent), m_params(params), m_credentials(credentials), m_trustStore(trustStore)
 {
     m_title = params.displayName.isEmpty() ? params.host : params.displayName;
+    m_identity.protocol = SessionView::protocolCode(Protocol::Rdp);
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -140,8 +142,11 @@ void RdpSession::startConnect(const QString &password)
 
 void RdpSession::handleConnected(int width, int height)
 {
-    Q_UNUSED(width);
-    Q_UNUSED(height);
+    // 分辨率是握手之后唯一稳定拿得到的"远端信息"。
+    m_identity.width = width;
+    m_identity.height = height;
+    m_identity.observedAt = QDateTime::currentSecsSinceEpoch();
+    emit remoteIdentityChanged();
     setState(ConnectionState::Connected);
     m_toolbar->setConnected(true);
 }
@@ -201,7 +206,13 @@ void RdpSession::disconnectSession()
 void RdpSession::handleCertificateVerification(const QString &host, quint16 port, const QString &commonName,
                                                 const QString &fingerprint, bool *outAccepted)
 {
-    Q_UNUSED(commonName);
+    // 证书 CN 是 RDP 能拿到的唯一"这机器是谁"的线索（通常是主机名或
+    // 域成员名）。它不可信（自签证书可以随便写），只用于展示。
+    if (!commonName.isEmpty() && m_identity.certCommonName != commonName) {
+        m_identity.certCommonName = commonName;
+        m_identity.observedAt = QDateTime::currentSecsSinceEpoch();
+        emit remoteIdentityChanged();
+    }
     if (m_trustStore == nullptr) {
         *outAccepted = true; // 没有信任存储可查(理论上不会发生)，退回"接受"，不平白挡住连接
         return;

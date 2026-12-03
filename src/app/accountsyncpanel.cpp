@@ -17,8 +17,11 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
+#include <QGridLayout>
+
 #include "core/profilestore.h"
 #include "core/syncclient.h"
+#include "knowledgebase/kbdocumentstore.h"
 #include "style/theme.h"
 
 namespace
@@ -56,8 +59,9 @@ QFrame *makeDivider(QWidget *parent)
 }
 } // namespace
 
-AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, QWidget *parent)
-    : QWidget(parent), m_syncClient(syncClient), m_store(store)
+AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, KbDocumentStore *kbStore,
+                                   QWidget *parent)
+    : QWidget(parent), m_syncClient(syncClient), m_store(store), m_kbStore(kbStore)
 {
     auto *root = new QVBoxLayout(this);
     root->setContentsMargins(0, 0, 0, 0);
@@ -228,22 +232,76 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
     m_syncProgressBar->hide();
     syncLayout->addWidget(m_syncProgressBar);
 
+    // 同步统计卡片：以前只有一行大字"连接 N 条 · M 条待同步"，M 还把分组/标签
+    // 算在一起、知识库完全不显示——用户看到条数对不上，也看不出知识库同步没有。
+    // 现在按同步分类分行：连接与分组 / 知识库，各自给总数、已同步、待同步。
     auto *statsCard = new QWidget(m_syncPage);
-    auto *statsCardLayout = new QVBoxLayout(statsCard);
-    statsCardLayout->setContentsMargins(theme::kSpace3(), theme::kSpace3(), theme::kSpace3(), theme::kSpace3());
-    statsCardLayout->setSpacing(2);
+    // objectName + 带选择器的 QSS：裸写 `border: ...` 时 Qt 会把这条声明同时套到
+    // 所有子控件上，网格里每个数字/标题都会各画一圈边框(实测就是这么花的)。
+    statsCard->setObjectName(QStringLiteral("SyncStatsCard"));
+    // 高度不跟着外层布局一起拉长——否则两行数字会被撑得上下全是空白。
+    statsCard->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    auto *statsGrid = new QGridLayout(statsCard);
+    statsGrid->setContentsMargins(theme::kSpace3(), theme::kSpace3(), theme::kSpace3(), theme::kSpace3());
+    statsGrid->setHorizontalSpacing(theme::kSpace4());
+    statsGrid->setVerticalSpacing(theme::kSpace1());
     theme::styleDynamic(statsCard, [statsCard]() {
-        statsCard->setStyleSheet(
-            QStringLiteral("border: 1px solid %1;").arg(theme::cssRgba(theme::dividerColor())));
+        statsCard->setStyleSheet(QStringLiteral("QWidget#SyncStatsCard { border: 1px solid %1; }")
+                                     .arg(theme::cssRgba(theme::dividerColor())));
     });
-    m_statsCountLabel = new QLabel(statsCard);
-    m_statsCountLabel->setFont(theme::headingFont(20));
-    statsCardLayout->addWidget(m_statsCountLabel);
-    m_statsPendingLabel = new QLabel(statsCard);
-    theme::styleDynamic(m_statsPendingLabel, [this]() {
-        m_statsPendingLabel->setStyleSheet(QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(65))));
-    });
-    statsCardLayout->addWidget(m_statsPendingLabel);
+
+    const auto makeHeaderCell = [statsCard](const QString &text) {
+        auto *label = new QLabel(text, statsCard);
+        label->setFont(theme::monoFont(8));
+        label->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        theme::styleDynamic(label, [label]() {
+            label->setStyleSheet(QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(50))));
+        });
+        return label;
+    };
+    const auto makeValueCell = [statsCard]() {
+        auto *label = new QLabel(statsCard);
+        label->setFont(theme::monoFont(11));
+        label->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        return label;
+    };
+    const auto makeRowTitle = [statsCard](const QString &text) {
+        auto *label = new QLabel(text, statsCard);
+        theme::styleDynamic(label, [label]() {
+            label->setStyleSheet(QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(80))));
+        });
+        return label;
+    };
+
+    // objectName 只为单元测试/调试时找得到这几个数字(见
+    // tools/unit-tests/sync_stats_split.cpp)，不参与 QSS 匹配。
+    statsGrid->addWidget(makeHeaderCell(tr("总数")), 0, 1);
+    statsGrid->addWidget(makeHeaderCell(tr("已同步")), 0, 2);
+    statsGrid->addWidget(makeHeaderCell(tr("待同步")), 0, 3);
+    statsGrid->setColumnStretch(0, 1);
+
+    statsGrid->addWidget(makeRowTitle(tr("连接与分组")), 1, 0);
+    m_connTotalLabel = makeValueCell();
+    m_connSyncedLabel = makeValueCell();
+    m_connPendingLabel = makeValueCell();
+    m_connTotalLabel->setObjectName(QStringLiteral("SyncStatsConnTotal"));
+    m_connSyncedLabel->setObjectName(QStringLiteral("SyncStatsConnSynced"));
+    m_connPendingLabel->setObjectName(QStringLiteral("SyncStatsConnPending"));
+    statsGrid->addWidget(m_connTotalLabel, 1, 1);
+    statsGrid->addWidget(m_connSyncedLabel, 1, 2);
+    statsGrid->addWidget(m_connPendingLabel, 1, 3);
+
+    statsGrid->addWidget(makeRowTitle(tr("知识库")), 2, 0);
+    m_kbTotalLabel = makeValueCell();
+    m_kbSyncedLabel = makeValueCell();
+    m_kbPendingLabel = makeValueCell();
+    m_kbTotalLabel->setObjectName(QStringLiteral("SyncStatsKbTotal"));
+    m_kbSyncedLabel->setObjectName(QStringLiteral("SyncStatsKbSynced"));
+    m_kbPendingLabel->setObjectName(QStringLiteral("SyncStatsKbPending"));
+    statsGrid->addWidget(m_kbTotalLabel, 2, 1);
+    statsGrid->addWidget(m_kbSyncedLabel, 2, 2);
+    statsGrid->addWidget(m_kbPendingLabel, 2, 3);
+
     syncLayout->addWidget(statsCard);
 
     auto *footerRow = new QWidget(m_syncPage);
@@ -290,6 +348,14 @@ AccountSyncPanel::AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, 
         m_syncProgressBar->show();
         m_syncStatusLabel->setText(tr("正在同步…"));
     });
+    // 知识库文档在同步之外也会变（本地新建/编辑、删文档），统计要跟着走，
+    // 否则打开账号窗口时看到的还是上一次同步那一刻的数字。
+    if (m_kbStore != nullptr) {
+        connect(m_kbStore, &KbDocumentStore::documentsChanged, this, [this]() {
+            if (m_syncPage->isVisible())
+                refreshSyncStats();
+        });
+    }
     connect(m_syncClient, &SyncClient::syncFinished, this, [this](bool ok, const QString &error) {
         m_syncNowButton->setEnabled(true);
         m_syncProgressBar->hide();
@@ -382,12 +448,46 @@ void AccountSyncPanel::refreshStatusText()
 
 void AccountSyncPanel::refreshSyncStats()
 {
+    // 待同步的判据跟各自链路的 push 选条逻辑保持一致：
+    //  - 连接与分组：晚于 sync/lastSyncedAt 的分组/标签/连接（performPush() 就是这么选的）
+    //  - 知识库：本地还没被服务端确认过的文档（KbDocument::unsynced()，跟文档列表
+    //    右上角那个小方块、左栏角标同一个判据），外加还没推上去的删除墓碑。
+    // 条数都是"这一类里有多少条"，不再是以前那种把分组/标签混进连接数里的算法。
     const qint64 since = m_syncClient->lastSyncedAt();
-    const int pending = m_store->groupsChangedSince(since).size() + m_store->profilesChangedSince(since).size() +
-        m_store->tagsChangedSince(since).size();
-    m_statsCountLabel->setText(QString::number(m_store->listProfiles().size()));
-    m_statsPendingLabel->setText(pending > 0 ? tr("连接 · %1 条待同步").arg(pending)
-                                              : tr("连接 · 已全部同步"));
+    const int connPending = m_store->groupsChangedSince(since).size()
+        + m_store->profilesChangedSince(since).size() + m_store->tagsChangedSince(since).size();
+    const int connTotal = m_store->listProfiles().size() + m_store->listGroups().size()
+        + m_store->listTags().size();
+    const int connSynced = qMax(0, connTotal - connPending);
+    m_connTotalLabel->setText(QString::number(connTotal));
+    m_connSyncedLabel->setText(QString::number(connSynced));
+    m_connPendingLabel->setText(QString::number(connPending));
+
+    int kbTotal = 0;
+    int kbPending = 0;
+    if (m_kbStore != nullptr) {
+        const QVector<KbDocument> docs = m_kbStore->listDocuments();
+        kbTotal = docs.size();
+        for (const KbDocument &doc : docs) {
+            if (doc.unsynced() || doc.serverId.isEmpty())
+                ++kbPending;
+        }
+        kbPending += m_kbStore->pendingTombstones().size();
+    }
+    const int kbSynced = qMax(0, kbTotal - kbPending);
+    m_kbTotalLabel->setText(m_kbStore != nullptr ? QString::number(kbTotal) : tr("—"));
+    m_kbSyncedLabel->setText(m_kbStore != nullptr ? QString::number(kbSynced) : tr("—"));
+    m_kbPendingLabel->setText(m_kbStore != nullptr ? QString::number(kbPending) : tr("—"));
+
+    // "待同步"那两列有数字时用强调色，0 时回到正文色——一眼能看出哪一类还没同步完。
+    const auto stylePending = [](QLabel *label, int pending) {
+        label->setStyleSheet(
+            pending > 0
+                ? QStringLiteral("color: %1; font-weight: 600;").arg(theme::accent700().name())
+                : QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(80))));
+    };
+    stylePending(m_connPendingLabel, connPending);
+    stylePending(m_kbPendingLabel, kbPending);
 }
 
 void AccountSyncPanel::handleLoginClicked()

@@ -30,7 +30,7 @@ SettingsAccountPage::SettingsAccountPage(SyncClient *syncClient, ProfileStore *s
     // 头像/登录表单/同步统计/立即同步/退出——继续复用现成的 AccountSyncPanel，
     // 见头文件类注释。管理后台入口(Django 自带 /admin/)加在这里，跟现有
     // "在浏览器中注册"是同一个 QDesktopServices::openUrl() 模式。
-    auto *panel = new AccountSyncPanel(syncClient, store, this);
+    auto *panel = new AccountSyncPanel(syncClient, store, kbStore, this);
     root->addWidget(panel);
 
     // ── 服务器地址 ──

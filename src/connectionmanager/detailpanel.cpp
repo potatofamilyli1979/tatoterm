@@ -1,10 +1,12 @@
 #include "core/layoututils.h"
 #include "connectionmanager/detailpanel.h"
 
+#include <QDateTime>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QSysInfo>
 #include <QVBoxLayout>
 
 #include "core/profilestore.h"
@@ -84,6 +86,15 @@ DetailPanel::DetailPanel(ProfileStore *store, QWidget *parent) : QWidget(parent)
             emit editRequested();
     });
     buttonRow->addWidget(m_secondaryButton);
+
+    // 删除放在按钮行最右边、用 Ghost 变体：这是破坏性操作，不能做得像"连接"
+    // 一样显眼，但也不能藏进右键菜单才找得到（用户反馈过列表里根本没有删除
+    // 入口）。点下去会走一次确认框。
+    m_deleteButton = new QPushButton(tr("删除"), header);
+    theme::styleButton(m_deleteButton, theme::ButtonVariant::Ghost);
+    m_deleteButton->setToolTip(tr("删除这条连接"));
+    connect(m_deleteButton, &QPushButton::clicked, this, &DetailPanel::deleteRequested);
+    buttonRow->addWidget(m_deleteButton);
     headerLayout->addLayout(buttonRow);
 
     contentLayout->addWidget(header);
@@ -253,6 +264,62 @@ void DetailPanel::rebuild()
         addSectionHeading(tr("连接"));
         addKeyValueRow(tr("登录后执行"), p.loginCommand);
         hasPreviousSection = true;
+    }
+
+    // 目标系统——SSH 那份是连上之后探测出来、缓存在本机的（见
+    // core/hostfacts.h）；本地终端直接问 QSysInfo。没探测到就整段不显示，
+    // 空着比写"未知"好：用户不会去猜为什么没有，也不会误以为探测失败是故障。
+    if (p.protocol == ConnectionProtocol::Ssh) {
+        if (const auto facts = m_store->hostFacts(p.id)) {
+            if (hasPreviousSection)
+                addDivider();
+            addSectionHeading(tr("系统"));
+            addKeyValueRow(tr("发行版"), facts->displayName());
+            if (!facts->arch.isEmpty())
+                addKeyValueRow(tr("架构"), facts->arch);
+            if (!facts->kernel.isEmpty())
+                addKeyValueRow(tr("内核"), facts->kernel);
+            if (!facts->packageManager.isEmpty())
+                addKeyValueRow(tr("包管理"), facts->packageManager);
+            if (facts->isContainer)
+                addKeyValueRow(tr("容器"), tr("是"));
+            if (facts->detectedAt > 0) {
+                addKeyValueRow(tr("探测"), QDateTime::fromSecsSinceEpoch(facts->detectedAt)
+                                               .toString(QStringLiteral("yyyy-MM-dd HH:mm")));
+            }
+            hasPreviousSection = true;
+        }
+    } else if (p.protocol == ConnectionProtocol::Local) {
+        if (hasPreviousSection)
+            addDivider();
+        addSectionHeading(tr("系统"));
+        addKeyValueRow(tr("发行版"), QSysInfo::prettyProductName());
+        addKeyValueRow(tr("架构"), QSysInfo::currentCpuArchitecture());
+        addKeyValueRow(tr("内核"), QSysInfo::kernelVersion());
+        hasPreviousSection = true;
+    } else if (p.protocol == ConnectionProtocol::Rdp || p.protocol == ConnectionProtocol::Vnc
+               || p.protocol == ConnectionProtocol::Spice) {
+        // 远程桌面没有可执行通道，握手里拿得到的只有这几个信号（见
+        // core/remoteidentity.h）。这里如实标出"上次会话看到的"，不推断系统：
+        // RDP 的证书 CN、VNC 服务端自报的桌面名都不能当作系统类型用。
+        if (const auto identity = m_store->remoteIdentity(p.id)) {
+            if (hasPreviousSection)
+                addDivider();
+            addSectionHeading(tr("远端标识"));
+            if (!identity->certCommonName.isEmpty())
+                addKeyValueRow(tr("证书主体"), identity->certCommonName);
+            if (!identity->desktopName.isEmpty())
+                addKeyValueRow(tr("桌面名称"), identity->desktopName);
+            if (!identity->resolutionText().isEmpty())
+                addKeyValueRow(tr("分辨率"), identity->resolutionText());
+            if (identity->agentKnown)
+                addKeyValueRow(tr("Guest Agent"), identity->agentConnected ? tr("已连接") : tr("未连接"));
+            if (identity->observedAt > 0) {
+                addKeyValueRow(tr("观测"), QDateTime::fromSecsSinceEpoch(identity->observedAt)
+                                               .toString(QStringLiteral("yyyy-MM-dd HH:mm")));
+            }
+            hasPreviousSection = true;
+        }
     }
 
     if (m_connected) {

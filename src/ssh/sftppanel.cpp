@@ -387,9 +387,10 @@ void SftpPanel::promptShellIntegration()
     box.setWindowTitle(tr("启用 shell 集成"));
     box.setText(tr("这台远端的 shell 不会主动上报当前目录，所以「跟随 cd」用不了。"));
     box.setInformativeText(tr(
-        "可以由 TatoTerm 往远端 shell 敲一行设置，让它每次提示符都报一次当前目录。\n\n"
+        "可以由 TatoTerm 往远端 shell 敲一行设置：每次提示符上报当前目录，"
+        "并在每条命令结束时上报退出码——AI 助手靠退出码判断“上一条命令失败了”。\n\n"
         "这会改动**这次会话**的 PROMPT_COMMAND（zsh 是 precmd_functions），不写任何文件，"
-        "断开就没了。命令以空格开头，多数系统不会进 history。\n\n"
+        "断开就没了。命令以空格开头，多数系统不会进 history；目前支持 bash 和 zsh。\n\n"
         "选「是」之后，以后新建的 SSH 会话也会自动这么做（可以在这个按钮上再点一次关掉）。"));
     box.setDetailedText(shellintegration::promptCommandForDisplay());
     box.setStandardButtons(QMessageBox::Yes | QMessageBox::Cancel);

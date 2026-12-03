@@ -307,6 +307,10 @@ private:
     // 它写 sync/lastSyncedAt，不用本地墙钟——见 syncclient.cpp 里的注释。
     qint64 m_pendingWatermarkMs = 0;
     qint64 m_pendingKbWatermarkMs = 0;
+    // 删除墓碑撞上"云端 updated_at 比本地删除时间还新"时，会把墓碑顶到云端
+    // 时间之后并立刻重推一次；这个计数防止极端情况下无限重试（每个同步周期
+    // 在 performKbPull() 开头清零）。
+    int m_kbDeleteRetries = 0;
     qint64 m_pendingTeamsWatermarkMs = 0;
     // 团队/消息的同步水位线——故意不像 profiles(sync/lastSyncedAt)/知识库
     // (sync/kbLastSyncedAt)那样落盘到 QSettings。TeamStore/MessageStore 是
@@ -320,6 +324,10 @@ private:
     // 保持纯内存意味着每个新进程的第一次 syncNow() 都是一次全量 pull(足够
     // 便宜，团队数据量小)，之后同一进程内的后续同步才真正走增量。
     qint64 m_teamsWatermarkMs = 0;
+    // 已经被服务端以"这个 id 属于别的账号"拒收过的文档 id。只用来**抑制重复
+    // 日志**——仍然每轮重试，这样服务端那边把归属改对之后下一轮就能同步上去，
+    // 不需要重启应用。见 syncclient.cpp performKbPush() 里 rejected 那段。
+    QSet<QString> m_warnedRejectedKbDocIds;
     // 这一轮 kb pull 拿到的 attachments 元数据(id/document/filename/
     // updated_at/deleted_at)，先存起来，等文档 push 完、每篇文档都确认
     // 已经有 serverId 之后，performKbAttachmentSync() 再用它决定哪些附件

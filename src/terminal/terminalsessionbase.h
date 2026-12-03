@@ -6,7 +6,10 @@
 #include "core/sessionview.h"
 
 class QLabel;
+class QTabWidget;
 class TermWidget;
+class AiPanel;
+class CredentialStore;
 
 // LocalTerminalSession 和 SshSession 共用的部分。
 //
@@ -33,7 +36,9 @@ class TerminalSessionBase : public SessionView
     Q_OBJECT
 
 public:
-    explicit TerminalSessionBase(QWidget *parent = nullptr);
+    // credentials 用来读 AI 服务的 API key；传 nullptr 的会话（比如远程协助
+    // 的查看端）不挂 AI 面板。
+    explicit TerminalSessionBase(CredentialStore *credentials, QWidget *parent = nullptr);
     ~TerminalSessionBase() override;
 
     QString tabTitle() const override { return m_title; }
@@ -46,8 +51,16 @@ public:
     bool canBeShared() const override { return m_term != nullptr; }
 
     bool hasSidePanel() const override { return m_sidePanel != nullptr; }
+    // "远程文件"那一页存在吗（SSH 才有）。状态栏那个按钮只看这个，不看
+    // 整个抽屉是否可用——本地终端也有抽屉（AI），但没有文件页。
+    bool hasFilePanel() const override { return m_fileTabIndex >= 0; }
     bool sidePanelVisible() const override;
     void setSidePanelVisible(bool visible) override;
+    bool supportsAssistant() const override { return m_aiPanel != nullptr; }
+    bool assistantVisible() const override;
+    void setAssistantVisible(bool visible) override;
+    int lastCommandExitCode() const override { return m_lastExitCode; }
+    void askAssistant(const QString &prefill) override;
 
 protected:
     struct LaunchParams
@@ -71,10 +84,13 @@ protected:
     void setState(ConnectionState state);
     TermWidget *termWidget() const { return m_term; }
 
-    // 在终端旁边挂一个侧面板（SSH 的远程文件面板用）。默认宽度、可拖范围、
-    // 左右位置都按设计稿 9a "02 分栏" 那一节：默认 340、最小 260、最大 560。
-    // 传 nullptr 撤掉面板。
-    void setSidePanel(QWidget *panel);
+    // 右侧抽屉的页签：SSH 是 [远程文件][AI 助手]，本地终端只有 [AI 助手]。
+    // filePanel=true 的那一页记作"文件页"，状态栏的「远程文件」按钮控制它。
+    void addSidePanelTab(QWidget *page, const QString &title, bool filePanel = false);
+    // 插到指定位置（SSH 要把文件页插到 AI 前面）。
+    void insertSidePanelTab(int index, QWidget *page, const QString &title, bool filePanel = false);
+    // AI 上下文里的"目标环境"一行（SSH 由探测结果填，本地由调用方填）。
+    void setAssistantNote(const QString &note);
     // 面板放在终端的左边还是右边。设计稿 9a "02 分栏" 要求可换——习惯不同，
     // 有人要文件树在左（跟文件管理器一致），有人要在右（终端左对齐不动）。
     // 存 QSettings 的 ssh/filePanelSide，下次开会话记得住。
@@ -85,6 +101,13 @@ protected:
     // 都不加。菜单本身由基类构建——复制/粘贴/保存到知识库这几项所有终端会话
     // 都要有，不该让子类重写整个菜单再抄一遍。
     virtual void appendContextMenuActions(class QMenu *menu) { Q_UNUSED(menu); }
+
+    // tab 标题要不要跟着**终端自己**的标题走（shell 通过 OSC 0/2 设的窗口
+    // 标题）。本地终端需要——那是 "user@host: ~/dir"，跟着 cd 变，有信息量；
+    // SSH 不要——远端标题通常是 "root@VM-0-17-ubuntu"，几台机器长得一模一样，
+    // 反而认不出这个 tab 连的是哪一条连接。SSH 关掉之后标题固定为连接名
+    // （SshConnectParams::displayName，见 SshSession 的构造函数）。
+    virtual bool usesShellTitle() const { return true; }
 
     // 会话结束时要不要自动把 tab 摘掉。默认 true（本地终端：敲 exit 关 tab
     // 符合直觉）。SSH 关掉它——认证失败之类的报错只会在画面上出现一下，tab
@@ -113,13 +136,28 @@ private slots:
     void showContextMenu(const QPoint &pos);
 
 private:
+    // 抽屉整体显隐（不关心当前是哪一页）。
+    void setSidePanelShown(bool shown);
+    void ensureSideTabs();
+    QString assistantContext() const;
+    void insertAssistantCommand(const QString &command);
+    // 创建一个 panel 并把它作为抽屉的唯一页面（ensureSideTabs 用）。
+    void setSidePanel(QWidget *panel);
+
     void handleFinished();
     void setTitleInternal(const QString &title);
     void buildUi();
     void applySplitterSizes();
 
     class QSplitter *m_splitter = nullptr;
-    QWidget *m_sidePanel = nullptr;
+    QWidget *m_sidePanel = nullptr;      // 实际是 QTabWidget（抽屉）
+    class QTabWidget *m_sideTabs = nullptr;
+    class AiPanel *m_aiPanel = nullptr;
+    int m_fileTabIndex = -1;
+    int m_aiTabIndex = -1;
+    QString m_assistantNote;
+    int m_lastExitCode = 0;
+    CredentialStore *m_credentials = nullptr;
     bool m_sidePanelOnLeft = false;
     // 面板宽度。设计稿默认 340、可拖 260–560。存成员而不是每次去问
     // m_sidePanel->width()：setSidePanel() 是在构造函数里调的，那时候窗口还

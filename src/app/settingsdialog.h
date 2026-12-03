@@ -36,6 +36,10 @@ public:
                              TrustStore *trustStore, KbDocumentStore *kbStore, TeamStore *teamStore,
                              QWidget *parent = nullptr);
 
+    // 按分页名称切换（"AI 助手"这种）。AI 面板的"去设置"用它直接落到
+    // 对应页，而不是把用户丢在"通用"页自己找。
+    void selectPage(const QString &name);
+
 private:
     void handleSearchTextChanged(const QString &text);
     // 切到某条结果：换页、同步左侧导航的选中行、高亮这一页上所有命中。

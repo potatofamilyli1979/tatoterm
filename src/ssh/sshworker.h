@@ -3,7 +3,9 @@
 #include <QByteArray>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QHash>
 #include <QMutex>
+#include <QPair>
 #include <QString>
 #include <QStringList>
 #include <QThread>
@@ -12,6 +14,7 @@
 
 #include <libssh/callbacks.h>
 
+#include "core/hostfacts.h"
 #include "core/proxyconfig.h"
 #include "ssh/sftpentry.h"
 
@@ -125,6 +128,22 @@ public:
     // ——SFTP 没有事务，假装"已回滚"是撒谎；界面上如实说"已取消"。
     void cancelSftpTransfers();
 
+    // ── 端口转发（本地 / 远程 / 动态 SOCKS）────────────────────────────
+    //
+    // 三种转发都开在**这条已认证连接**上（跟终端、SFTP 共用同一个 session），
+    // 不重新登录、不需要目标机装任何东西。生命周期跟这条连接绑定：tab 一关，
+    // 工作线程退出，所有通道和远端监听一起消失——这个工具不做后台常驻隧道。
+    //
+    // 线程边界跟 SFTP 一样：下面几个方法在 GUI 线程调用，只把请求排进队列，
+    // 真正的 libssh 调用全在 pumpLoop() 里做，结果通过信号回 GUI 线程。
+    // 返回的 id 由原子计数器分配（远程转发的对端连接是在 worker 线程里
+    // 出现的，id 也在那里分配）。
+    int openTunnel(const QString &destHost, quint16 destPort);
+    void sendTunnelData(int tunnelId, const QByteArray &data);
+    void closeTunnel(int tunnelId);
+    int requestRemoteForward(const QString &bindAddress, quint16 bindPort);
+    void cancelRemoteForward(int forwardId);
+
 signals:
     // **接这些信号时必须传上下文对象**：
     //   connect(worker, &SshWorker::dataReceived, this, [this](QByteArray d){ ... });
@@ -137,6 +156,9 @@ signals:
     void disconnected();
     void errorOccurred(QString message);
     void dataReceived(QByteArray data);
+    // 目标系统的探测结果——连上之后异步发一次（不阻塞终端）。探测失败就
+    // 不会发，调用方不要等它，也不要把"没收到"当成连接问题。
+    void hostFactsDetected(HostFacts facts);
     // 主机指纹需要用户确认（首次连接，或者指纹变了）。工作线程会阻塞等
     // answerHostKey()——不能自作主张接受，指纹变化可能是中间人。
     void hostKeyConfirmationNeeded(SshWorker::HostKeyStatus status, QString fingerprint);
@@ -162,6 +184,22 @@ signals:
                               int queueRemaining);
     // 整个队列跑完（或被取消）。ok=false 时 message 说明原因。
     void sftpTransferFinished(bool ok, QString message);
+
+    // ── 端口转发 ──
+    void tunnelOpened(int tunnelId);
+    void tunnelOpenFailed(int tunnelId, QString message);
+    void tunnelData(int tunnelId, QByteArray data);
+    void tunnelClosed(int tunnelId);
+    // 远端监听请求的结果。boundPort 可能跟请求的端口不同（请求 0 = 让服务端挑）。
+    void remoteForwardReady(int forwardId, quint16 boundPort);
+    void remoteForwardFailed(int forwardId, QString message);
+    // 对端连到了远端监听端口：worker 已经建好通道，GUI 那边去连本机目标再把
+    // 两边接起来。
+    void remoteForwardIncoming(int forwardId, int tunnelId);
+
+    // 会话内监控（无 agent）——采样脚本每 ~2 秒吐一个数据块，这里已经按
+    // 起止标记切好块；解析与百分比计算在 core/monitorstats.cpp。
+    void monitorSample(QString block);
 
 protected:
     void run() override;
@@ -222,11 +260,72 @@ private:
     // 里注册处的注释。
     static int jumpAuthenticate(ssh_session_struct *session, void *userdata);
     static int jumpVerifyKnownHost(ssh_session_struct *session, void *userdata);
+    // 目标系统探测——一条独立 exec 通道，连上之后才开始，**不阻塞终端**：
+    // 每轮 pump 只读一次非阻塞，超过 5 秒或读满 8KB 就收尾。见 .cpp 里的
+    // 脚本和注释。
+    void startHostFactsProbe();
+    void pumpHostFactsProbe();
+    void finishHostFactsProbe();
+    void startMonitor();
+    void pumpMonitor();
+    void stopMonitor();
+    // 端口转发——请求队列的处理、通道的读写与远端监听的接受，都只在这个
+    // 工作线程里跑。
+    void drainTunnelRequests();
+    void pumpTunnels();
+    void closeTunnelChannel(int tunnelId);
+    void closeAllTunnels();
     void closeSession();
 
     ConnectParams m_params;
     ssh_session_struct *m_session = nullptr;
     ssh_channel_struct *m_channel = nullptr;
+    ssh_channel_struct *m_probeChannel = nullptr;
+    QByteArray m_probeOutput;
+    qint64 m_probeDeadlineMs = 0;
+    bool m_probeDone = true;
+    // 监控采样通道——跟探测通道一样只在工作线程里碰。连上就开，断开就关；
+    // 服务器不允许 exec 时静默失败（状态栏上只是没有那行数字）。
+    ssh_channel_struct *m_monitorChannel = nullptr;
+    QByteArray m_monitorBuffer;
+
+    // 端口转发的请求队列（GUI 线程 → 工作线程）。数据本身走 QByteArray 拷贝：
+    // 转发的量级是数据库连接/HTTP 调试这种，不是大文件；真要传大文件走 SFTP。
+    struct TunnelOpenRequest
+    {
+        int id = 0;
+        QString host;
+        quint16 port = 0;
+    };
+    struct ForwardRequest
+    {
+        int id = 0;
+        QString address;
+        quint16 port = 0;
+    };
+    // 每个通道待发给远端的字节上限。GUI 那边是 QTcpSocket，对端写得太快而
+    // SSH 窗口没跟上时这里会涨；超过就直接断开，不无限吃内存。
+    static constexpr int kMaxTunnelPending = 256 * 1024;
+    std::atomic<int> m_nextTunnelId{1};
+    QMutex m_tunnelMutex;
+    QVector<TunnelOpenRequest> m_tunnelOpens;
+    QVector<QPair<int, QByteArray>> m_tunnelWrites;
+    QVector<int> m_tunnelCloses;
+    QVector<ForwardRequest> m_forwardRequests;
+    QVector<int> m_forwardCancels;
+
+    // 只在工作线程里碰。
+    struct TunnelState
+    {
+        ssh_channel_struct *channel = nullptr;
+        QByteArray pending;
+        quint64 bytesUp = 0;
+        quint64 bytesDown = 0;
+    };
+    QHash<int, TunnelState> m_tunnels;
+    QHash<quint16, int> m_forwardByPort;      // 服务端实际分配的端口 → forwardId
+    QHash<int, quint16> m_forwardPortById;
+    QHash<int, QString> m_forwardAddressById;
     // 跳板机回调结构体。libssh 只存指针不拷贝，所以必须活到连接结束，
     // 不能是 doConnect() 里的局部变量。
     ssh_jump_callbacks_struct m_jumpCallbacks{};

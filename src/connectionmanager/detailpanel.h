@@ -28,6 +28,9 @@ signals:
     void connectRequested();      // "连接" 或 "切到该 tab"
     void connectAgainRequested(); // "再开一个"(仅已连接时才会出现这个按钮)
     void editRequested();
+    // 删除这条连接。真正的确认与落库在 ConnectionManagerView 里做（它还知道
+    // 这条 profile 有没有会话开着，见 handleDeleteRequested()）。
+    void deleteRequested();
 
 private:
     void rebuild();
@@ -47,5 +50,6 @@ private:
     QLabel *m_address = nullptr;
     QPushButton *m_primaryButton = nullptr;
     QPushButton *m_secondaryButton = nullptr;
+    QPushButton *m_deleteButton = nullptr;
     QVBoxLayout *m_infoLayout = nullptr;
 };

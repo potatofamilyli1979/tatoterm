@@ -73,9 +73,28 @@ public:
         qint64 deletedAt = 0;
     };
 
-    // 自 sinceMs(epoch 毫秒，0=全量)起有改动(新建/编辑)的文档，不含已删除的
-    // (那部分在 pendingTombstones() 里)。文件式存储没有索引，这里就是扫一遍
-    // listDocuments() 再按 updatedAt 过滤——本地文档数量级不大，够用。
+    // 这个 id 有没有"还没被服务端确认"的删除墓碑；返回墓碑时间，没有返回 -1。
+    // pull 落地时用它挡住"刚删掉的文档被云端版本复活"。
+    qint64 pendingTombstoneTime(const QString &id) const;
+    // 把墓碑时间顶到 atLeastMs（云端版本的 updated_at 比本地删除时间还新时，
+    // 用更晚的时间让下一轮 push 里的删除赢）。
+    void bumpTombstone(const QString &id, qint64 atLeastMs);
+
+    // 待推送的文档：自 sinceMs(epoch 毫秒，0=全量)起有改动的，**加上所有本地
+    // 还没被服务端确认过的**(updatedAt > syncedAt)。**已经打了墓碑的 id 一律
+    // 排除**——删除之后如果同一轮同步先 pull 回了云端版本，再把它当"有改动"
+    // 推上去，会变成"同一批里既推文档又推墓碑"，服务端按 updated_at 判冲突，
+    // 删除永远赢不了（实测：删一篇已同步的文档，弹冲突框、选什么都删不掉）。
+    // 不含已删除的(那部分在 pendingTombstones() 里)。文件式存储没有索引，这里就是扫一遍
+    // listDocuments() 再过滤——本地文档数量级不大，够用。
+    //
+    // 为什么不能只按 updatedAt > sinceMs 选：水位线(sync/kbLastSyncedAt)取自
+    // 服务端的 server_time，而 updatedAt 是本地时钟。只要有一轮 push 没被服务端
+    // 采纳(推送被拒、账号不对、时钟偏差、中途断网)，那篇文档的 updatedAt 就落在
+    // 已经前进的水位线之下，之后**永远**选不中——pull 用的也是同一个 since，
+    // 于是两边都绕开它，界面上就一直显示"待同步"、手动同步也没反应。实测遇到过
+    // 四篇：换过登录账号后它们属于旧账号，服务端每轮都 rejected，水位线照样前进。
+    // 加上 unsynced() 这一条之后，只要本地还没被确认，每轮都会重试。
     QVector<KbDocument> documentsChangedSince(qint64 sinceMs) const;
 
     // removeDocument() 内部会在真正删文件之前自动记一条墓碑(仅当该文档

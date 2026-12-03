@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QPointer>
 #include <QSet>
 #include <QWidget>
 #include <optional>
@@ -20,6 +21,7 @@ class TeamStore;
 class MessageStore;
 class TeamView;
 class BadgedToolButton;
+class DirectMessageDialog;
 class TrustStore;
 
 // "连接"tab 的内容——图标栏(占位) + GroupPanel + HostListView + DetailPanel，
@@ -52,6 +54,11 @@ public:
     // 用这个方法让分组计数/主机列表/详情面板都重新读一遍数据库。
     void refreshAll();
 
+    // 只重刷目标系统相关的显示（列表里的发行版图标 + 详情面板「系统」一节）。
+    // SSH 连上之后探测结果会异步到达一次，走 refreshAll() 会把分组树和计数
+    // 也白算一遍，没必要。
+    void refreshHostFacts();
+
     // 给 SessionWindow 接终端右键菜单的知识库入口用(见 core/sessionview.h
     // 的 kbSaveNewRequested 信号)。
     void openKnowledgeBaseWithNewDocument(const QString &sourceHost, const QString &content);
@@ -61,6 +68,9 @@ public:
     // SyncClient 手里、不属于任何一个业务页面——再开一份 TeamStore 会让同步
     // 推送分叉（两份 store 各自被 push/pull 一遍）。
     TeamStore *teamStore() const { return m_teamStore; }
+
+    // 打开设置窗口。page 非空时直接落到那一页（AI 面板的"去设置"用）。
+    void openSettingsDialog(const QString &page = QString());
 
 protected:
     // 深浅色切换时全局 QSS 会重新加载(theme::applyStyleSheet())，那三个 SVG
@@ -75,10 +85,17 @@ signals:
     // 消息中心的协助消息上那个"接受并加入"（见 messagecenterdialog.h 的同名信号）。
     // 真正的动作在 SessionWindow 那边：它才拿得到"往哪个窗口开 tab"。
     void assistAcceptRequested();
+    // 一条连接已经从数据库删掉了。SessionWindow 收到后把这条 profile 名下
+    // 还开着的 tab（包括"再开一个"那种 sourceProfileId 指向它的）一并关掉
+    // ——不关的话重连按钮会指向一条不存在的 profile，点了没反应。
+    void profileDeleted(qint64 profileId);
 
 private:
     void handleNewConnection();
     void handleEditRequested(qint64 profileId);
+    void handleDeleteRequested(qint64 profileId);
+    // GroupPanel 右键"删除分组"：确认之后删整棵子树，组内连接移到「未分组」。
+    void handleGroupDeleteRequested(qint64 groupId, const QString &name, int profileCount, int subGroupCount);
     void handleSelectionChanged();
 
     // 图标栏那三个主视图图标（连接/知识库/团队）是 SVG，SVG 只当**蒙版**用、
@@ -97,11 +114,14 @@ private:
     void refreshAccountIcon();
     // 消息图标的未读数角标——跟着 MessageStore::messagesChanged() 刷新。
     void refreshMessageIcon();
+    // 私信未读角标——服务端 /api/messages/unread/，跟消息中心那个本地未读
+    // 计数不是一回事。
+    void refreshDmIcon();
     void refreshKbIcon();
 
     void openMessageCenter();
+    void openDirectMessageDialog(qint64 userId = 0, const QString &name = QString());
     void openUpgradeDialog();
-    void openSettingsDialog();
 
     ProfileStore *m_store = nullptr;
     CredentialStore *m_credentials = nullptr;
@@ -118,6 +138,8 @@ private:
     QToolButton *m_teamButton = nullptr;
     BadgedToolButton *m_kbButton = nullptr;
     BadgedToolButton *m_messageButton = nullptr;
+    BadgedToolButton *m_dmButton = nullptr;
+    QPointer<DirectMessageDialog> m_dmDialog;
     BadgedToolButton *m_upgradeButton = nullptr;
     QToolButton *m_settingsButton = nullptr;
     GroupPanel *m_groupPanel = nullptr;

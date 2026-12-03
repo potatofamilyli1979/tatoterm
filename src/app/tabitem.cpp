@@ -6,6 +6,7 @@
 #include <QPainter>
 #include <QTimer>
 
+#include "style/osicons.h"
 #include "style/theme.h"
 
 namespace
@@ -26,6 +27,9 @@ constexpr int kCloseSize = 16;
 // 悬停多久才弹预览——太短的话鼠标划过时会疯狂闪现，跟原生 tooltip 的
 // 延迟感保持接近即可。
 constexpr int kPreviewDelayMs = 400;
+// 发行版图标的逻辑尺寸。tab 高 40、文字 15px 左右，14px 的图标跟它齐平；
+// 再大就会把标题挤到省略号。
+constexpr int kOsIconSize = 14;
 } // namespace
 
 TabItem::TabItem(Kind kind, QWidget *parent) : QWidget(parent), m_kind(kind)
@@ -49,6 +53,16 @@ void TabItem::setProtocolCode(const QString &code)
 void TabItem::setTitleText(const QString &text)
 {
     m_title = text;
+    updateGeometry();
+    update();
+}
+
+void TabItem::setOsIcon(const QString &osId)
+{
+    if (m_osId == osId)
+        return;
+    m_osId = osId;
+    // 图标会改变 tab 的宽度（sizeHint 里算了它），所以两个都要调。
     updateGeometry();
     update();
 }
@@ -104,9 +118,14 @@ QSize TabItem::sizeHint() const
     // Session：按文字内容估一个宽度，clamp 到 min/max 之间。尺寸标注 4a 里
     // "超出后等比压缩并省略中段文字"是多个 tab 联动的整体布局算法，属于
     // 视觉打磨项；Phase 0 先用单个 tab 自己 clamp + elide，够用。
-    const QFontMetrics fm(font());
-    int content = kHPad() * 2 + fm.horizontalAdvance(m_protocolCode) + kGap() + fm.horizontalAdvance(m_title) +
-                  kGap() + 14;
+    // 用**加粗**字体量标题：激活时标题是粗体，用常规体量出来的宽度会比实际
+    // 窄一点，刚好卡在省略边缘的标题在切到激活那一下就被截了。宽度稳定，
+    // tab 激活/失活时也不会左右跳。
+    QFont titleFont = font();
+    titleFont.setBold(true);
+    const QFontMetrics fm(titleFont);
+    int content = kHPad() * 2 + fm.horizontalAdvance(m_protocolCode) + kGap() +
+                  (m_osId.isEmpty() ? 0 : kOsIconSize + kGap()) + fm.horizontalAdvance(m_title) + kGap() + 14;
     content = qBound(theme::kSessionTabMinWidth, content, theme::kSessionTabMaxWidth);
     return QSize(content, theme::kTopBarHeight);
 }
@@ -200,6 +219,17 @@ void TabItem::paintEvent(QPaintEvent * /*event*/)
     const int protoWidth = protoFm.horizontalAdvance(protoUpper);
     p.drawText(QRect(x, 0, protoWidth, r.height()), Qt::AlignVCenter | Qt::AlignLeft, protoUpper);
     x += protoWidth + kGap();
+
+    // 发行版图标夹在协议码和标题中间——协议标识仍在最前面（用户明确要保留），
+    // 图标是自己画的，跟着 contentOpacity 一起变淡，不需要单独处理非激活态。
+    if (!m_osId.isEmpty()) {
+        const QIcon icon = osicons::forOsId(m_osId, theme::text(), kOsIconSize);
+        const QPixmap pixmap = icon.pixmap(QSize(kOsIconSize, kOsIconSize), devicePixelRatioF());
+        if (!pixmap.isNull()) {
+            p.drawPixmap(QRect(x, (r.height() - kOsIconSize) / 2, kOsIconSize, kOsIconSize), pixmap);
+        }
+        x += kOsIconSize + kGap();
+    }
 
     const bool showClose = m_closable && (m_active || m_hovered);
     const int trailingReserve = showClose ? (kCloseSize + kGap()) : (kGap() + 10);

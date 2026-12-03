@@ -4,7 +4,8 @@
 
 #include <QDir>
 
-LocalTerminalSession::LocalTerminalSession(QWidget *parent) : TerminalSessionBase(parent)
+LocalTerminalSession::LocalTerminalSession(CredentialStore *credentials, QWidget *parent)
+    : TerminalSessionBase(credentials, parent)
 {
     // 用哪个 shell 由 core/localshell.h 统一决定（Linux 看 $SHELL，Windows 按
     // pwsh > powershell > cmd 的顺序探），连接管理器列表里显示的也是同一个来源，

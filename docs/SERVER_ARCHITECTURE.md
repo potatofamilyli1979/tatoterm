@@ -197,6 +197,42 @@ queryset 原来没有按 `owner` 过滤——不是"理论上存在"，实测验
   是"我还在，顺便报一下我是谁"，一个没带这些字段的请求不该把列表里已有的信息
   抹成空白。
 
+## 4.2 文档讨论与私信
+
+知识库文档的讨论区（`server/knowledgebase/comments.py`）和一对一私信
+（`server/directmessages/`）。两者都是**服务端唯一真源、客户端按需现拉**，不走
+`sync` app 那套 UUID + LWW + 墓碑的增量同步：讨论/私信是"看当下"的数据，缓存到
+本地再合并要额外处理别人删评论、已读状态这些分支，收益远小于成本。
+
+**文档讨论**：`KbComment(document/author/parent/body/created_at/deleted_at)`，
+`parent` 只做一层引用（回复某一条评论），客户端按 parent 组织成"顶层评论 +
+回复"。可见性复用 `knowledgebase/shared.py` 的 `visible_shared_documents()`：自己的
+文档 + 别人共享给我且此刻可见的文档，谁能看正文谁就能看/发讨论；看不见的文档
+统一 404，不区分"不存在"和"没权限"。
+
+| 路径 | 说明 |
+|---|---|
+| `GET /api/kb/documents/<uuid>/comments/` | 评论列表（含回复，按 created_at 升序） |
+| `POST /api/kb/documents/<uuid>/comments/` | 发评论/回复，body `{"body": "...", "parent": "<uuid|null>"}` |
+| `/kb/<uuid>/comment/`（网页） | 网页端发评论，`next` 不需要传，按 owner 跳回编辑页或共享详情页 |
+
+**私信**：`DirectMessage(sender/recipient/body/created_at/read_at/deleted_at)`。
+不做 Conversation 表——一段会话就是"两个用户之间的全部消息"，会话列表按对端
+聚合现算。`read_at` 为空即收件人未读；发送方自己不参与未读计数。
+
+| 路径 | 说明 |
+|---|---|
+| `GET /api/messages/threads/` | 会话列表：对端、最后一条消息、未读数，按最后消息倒序 |
+| `GET /api/messages/unread/` | 未读总数（图标栏角标） |
+| `GET /api/messages/with/<user_id>/?after=<ISO>` | 某段会话的消息（`after` 用于轮询增量，不传给最近 200 条） |
+| `POST /api/messages/with/<user_id>/` | 发私信，body `{"body": "..."}` |
+| `POST /api/messages/with/<user_id>/read/` | 把对端发给我的未读全部标已读 |
+
+客户端入口：知识库编辑器/共享文档下方的「讨论」按钮（上下分栏、10 秒轮询），
+以及左侧图标栏的「私信」（会话列表 + 对话，10 秒轮询）。讨论区每条评论上的
+「私信」直接打开与该评论作者的会话；「新建私信」从团队成员里选人
+（`TeamMember.userId` 必须是服务端已解析的真实用户 id）。
+
 ## 5. 论坛(`forum`)
 
 三个板块**固定**、不可由用户新建，靠一条数据迁移(`forum/migrations/0002_seed_categories.py`)

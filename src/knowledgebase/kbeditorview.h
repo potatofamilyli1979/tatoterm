@@ -6,6 +6,9 @@
 
 class KbDocumentStore;
 class TeamStore;
+class SyncClient;
+class KbDiscussionPanel;
+class QSplitter;
 class NormalTextEdit;
 class MarkdownHighlighter;
 class CodeHighlighter;
@@ -32,7 +35,8 @@ class KbEditorView : public QWidget
 public:
     // teamStore 给标题行"共享"按钮弹出的 ShareDialog 用(团队共享的团队下拉
     // 列表来源)——Phase 9 新增，不影响不涉及共享的既有调用路径。
-    explicit KbEditorView(KbDocumentStore *store, TeamStore *teamStore, QWidget *parent = nullptr);
+    explicit KbEditorView(KbDocumentStore *store, TeamStore *teamStore, SyncClient *syncClient,
+                          QWidget *parent = nullptr);
 
     QString currentDocumentId() const { return m_currentId; }
 
@@ -58,6 +62,10 @@ signals:
     // 保存成功后发一次，KbDocListPanel/KbCategoryPanel 靠这个 + store 的
     // documentsChanged() 一起刷新，不用等文件系统 watcher 的延迟。
     void documentSaved(const QString &id);
+    // 标题行的"删除"按钮。确认/落盘在 KbView 里做。
+    void deleteRequested(const QString &id);
+    // 讨论区里点「私信」，一路转给 ConnectionManagerView 打开私信窗口。
+    void privateMessageRequested(qint64 userId, const QString &name);
 
 private:
     void buildUi();
@@ -93,7 +101,10 @@ private:
 
     void markDirty();
     void updateSaveState();
+    // 底部"待同步/已同步"那一行字——按 store 里这篇文档的真实状态算，不再写死。
+    void refreshSyncState();
     void openShareDialog();
+    void toggleDiscussionPanel();
     void updateFooter();
     void rebuildTagsRow();
     void addTagPrompt();
@@ -112,10 +123,15 @@ private:
     QLineEdit *m_titleEdit = nullptr;
     QLabel *m_saveStateLabel = nullptr;
     QPushButton *m_saveButton = nullptr;
+    QPushButton *m_deleteButton = nullptr;
     QPushButton *m_shareButton = nullptr;
     QToolButton *m_normalModeButton = nullptr;
     QToolButton *m_sourceModeButton = nullptr;
     QWidget *m_tagsRow = nullptr;
+    QSplitter *m_contentSplitter = nullptr;
+    KbDiscussionPanel *m_discussionPanel = nullptr;
+    QPushButton *m_discussionButton = nullptr;
+    SyncClient *m_syncClient = nullptr;
 
     QStackedWidget *m_modeStack = nullptr;
     NormalTextEdit *m_normalEdit = nullptr;

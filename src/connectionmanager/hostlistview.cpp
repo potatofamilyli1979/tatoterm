@@ -1,18 +1,23 @@
 #include "connectionmanager/hostlistview.h"
 
+#include <QAction>
 #include <QButtonGroup>
 #include <QColor>
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QFont>
+#include <QHash>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QPainter>
 #include <QPalette>
 #include <QPushButton>
 #include <QStyledItemDelegate>
+#include <QSysInfo>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QToolButton>
@@ -21,8 +26,10 @@
 #include <algorithm>
 
 #include "connectionmanager/searchquery.h"
+#include "core/hostfacts.h"
 #include "core/profilestore.h"
 #include "core/localshell.h"
+#include "style/osicons.h"
 #include "style/theme.h"
 
 namespace
@@ -43,6 +50,22 @@ QString formatRelativeTime(qint64 epochSecs)
     if (diff < 86400 * 7)
         return QCoreApplication::translate("HostListView", "%1 天").arg(diff / 86400);
     return QDateTime::fromSecsSinceEpoch(epochSecs).toString(QStringLiteral("MM-dd"));
+}
+
+// 名称列的悬停提示：列表里只有图标，详细字符串放 tooltip 和详情面板，
+// 不挤占本来就紧张的行宽。
+QString hostFactsTooltip(const HostFacts &facts)
+{
+    QStringList lines;
+    lines << facts.displayName();
+    QStringList meta;
+    if (!facts.arch.isEmpty())
+        meta << facts.arch;
+    if (!facts.kernel.isEmpty())
+        meta << QCoreApplication::translate("HostListView", "内核 %1").arg(facts.kernel);
+    if (!meta.isEmpty())
+        lines << meta.join(QStringLiteral(" · "));
+    return lines.join(QLatin1Char('\n'));
 }
 
 // Qt 判断"当前悬停"是按单个 item(cell)算的(QStyleOptionViewItem::state
@@ -161,24 +184,31 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     outer->addWidget(toolbar);
 
     m_table = new QTableWidget(this);
-    m_table->setColumnCount(5);
+    m_table->setColumnCount(7);
     m_table->setHorizontalHeaderLabels(
-        {tr("名称"), tr("协议"), tr("地址"), tr("分组"),
-         tr("状态")});
-    m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+        {tr("收藏"), tr("系统"), tr("名称"), tr("协议"), tr("地址"), tr("分组"), tr("状态")});
+    // "收藏"和"系统"是两条固定窄列：前者是一颗可点的星，后者只有一枚 16px
+    // 的发行版图标。原来这两样都挤在名称列里（"★ 中港专线" 前面还顶着一个
+    // 图标），收藏之后三种语义糊在一起，扫起来很乱；拆开之后星标还能直接
+    // 点击切换，不用再打开编辑对话框勾"收藏"。
+    m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Fixed);
+    m_table->setColumnWidth(0, 40);
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Fixed);
-    m_table->setColumnWidth(1, 64);
+    m_table->setColumnWidth(1, 40);
     m_table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-    m_table->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Stretch);
-    m_table->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Fixed);
-    m_table->setColumnWidth(4, 80);
+    m_table->horizontalHeader()->setSectionResizeMode(3, QHeaderView::Fixed);
+    m_table->setColumnWidth(3, 64);
+    m_table->horizontalHeader()->setSectionResizeMode(4, QHeaderView::Stretch);
+    m_table->horizontalHeader()->setSectionResizeMode(5, QHeaderView::Stretch);
+    m_table->horizontalHeader()->setSectionResizeMode(6, QHeaderView::Fixed);
+    m_table->setColumnWidth(6, 80);
     // 设计稿(.table th { text-align: left })里表头全部左对齐，只有最后
     // "状态"这一列单独右对齐——QSS 的 QHeaderView::section 选择器不支持
     // 按列区分，对齐方式只能在代码里逐列设置。默认高度是 Qt 按字体+一圈
     // 内部 margin 自动算的，比设计稿的观感明显偏高，固定成一个矮一点的值。
     m_table->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     m_table->horizontalHeader()->setFixedHeight(28);
-    if (QTableWidgetItem *statusHeader = m_table->horizontalHeaderItem(4))
+    if (QTableWidgetItem *statusHeader = m_table->horizontalHeaderItem(6))
         statusHeader->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_table->verticalHeader()->setVisible(false);
     m_table->verticalHeader()->setDefaultSectionSize(30);
@@ -207,6 +237,38 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     // 悬停"是按单个 item(cell)算的，QSS 的 :hover 伪状态只能高亮鼠标正下方
     // 那一格，做不出整行一起亮的效果，见下面 HoverRowDelegate 手绘整行高亮。
     m_table->setObjectName(QStringLiteral("HostTable"));
+    // 名称列前面可能有个 16px 的发行版图标（见 rebuildTable()），固定图标
+    // 尺寸，别让不同平台 style 的默认值把它拉成 20/24。
+    m_table->setIconSize(QSize(16, 16));
+    // 右键菜单：连接 / 编辑 / 删除。删除是列表里最自然的入口之一，
+    // 详情面板那个"删除"按钮是给不习惯右键的人的另一条路。
+    m_table->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_table, &QWidget::customContextMenuRequested, this, [this](const QPoint &pos) {
+        const QModelIndex index = m_table->indexAt(pos);
+        if (!index.isValid() || index.row() >= m_visibleProfiles.size())
+            return;
+        // 右键也顺手选中这一行，右侧详情跟着换过去，符合桌面端的习惯。
+        m_table->selectRow(index.row());
+        const qint64 profileId = m_visibleProfiles[index.row()].id;
+        QMenu menu(this);
+        // 菜单图标跟图标栏同一套着色（osicons::tintedResource），深浅色主题
+        // 下自动跟文字色走。
+        const QColor iconColor = theme::text();
+        QAction *connectAction = menu.addAction(
+            osicons::tintedResource(QStringLiteral(":/icons/terminal.svg"), iconColor, 16), tr("连接"));
+        QAction *editAction = menu.addAction(
+            osicons::tintedResource(QStringLiteral(":/icons/pencil.svg"), iconColor, 16), tr("编辑"));
+        menu.addSeparator();
+        QAction *deleteAction = menu.addAction(
+            osicons::tintedResource(QStringLiteral(":/icons/trash.svg"), iconColor, 16), tr("删除"));
+        QAction *chosen = menu.exec(m_table->viewport()->mapToGlobal(pos));
+        if (chosen == connectAction)
+            emit connectRequested(profileId);
+        else if (chosen == editAction)
+            emit editRequested(profileId);
+        else if (chosen == deleteAction)
+            emit deleteRequested(profileId);
+    });
 
     // HighlightedText 用的 theme::text()，深浅色变化时要重新设一遍(见
     // theme::styleDynamic() 的注释)——QPalette 跟 setStyleSheet() 一样，
@@ -221,9 +283,23 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     });
 
     connect(m_table, &QTableWidget::itemSelectionChanged, this, &HostListView::selectionChanged);
-    connect(m_table, &QTableWidget::cellDoubleClicked, this, [this](int row, int) {
+    connect(m_table, &QTableWidget::cellDoubleClicked, this, [this](int row, int column) {
+        // 星标列双击不连接——连点两下的意图是"收藏"，不是"连出去"。
+        if (column == 0)
+            return;
         if (row >= 0 && row < m_visibleProfiles.size())
             emit connectRequested(m_visibleProfiles[row].id);
+    });
+    // 星标列单击切换收藏。写库之后整表重建（重建会按 id 找回选中行），再通知
+    // 外层刷新左侧"收藏"的计数。
+    connect(m_table, &QTableWidget::cellClicked, this, [this](int row, int column) {
+        if (column != 0 || row < 0 || row >= m_visibleProfiles.size())
+            return;
+        const ConnectionProfile &p = m_visibleProfiles[row];
+        if (!m_store->setFavorite(p.id, !p.favorite))
+            return;
+        reload();
+        emit favoriteToggled();
     });
     // Enter/Return 连接选中主机——见 eventFilter() 的注释。
     m_table->installEventFilter(this);
@@ -306,12 +382,32 @@ bool HostListView::eventFilter(QObject *watched, QEvent *event)
                 return true;
             }
         }
+        if (keyEvent->key() == Qt::Key_Delete) {
+            const int row = m_table->currentRow();
+            if (row >= 0 && row < m_visibleProfiles.size()) {
+                emit deleteRequested(m_visibleProfiles[row].id);
+                return true;
+            }
+        }
     }
     if (watched == m_table->viewport() && event->type() == QEvent::Leave) {
         static_cast<HoverRowDelegate *>(m_hoverDelegate)->setHoverRow(-1);
         m_table->viewport()->update();
     }
     return QWidget::eventFilter(watched, event);
+}
+
+void HostListView::changeEvent(QEvent *event)
+{
+    QWidget::changeEvent(event);
+    // 发行版图标是"SVG 渲染 + 主题色烘进位图"，颜色不会跟着 QSS 自己变。
+    // 深浅色切换（全局样式表重载 → StyleChange）之后重刷一遍，否则图标会
+    // 一直是旧主题下的那个灰度。构造期间 m_table 还没有，也不用重刷空表。
+    if ((event->type() == QEvent::StyleChange || event->type() == QEvent::PaletteChange) && m_table
+        && m_table->rowCount() > 0) {
+        const std::optional<ConnectionProfile> current = selectedProfile();
+        rebuildTable(current ? current->id : 0);
+    }
 }
 
 void HostListView::setSortMode(SortMode mode)
@@ -359,6 +455,11 @@ void HostListView::applyFilters()
         case HostFilter::Kind::Group:
             matches = m_filter.groupIds.contains(p.groupId);
             break;
+        case HostFilter::Kind::Ungrouped:
+            // 内置的"未分组"行——数据库里没有这条分组记录，group_id 为 0 的
+            // 连接都归它。
+            matches = p.groupId == 0;
+            break;
         }
         if (!matches)
             continue;
@@ -405,6 +506,10 @@ void HostListView::rebuildTable(qint64 selectProfileId)
     for (const ConnectionGroup &g : groups)
         groupNames.insert(g.id, g.name);
 
+    // 每台主机上次探测到的系统——一条查询读全表，不要在这个循环里逐行查。
+    const QHash<qint64, HostFacts> factsByProfile = m_store->allHostFacts();
+    const QColor distroIconColor = theme::textAlpha(70);
+
     m_table->setRowCount(m_visibleProfiles.size());
     int rowToReselect = -1;
     for (int row = 0; row < m_visibleProfiles.size(); ++row) {
@@ -412,19 +517,55 @@ void HostListView::rebuildTable(qint64 selectProfileId)
         if (selectProfileId != 0 && p.id == selectProfileId)
             rowToReselect = row;
 
-        auto *nameItem = new QTableWidgetItem(p.favorite ? QStringLiteral("★ %1").arg(p.name) : p.name);
-        m_table->setItem(row, 0, nameItem);
+        // 收藏列：★/☆ 只表示状态，切换由构造函数里的 cellClicked 负责。
+        // 用像素字号而不是 pointSize：QSS 里表格字体是按 px 定的，pointSize
+        // 可能是 -1，拿它加一档会得到非法字号。
+        auto *favoriteItem = new QTableWidgetItem(p.favorite ? QStringLiteral("★") : QStringLiteral("☆"));
+        QFont starFont = m_table->font();
+        starFont.setPixelSize(15);
+        favoriteItem->setFont(starFont);
+        favoriteItem->setTextAlignment(Qt::AlignCenter);
+        favoriteItem->setForeground(p.favorite ? theme::accent700() : theme::textAlpha(40));
+        favoriteItem->setToolTip(p.favorite ? tr("取消收藏") : tr("收藏"));
+        m_table->setItem(row, 0, favoriteItem);
+
+        // 系统列：只有图标。没探测到的主机（没连过、exec 被禁、非 Linux 目标）
+        // 不显示图标，不要为了"填满"塞一个通用图标——那会让用户误以为探测过了。
+        auto *osItem = new QTableWidgetItem();
+        if (const auto facts = factsByProfile.constFind(p.id); facts != factsByProfile.constEnd()) {
+            osItem->setIcon(osicons::forOsId(facts->osId, distroIconColor, 16));
+            osItem->setToolTip(hostFactsTooltip(*facts));
+        } else if (p.protocol == ConnectionProtocol::Local) {
+            // 本地终端没有"远端可探测"，直接问 QSysInfo——用户在本机终端上
+            // 看到的图标跟他此刻用的系统一致，列表也不会出现一空一满的对比。
+            osItem->setIcon(osicons::forOsId(QSysInfo::productType(), distroIconColor, 16));
+            osItem->setToolTip(QSysInfo::prettyProductName());
+        } else if (p.protocol == ConnectionProtocol::Rdp) {
+            // 远程桌面这三种协议拿不到 OS（没有可执行通道），这里画的是
+            // **连接类型**的图标，不是系统图标——tooltip 也如实这么写。
+            osItem->setIcon(osicons::forProtocolCode(QStringLiteral("RDP"), distroIconColor, 16));
+            osItem->setToolTip(tr("RDP 远程桌面"));
+        } else if (p.protocol == ConnectionProtocol::Vnc) {
+            osItem->setIcon(osicons::forProtocolCode(QStringLiteral("VNC"), distroIconColor, 16));
+            osItem->setToolTip(tr("VNC 远程桌面"));
+        } else if (p.protocol == ConnectionProtocol::Spice) {
+            osItem->setIcon(osicons::forProtocolCode(QStringLiteral("SPICE"), distroIconColor, 16));
+            osItem->setToolTip(tr("SPICE 虚拟机桌面"));
+        }
+        m_table->setItem(row, 1, osItem);
+
+        m_table->setItem(row, 2, new QTableWidgetItem(p.name));
 
         auto *protoItem = new QTableWidgetItem(connectionProtocolCode(p.protocol).toUpper());
         protoItem->setFont(theme::monoFont(9));
         protoItem->setTextAlignment(Qt::AlignVCenter | Qt::AlignLeft);
-        m_table->setItem(row, 1, protoItem);
+        m_table->setItem(row, 3, protoItem);
 
         auto *addressItem = new QTableWidgetItem(formatAddress(p));
         addressItem->setFont(theme::monoFont(9));
-        m_table->setItem(row, 2, addressItem);
+        m_table->setItem(row, 4, addressItem);
 
-        m_table->setItem(row, 3, new QTableWidgetItem(groupNames.value(p.groupId)));
+        m_table->setItem(row, 5, new QTableWidgetItem(groupNames.value(p.groupId)));
 
         QTableWidgetItem *statusItem = nullptr;
         if (m_connectedIds.contains(p.id)) {
@@ -435,7 +576,7 @@ void HostListView::rebuildTable(qint64 selectProfileId)
             statusItem->setFont(theme::monoFont(9));
         }
         statusItem->setTextAlignment(Qt::AlignVCenter | Qt::AlignRight);
-        m_table->setItem(row, 4, statusItem);
+        m_table->setItem(row, 6, statusItem);
     }
 
     if (rowToReselect >= 0) {

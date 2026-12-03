@@ -27,6 +27,12 @@ public:
 signals:
     void documentSelected(const QString &id);
     void newDocumentRequested();
+    // 用户右键"删除文档"或者按 Delete 键。真正的确认与落盘在 KbView 做
+    // （它同时知道编辑器当前打开的是哪一篇、删完要清空编辑器）。
+    void deleteDocumentRequested(const QString &id);
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     void updateFooter();

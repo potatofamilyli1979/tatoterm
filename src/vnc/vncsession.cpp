@@ -1,5 +1,6 @@
 #include "vnc/vncsession.h"
 
+#include <QDateTime>
 #include <QDebug>
 #include <QPointer>
 #include <QVBoxLayout>
@@ -13,6 +14,7 @@ VncSession::VncSession(const VncConnectParams &params, CredentialStore *credenti
     : SessionView(parent), m_params(params), m_credentials(credentials)
 {
     m_title = params.displayName.isEmpty() ? params.host : params.displayName;
+    m_identity.protocol = SessionView::protocolCode(Protocol::Vnc);
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -41,6 +43,15 @@ VncSession::VncSession(const VncConnectParams &params, CredentialStore *credenti
     connect(m_view, &RemoteDisplayView::closeRequested, this, &SessionView::closeRequested);
 
     connect(m_client, &VncClient::connected, this, &VncSession::handleConnected);
+    // 服务端自报的桌面名（见 vnc/vncworker.h 的 serverDesktopName）。紧跟在
+    // connected 后面到，到了就补进远端标识。
+    connect(m_client, &VncClient::serverDesktopName, this, [this](const QString &name) {
+        if (name.isEmpty() || m_identity.desktopName == name)
+            return;
+        m_identity.desktopName = name;
+        m_identity.observedAt = QDateTime::currentSecsSinceEpoch();
+        emit remoteIdentityChanged();
+    });
     connect(m_client, &VncClient::disconnected, this, &VncSession::handleDisconnected);
     connect(m_client, &VncClient::errorOccurred, this, &VncSession::handleError);
     connect(m_client, &VncClient::frameChanged, m_view, &VncView::setFrame);
@@ -77,8 +88,10 @@ void VncSession::startConnect(const QString &password)
 
 void VncSession::handleConnected(int width, int height)
 {
-    Q_UNUSED(width);
-    Q_UNUSED(height);
+    m_identity.width = width;
+    m_identity.height = height;
+    m_identity.observedAt = QDateTime::currentSecsSinceEpoch();
+    emit remoteIdentityChanged();
     setState(ConnectionState::Connected);
     m_toolbar->setConnected(true);
 }

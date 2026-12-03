@@ -3,6 +3,7 @@
 #include <QWidget>
 
 #include "core/connectionstate.h"
+#include "core/remoteidentity.h"
 
 class TermWidget;
 
@@ -116,6 +117,31 @@ public:
     virtual bool hasSidePanel() const { return false; }
     virtual bool sidePanelVisible() const { return false; }
     virtual void setSidePanelVisible(bool) {}
+    // 右侧抽屉里"远程文件"那一页存在吗（只有 SSH）。状态栏的「远程文件」
+    // 按钮看它，而不是 hasSidePanel()——本地终端也有抽屉（AI 页）。
+    virtual bool hasFilePanel() const { return false; }
+    // AI 助手面板（与「远程文件」共用右侧抽屉的另一个页签）。
+    virtual bool supportsAssistant() const { return false; }
+    virtual bool assistantVisible() const { return false; }
+    virtual void setAssistantVisible(bool) {}
+
+    // 端口转发（本地/远程/动态 SOCKS）——只有 SSH 会话支持，规则绑在这条
+    // 连接上，不持久化（见 ssh/tunnelmanager.h）。状态栏那个「隧道」按钮
+    // 只在 supportsTunnels() 为真时出现，点了调 showTunnels()。
+    virtual bool supportsTunnels() const { return false; }
+    virtual int tunnelCount() const { return 0; }
+    virtual void showTunnels() {}
+
+    // 会话内监控（无 agent）的状态栏摘要，只有 SSH 会话有内容：
+    // "CPU 12% · 内存 38% · 磁盘 61% · ↑ 1.2 KB/s ↓ 3.4 KB/s"。
+    // 空 = 不显示（没连上、服务器禁止 exec、或者还没采到第二个样本）。
+    virtual QString monitorText() const { return {}; }
+
+    // 上一条命令的退出码（shell 集成 OSC 133 上报）。0 = 没有失败信息。
+    // 状态栏"命令失败 · 问 AI"那条提示用；切 tab 回来时要能恢复。
+    virtual int lastCommandExitCode() const { return 0; }
+    // 带着一段预填问题打开 AI 面板（不自动发送）。
+    virtual void askAssistant(const QString &) {}
 
     // 状态栏里协议/目标之外的一段附加信息(SSH 会话用来显示"SFTP 已连接")。
     // 切 tab 时 SessionWindow 会重新取一次，所以这是个查询而不是只靠信号
@@ -131,6 +157,13 @@ public:
     virtual int transferPercent() const { return -1; }
     // 用户点了状态栏上的取消。已经传出去的部分留在目标端——SFTP 没有事务。
     virtual void cancelTransfer() {}
+
+    // 远程桌面（RDP/VNC/SPICE）握手/首帧之后能拿到的远端标识（证书 CN、
+    // VNC desktop name、分辨率、SPICE agent 状态）。默认空——本地终端和 SSH
+    // 不走这条：SSH 的系统信息在 HostFacts 里，比这个丰富得多。
+    // SessionWindow 收到 remoteIdentityChanged() 后把它落进本机缓存
+    // （ProfileStore::saveRemoteIdentity），详情面板的「远端标识」一节读它。
+    virtual RemoteIdentity remoteIdentity() const { return {}; }
 
 signals:
     void titleChanged(const QString &title);
@@ -159,6 +192,19 @@ signals:
     // SessionWindow 拿这个信号驱动状态栏左侧"已抓取 · Ctrl+Alt+Enter
     // 释放"提示的显隐，见交互规格"键鼠抓取"一条。
     void captureChanged(bool captured);
+    // 隧道数量变化（开了/关了/连上了）——状态栏按钮据此刷新"隧道 N"。
+    void tunnelsChanged();
+    // 用户在 AI 面板里点了"去设置"——SessionWindow 打开设置窗口的 AI 页。
+    void assistantSettingsRequested();
+    // 一条命令结束（shell 集成报了退出码）。只有终端会话会发。
+    void shellCommandFinished(int exitCode);
+    // 监控摘要更新（约每 2 秒一次）。SessionWindow 只给当前激活的 tab 更新
+    // 状态栏，后台 tab 的数字等切过去时再查。
+    void monitorChanged();
+    // 远端标识有了更新（分辨率变了也算）。只有 RDP/SPICE/VNC 会 emit。
+    // 不做"每次都发"——分屏/动态分辨率场景下会在同一秒里来好几次，所以
+    // 各协议实现里都只在字段真的变了之后才发。
+    void remoteIdentityChanged();
 
     // 终端右键菜单的知识库入口——只有 TerminalSessionBase(本地终端/SSH)会
     // 真的 emit，RDP/SPICE/VNC 不实现、永远不发，跟上面

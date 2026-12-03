@@ -4,6 +4,7 @@
 
 class SyncClient;
 class ProfileStore;
+class KbDocumentStore;
 
 // 账号与同步——IconRail 的账号入口打开这个对话框(见
 // connectionmanager/connectionmanagerview.cpp)。实际的登录表单/同步统计
@@ -16,5 +17,7 @@ class AccountSyncDialog : public FramelessDialog
     Q_OBJECT
 
 public:
-    explicit AccountSyncDialog(SyncClient *syncClient, ProfileStore *store, QWidget *parent = nullptr);
+    // kbStore 转给 AccountSyncPanel，用于"连接 / 知识库"分开显示同步条数。
+    explicit AccountSyncDialog(SyncClient *syncClient, ProfileStore *store, KbDocumentStore *kbStore,
+                               QWidget *parent = nullptr);
 };

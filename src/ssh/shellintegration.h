@@ -2,10 +2,12 @@
 
 #include <QString>
 
-// 「跟随 cd」需要远端 shell 主动上报工作目录（OSC 7 或 systemd 的 OSC 3008）。
-// 很多服务器两个都不发：systemd 那个 profile 脚本是 256+ 才有的，而 bash 自己
-// 从来不发 OSC 7。这里提供的是**由客户端往远端 shell 注入一行设置**的兜底办法
-// ——VS Code 的 shell integration 是同一个思路。
+// 客户端往远端 shell 注入一行设置，做两件事：
+//   1. 每次提示符上报工作目录（OSC 7）——「跟随 cd」用；
+//   2. 每条命令结束上报退出码（OSC 133 的 D 标记）——AI 助手判断"上一条命令
+//      失败了"用。
+// 很多服务器两样都不发：systemd 的 OSC 3008 profile 脚本是 256+ 才有的，而
+// bash 自己从来不发 OSC 7。VS Code 的 shell integration 是同一个思路。
 //
 // **这是会改动用户远端环境的操作，必须显式同意**，所以默认关闭，由
 // QSettings 的 ssh/shellIntegration 控制，第一次启用时还要弹一次确认并把要发
@@ -24,11 +26,24 @@ namespace shellintegration
 // - **最后自己先调一次**：不用等到下一个提示符，面板立刻就能拿到当前目录。
 inline QString promptCommandLine()
 {
+    // 两件事：
+    //   1. OSC 7（工作目录）——「跟随 cd」用；
+    //   2. OSC 133 的 D 标记——每条命令结束时把退出码报上来，AI 助手靠它
+    //      判断"上一条命令失败了"。
+    //
+    // **不碰 PS1**：只改 PROMPT_COMMAND / precmd_functions（本来就要改，为了
+    // 上报 cwd）。语义提示符协议里的 A/B/C 需要改 PS1 或上 DEBUG trap，前者
+    // 容易把用户自定义的提示符弄坏、后者会跟 `set -x` 和函数调试打架；v1
+    // 只要退出码，先不动它们。命令文本由 AI 上下文里的"最近终端输出"提供。
+    //
+    // 每处都有"已经加过就不再重复"的判断，重复执行无害。
     return QStringLiteral(
-        R"( __tato_cwd(){ printf '\033]7;file://%s%s\033\\' "${HOSTNAME:-localhost}" "$PWD"; }; )"
-        R"(if [ -n "${ZSH_VERSION:-}" ]; then precmd_functions+=(__tato_cwd); )"
-        R"(else case "${PROMPT_COMMAND:-}" in *__tato_cwd*) ;; )"
-        R"(*) PROMPT_COMMAND="__tato_cwd${PROMPT_COMMAND:+; $PROMPT_COMMAND}";; esac; fi; __tato_cwd)"
+        R"( __tato_osc(){ printf '\033]%s\007' "$1"; }; )"
+        R"(__tato_cwd(){ __tato_osc "7;file://${HOSTNAME:-localhost}$PWD"; }; )"
+        R"(__tato_precmd(){ local __tato_e=$?; __tato_osc "133;D;$__tato_e"; __tato_cwd; }; )"
+        R"(if [ -n "${ZSH_VERSION:-}" ]; then precmd_functions+=(__tato_precmd); )"
+        R"(else case "${PROMPT_COMMAND:-}" in *__tato_precmd*) ;; *) PROMPT_COMMAND="__tato_precmd${PROMPT_COMMAND:+; $PROMPT_COMMAND}";; esac; fi; )"
+        R"(__tato_cwd)"
         "\n");
 }
 

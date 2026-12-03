@@ -38,6 +38,7 @@ public:
     Protocol protocol() const override { return Protocol::Vnc; }
     QString tabTitle() const override { return m_title; }
     ConnectionState state() const override { return m_state; }
+    RemoteIdentity remoteIdentity() const override { return m_identity; }
     void releaseCapture() override;
     void setRenderingPaused(bool paused) override;
     void notifyFullscreenChanged() override;
@@ -61,4 +62,6 @@ private:
     FloatingToolbar *m_toolbar = nullptr;
     ConnectionState m_state = ConnectionState::Connecting;
     QString m_title;
+    // VNC 能拿到的远端标识：ServerInit 的 desktop name + 分辨率。
+    RemoteIdentity m_identity;
 };

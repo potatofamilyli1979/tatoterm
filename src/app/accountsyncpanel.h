@@ -4,6 +4,7 @@
 
 class SyncClient;
 class ProfileStore;
+class KbDocumentStore;
 class QLineEdit;
 class QCheckBox;
 class QLabel;
@@ -22,7 +23,11 @@ class AccountSyncPanel : public QWidget
     Q_OBJECT
 
 public:
-    explicit AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, QWidget *parent = nullptr);
+    // kbStore 只为"已登录页的同步统计"服务：统计要按"连接与分组 / 知识库"分开
+    // 显示各自总数与待同步条数（以前只显示连接那一个数字，用户分不清知识库
+    // 到底同步了没有）。传 nullptr 时知识库那一行降级成"未启用"。
+    explicit AccountSyncPanel(SyncClient *syncClient, ProfileStore *store, KbDocumentStore *kbStore,
+                              QWidget *parent = nullptr);
 
 signals:
     // 登录/未登录两套子页可见性切换后触发一次——AccountSyncDialog(独立弹窗,
@@ -46,6 +51,7 @@ private:
 
     SyncClient *m_syncClient = nullptr;
     ProfileStore *m_store = nullptr;
+    KbDocumentStore *m_kbStore = nullptr;
 
     // ---- 未登录页 ----
     QWidget *m_loginPage = nullptr;
@@ -64,8 +70,13 @@ private:
     QLabel *m_nameLabel = nullptr;
     QLabel *m_emailSubLabel = nullptr;
     QProgressBar *m_syncProgressBar = nullptr;
-    QLabel *m_statsCountLabel = nullptr;
-    QLabel *m_statsPendingLabel = nullptr;
+    // 同步统计卡片：两行（连接与分组 / 知识库）× 三列（总数/已同步/待同步）。
+    QLabel *m_connTotalLabel = nullptr;
+    QLabel *m_connSyncedLabel = nullptr;
+    QLabel *m_connPendingLabel = nullptr;
+    QLabel *m_kbTotalLabel = nullptr;
+    QLabel *m_kbSyncedLabel = nullptr;
+    QLabel *m_kbPendingLabel = nullptr;
     QLabel *m_syncStatusLabel = nullptr;
     QPushButton *m_syncNowButton = nullptr;
 };

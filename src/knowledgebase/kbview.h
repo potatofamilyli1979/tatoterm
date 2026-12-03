@@ -26,6 +26,10 @@ public:
     explicit KbView(KbDocumentStore *store, TeamStore *teamStore, SyncClient *syncClient,
                      QWidget *parent = nullptr);
 
+signals:
+    // 讨论区里点「私信」——KbView 只是转发，真正的窗口在 ConnectionManagerView。
+    void privateMessageRequested(qint64 userId, const QString &name);
+
 public slots:
     void refresh();
 
@@ -37,6 +41,8 @@ public slots:
 
 private:
     void handleDocumentSelected(const QString &id);
+    // 删除一篇本地文档（列表右键/Delete 键、编辑器标题行的"删除"都汇到这里）。
+    void handleDeleteDocument(const QString &id);
     // 在"本地文档"和"共享给我"两种形态之间切换右边两列，见实现处的注释。
     void handleFilterChanged(const KbFilter &filter);
 

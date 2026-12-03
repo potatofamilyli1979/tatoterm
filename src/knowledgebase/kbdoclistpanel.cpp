@@ -2,6 +2,7 @@
 
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QKeyEvent>
 #include <QListView>
 #include <QMenu>
 #include <QPushButton>
@@ -12,6 +13,7 @@
 #include "knowledgebase/kbdocitemdelegate.h"
 #include "knowledgebase/kbdoclistmodel.h"
 #include "knowledgebase/kbdocumentstore.h"
+#include "style/osicons.h"
 #include "style/theme.h"
 
 KbDocListPanel::KbDocListPanel(KbDocumentStore *store, QWidget *parent) : QWidget(parent), m_store(store)
@@ -67,6 +69,25 @@ KbDocListPanel::KbDocListPanel(KbDocumentStore *store, QWidget *parent) : QWidge
     m_listView->setMouseTracking(true);
     m_listView->setSelectionMode(QAbstractItemView::SingleSelection);
     m_listView->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    // 右键菜单：删除文档。删除本身带确认，这里只负责把"哪一篇"报上去。
+    m_listView->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_listView, &QWidget::customContextMenuRequested, this, [this](const QPoint &pos) {
+        const QModelIndex proxyIndex = m_listView->indexAt(pos);
+        if (!proxyIndex.isValid())
+            return;
+        const QString id = m_proxy->mapToSource(proxyIndex).data(KbDocListModel::IdRole).toString();
+        if (id.isEmpty())
+            return;
+        m_listView->setCurrentIndex(proxyIndex);
+        QMenu menu(this);
+        QAction *deleteAction = menu.addAction(
+            osicons::tintedResource(QStringLiteral(":/icons/trash.svg"), theme::text(), 16), tr("删除文档"));
+        if (menu.exec(m_listView->viewport()->mapToGlobal(pos)) == deleteAction)
+            emit deleteDocumentRequested(id);
+    });
+    // Delete 键删除当前选中的文档（列表有焦点时）。
+    m_listView->installEventFilter(this);
+
     connect(m_listView, &QListView::activated, this, [this](const QModelIndex &index) {
         emit documentSelected(index.data(KbDocListModel::IdRole).toString());
     });
@@ -119,4 +140,23 @@ void KbDocListPanel::selectDocument(const QString &id)
 void KbDocListPanel::updateFooter()
 {
     m_footerLabel->setText(tr("%1 篇 · 按修改时间").arg(m_proxy->rowCount()));
+}
+
+
+bool KbDocListPanel::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_listView && event->type() == QEvent::KeyPress) {
+        auto *keyEvent = static_cast<QKeyEvent *>(event);
+        if (keyEvent->key() == Qt::Key_Delete) {
+            const QModelIndex proxyIndex = m_listView->currentIndex();
+            if (proxyIndex.isValid()) {
+                const QString id = m_proxy->mapToSource(proxyIndex).data(KbDocListModel::IdRole).toString();
+                if (!id.isEmpty()) {
+                    emit deleteDocumentRequested(id);
+                    return true;
+                }
+            }
+        }
+    }
+    return QWidget::eventFilter(watched, event);
 }

@@ -12,6 +12,7 @@
 #include <QSettings>
 #include <QShortcut>
 #include <QStackedWidget>
+#include <QSysInfo>
 #include <QVBoxLayout>
 
 #include "app/blueprintframe.h"
@@ -154,6 +155,22 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
         if (SessionEntry *entry = findSession(m_activeTabId))
             entry->view->cancelTransfer();
     });
+    connect(m_statusBar, &SessionStatusBar::commandFailureAiRequested, this, [this]() {
+        SessionEntry *entry = findSession(m_activeTabId);
+        if (entry == nullptr)
+            return;
+        entry->view->askAssistant(
+            tr("刚才这条命令执行失败了（退出码 %1）。请结合最近的终端输出帮我分析原因，并给出修复命令。")
+                .arg(entry->view->lastCommandExitCode()));
+    });
+    connect(m_statusBar, &SessionStatusBar::assistantToggled, this, [this](bool visible) {
+        if (SessionEntry *entry = findSession(m_activeTabId))
+            entry->view->setAssistantVisible(visible);
+    });
+    connect(m_statusBar, &SessionStatusBar::tunnelsRequested, this, [this]() {
+        if (SessionEntry *entry = findSession(m_activeTabId))
+            entry->view->showTunnels();
+    });
     layout->addWidget(m_statusBar);
     m_activeTabId = TabBar::kConnectionTabId;
 
@@ -168,6 +185,8 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
             &SessionWindow::switchToProfileTab);
     connect(m_connectionManager, &ConnectionManagerView::connectAgainRequested, this,
             &SessionWindow::connectAgain);
+    connect(m_connectionManager, &ConnectionManagerView::profileDeleted, this,
+            &SessionWindow::closeSessionsForProfile);
     // 消息中心里的协助消息 → "接受并加入"。
     connect(m_connectionManager, &ConnectionManagerView::assistAcceptRequested, this,
             &SessionWindow::openPendingAssistInvites);
@@ -244,7 +263,7 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
 
 void SessionWindow::openLocalTerminal()
 {
-    addSession(new LocalTerminalSession(this));
+    addSession(new LocalTerminalSession(m_credentials, this));
 }
 
 // 托盘左键单击走这条路：**已经有本地终端就切过去，不再新建**。左键是随手点的
@@ -362,6 +381,12 @@ void SessionWindow::addSession(SessionView *view, qint64 profileId, qint64 sourc
 
     m_topBar->tabBar()->setTabProtocolCode(tabId, SessionView::protocolCode(view->protocol()));
     m_topBar->tabBar()->setTabTitle(tabId, view->tabTitle());
+    // 先拿上次缓存的探测结果把图标点亮（首次连接时还没有，等下面
+    // hostFactsDetected 到了再补）。"再开一个"的 tab profileId 是 0，但
+    // sourceProfileId 指回原 profile，图标和探测都按它来。
+    const qint64 identityProfileId = profileId != 0 ? profileId : sourceProfileId;
+    if (const QString osId = osIdForSession(view, identityProfileId); !osId.isEmpty())
+        m_topBar->tabBar()->setTabOsIcon(tabId, osId);
     m_topBar->tabBar()->setTabConnected(tabId, view->state() == ConnectionState::Connected);
     // 补一次初始状态文字——SpiceSession/VncSession/RdpSession 的构造函数
     // 在 addSession() 之前就已经把状态设成 Connecting 了(默认成员初始值
@@ -372,16 +397,37 @@ void SessionWindow::addSession(SessionView *view, qint64 profileId, qint64 sourc
         m_sessions.last().stateText = connectionStateLabel(view->state());
     refreshTabStatusText(tabId);
 
-    wireSession(view, tabId, profileId);
+    wireSession(view, tabId, profileId, sourceProfileId);
 
     m_topBar->tabBar()->setActiveTab(tabId);
     broadcastConnectedProfiles();
 }
 
+QString SessionWindow::osIdForSession(SessionView *view, qint64 identityProfileId) const
+{
+    switch (view->protocol()) {
+    case SessionView::Protocol::Local:
+        // 本地终端没有远端可探测，直接用当前机器的系统标识。
+        return QSysInfo::productType();
+    case SessionView::Protocol::Ssh:
+        if (identityProfileId != 0) {
+            if (const auto facts = m_store->hostFacts(identityProfileId))
+                return facts->osId;
+        }
+        return {};
+    case SessionView::Protocol::Rdp:
+    case SessionView::Protocol::Spice:
+    case SessionView::Protocol::Vnc:
+    case SessionView::Protocol::Assist:
+        return {};
+    }
+    return {};
+}
+
 // addSession() 和 reconnectSessionTab() 共用的一段——重连是"换掉 view、保留
 // 同一个 tabId"，新 view 的所有信号得重新接一遍，跟新建 tab 时接的完全是
 // 同一套。抽出来而不是在重连那边复制一份，避免以后加信号只改了一处。
-void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId)
+void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId, qint64 sourceProfileId)
 {
     connect(view, &SessionView::titleChanged, this,
             [this, tabId](const QString &title) { m_topBar->tabBar()->setTabTitle(tabId, title); });
@@ -438,6 +484,63 @@ void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId)
     // 下已经连上了)重放一次也是幂等的，不会有副作用。
     if (view->state() == ConnectionState::Connected)
         handleStateChange(view->state());
+
+    // SSH 连上之后 SshWorker 会异步探测一次目标系统（见 ssh/sshworker.cpp 的
+    // startHostFactsProbe()）。结果只落本机 SQLite 的 host_facts 表：它描述的是
+    // "这台机器上次连上去时是什么样"，属于本机观测缓存，不是用户配置——跟着
+    // 账号同步推到服务端没有意义，换台设备重新探测一次就有了。
+    if (auto *ssh = qobject_cast<SshSession *>(view)) {
+        // "再开一个"那条 tab 的 profileId 是 0，但 sourceProfileId 指回原
+        // profile——探测结果照样该落到它名下，tab 图标也照样该更新。
+        const qint64 factsProfileId = profileId != 0 ? profileId : sourceProfileId;
+        connect(ssh, &SshSession::hostFactsDetected, this, [this, tabId, factsProfileId](const HostFacts &facts) {
+            m_topBar->tabBar()->setTabOsIcon(tabId, facts.osId);
+            if (factsProfileId == 0)
+                return;
+            if (m_store->saveHostFacts(factsProfileId, facts))
+                m_connectionManager->refreshHostFacts();
+        });
+    }
+
+    // 远程桌面（RDP/VNC/SPICE）能拿到的远端标识——证书 CN / VNC desktop
+    // name / 分辨率 / SPICE agent 状态，见 core/remoteidentity.h。这三种协议
+    // 没有可执行通道，能拿到的只有这些；同样落本机缓存，详情面板的
+    // 「远端标识」一节读它。
+    {
+        const qint64 identityProfileId = profileId != 0 ? profileId : sourceProfileId;
+        connect(view, &SessionView::remoteIdentityChanged, this, [this, tabId, identityProfileId]() {
+            if (identityProfileId == 0)
+                return;
+            SessionEntry *entry = findSession(tabId);
+            if (entry == nullptr)
+                return;
+            const RemoteIdentity identity = entry->view->remoteIdentity();
+            if (!identity.isValid())
+                return;
+            if (m_store->saveRemoteIdentity(identityProfileId, identity))
+                m_connectionManager->refreshHostFacts();
+        });
+    }
+
+    // 端口转发的规则数变了（开了/关了/远端有人连进来）——只在这个 tab 正是
+    // 当前 tab 时更新状态栏，后台 tab 的数字等切过去时会重新查。
+    connect(view, &SessionView::shellCommandFinished, this, [this, tabId](int exitCode) {
+        if (tabId == m_activeTabId)
+            m_statusBar->setCommandFailure(exitCode);
+    });
+    connect(view, &SessionView::monitorChanged, this, [this, tabId]() {
+        if (tabId != m_activeTabId)
+            return;
+        if (SessionEntry *entry = findSession(tabId))
+            m_statusBar->setMonitorText(entry->view->monitorText());
+    });
+    connect(view, &SessionView::tunnelsChanged, this, [this, tabId]() {
+        if (tabId != m_activeTabId)
+            return;
+        if (SessionEntry *entry = findSession(tabId))
+            m_statusBar->setTunnelButton(entry->view->supportsTunnels(), entry->view->tunnelCount());
+    });
+
     connect(view, &SessionView::closeRequested, this, [this, tabId]() { closeSessionTab(tabId); });
     connect(view, &SessionView::reconnectRequested, this, [this, tabId]() { reconnectSessionTab(tabId); });
     // 只有远程桌面协议会真的发这个信号(见 core/sessionview.h 里的注释)，
@@ -458,9 +561,16 @@ void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId)
             &ConnectionManagerView::openKnowledgeBaseWithNewDocument);
     // 侧面板/SFTP 状态——只有 SSH 会话会真的发(见 core/sessionview.h)，
     // 且只在这个 tab 正激活时才动状态栏，后台 tab 的变化不该改眼前的显示。
-    connect(view, &SessionView::sidePanelVisibilityChanged, this, [this, tabId, view](bool visible) {
-        if (tabId == m_activeTabId)
-            m_statusBar->setSidePanelToggle(view->hasSidePanel(), visible);
+    connect(view, &SessionView::sidePanelVisibilityChanged, this, [this, tabId, view](bool) {
+        if (tabId != m_activeTabId)
+            return;
+        // 抽屉只有一个，但里面有两个页签：两个按钮的勾选状态都要按"当前
+        // 是哪一页"重新问一遍，不能直接用信号带过来的 bool。
+        m_statusBar->setSidePanelToggle(view->hasFilePanel(), view->sidePanelVisible());
+        m_statusBar->setAssistantToggle(view->supportsAssistant(), view->assistantVisible());
+    });
+    connect(view, &SessionView::assistantSettingsRequested, this, [this]() {
+        m_connectionManager->openSettingsDialog(QStringLiteral("AI 助手"));
     });
     connect(view, &SessionView::extraStatusChanged, this, [this, tabId](const QString &text) {
         if (tabId == m_activeTabId)
@@ -754,6 +864,15 @@ void SessionWindow::closeSessionTab(int tabId)
             return;
     }
 
+    removeSessionTab(tabId);
+}
+
+void SessionWindow::removeSessionTab(int tabId)
+{
+    SessionEntry *entry = findSession(tabId);
+    if (entry == nullptr)
+        return;
+
     // 正在全屏显示的就是这个要被关掉的 tab——先退出全屏(恢复 TopBar、解锁
     // tab 切换)，不然 tab 摘掉之后窗口会停留在"全屏 + 找不到回去的路"这种
     // 死角(TopBar 还藏着，用户看到的是切换过去的下一个 tab 却没有任何
@@ -800,6 +919,18 @@ void SessionWindow::closeSessionTab(int tabId)
     broadcastConnectedProfiles();
 }
 
+void SessionWindow::closeSessionsForProfile(qint64 profileId)
+{
+    QVector<int> tabIds;
+    for (const SessionEntry &entry : m_sessions) {
+        if (entry.profileId == profileId || entry.sourceProfileId == profileId)
+            tabIds.append(entry.tabId);
+    }
+    // 不弹关闭确认：删除连接那个对话框已经把"会话会一并关闭"说清楚了。
+    for (int tabId : tabIds)
+        removeSessionTab(tabId);
+}
+
 void SessionWindow::reconnectSessionTab(int tabId)
 {
     SessionEntry *entry = nullptr;
@@ -832,7 +963,7 @@ void SessionWindow::reconnectSessionTab(int tabId)
 
     entry->view = replacement;
     m_stack->addWidget(replacement);
-    wireSession(replacement, tabId, entry->profileId);
+    wireSession(replacement, tabId, entry->profileId, entry->sourceProfileId);
     m_topBar->tabBar()->setTabTitle(tabId, replacement->tabTitle());
     // tab 上的状态文字要走 entry->stateText + refreshTabStatusText()(见 wireSession
     // 里的说明)，直接写 tab 会被下一次刷新覆盖。新会话此刻还在"连接中"，要显示
@@ -857,7 +988,7 @@ SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &pro
 {
     switch (profile.protocol) {
     case ConnectionProtocol::Local:
-        return new LocalTerminalSession(this);
+        return new LocalTerminalSession(m_credentials, this);
     case ConnectionProtocol::Ssh: {
         SshConnectParams params;
         params.host = profile.host;
@@ -899,7 +1030,7 @@ SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &pro
                 }
             }
         }
-        return new SshSession(params, this);
+        return new SshSession(params, m_credentials, this);
     }
     case ConnectionProtocol::Spice: {
 #ifdef TATOTERM_WITH_SPICE
@@ -1032,7 +1163,11 @@ void SessionWindow::handleActiveTabChanged(int tabId)
         m_stack->setCurrentWidget(entry->view);
         m_statusBar->setSessionInfo(SessionView::protocolCode(entry->view->protocol()), entry->view->tabTitle(),
                                      entry->view->state());
-        m_statusBar->setSidePanelToggle(entry->view->hasSidePanel(), entry->view->sidePanelVisible());
+        m_statusBar->setSidePanelToggle(entry->view->hasFilePanel(), entry->view->sidePanelVisible());
+        m_statusBar->setAssistantToggle(entry->view->supportsAssistant(), entry->view->assistantVisible());
+        m_statusBar->setTunnelButton(entry->view->supportsTunnels(), entry->view->tunnelCount());
+        m_statusBar->setMonitorText(entry->view->monitorText());
+        m_statusBar->setCommandFailure(entry->view->lastCommandExitCode());
         m_statusBar->setExtraStatus(entry->view->extraStatus());
         m_statusBar->setTransfer(entry->view->transferText(), entry->view->transferPercent());
         // 切过去之后要能直接打字，不然每次切 tab 都得先点一下终端才能输入。

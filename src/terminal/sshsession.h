@@ -1,12 +1,16 @@
 #pragma once
 
+#include <QPointer>
 #include <QString>
 
 #include "core/proxyconfig.h"
+#include "core/monitorstats.h"
 #include "ssh/sshworker.h"
 #include "terminal/terminalsessionbase.h"
 
 class SftpPanel;
+class SshTunnelManager;
+class TunnelDialog;
 
 // SshSession 需要的连接参数——由调用方(connectionmanager/connectiondialog
 // 保存的 ConnectionProfile)拼好后传进来，跳板机字段是"已解析出的另一条
@@ -61,7 +65,8 @@ class SshSession : public TerminalSessionBase
     Q_OBJECT
 
 public:
-    explicit SshSession(const SshConnectParams &params, QWidget *parent = nullptr);
+    explicit SshSession(const SshConnectParams &params, CredentialStore *credentials,
+                        QWidget *parent = nullptr);
     ~SshSession() override;
 
     Protocol protocol() const override { return Protocol::Ssh; }
@@ -71,8 +76,22 @@ public:
     QString transferText() const override { return m_transferText; }
     int transferPercent() const override { return m_transferPercent; }
     void cancelTransfer() override;
+    bool supportsTunnels() const override { return true; }
+    int tunnelCount() const override;
+    void showTunnels() override;
+    QString monitorText() const override { return m_monitorText; }
+
+signals:
+    // 从 SshWorker 转上来的目标系统探测结果——只发一次，连上之后异步到达。
+    // 由 SessionWindow 落进 ProfileStore，驱动连接列表的发行版图标和详情
+    // 面板的「系统」一节（见 app/sessionwindow.cpp 的 wireSession()）。
+    void hostFactsDetected(HostFacts facts);
 
 protected:
+    // tab 标题固定是连接名，不跟着远端 shell 的窗口标题变——远端标题是
+    // "root@VM-0-17-ubuntu" 这种，开三台机器时三个 tab 长得一模一样，没法
+    // 用来认连接。见 terminalsessionbase.h 里 usesShellTitle() 的说明。
+    bool usesShellTitle() const override { return false; }
     void appendContextMenuActions(QMenu *menu) override;
 
 private slots:
@@ -81,6 +100,11 @@ private slots:
 private:
     SshWorker *m_worker = nullptr;
     SftpPanel *m_sftpPanel = nullptr;
+    SshTunnelManager *m_tunnelManager = nullptr;
+    // 非模态、关掉就销毁（WA_DeleteOnClose）；QPointer 在它销毁后自动置空。
+    QPointer<TunnelDialog> m_tunnelDialog;
+    MonitorParser m_monitorParser;
+    QString m_monitorText;
     QString m_sftpStatus;
     QString m_transferText;
     int m_transferPercent = -1;

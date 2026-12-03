@@ -42,6 +42,7 @@ public:
     Protocol protocol() const override { return Protocol::Rdp; }
     QString tabTitle() const override { return m_title; }
     ConnectionState state() const override { return m_state; }
+    RemoteIdentity remoteIdentity() const override { return m_identity; }
     void releaseCapture() override;
     void setRenderingPaused(bool paused) override;
     void notifyFullscreenChanged() override;
@@ -73,4 +74,7 @@ private:
     FloatingToolbar *m_toolbar = nullptr;
     ConnectionState m_state = ConnectionState::Connecting;
     QString m_title;
+    // 握手/证书回调里能拿到的远端标识（见 core/remoteidentity.h）。RDP 到
+    // 此为止：服务端不会告诉我们它跑的是什么系统。
+    RemoteIdentity m_identity;
 };

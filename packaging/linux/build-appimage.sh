@@ -112,7 +112,9 @@ find_tool() {
     return
   fi
   mkdir -p "$CACHE_DIR"
-  log "$name 未安装，从 $url 下载到 $cached ..."
+  # 这句必须走 stderr：find_tool 的输出是被 $(...) 捕获成路径的，日志混进
+  # stdout 会让调用方拿到的"路径"变成一整段文字(实测就是这里踩的)。
+  log "$name 未安装，从 $url 下载到 $cached ..." >&2
   # DOWNLOAD_WRAPPER：比如 "proxychains4 -q"，GitHub 要走代理时由调用方传进来。
   ${DOWNLOAD_WRAPPER:-} curl -fL --retry 3 -o "$cached" "$url"
   chmod +x "$cached"
@@ -139,6 +141,15 @@ if [ ! -e "$CACHE_DIR/appimagetool" ]; then
   ln -sf "$(basename "$APPIMAGETOOL")" "$CACHE_DIR/appimagetool" 2>/dev/null || true
 fi
 export PATH="$CACHE_DIR:$PATH"
+
+# type2 runtime：appimagetool 打 AppImage 时要用它，默认行为是**每次自己去
+# GitHub 下一份**。网络不稳时这一步会直接失败(实测 "Failed to download runtime:
+# server returned status code 0"，前面所有步骤都成功、只卡在最后一步)，而且每次
+# 构建都重复下载。跟上面三个工具一样预取到缓存里，再用 --runtime-file 显式交给
+# appimagetool——顺带让整个打包流程除第一次外不再需要访问 GitHub。
+RUNTIME_FILE="$(find_tool runtime \
+  "$CACHE_DIR/runtime-$ARCH" \
+  "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-$ARCH")"
 
 # ---------------------------------------------------------------------------
 # 5. linuxdeploy-plugin-qt 需要 qmake 在 PATH 或者 QMAKE 环境变量里能找到。
@@ -249,36 +260,27 @@ for soname in "${FORCE_BUNDLE_LIBS[@]}"; do
 done
 
 # ---------------------------------------------------------------------------
-# 6. 跑 linuxdeploy，生成 AppImage
+# 6. 跑 linuxdeploy 部署依赖，再用 appimagetool 打包
+#
+# 不用 linuxdeploy 的 `--output appimage`：那一步它会自己调 appimagetool，而
+# 我们想显式指定 --runtime-file(见上面 RUNTIME_FILE)。linuxdeploy 只做部署
+# (--appdir)时不会打包，等效于原来那一步的前半段。
 # ---------------------------------------------------------------------------
 
 mkdir -p "$DIST_DIR"
-pushd "$DIST_DIR" >/dev/null
 
-log "运行 linuxdeploy (--plugin qt --output appimage)..."
+log "运行 linuxdeploy (--plugin qt) 部署依赖..."
 "$LINUXDEPLOY" \
   --appdir "$APPDIR" \
   -e "$APPDIR/usr/bin/tatoterm" \
   -d "$APPDIR/usr/share/applications/tatoterm.desktop" \
   -i "$APPDIR/usr/share/icons/hicolor/256x256/apps/tatoterm.png" \
-  --plugin qt \
-  --output appimage
-
-popd >/dev/null
-
-# linuxdeploy 产出的文件名形如 TatoTerm-x86_64.AppImage 或
-# tatoterm-<version>-x86_64.AppImage，具体看它怎么读 desktop 文件里的
-# Name= 字段——统一改名成约定的 TatoTerm-<version>-x86_64.AppImage。
-PRODUCED="$(find "$DIST_DIR" -maxdepth 1 -iname '*.AppImage' -newer "$APPDIR/usr/bin/tatoterm" | head -n1)"
-if [ -z "$PRODUCED" ]; then
-  echo "[build-appimage] 错误: linuxdeploy 声称成功但 dist/ 下没找到 .AppImage 产物" >&2
-  exit 1
-fi
+  --plugin qt
 
 FINAL="$DIST_DIR/TatoTerm-$VERSION-$ARCH.AppImage"
-if [ "$PRODUCED" != "$FINAL" ]; then
-  mv -f "$PRODUCED" "$FINAL"
-fi
+rm -f "$FINAL"
+log "用 appimagetool 打包(runtime: $RUNTIME_FILE)..."
+ARCH="$ARCH" "$APPIMAGETOOL" --runtime-file "$RUNTIME_FILE" "$APPDIR" "$FINAL"
 chmod +x "$FINAL"
 
 log "完成: $FINAL"

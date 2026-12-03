@@ -7,12 +7,14 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QSplitter>
 #include <QPushButton>
 #include <QTextBrowser>
 #include <QTimer>
 #include <QVBoxLayout>
 
 #include "core/syncclient.h"
+#include "knowledgebase/kbdiscussionpanel.h"
 #include "style/theme.h"
 
 namespace {
@@ -81,7 +83,37 @@ SharedKbView::SharedKbView(SyncClient *syncClient, QWidget *parent) : QWidget(pa
     // 只读，但要能选中复制；外链交给系统浏览器，不在这个控件里导航。
     m_body->setOpenExternalLinks(true);
     m_body->setFrameShape(QFrame::NoFrame);
-    detailLayout->addWidget(m_body, 1);
+
+    m_detailSplitter = new QSplitter(Qt::Vertical, detailSide);
+    m_detailSplitter->setChildrenCollapsible(false);
+    m_detailSplitter->addWidget(m_body);
+    m_discussionPanel = new KbDiscussionPanel(m_syncClient, m_detailSplitter);
+    m_discussionPanel->setVisible(false);
+    m_detailSplitter->addWidget(m_discussionPanel);
+    m_detailSplitter->setStretchFactor(0, 1);
+    m_detailSplitter->setStretchFactor(1, 0);
+    detailLayout->addWidget(m_detailSplitter, 1);
+    connect(m_discussionPanel, &KbDiscussionPanel::privateMessageRequested, this,
+            &SharedKbView::privateMessageRequested);
+
+    auto *discussionRow = new QHBoxLayout();
+    m_discussionButton = new QPushButton(tr("讨论"), detailSide);
+    theme::styleButton(m_discussionButton, theme::ButtonVariant::Ghost);
+    m_discussionButton->setEnabled(false);
+    connect(m_discussionButton, &QPushButton::clicked, this, [this]() {
+        const bool show = !m_discussionPanel->isVisible();
+        m_discussionPanel->setVisible(show);
+        m_discussionButton->setText(show ? tr("收起讨论") : tr("讨论"));
+        if (show) {
+            const int total = m_detailSplitter->height();
+            const int bottom = qMin(260, qMax(120, total / 2));
+            m_detailSplitter->setSizes({qMax(80, total - bottom), bottom});
+            m_discussionPanel->refresh();
+        }
+    });
+    discussionRow->addWidget(m_discussionButton);
+    discussionRow->addStretch(1);
+    detailLayout->addLayout(discussionRow);
 
     m_status = new QLabel(detailSide);
     m_status->setWordWrap(true);
@@ -170,6 +202,15 @@ void SharedKbView::fetchList()
     setStatus(tr("正在加载…"));
     m_list->clear();
     m_documents = {};
+    m_currentId.clear();
+    if (m_discussionPanel != nullptr) {
+        m_discussionPanel->setDocumentId(QString());
+        m_discussionPanel->setVisible(false);
+    }
+    if (m_discussionButton != nullptr) {
+        m_discussionButton->setText(tr("讨论"));
+        m_discussionButton->setEnabled(false);
+    }
 
     const QString query = m_searchEdit->text().trimmed();
     m_syncClient->fetchSharedDocuments(
@@ -220,6 +261,14 @@ void SharedKbView::showDetail(const QString &id)
     m_currentId = id;
     m_copyButton->setEnabled(false);
     m_body->setPlainText(tr("正在加载…"));
+    if (m_discussionPanel != nullptr) {
+        m_discussionPanel->setDocumentId(QString());
+        m_discussionPanel->setVisible(false);
+    }
+    if (m_discussionButton != nullptr) {
+        m_discussionButton->setText(tr("讨论"));
+        m_discussionButton->setEnabled(false);
+    }
 
     m_syncClient->fetchSharedDocument(id, [this, id](bool ok, const QJsonObject &doc, const QString &error) {
         if (m_currentId != id)
@@ -240,6 +289,10 @@ void SharedKbView::showDetail(const QString &id)
         // 不执行脚本，也不会去加载远程资源，这里不需要额外做净化。
         m_body->setMarkdown(doc.value(QStringLiteral("body")).toString());
         m_copyButton->setEnabled(true);
+        if (m_discussionPanel != nullptr)
+            m_discussionPanel->setDocumentId(id);
+        if (m_discussionButton != nullptr)
+            m_discussionButton->setEnabled(true);
     });
 }
 

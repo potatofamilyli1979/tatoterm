@@ -1,10 +1,13 @@
 #pragma once
 
+#include <functional>
+
 #include <QWidget>
 
 class TeamStore;
 class MessageStore;
 class QLabel;
+class QPushButton;
 class QTableWidget;
 
 // 团队视图右栏——某一个团队的详情：头部(方块头像+名称+角色 tag+
@@ -46,5 +49,8 @@ private:
     QLabel *m_pendingBannerLabel = nullptr;
     QTableWidget *m_memberTable = nullptr;
     QLabel *m_footerCountLabel = nullptr;
-    QLabel *m_footerActionLabel = nullptr;
+    // 底部"解散团队/退出团队"——用真正的按钮而不是一行强调色文字：破坏性
+    // 操作藏在右下角当可点文本，用户根本找不到。
+    QPushButton *m_footerActionButton = nullptr;
+    std::function<void()> m_footerAction;
 };

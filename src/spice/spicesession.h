@@ -42,6 +42,7 @@ public:
     Protocol protocol() const override { return Protocol::Spice; }
     QString tabTitle() const override { return m_title; }
     ConnectionState state() const override { return m_state; }
+    RemoteIdentity remoteIdentity() const override { return m_identity; }
     void releaseCapture() override;
     void setRenderingPaused(bool paused) override;
     void notifyFullscreenChanged() override;
@@ -66,4 +67,7 @@ private:
     FloatingToolbar *m_toolbar = nullptr;
     ConnectionState m_state = ConnectionState::Connecting;
     QString m_title;
+    // SPICE 能拿到的远端标识：画面分辨率 + guest agent 是否在线。其余一律
+    // 拿不到——agent 也不提供 OS 查询（见 core/remoteidentity.h）。
+    RemoteIdentity m_identity;
 };

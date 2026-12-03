@@ -1,10 +1,12 @@
 #include "core/layoututils.h"
 #include "connectionmanager/grouppanel.h"
 
+#include <QAction>
 #include <QDateTime>
 #include <QHash>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QScrollArea>
 #include <QSet>
 #include <QVBoxLayout>
@@ -12,6 +14,7 @@
 
 #include "connectionmanager/filterrow.h"
 #include "core/profilestore.h"
+#include "style/osicons.h"
 #include "style/theme.h"
 
 namespace
@@ -73,6 +76,27 @@ GroupPanel::GroupPanel(ProfileStore *store, QWidget *parent) : QWidget(parent), 
 
 void GroupPanel::reload()
 {
+    // 当前选中的分组可能刚刚被删掉（或者在别的设备上被删了，同步下来之后）。
+    // 不处理的话筛选集合里还留着已删除的 id，列表会一直显示 0 条，用户只
+    // 会觉得"分组删了但列表空了"。退回"全部主机"。
+    if (m_currentFilter.kind == HostFilter::Kind::Group) {
+        QSet<qint64> existing;
+        for (const ConnectionGroup &g : m_store->listGroups())
+            existing.insert(g.id);
+        bool stillThere = false;
+        for (qint64 id : m_currentFilter.groupIds) {
+            if (existing.contains(id)) {
+                stillThere = true;
+                break;
+            }
+        }
+        if (!stillThere) {
+            m_currentFilter = HostFilter{HostFilter::Kind::All, {}};
+            rebuildRows();
+            emit filterChanged(m_currentFilter);
+            return;
+        }
+    }
     rebuildRows();
 }
 
@@ -92,13 +116,16 @@ void GroupPanel::rebuildRows()
 
     int favoriteCount = 0;
     int recentCount = 0;
+    int ungroupedCount = 0;
     QHash<qint64, int> directCount; // 只统计直接挂在这个分组下的 profile 数，子孙分组的不算
     for (const ConnectionProfile &p : profiles) {
         if (p.favorite)
             ++favoriteCount;
         if (p.lastConnectedAt > 0 && now - p.lastConnectedAt <= kRecentWindowSecs)
             ++recentCount;
-        if (p.groupId != 0)
+        if (p.groupId == 0)
+            ++ungroupedCount;
+        else
             directCount[p.groupId] = directCount.value(p.groupId, 0) + 1;
     }
 
@@ -125,7 +152,7 @@ void GroupPanel::rebuildRows()
     };
 
     auto addRow = [this](const QString &label, int count, const HostFilter &filter, int depth, qint64 groupId,
-                          bool hasChildren) {
+                          bool hasChildren, int subGroupCount) {
         auto *row = new FilterRow(label, this);
         row->setCount(count);
         row->setIndent(depth * 12);
@@ -140,35 +167,53 @@ void GroupPanel::rebuildRows()
             });
         }
         connect(row, &FilterRow::clicked, this, [this, filter]() { selectFilter(filter); });
+        // 只有真实分组（groupId != 0）才有右键菜单；"未分组"是内置的固定行，
+        // 不能删也不能改名。
+        if (groupId != 0) {
+            row->setContextMenuPolicy(Qt::CustomContextMenu);
+            QWidget *rowWidget = row;
+            connect(row, &QWidget::customContextMenuRequested, this,
+                    [this, rowWidget, groupId, label, count, subGroupCount](const QPoint &pos) {
+                        QMenu menu(this);
+                        QAction *deleteAction = menu.addAction(
+                            osicons::tintedResource(QStringLiteral(":/icons/trash.svg"), theme::text(), 16),
+                            tr("删除分组"));
+                        if (menu.exec(rowWidget->mapToGlobal(pos)) == deleteAction)
+                            emit groupDeleteRequested(groupId, label, count, subGroupCount);
+                    });
+        }
         m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, row);
         m_rows.append({row, filter, label});
     };
 
     m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(tr("全部"), this));
-    addRow(tr("全部主机"), profiles.size(), HostFilter{HostFilter::Kind::All, {}}, 0, 0, false);
-    addRow(tr("收藏"), favoriteCount, HostFilter{HostFilter::Kind::Favorite, {}}, 0, 0, false);
-    addRow(tr("最近 7 天"), recentCount, HostFilter{HostFilter::Kind::Recent, {}}, 0, 0, false);
+    addRow(tr("全部主机"), profiles.size(), HostFilter{HostFilter::Kind::All, {}}, 0, 0, false, 0);
+    addRow(tr("收藏"), favoriteCount, HostFilter{HostFilter::Kind::Favorite, {}}, 0, 0, false, 0);
+    addRow(tr("最近 7 天"), recentCount, HostFilter{HostFilter::Kind::Recent, {}}, 0, 0, false, 0);
 
-    if (!groups.isEmpty()) {
-        m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(tr("分组"), this));
+    // "分组"这一段**始终显示**：里面第一行是内置的"未分组"，这是所有
+    // group_id 为 0 的连接的默认归属，不能删除。即使一个用户分组都没有，
+    // 这一行也要在——否则用户没法直接筛"哪些连接还没分组"。
+    m_rowsLayout->insertWidget(m_rowsLayout->count() - 1, makeSectionHeading(tr("分组"), this));
+    addRow(tr("未分组"), ungroupedCount, HostFilter{HostFilter::Kind::Ungrouped, {}}, 0, 0, false, 0);
 
-        // 按 parentId==0 的顶层分组开始，递归铺开整棵树；带子分组的行可以
-        // 折叠，折叠时跳过对它子树的递归渲染(计数行本身还是按全部子孙算，
-        // 折起来只是不铺开显示，不影响数字)。
-        std::function<void(qint64, int)> renderLevel = [&](qint64 parentId, int depth) {
-            for (const ConnectionGroup &g : childrenByParent.value(parentId)) {
-                const QSet<qint64> &ids = resolveDescendants(g.id);
-                int total = 0;
-                for (qint64 id : ids)
-                    total += directCount.value(id, 0);
-                const bool hasChildren = !childrenByParent.value(g.id).isEmpty();
-                addRow(g.name, total, HostFilter{HostFilter::Kind::Group, ids}, depth, g.id, hasChildren);
-                if (!hasChildren || !m_collapsedGroupIds.contains(g.id))
-                    renderLevel(g.id, depth + 1);
-            }
-        };
-        renderLevel(0, 0);
-    }
+    // 按 parentId==0 的顶层分组开始，递归铺开整棵树；带子分组的行可以
+    // 折叠，折叠时跳过对它子树的递归渲染(计数行本身还是按全部子孙算，
+    // 折起来只是不铺开显示，不影响数字)。
+    std::function<void(qint64, int)> renderLevel = [&](qint64 parentId, int depth) {
+        for (const ConnectionGroup &g : childrenByParent.value(parentId)) {
+            const QSet<qint64> &ids = resolveDescendants(g.id);
+            int total = 0;
+            for (qint64 id : ids)
+                total += directCount.value(id, 0);
+            const bool hasChildren = !childrenByParent.value(g.id).isEmpty();
+            addRow(g.name, total, HostFilter{HostFilter::Kind::Group, ids}, depth, g.id, hasChildren,
+                   ids.size() - 1);
+            if (!hasChildren || !m_collapsedGroupIds.contains(g.id))
+                renderLevel(g.id, depth + 1);
+        }
+    };
+    renderLevel(0, 0);
 }
 
 void GroupPanel::selectFilter(const HostFilter &filter)

@@ -44,6 +44,9 @@ protected:
     // 之前完全没接)；同时也装在 m_table->viewport() 上接 Leave 事件，鼠标
     // 移出整个表格区域时清空悬停高亮的行号——见 HoverRowDelegate 的注释。
     bool eventFilter(QObject *watched, QEvent *event) override;
+    // 发行版图标是按主题色烘进位图的（见 style/osicons.h），深浅色切换后要
+    // 重新生成一遍，否则会一直用旧主题的颜色。
+    void changeEvent(QEvent *event) override;
 
 signals:
     void newConnectionRequested();
@@ -51,6 +54,12 @@ signals:
     void selectionChanged(); // 调用方用 selectedProfile() 取当前选中的是哪条
     void connectRequested(qint64 profileId);
     void editRequested(qint64 profileId);
+    // 右键菜单 / Delete 键 / 详情面板的删除入口最终都汇到这里，由
+    // ConnectionManagerView 做确认和落库（它知道这条 profile 有没有会话开着）。
+    void deleteRequested(qint64 profileId);
+    // 点了星标列切换收藏。列表自己已经重建过了，这个信号只是让外层把左侧
+    // "收藏"那一行的计数刷新掉（见 ConnectionManagerView 的接线）。
+    void favoriteToggled();
 
 private:
     void applyFilters();

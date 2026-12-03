@@ -14,6 +14,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QStackedWidget>
+#include <QSplitter>
 #include <QStyle>
 #include <QTextBlock>
 #include <QTextList>
@@ -23,6 +24,8 @@
 
 #include "app/shortcutregistry.h"
 #include "knowledgebase/codehighlighter.h"
+#include "core/syncclient.h"
+#include "knowledgebase/kbdiscussionpanel.h"
 #include "knowledgebase/kbdocumentstore.h"
 #include "knowledgebase/markdownexporter.h"
 #include "knowledgebase/markdownhighlighter.h"
@@ -51,8 +54,9 @@ QWidget *makeDivider(QWidget *parent)
 }
 } // namespace
 
-KbEditorView::KbEditorView(KbDocumentStore *store, TeamStore *teamStore, QWidget *parent)
-    : QWidget(parent), m_store(store), m_teamStore(teamStore)
+KbEditorView::KbEditorView(KbDocumentStore *store, TeamStore *teamStore, SyncClient *syncClient,
+                           QWidget *parent)
+    : QWidget(parent), m_store(store), m_teamStore(teamStore), m_syncClient(syncClient)
 {
     buildUi();
     createEditingActions();
@@ -104,6 +108,16 @@ void KbEditorView::buildUi()
     theme::styleButton(m_saveButton, theme::ButtonVariant::Secondary);
     connect(m_saveButton, &QPushButton::clicked, this, [this]() { save(); });
     titleLayout->addWidget(m_saveButton);
+    // 删除是破坏性操作，放最右边、Ghost 样式；没有打开文档时整个编辑器
+    // 被 setEnabled(false) 禁用（见 clearDocument()）。
+    m_deleteButton = new QPushButton(tr("删除"), titleRow);
+    theme::styleButton(m_deleteButton, theme::ButtonVariant::Ghost);
+    m_deleteButton->setToolTip(tr("删除这篇文档"));
+    connect(m_deleteButton, &QPushButton::clicked, this, [this]() {
+        if (!m_currentId.isEmpty())
+            emit deleteRequested(m_currentId);
+    });
+    titleLayout->addWidget(m_deleteButton);
     root->addWidget(titleRow);
 
     // ---- 模式切换 + 标签行 ----
@@ -170,7 +184,19 @@ void KbEditorView::buildUi()
     connect(m_sourceEdit, &QPlainTextEdit::cursorPositionChanged, this, &KbEditorView::updateFooter);
     m_modeStack->addWidget(m_sourceEdit);
 
-    root->addWidget(m_modeStack, 1);
+    // 正文和讨论区上下分栏；讨论区默认收起，点底部的「讨论」才展开——不打开
+    // 讨论的人看到的界面跟以前一模一样，不会被一块空面板占掉正文高度。
+    m_contentSplitter = new QSplitter(Qt::Vertical, this);
+    m_contentSplitter->setChildrenCollapsible(false);
+    m_contentSplitter->addWidget(m_modeStack);
+    m_discussionPanel = new KbDiscussionPanel(m_syncClient, m_contentSplitter);
+    m_discussionPanel->setVisible(false);
+    m_contentSplitter->addWidget(m_discussionPanel);
+    m_contentSplitter->setStretchFactor(0, 1);
+    m_contentSplitter->setStretchFactor(1, 0);
+    connect(m_discussionPanel, &KbDiscussionPanel::privateMessageRequested, this,
+            &KbEditorView::privateMessageRequested);
+    root->addWidget(m_contentSplitter, 1);
 
     // ---- 底部状态栏 ----
     auto *footer = new QWidget(this);
@@ -183,6 +209,13 @@ void KbEditorView::buildUi()
         m_footerLeftLabel->setStyleSheet(QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(55))));
     });
     footerLayout->addWidget(m_footerLeftLabel, 1);
+    m_discussionButton = new QPushButton(tr("讨论"), footer);
+    theme::styleButton(m_discussionButton, theme::ButtonVariant::Ghost);
+    m_discussionButton->setFixedHeight(22);
+    m_discussionButton->setEnabled(false);
+    m_discussionButton->setToolTip(tr("展开/收起文档讨论区"));
+    connect(m_discussionButton, &QPushButton::clicked, this, &KbEditorView::toggleDiscussionPanel);
+    footerLayout->addWidget(m_discussionButton);
     m_footerSyncLabel = new QLabel(footer);
     m_footerSyncLabel->setFont(theme::monoFont(9));
     theme::styleDynamic(m_footerSyncLabel, [this]() {
@@ -408,6 +441,21 @@ void KbEditorView::openDocument(const QString &id, bool focusTitle)
     }
 }
 
+void KbEditorView::toggleDiscussionPanel()
+{
+    if (m_discussionPanel == nullptr)
+        return;
+    const bool show = !m_discussionPanel->isVisible();
+    m_discussionPanel->setVisible(show);
+    m_discussionButton->setText(show ? tr("收起讨论") : tr("讨论"));
+    if (show) {
+        const int total = m_contentSplitter->height();
+        int bottom = qMin(260, qMax(120, total / 2));
+        m_contentSplitter->setSizes({qMax(80, total - bottom), bottom});
+        m_discussionPanel->refresh();
+    }
+}
+
 void KbEditorView::syncMetaFromStore()
 {
     if (m_currentId.isEmpty())
@@ -415,6 +463,11 @@ void KbEditorView::syncMetaFromStore()
     for (const KbDocument &d : m_store->listDocuments()) {
         if (d.id == m_currentId) {
             m_meta = d;
+            if (m_discussionPanel != nullptr) {
+                m_discussionPanel->setDocumentId(m_meta.serverId);
+                if (m_discussionButton != nullptr)
+                    m_discussionButton->setEnabled(true);
+            }
             return;
         }
     }
@@ -422,6 +475,9 @@ void KbEditorView::syncMetaFromStore()
 
 void KbEditorView::refreshFromStoreIfUnmodified()
 {
+    // 先刷一次底部同步状态：push 成功只把 syncedAt 往前推、不改 updatedAt，
+    // 下面那些"内容有没有变"的判断会直接早退，但标签必须跟着变。
+    refreshSyncState();
     if (m_currentId.isEmpty() || m_dirty)
         return; // 没有打开文档，或者有没保存的改动——不动它
     for (const KbDocument &d : m_store->listDocuments()) {
@@ -430,6 +486,15 @@ void KbEditorView::refreshFromStoreIfUnmodified()
         // 只在 store 里那份真的更新过时才重载。平时一轮同步什么都没改，
         // 这条判断就挡住了任何重建（不然每 5 分钟自动同步一到，光标/滚动
         // 位置就被顶回开头）。
+        // serverId 可能在这期间从空变成"已同步"（updatedAt 不一定变），
+        // 讨论区要跟着解锁，不能非要关掉再打开才认。
+        if (m_meta.serverId != d.serverId) {
+            m_meta.serverId = d.serverId;
+            if (m_discussionPanel != nullptr)
+                m_discussionPanel->setDocumentId(d.serverId);
+            if (m_discussionButton != nullptr)
+                m_discussionButton->setEnabled(true);
+        }
         if (d.updatedAt <= m_meta.updatedAt)
             return;
         // 标题也可能被远端改过，openDocument() 会把标题框和正文一起重读，
@@ -458,6 +523,14 @@ void KbEditorView::clearDocument()
     m_normalEdit->clear();
     m_normalEdit->blockSignals(false);
     m_dirty = false;
+    if (m_discussionPanel != nullptr) {
+        m_discussionPanel->setDocumentId(QString());
+        m_discussionPanel->setVisible(false);
+    }
+    if (m_discussionButton != nullptr) {
+        m_discussionButton->setText(tr("讨论"));
+        m_discussionButton->setEnabled(false);
+    }
     rebuildTagsRow();
     updateSaveState();
     updateFooter();
@@ -897,9 +970,30 @@ void KbEditorView::markDirty()
 void KbEditorView::updateSaveState()
 {
     m_saveStateLabel->setText(m_dirty ? tr("未保存") : tr("已保存"));
-    // 这轮 syncedAt 恒为 0，只要文档保存过(updatedAt > 0)就恒为"待同步"——
-    // 没有作假的"已同步"状态，Phase 8b 接同步后这里才会真的变化。
-    m_footerSyncLabel->setText(m_currentId.isEmpty() ? QString() : tr("本地 · 待同步"));
+    refreshSyncState();
+}
+
+void KbEditorView::refreshSyncState()
+{
+    if (m_currentId.isEmpty()) {
+        m_footerSyncLabel->clear();
+        return;
+    }
+    // 以前这里是写死的"本地 · 待同步"(Phase 8b 占位，注释还留着"这轮 syncedAt
+    // 恒为 0")，接上真实同步之后没人改——于是**任何文档、任何时候**右下角都
+    // 显示待同步，用户以为同步坏了，实际上云端早就同步过了。现在按 store 里
+    // 这篇的真实状态算：updatedAt > syncedAt 即"本地有服务端还没确认的改动"。
+    for (const KbDocument &doc : m_store->listDocuments()) {
+        if (doc.id != m_currentId)
+            continue;
+        const bool pending = doc.unsynced() || doc.serverId.isEmpty();
+        m_footerSyncLabel->setText(pending ? tr("本地 · 待同步") : tr("已同步"));
+        m_footerSyncLabel->setToolTip(
+            pending ? tr("这篇文档还有改动没被服务端确认，同步完成后会变成已同步")
+                    : tr("这篇文档的内容与服务端一致"));
+        return;
+    }
+    m_footerSyncLabel->setText(tr("本地 · 待同步"));
 }
 
 void KbEditorView::updateFooter()

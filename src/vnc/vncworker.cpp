@@ -283,6 +283,10 @@ void VncWorker::run()
     }
 
     emit connected(m_client->width, m_client->height);
+    // ServerInit 的 desktop name——VNC 是这三块里唯一会自报"我是谁"的协议。
+    // libvncclient 把它解析到 client->desktopName，没有就是 nullptr。
+    if (m_client->desktopName != nullptr)
+        emit serverDesktopName(QString::fromUtf8(m_client->desktopName));
 
     while (!m_stopRequested.load()) {
         const int result = WaitForMessage(m_client, 30000); // 30ms

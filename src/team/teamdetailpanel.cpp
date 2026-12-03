@@ -17,6 +17,7 @@
 #include <optional>
 
 #include "messages/messagestore.h"
+#include "style/osicons.h"
 #include "style/theme.h"
 #include "team/createteamdialog.h"
 #include "team/invitemembersdialog.h"
@@ -210,8 +211,18 @@ TeamDetailPanel::TeamDetailPanel(TeamStore *teamStore, MessageStore *messageStor
     m_footerCountLabel->setProperty("muted", true);
     footerLayout->addWidget(m_footerCountLabel);
     footerLayout->addStretch(1);
-    m_footerActionLabel = new ClickableLabel(QString(), footerRow);
-    footerLayout->addWidget(m_footerActionLabel);
+    m_footerActionButton = new QPushButton(footerRow);
+    // 破坏性操作，但要有"这是个按钮"的可见形态——之前是一行强调色文字，
+    // 用户根本没意识到可以点。Secondary 有边框，再加一枚垃圾桶图标。
+    theme::styleButton(m_footerActionButton, theme::ButtonVariant::Secondary);
+    m_footerActionButton->setIcon(
+        osicons::tintedResource(QStringLiteral(":/icons/trash.svg"), theme::text(), 14));
+    m_footerActionButton->setCursor(Qt::PointingHandCursor);
+    connect(m_footerActionButton, &QPushButton::clicked, this, [this]() {
+        if (m_footerAction)
+            m_footerAction();
+    });
+    footerLayout->addWidget(m_footerActionButton);
     contentLayout->addWidget(footerRow);
 
     root->addWidget(m_content);
@@ -265,10 +276,11 @@ void TeamDetailPanel::reload()
                                      .arg(static_cast<int>(team.members.size()) - pendingInviteCount)
                                      .arg(pendingInviteCount));
 
-    m_footerActionLabel->setText(isAdmin ? tr("解散团队") : tr("退出团队"));
+    m_footerActionButton->setText(isAdmin ? tr("解散团队") : tr("退出团队"));
+    m_footerActionButton->setToolTip(isAdmin ? tr("解散这个团队（不可恢复）") : tr("退出这个团队"));
     const QString teamId = team.id;
     const int sharedDocCount = team.sharedDocCount;
-    static_cast<ClickableLabel *>(m_footerActionLabel)->onClick = [this, teamId, isAdmin, sharedDocCount]() {
+    m_footerAction = [this, teamId, isAdmin, sharedDocCount]() {
         if (isAdmin) {
             const auto reply = QMessageBox::question(
                 this, tr("解散团队"),

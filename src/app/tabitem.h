@@ -20,6 +20,9 @@ public:
 
     void setProtocolCode(const QString &code);
     void setTitleText(const QString &text);
+    // 发行版图标（os-release 的 ID，见 core/hostfacts.h）。空字符串 = 不画，
+    // 协议码和标题之间就少占那 20px。SSH/本地终端有这个，远程桌面暂时没有。
+    void setOsIcon(const QString &osId);
     void setActive(bool active);
     void setConnected(bool connected);       // 5x5 圆点
     void setStatusText(const QString &text); // 非空时覆盖圆点，比如"重连中"
@@ -50,6 +53,7 @@ private:
 
     Kind m_kind;
     QString m_protocolCode;
+    QString m_osId;
     QString m_title;
     QString m_statusText;
     bool m_active = false;

@@ -1256,6 +1256,7 @@ void SyncClient::performPush()
 
 void SyncClient::performKbPull(bool isRetryAfterRefresh)
 {
+    m_kbDeleteRetries = 0;
     if (!m_kbStore || !categoryEnabled(QStringLiteral("kb"))) {
         performTeamsPull(false);
         return;
@@ -1404,10 +1405,15 @@ void SyncClient::performKbPush()
 
         const QJsonObject root = QJsonDocument::fromJson(reply->readAll()).object();
         const QJsonObject applied = root.value(QStringLiteral("applied")).toObject();
+        // 只有服务端真的 applied 了的墓碑才能清：之前是无条件 clearTombstones()，
+        // 删除和云端版本冲突时墓碑也被清掉，删除意图彻底丢失——之后再也不会
+        // 重试，用户看到的就是"怎么都删不掉"。
+        QSet<QString> appliedIds;
         for (const QJsonValue &v : applied.value(QStringLiteral("documents")).toArray()) {
             const QJsonObject o = v.toObject();
-            m_kbStore->markDocumentSynced(o.value(QStringLiteral("id")).toString(),
-                                           isoToEpochMs(o.value(QStringLiteral("updated_at")).toString()));
+            const QString appliedId = o.value(QStringLiteral("id")).toString();
+            appliedIds.insert(appliedId);
+            m_kbStore->markDocumentSynced(appliedId, isoToEpochMs(o.value(QStringLiteral("updated_at")).toString()));
         }
 
         // rejected.documents——服务端明确拒收的文档(它的 id 在服务端属于别的账号，
@@ -1418,13 +1424,20 @@ void SyncClient::performKbPush()
         for (const QJsonValue &v : root.value(QStringLiteral("rejected")).toObject()
                                           .value(QStringLiteral("documents")).toArray()) {
             const QJsonObject o = v.toObject();
+            const QString rejectedId = o.value(QStringLiteral("id")).toString();
+            // 同一个 id 每轮都会重试(见 documentsChangedSince() 里 unsynced() 那
+            // 一条)，但日志只打一次——否则每 5 分钟一条，用户来报问题时日志里
+            // 全是这四行，别的原因全被淹掉。
+            if (m_warnedRejectedKbDocIds.contains(rejectedId))
+                continue;
+            m_warnedRejectedKbDocIds.insert(rejectedId);
             qWarning().noquote()
                 << QStringLiteral("[sync] 知识库文档被服务端拒收(这个 id 属于别的账号)，这条不会同步上去: %1 %2")
-                       .arg(o.value(QStringLiteral("id")).toString(),
-                            o.value(QStringLiteral("reason")).toString());
+                       .arg(rejectedId, o.value(QStringLiteral("reason")).toString());
         }
 
         const QJsonArray kbConflicts = root.value(QStringLiteral("conflicts")).toObject().value(QStringLiteral("documents")).toArray();
+        bool retryDeletions = false;
         if (!kbConflicts.isEmpty()) {
             // listDocuments() 而不是直接查 sidecar——KbDocumentStore 的
             // readSidecar() 是私有方法，SyncClient 只能通过公开的
@@ -1433,6 +1446,18 @@ void SyncClient::performKbPush()
             for (const QJsonValue &v : kbConflicts) {
                 const QJsonObject o = v.toObject();
                 const QString id = o.value(QStringLiteral("id")).toString();
+
+                // 这条冲突是"删除墓碑 vs 云端更新的文档"。本地已经没有这篇了，
+                // 弹"保留云端/保留本地"没有意义（两个选项都不会删）。把墓碑
+                // 顶到云端时间之后，让下一轮 push 里的删除赢，并立刻重推一次。
+                if (m_kbStore->pendingTombstoneTime(id) >= 0) {
+                    const qint64 remoteUpdatedAt = isoToEpochMs(o.value(QStringLiteral("updated_at")).toString());
+                    const qint64 atLeast = qMax(QDateTime::currentMSecsSinceEpoch(), remoteUpdatedAt + 1000);
+                    m_kbStore->bumpTombstone(id, atLeast);
+                    retryDeletions = true;
+                    continue;
+                }
+
                 auto it = std::find_if(localDocs.begin(), localDocs.end(),
                                         [&id](const KbDocument &d) { return d.id == id; });
                 if (it == localDocs.end())
@@ -1449,9 +1474,24 @@ void SyncClient::performKbPush()
                     }});
             }
         }
+        // 冲突里带回来的云端文档同样走"有墓碑就挡住"的逻辑（见
+        // KbDocumentStore::applyRemoteDocument），不会把删掉的文档复活。
         applyKbDocumentsPayload(kbConflicts);
 
-        m_kbStore->clearTombstones(tombstoneIds);
+        // 只清"服务端真的删掉了"的墓碑；冲突/被拒的留着下一轮继续。
+        QStringList appliedTombstoneIds;
+        for (const QString &id : tombstoneIds) {
+            if (appliedIds.contains(id))
+                appliedTombstoneIds << id;
+        }
+        m_kbStore->clearTombstones(appliedTombstoneIds);
+
+        if (retryDeletions && m_kbDeleteRetries < 3) {
+            ++m_kbDeleteRetries;
+            // 稍等一下再推：这一轮剩下的收尾（水位线/附件）先跑完，避免两个
+            // push 请求叠在一起。最多重试 3 次，防止对端持续更新时打转。
+            QTimer::singleShot(300, this, &SyncClient::performKbPush);
+        }
         QSettings().setValue(QStringLiteral("sync/kbLastSyncedAt"), m_pendingKbWatermarkMs);
 
         performKbAttachmentSync();

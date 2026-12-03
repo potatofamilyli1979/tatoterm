@@ -3,11 +3,14 @@
 #include <QAbstractButton>
 #include <QEvent>
 #include <QIcon>
+#include <QJsonObject>
 #include <QPixmap>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPointer>
 #include <QButtonGroup>
 #include <QHBoxLayout>
+#include <QMessageBox>
 #include <QStackedWidget>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -27,6 +30,7 @@
 #include "knowledgebase/kbdocument.h"
 #include "knowledgebase/kbdocumentstore.h"
 #include "knowledgebase/kbview.h"
+#include "messages/directmessagedialog.h"
 #include "messages/messagecenterdialog.h"
 #include "messages/messagestore.h"
 #include "style/theme.h"
@@ -99,6 +103,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     railLayout->setSpacing(theme::kSpace1());
 
     m_kbView = new KbView(m_kbStore, m_teamStore, m_syncClient, this);
+    connect(m_kbView, &KbView::privateMessageRequested, this, &ConnectionManagerView::openDirectMessageDialog);
     m_teamView = new TeamView(m_teamStore, m_messageStore, this);
     connect(m_teamView, &TeamView::openMessageCenterRequested, this, &ConnectionManagerView::openMessageCenter);
 
@@ -155,6 +160,15 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     connect(m_messageButton, &QToolButton::clicked, this, &ConnectionManagerView::openMessageCenter);
     railLayout->addWidget(m_messageButton, 0, Qt::AlignHCenter);
 
+    // 私信跟"消息"分开：消息是系统/团队通知（本地合成的 MessageStore），
+    // 私信是两个人之间真正的来往（服务端 /api/messages/）。混在一个入口里
+    // 会让"未读数"变成两种语义相加，用户分不清哪条需要回。
+    m_dmButton = new BadgedToolButton(iconRail);
+    m_dmButton->setToolTip(tr("私信"));
+    m_dmButton->setCursor(Qt::PointingHandCursor);
+    connect(m_dmButton, &QToolButton::clicked, this, [this]() { openDirectMessageDialog(); });
+    railLayout->addWidget(m_dmButton, 0, Qt::AlignHCenter);
+
     m_upgradeButton = new BadgedToolButton(iconRail);
     m_upgradeButton->setToolTip(tr("升级"));
     m_upgradeButton->setCursor(Qt::PointingHandCursor);
@@ -170,7 +184,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     m_accountButton = new BadgedToolButton(iconRail);
     m_accountButton->setCursor(Qt::PointingHandCursor);
     connect(m_accountButton, &QToolButton::clicked, this, [this]() {
-        auto *dialog = new AccountSyncDialog(m_syncClient, m_store, this);
+        auto *dialog = new AccountSyncDialog(m_syncClient, m_store, m_kbStore, this);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->show();
     });
@@ -179,18 +193,25 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     auto *settingsButton = m_settingsButton = new QToolButton(iconRail);
     settingsButton->setToolTip(tr("设置"));
     settingsButton->setCursor(Qt::PointingHandCursor);
-    connect(settingsButton, &QToolButton::clicked, this, &ConnectionManagerView::openSettingsDialog);
+    connect(settingsButton, &QToolButton::clicked, this, [this]() { openSettingsDialog(); });
     railLayout->addWidget(settingsButton, 0, Qt::AlignHCenter);
 
-    // 下半部分这四个也是 SVG 图标（跟上面三个同一套着色），一起刷新。
+    // 下半部分这几个也是 SVG 图标（跟上面三个同一套着色），一起刷新。
     refreshRailIcons();
 
     root->addWidget(iconRail);
 
-    connect(m_syncClient, &SyncClient::loginFinished, this, [this](bool, const QString &) { refreshAccountIcon(); });
-    connect(m_syncClient, &SyncClient::logoutFinished, this, [this]() { refreshAccountIcon(); });
+    connect(m_syncClient, &SyncClient::loginFinished, this, [this](bool, const QString &) {
+        refreshAccountIcon();
+        refreshDmIcon();
+    });
+    connect(m_syncClient, &SyncClient::logoutFinished, this, [this]() {
+        refreshAccountIcon();
+        refreshDmIcon();
+    });
     connect(m_syncClient, &SyncClient::syncFinished, this, [this](bool, const QString &) {
         refreshAccountIcon();
+        refreshDmIcon();
         // 一轮同步会把远端改过的连接/分组/标签直接写进本地 SQLite，而
         // ProfileStore 不是 QObject、根本没有变更信号（团队/消息/知识库那三个
         // store 有，见它们各自的 notifyRemoteChangesApplied()），所以"另一台
@@ -216,6 +237,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
 
     connect(m_messageStore, &MessageStore::messagesChanged, this, &ConnectionManagerView::refreshMessageIcon);
     refreshMessageIcon();
+    refreshDmIcon();
 
     // ---- "连接"页：GroupPanel+HostListView+DetailPanel 包成一个 page，跟
     // m_kbView/m_teamView 一起放进 m_mainStack，由 IconRail 的三个按钮切换。
@@ -225,6 +247,8 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     connectionsLayout->setSpacing(0);
 
     m_groupPanel = new GroupPanel(m_store, m_connectionsPage);
+    connect(m_groupPanel, &GroupPanel::groupDeleteRequested, this,
+            &ConnectionManagerView::handleGroupDeleteRequested);
     connect(m_groupPanel, &GroupPanel::filterChanged, this, [this](const HostFilter &filter) {
         m_hostList->setFilter(filter);
     });
@@ -236,7 +260,11 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     connect(m_hostList, &HostListView::newLocalTerminalRequested, this,
             &ConnectionManagerView::newLocalTerminalRequested);
     connect(m_hostList, &HostListView::selectionChanged, this, &ConnectionManagerView::handleSelectionChanged);
+    // 星标列点了一下：列表自己已经重建过了，这里只把左侧"收藏"那一行的
+    // 计数重新算一遍（GroupPanel::reload() 不重置当前筛选项）。
+    connect(m_hostList, &HostListView::favoriteToggled, this, [this]() { m_groupPanel->reload(); });
     connect(m_hostList, &HostListView::editRequested, this, &ConnectionManagerView::handleEditRequested);
+    connect(m_hostList, &HostListView::deleteRequested, this, &ConnectionManagerView::handleDeleteRequested);
     connect(m_hostList, &HostListView::connectRequested, this, [this](qint64 profileId) {
         if (m_connectedIds.contains(profileId))
             emit switchToTabRequested(profileId);
@@ -262,6 +290,10 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     connect(m_detailPanel, &DetailPanel::editRequested, this, [this]() {
         if (m_selectedProfile.has_value())
             handleEditRequested(m_selectedProfile->id);
+    });
+    connect(m_detailPanel, &DetailPanel::deleteRequested, this, [this]() {
+        if (m_selectedProfile.has_value())
+            handleDeleteRequested(m_selectedProfile->id);
     });
     connectionsLayout->addWidget(m_detailPanel);
 
@@ -325,9 +357,10 @@ void ConnectionManagerView::refreshRailIcons()
     apply(m_connectionsButton, QStringLiteral(":/icons/link.svg"));
     apply(m_kbButton, QStringLiteral(":/icons/graduation-cap.svg"));
     apply(m_teamButton, QStringLiteral(":/icons/users.svg"));
-    // 下半部分这四个不是 checkable（都是弹窗入口），所以 isChecked() 恒为 false、
+    // 下半部分这几个不是 checkable（都是弹窗入口），所以 isChecked() 恒为 false、
     // 永远用未选中色——这正是想要的。
     apply(m_messageButton, QStringLiteral(":/icons/message.svg"));
+    apply(m_dmButton, QStringLiteral(":/icons/chat.svg"));
     apply(m_upgradeButton, QStringLiteral(":/icons/upgrade.svg"));
     apply(m_settingsButton, QStringLiteral(":/icons/settings.svg"));
 }
@@ -367,9 +400,79 @@ void ConnectionManagerView::handleEditRequested(qint64 profileId)
     }
 }
 
+void ConnectionManagerView::handleDeleteRequested(qint64 profileId)
+{
+    const auto profile = m_store->findProfile(profileId);
+    if (!profile.has_value())
+        return;
+
+    QString target;
+    if (profile->protocol == ConnectionProtocol::Local) {
+        target = tr("本地终端");
+    } else if (!profile->username.isEmpty()) {
+        target = QStringLiteral("%1@%2:%3").arg(profile->username, profile->host).arg(profile->port);
+    } else {
+        target = QStringLiteral("%1:%2").arg(profile->host).arg(profile->port);
+    }
+
+    QString text = tr("确定要删除连接“%1”吗？\n\n%2\n\n删除后无法恢复。").arg(profile->name, target);
+    if (m_connectedIds.contains(profileId))
+        text += tr("\n\n这台主机当前有会话开着，删除后会一并关闭。");
+
+    // 默认按钮是"否"：删除不可撤销，不能手滑回车就没了。
+    const auto reply = QMessageBox::question(this, tr("删除连接"), text, QMessageBox::Yes | QMessageBox::No,
+                                              QMessageBox::No);
+    if (reply != QMessageBox::Yes)
+        return;
+
+    if (!m_store->removeProfile(profileId)) {
+        QMessageBox::warning(this, tr("删除失败"), m_store->errorString());
+        return;
+    }
+    // 先把这条 profile 名下的 tab 收掉，再刷新列表——反过来的话中间会有一瞬
+    // 列表里已经没有它、tab 还挂着"重连"入口指向一条不存在的记录。
+    emit profileDeleted(profileId);
+    refreshAll();
+}
+
+void ConnectionManagerView::handleGroupDeleteRequested(qint64 groupId, const QString &name, int profileCount,
+                                                          int subGroupCount)
+{
+    QString text = tr("确定要删除分组“%1”吗？\n\n").arg(name);
+    if (subGroupCount > 0) {
+        text += tr("%1 个子分组会一并删除，组内 %2 台连接会移到「未分组」。")
+                    .arg(subGroupCount)
+                    .arg(profileCount);
+    } else if (profileCount > 0) {
+        text += tr("组内 %1 台连接会移到「未分组」。").arg(profileCount);
+    } else {
+        text += tr("这个分组是空的。");
+    }
+    text += tr("\n\n删除后无法恢复。");
+
+    const auto reply = QMessageBox::question(this, tr("删除分组"), text, QMessageBox::Yes | QMessageBox::No,
+                                              QMessageBox::No);
+    if (reply != QMessageBox::Yes)
+        return;
+
+    if (!m_store->removeGroup(groupId)) {
+        QMessageBox::warning(this, tr("删除失败"), m_store->errorString());
+        return;
+    }
+    // 如果当前正筛着这个分组，GroupPanel::reload() 会发现它已经不在了，
+    // 自动退回"全部主机"并发一次 filterChanged。
+    refreshAll();
+}
+
 void ConnectionManagerView::refreshAll()
 {
     m_groupPanel->reload();
+    m_hostList->reload();
+    handleSelectionChanged();
+}
+
+void ConnectionManagerView::refreshHostFacts()
+{
     m_hostList->reload();
     handleSelectionChanged();
 }
@@ -471,6 +574,42 @@ void ConnectionManagerView::openMessageCenter()
     dialog->show();
 }
 
+void ConnectionManagerView::openDirectMessageDialog(qint64 userId, const QString &name)
+{
+    if (m_dmDialog.isNull()) {
+        m_dmDialog = new DirectMessageDialog(m_syncClient, m_teamStore, this);
+        m_dmDialog->setAttribute(Qt::WA_DeleteOnClose);
+        // QPointer 在窗口销毁时自动置空；这里用 finished 而不是 destroyed 刷
+        // 角标——父窗口析构时子窗口也会销毁，那时候 m_dmButton 可能已经没了。
+        connect(m_dmDialog, &QDialog::finished, this, [this]() { refreshDmIcon(); });
+        connect(m_dmDialog, &DirectMessageDialog::threadsChanged, this, &ConnectionManagerView::refreshDmIcon);
+    }
+    if (userId > 0)
+        m_dmDialog->openWithUser(userId, name);
+    else {
+        m_dmDialog->show();
+        m_dmDialog->raise();
+        m_dmDialog->activateWindow();
+    }
+}
+
+void ConnectionManagerView::refreshDmIcon()
+{
+    if (m_dmButton == nullptr || m_syncClient == nullptr || !m_syncClient->isLoggedIn()) {
+        if (m_dmButton != nullptr)
+            m_dmButton->setBadgeCount(0);
+        return;
+    }
+    QPointer<ConnectionManagerView> self(this);
+    m_syncClient->apiGet(QStringLiteral("/api/messages/unread/"),
+                         [self](bool ok, const QJsonObject &payload, const QString &) {
+                             if (self == nullptr || self->m_dmButton == nullptr)
+                                 return;
+                             self->m_dmButton->setBadgeCount(
+                                 ok ? payload.value(QStringLiteral("count")).toInt() : 0);
+                         });
+}
+
 void ConnectionManagerView::openUpgradeDialog()
 {
     const ReleaseInfo info = UpdateService::instance()->available();
@@ -484,9 +623,11 @@ void ConnectionManagerView::openUpgradeDialog()
     UpgradeDialog::present(info, this);
 }
 
-void ConnectionManagerView::openSettingsDialog()
+void ConnectionManagerView::openSettingsDialog(const QString &page)
 {
     auto *dialog = new SettingsDialog(m_store, m_credentials, m_syncClient, m_trustStore, m_kbStore, m_teamStore, this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
+    if (!page.isEmpty())
+        dialog->selectPage(page);
     dialog->show();
 }

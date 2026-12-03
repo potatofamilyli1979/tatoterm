@@ -64,6 +64,7 @@ void VncClient::connectToHost(const ConnectParams &params)
     // 才 delete。
     d->worker = new VncWorker(workerParams);
     connect(d->worker, &VncWorker::connected, this, &VncClient::connected);
+    connect(d->worker, &VncWorker::serverDesktopName, this, &VncClient::serverDesktopName);
     connect(d->worker, &VncWorker::disconnected, this, &VncClient::disconnected);
     connect(d->worker, &VncWorker::errorOccurred, this, &VncClient::errorOccurred);
     connect(d->worker, &VncWorker::frameChanged, this, &VncClient::frameChanged);

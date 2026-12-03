@@ -1,11 +1,14 @@
 #pragma once
 
+#include <QHash>
 #include <QSqlDatabase>
 #include <QString>
 #include <QVector>
 #include <optional>
 
 #include "core/connectionprofile.h"
+#include "core/hostfacts.h"
+#include "core/remoteidentity.h"
 
 // SQLite 落地的连接配置存储——分组树、标签(多对多)、连接各自建表。
 //
@@ -39,6 +42,27 @@ public:
     // updateProfile()，用一个单独的轻量方法，也避免用可能过期的 profile
     // 副本覆盖掉其它字段。
     void touchLastConnected(qint64 id);
+    // 连接列表星标列直接调这个，不走 updateProfile()——后者要整行写一遍，
+    // 而且调用方还拿着一份可能过期的 profile 副本。注意 updated_at 要跟着
+    // 改：收藏是同步字段，不更新的话这次改动不会被增量 push 选中。
+    bool setFavorite(qint64 id, bool favorite);
+
+    // ---- 目标系统的探测缓存（本机，不参与账号同步）----
+    //
+    // 为什么单独一张表、而不是给 connections 加几列：这些字段是"这台机器上次
+    // 连上去时是什么样"的本机观测结果，不是用户的配置。跟着账号同步推到
+    // 服务端没有意义（换台设备重新探测一次就有了），还会把 sync 协议和
+    // server/ 的模型一起拖下水。换 host/port/username 时这里会被清掉，见
+    // updateProfile()。
+    bool saveHostFacts(qint64 connectionId, const HostFacts &facts);
+    std::optional<HostFacts> hostFacts(qint64 connectionId) const;
+    // 列表一次性把全部主机的事实读出来（一条查询，别在每行里查一次）。
+    QHash<qint64, HostFacts> allHostFacts() const;
+
+    // 远程桌面（RDP/VNC/SPICE）的远端标识——同样是本机观测缓存，不参与同步。
+    // 没有可执行通道的协议只能拿到这些（见 core/remoteidentity.h）。
+    bool saveRemoteIdentity(qint64 connectionId, const RemoteIdentity &identity);
+    std::optional<RemoteIdentity> remoteIdentity(qint64 connectionId) const;
 
     QVector<ConnectionGroup> listGroups() const;
     qint64 addGroup(const QString &name, qint64 parentId = 0);
@@ -128,6 +152,10 @@ private:
     void saveProfileTags(qint64 profileId, const QStringList &tags);
     qint64 ensureTagId(const QString &tagName);
     void recordTombstoneIfSynced(const QString &table, qint64 id, const QString &entityType);
+    // 连接目标（host/port/username）变了之后，之前探测到的是另一台机器的
+    // 信息，必须丢掉——只改名字/分组/标签不算。系统事实和远端标识一起丢。
+    bool targetChanged(qint64 id, const QString &host, quint16 port, const QString &username) const;
+    void dropObservations(qint64 connectionId);
 
     QSqlDatabase m_db;
     QString m_connectionName;

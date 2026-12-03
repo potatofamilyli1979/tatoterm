@@ -32,6 +32,42 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
     connect(m_sidePanelButton, &QToolButton::toggled, this, &SessionStatusBar::sidePanelToggled);
     layout->addWidget(m_sidePanelButton);
 
+    // 端口转发入口，紧挨着"远程文件"——两者都是"这条 SSH 连接上的会话级
+    // 面板"，位置放一起。复用同一个 objectName，QSS 不用再加一条规则。
+    // AI 助手跟「远程文件」共用右侧抽屉，按钮也挨着放；勾选状态由
+    // SessionWindow 按"抽屉当前在哪一页"同步。
+    m_aiButton = new QToolButton(this);
+    m_aiButton->setObjectName(QStringLiteral("SftpToggle"));
+    m_aiButton->setText(tr("AI"));
+    m_aiButton->setCheckable(true);
+    m_aiButton->setCursor(Qt::PointingHandCursor);
+    m_aiButton->setToolTip(tr("AI 助手（与远程文件共用右侧面板）"));
+    m_aiButton->hide();
+    connect(m_aiButton, &QToolButton::toggled, this, &SessionStatusBar::assistantToggled);
+    layout->addWidget(m_aiButton);
+
+    m_tunnelButton = new QToolButton(this);
+    m_tunnelButton->setObjectName(QStringLiteral("SftpToggle"));
+    m_tunnelButton->setText(tr("隧道"));
+    m_tunnelButton->setCursor(Qt::PointingHandCursor);
+    m_tunnelButton->setToolTip(tr("端口转发（本地 / 远程 / 动态 SOCKS）"));
+    m_tunnelButton->hide();
+    connect(m_tunnelButton, &QToolButton::clicked, this, &SessionStatusBar::tunnelsRequested);
+    layout->addWidget(m_tunnelButton);
+
+    // 命令失败提示。shell 集成（OSC 133）报上来才出现，点一下打开 AI 面板。
+    m_commandFailButton = new QToolButton(this);
+    m_commandFailButton->setCursor(Qt::PointingHandCursor);
+    m_commandFailButton->setToolTip(tr("上一条命令非零退出——让 AI 看看最近的输出"));
+    theme::styleDynamic(m_commandFailButton, [this]() {
+        m_commandFailButton->setStyleSheet(
+            QStringLiteral("QToolButton { border: none; background: transparent; color: #c0392b; font-size: 12px; }"
+                           "QToolButton:hover { text-decoration: underline; }"));
+    });
+    m_commandFailButton->hide();
+    connect(m_commandFailButton, &QToolButton::clicked, this, &SessionStatusBar::commandFailureAiRequested);
+    layout->addWidget(m_commandFailButton);
+
     m_captureHint = new QLabel(this);
     m_captureHint->setObjectName(QStringLiteral("StatusPrimary"));
     m_captureHint->hide();
@@ -58,6 +94,15 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
     connect(m_transferCancel, &QToolButton::clicked, this, &SessionStatusBar::transferCancelRequested);
     layout->addWidget(m_transferCancel);
 
+    // 监控摘要在传输/附加信息之前，属于"这个会话现在什么样"的信息。
+    m_monitorLabel = new QLabel(this);
+    m_monitorLabel->hide();
+    theme::styleDynamic(m_monitorLabel, [this]() {
+        m_monitorLabel->setStyleSheet(QStringLiteral("font: 11px 'IBM Plex Mono'; color: %1;")
+                                          .arg(theme::cssRgba(theme::textAlpha(70))));
+    });
+    layout->addWidget(m_monitorLabel);
+
     m_extraLabel = new QLabel(this);
     m_extraLabel->hide();
     layout->addWidget(m_extraLabel);
@@ -70,6 +115,10 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
     m_assistLabel->hide();
     layout->addWidget(m_assistLabel);
 
+    // 监控摘要和右边"协议·目标·状态"之间留一段空，否则两段文字会连成
+    // 一句（"↓ 3.4 kB/秒 SSH · …"）。
+    layout->addSpacing(theme::kSpace4());
+
     m_infoLabel = new QLabel(this);
     layout->addWidget(m_infoLabel);
 
@@ -80,8 +129,13 @@ void SessionStatusBar::clear()
 {
     m_captureHint->hide();
     m_sidePanelButton->hide();
+    m_aiButton->hide();
+    m_tunnelButton->hide();
+    m_commandFailButton->hide();
     m_extraLabel->hide();
     m_extraLabel->clear();
+    m_monitorLabel->hide();
+    m_monitorLabel->clear();
     // 协助标记也一起清：切到连接 tab 之后状态栏整条隐藏，留着文字下次显示时
     // 会闪一下上一个会话的旧内容。
     m_assistLabel->hide();
@@ -105,6 +159,36 @@ void SessionStatusBar::setSidePanelToggle(bool available, bool checked)
     // toggled 发回去反过来去改会话(那会变成切一次 tab 就把面板开关一次)。
     QSignalBlocker blocker(m_sidePanelButton);
     m_sidePanelButton->setChecked(checked);
+}
+
+void SessionStatusBar::setAssistantToggle(bool available, bool checked)
+{
+    m_aiButton->setVisible(available);
+    QSignalBlocker blocker(m_aiButton);
+    m_aiButton->setChecked(checked);
+}
+
+void SessionStatusBar::setTunnelButton(bool available, int count)
+{
+    m_tunnelButton->setVisible(available);
+    m_tunnelButton->setText(count > 0 ? tr("隧道 %1").arg(count) : tr("隧道"));
+}
+
+void SessionStatusBar::setCommandFailure(int exitCode)
+{
+    if (exitCode == 0) {
+        m_commandFailButton->hide();
+        return;
+    }
+    const QString text = exitCode > 0 ? tr("命令失败 (%1) · 问 AI").arg(exitCode) : tr("命令失败 · 问 AI");
+    m_commandFailButton->setText(text);
+    m_commandFailButton->show();
+}
+
+void SessionStatusBar::setMonitorText(const QString &text)
+{
+    m_monitorLabel->setText(text);
+    m_monitorLabel->setVisible(!text.isEmpty());
 }
 
 void SessionStatusBar::setExtraStatus(const QString &text)

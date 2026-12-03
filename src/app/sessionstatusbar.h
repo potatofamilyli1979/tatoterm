@@ -41,8 +41,19 @@ public:
     // 紧邻协议与目标，且**只有 SSH tab 显示**——其他会话没有侧面板，位置
     // 不该被一个永远点不动的按钮占着，所以是 hide() 而不是 setEnabled(false)。
     void setSidePanelToggle(bool available, bool checked);
+    // AI 助手开关（与「远程文件」共用右侧抽屉，同一位置换页签）。
+    void setAssistantToggle(bool available, bool checked);
+    // 端口转发入口——只有 SSH tab 显示。count 是在监听的规则数，>0 时按钮
+    // 上带数字，不打开弹窗也能看出"这条连接上有隧道在跑"。
+    void setTunnelButton(bool available, int count);
     // 协议/目标之外的一段附加信息(SSH 的"SFTP 已连接")。空字符串 = 隐藏。
     void setExtraStatus(const QString &text);
+    // 上一条命令失败（shell 集成 OSC 133 报的退出码）。0 = 隐藏。
+    // 点击打开 AI 面板并预填"帮我看看"的问题。
+    void setCommandFailure(int exitCode);
+    // 会话内监控摘要（只有 SSH 有内容）："CPU 12% · 内存 38% · 磁盘 61% ·
+    // ↑ 1.2 KB/s ↓ 3.4 KB/s"。空字符串 = 隐藏。
+    void setMonitorText(const QString &text);
     // 远程协助的常驻标记："正在被 张三 协助 · 只读" / "正在协助 某某 · 可操作"。
     // 空字符串 = 隐藏。
     //
@@ -56,12 +67,20 @@ public:
 signals:
     // 用户点了那个开关。SessionWindow 转发给当前 tab 的会话。
     void sidePanelToggled(bool visible);
+    void assistantToggled(bool visible);
+    void commandFailureAiRequested();
+    // 用户点了「隧道」。SessionWindow 转发给当前 tab 的会话（showTunnels()）。
+    void tunnelsRequested();
     // 用户点了传输那一段旁边的取消。
     void transferCancelRequested();
 
 private:
     QToolButton *m_sidePanelButton = nullptr;
+    QToolButton *m_aiButton = nullptr;
+    QToolButton *m_tunnelButton = nullptr;
+    QToolButton *m_commandFailButton = nullptr;
     QLabel *m_extraLabel = nullptr;
+    QLabel *m_monitorLabel = nullptr;
     // 协助标记（见 setAssistStatus()）。用 #StatusPrimary 那套强调色，在状态栏
     // 里一眼能看见。
     QLabel *m_assistLabel = nullptr;

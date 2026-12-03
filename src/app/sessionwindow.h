@@ -123,11 +123,21 @@ private:
 
     Qt::Edges edgeAt(const QPoint &pos) const;
     void closeSessionTab(int tabId);
+    // closeSessionTab() 的"用户已经确认之后"那一半，不弹任何对话框。
+    // 删除连接时要一次收掉多条 tab，不能每条都弹一次关闭确认。
+    void removeSessionTab(int tabId);
+    // 一条连接被删除后，把它名下还开着的 tab 全部收掉（含"再开一个"那种
+    // profileId 记成 0、sourceProfileId 指向它的）。
+    void closeSessionsForProfile(qint64 profileId);
     // 会话内那条"会话已结束"提示上的"重连"——用原始 profile 重新建一个会话，
     // 换进同一个 tab(tab 位置/顺序不变，用户不用重新找)。
     void reconnectSessionTab(int tabId);
     // 见 .cpp：新建 tab 和重连共用的一段信号接线。
-    void wireSession(SessionView *view, int tabId, qint64 profileId);
+    void wireSession(SessionView *view, int tabId, qint64 profileId, qint64 sourceProfileId);
+    // tab 上那个发行版图标该显示哪个系统的（os-release ID，交给
+    // app/tabitem.cpp 画）。本地终端用当前机器，SSH 用这条 profile 上次探测
+    // 到的缓存（还没探到就返回空，等 hostFactsDetected 到了再补）。
+    QString osIdForSession(SessionView *view, qint64 identityProfileId) const;
     SessionEntry *findSession(int tabId);
     SessionEntry *findSessionByProfile(qint64 profileId);
     void broadcastConnectedProfiles();

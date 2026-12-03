@@ -2,6 +2,7 @@
 
 #include <QAction>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDebug>
 #include <QLocale>
 #include <QSettings>
@@ -12,6 +13,8 @@
 #include "ssh/shellintegration.h"
 #include "ssh/sshjumpauth.h"
 #include "ssh/sshworker.h"
+#include "ssh/tunneldialog.h"
+#include "ssh/tunnelmanager.h"
 #include "terminal/experimental/termwidget.h"
 
 namespace
@@ -51,7 +54,8 @@ QString displayTarget(const QString &username, const QString &host, quint16 port
 }
 } // namespace
 
-SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : TerminalSessionBase(parent)
+SshSession::SshSession(const SshConnectParams &params, CredentialStore *credentials, QWidget *parent)
+    : TerminalSessionBase(credentials, parent)
 {
     // ssh 断开(认证失败、连接被拒、对端关闭)不自动关 tab——报错要留在画面上，
     // 见 TerminalSessionBase::setAutoCloseTabOnFinish() 的注释。
@@ -84,6 +88,11 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
     wp.rows = 24;
 
     m_worker = new SshWorker(wp, this);
+    // 端口转发：GUI 侧的本地监听/SOCKS/本机连接由它管，通道那一半在 worker。
+    // 规则不持久化——关掉这个 tab，manager 跟着 SshSession 一起销毁，worker
+    // 线程退出时把所有通道和远端监听收掉。
+    m_tunnelManager = new SshTunnelManager(m_worker, this);
+    connect(m_tunnelManager, &SshTunnelManager::changed, this, &SshSession::tunnelsChanged);
 
     // 三处接线全部**带上下文对象 this**：SshWorker 的信号是从工作线程发出来
     // 的，省掉上下文对象的话 Qt 会在发射线程里直接调用，回调就跑在工作线程上
@@ -118,13 +127,29 @@ SshSession::SshSession(const SshConnectParams &params, QWidget *parent) : Termin
     // 通过 this 访问，不能取地址给别人调）。
     connect(m_worker, &SshWorker::disconnected, this, [this]() { notifySessionFinished(); });
     connect(m_worker, &SshWorker::hostKeyConfirmationNeeded, this, &SshSession::confirmHostKey);
+    // 系统探测结果原样往上传——SshSession 不碰存储（它连 profile id 都不知道），
+    // 落库和刷新界面是 SessionWindow 的事。
+    connect(m_worker, &SshWorker::hostFactsDetected, this, &SshSession::hostFactsDetected);
+    // 会话内监控：worker 每 ~2 秒吐一块原始采样，解析/差值计算在
+    // core/monitorstats.cpp（纯函数，有单测）。摘要文字只在真的变了之后
+    // 发信号，避免状态栏每 2 秒重排一次。
+    connect(m_worker, &SshWorker::monitorSample, this, [this](const QString &block) {
+        const MonitorStats stats = m_monitorParser.update(block, QDateTime::currentMSecsSinceEpoch());
+        const QString text = stats.summary();
+        if (text == m_monitorText)
+            return;
+        m_monitorText = text;
+        emit monitorChanged();
+    });
 
     // ── 远程文件面板 ──
     // 跟终端共用同一条 SSH 连接、同一个工作线程(libssh session 不是线程安全
     // 的，另开连接等于再认证一次)。默认收起：SFTP 通道是**第一次打开面板时**
     // 才建的，不打开就完全不碰远端，见 SshWorker::ensureSftp()。
     m_sftpPanel = new SftpPanel(m_worker, this);
-    setSidePanel(m_sftpPanel);
+    // 文件页插在 AI 前面（AI 是基类构造时加的，index 0），状态栏按钮的顺序
+    // 也跟这个一致：远程文件、AI。
+    insertSidePanelTab(0, m_sftpPanel, tr("远程文件"), true);
     // 「跟随 cd」的信息来源：远端 shell 用 OSC 7 / OSC 3008 主动报的工作目录。
     // 不解析用户敲的 cd——pushd、脚本里的切换、符号链接那样全都对不上。远端
     // 没配上报的话这个信号永远不发，面板上那个开关就一直禁用并说明原因。
@@ -258,4 +283,24 @@ void SshSession::confirmHostKey(SshWorker::HostKeyStatus status, const QString &
     // 只有首次连接才写进 known_hosts。指纹**变化**的情况即使用户这次选择继续，
     // 也不自动改写本地记录——那等于把警告永久消掉了，下次真出问题就没人提醒。
     m_worker->answerHostKey(accepted, accepted && status == SshWorker::HostKeyStatus::Unknown);
+}
+
+int SshSession::tunnelCount() const
+{
+    return m_tunnelManager != nullptr ? m_tunnelManager->activeCount() : 0;
+}
+
+void SshSession::showTunnels()
+{
+    if (m_tunnelManager == nullptr)
+        return;
+    if (m_tunnelDialog == nullptr) {
+        // 非模态：配隧道的时候终端还能用；关掉弹窗隧道继续跑，再点按钮会
+        // 重新打开一个新的（QPointer 已经置空）。
+        m_tunnelDialog = new TunnelDialog(m_tunnelManager, tabTitle(), this);
+        m_tunnelDialog->setAttribute(Qt::WA_DeleteOnClose);
+    }
+    m_tunnelDialog->show();
+    m_tunnelDialog->raise();
+    m_tunnelDialog->activateWindow();
 }

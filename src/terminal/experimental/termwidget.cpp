@@ -865,6 +865,24 @@ void TermWidget::pasteFromClipboard()
     pasteText(QGuiApplication::clipboard()->text());
 }
 
+void TermWidget::insertText(const QString &text)
+{
+    if (!m_vterm || text.isEmpty())
+        return;
+    const QString singleLine = text.section(QLatin1Char('\n'), 0, 0).trimmed();
+    if (singleLine.isEmpty())
+        return;
+    if (m_scrollOffset != 0)
+        scrollToBottom();
+    // 跟粘贴一样走 bracketed paste：shell 会把这段当成"一次粘贴"，不会把
+    // 里面的字符逐个当成键盘输入（避免 Tab 触发补全之类）。
+    vterm_keyboard_start_paste(m_vterm);
+    for (uint cp : singleLine.toUcs4())
+        vterm_keyboard_unichar(m_vterm, cp, VTERM_MOD_NONE);
+    vterm_keyboard_end_paste(m_vterm);
+    flushVtermOutput();
+}
+
 void TermWidget::pasteText(QString text)
 {
     if (!m_vterm || text.isEmpty())
@@ -1656,14 +1674,30 @@ QString unescapeOsc3008(const QString &value)
 int TermWidget::cbOsc(int command, VTermStringFragment frag, void *user)
 {
     auto *self = static_cast<TermWidget *>(user);
-    // 只认这两个，别的原样丢掉——OSC 里什么都有可能来，攒下来只会白占内存。
-    if (command != 7 && command != 3008)
+    // 只认这三个，别的原样丢掉——OSC 里什么都有可能来，攒下来只会白占内存。
+    // 133 是 shell 集成的命令边界（iTerm2 那套语义提示符协议，VS Code 也在用）。
+    if (command != 7 && command != 3008 && command != 133)
         return 0;
     if (frag.initial)
         self->m_pendingOsc.clear();
     self->m_pendingOsc += QString::fromUtf8(frag.str, static_cast<int>(frag.len));
     if (!frag.final)
         return 1;
+
+    if (command == 133) {
+        const QString payload = self->m_pendingOsc;
+        // 目前只消费 D（命令结束 + 退出码）。A/B/C 是语义提示符协议里另外
+        // 几个标记，暂时不对它们做任何事——注入脚本只发 D（见
+        // ssh/shellintegration.h），命令文本靠 AI 上下文里的最近输出去认。
+        if (payload.startsWith(QLatin1String("D"))) {
+            int exitCode = -1; // 不带退出码 = 未知
+            const int separator = payload.indexOf(QLatin1Char(';'));
+            if (separator >= 0)
+                exitCode = payload.mid(separator + 1).toInt();
+            emit self->shellCommandFinished(exitCode);
+        }
+        return 1;
+    }
 
     QString cwd;
     if (command == 7) {

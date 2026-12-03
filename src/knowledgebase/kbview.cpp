@@ -2,6 +2,7 @@
 
 #include <QDateTime>
 #include <QHBoxLayout>
+#include <QMessageBox>
 #include <QStackedWidget>
 
 #include "core/syncclient.h"
@@ -38,7 +39,7 @@ KbView::KbView(KbDocumentStore *store, TeamStore *teamStore, SyncClient *syncCli
     m_docListPanel = new KbDocListPanel(m_store, localPage);
     localLayout->addWidget(m_docListPanel);
 
-    m_editorView = new KbEditorView(m_store, teamStore, localPage);
+    m_editorView = new KbEditorView(m_store, teamStore, syncClient, localPage);
     localLayout->addWidget(m_editorView, 1);
     m_stack->addWidget(localPage);
 
@@ -62,6 +63,8 @@ KbView::KbView(KbDocumentStore *store, TeamStore *teamStore, SyncClient *syncCli
     connect(m_categoryPanel, &KbCategoryPanel::filterChanged, m_docListPanel, &KbDocListPanel::setKbFilter);
     connect(m_categoryPanel, &KbCategoryPanel::searchTextChanged, m_docListPanel, &KbDocListPanel::setSearchText);
     connect(m_docListPanel, &KbDocListPanel::documentSelected, this, &KbView::handleDocumentSelected);
+    connect(m_docListPanel, &KbDocListPanel::deleteDocumentRequested, this, &KbView::handleDeleteDocument);
+    connect(m_editorView, &KbEditorView::deleteRequested, this, &KbView::handleDeleteDocument);
     connect(m_docListPanel, &KbDocListPanel::newDocumentRequested, this, [this]() {
         const QString id = m_store->createDocument();
         refresh();
@@ -71,6 +74,8 @@ KbView::KbView(KbDocumentStore *store, TeamStore *teamStore, SyncClient *syncCli
         m_docListPanel->selectDocument(id);
     });
     connect(m_editorView, &KbEditorView::documentSaved, this, [this](const QString &) { refresh(); });
+    connect(m_editorView, &KbEditorView::privateMessageRequested, this, &KbView::privateMessageRequested);
+    connect(m_sharedView, &SharedKbView::privateMessageRequested, this, &KbView::privateMessageRequested);
 }
 
 void KbView::handleFilterChanged(const KbFilter &filter)
@@ -117,6 +122,44 @@ void KbView::createDocumentFromHost(const QString &sourceHost, const QString &co
     // -> handleDocumentSelected()；正文已经写盘过了，打开时就是"已保存"
     // 状态，不需要用户再手动保存一次。
     m_docListPanel->selectDocument(id);
+}
+
+void KbView::handleDeleteDocument(const QString &id)
+{
+    if (id.isEmpty())
+        return;
+
+    QString title = tr("未命名文档");
+    for (const KbDocument &doc : m_store->listDocuments()) {
+        if (doc.id == id) {
+            if (!doc.title.trimmed().isEmpty())
+                title = doc.title;
+            break;
+        }
+    }
+
+    // 默认按钮是"否"：删除不可撤销，附件目录也会一起清掉。
+    const auto reply = QMessageBox::question(
+        this, tr("删除文档"),
+        tr("确定要删除“%1”吗？\n\n正文和附件会一起删除，无法恢复。若这篇文档已经同步过，"
+           "其他设备上的同一篇也会被删除。")
+            .arg(title),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (reply != QMessageBox::Yes)
+        return;
+
+    // 先清编辑器再删文件：编辑器里如果还开着这篇（甚至带着没保存的修改），
+    // 删完再刷新时会再去读一个已经不存在文件。
+    if (m_editorView->currentDocumentId() == id)
+        m_editorView->clearDocument();
+
+    if (!m_store->removeDocument(id))
+        QMessageBox::warning(this, tr("删除失败"), tr("文件没能删干净，请检查磁盘权限。"));
+
+    refresh();
+    // 已同步过的文档删完会留下墓碑，主动同步一次让服务端和其他设备尽快跟上。
+    if (m_syncClient != nullptr)
+        m_syncClient->syncNow();
 }
 
 void KbView::handleDocumentSelected(const QString &id)

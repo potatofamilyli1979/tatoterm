@@ -28,8 +28,46 @@
              (✉ ↑ ? ⚙)，跟上面三个一样统一成线框 SVG。账号那个只在
              "未登录"时用，登录后显示的是真头像(见 refreshAccountIcon())。 -->
         <file alias="message.svg">icons/ui/message.svg</file>
+        <file alias="chat.svg">icons/ui/chat.svg</file>
         <file alias="upgrade.svg">icons/ui/upgrade.svg</file>
         <file alias="account.svg">icons/ui/account.svg</file>
         <file alias="settings.svg">icons/ui/settings.svg</file>
+
+        <!-- 目标发行版图标（主机列表名称列前面的 16px 图标）。来源 simple-icons，
+             CC0 1.0，见 assets/icons/os/README.md。这些文件只当**蒙版**用，颜色
+             由 style/osicons.cpp 按当前主题填，所以不用做深浅色两套。 -->
+        <file alias="os/alibabacloud.svg">icons/os/alibabacloud.svg</file>
+        <file alias="os/almalinux.svg">icons/os/almalinux.svg</file>
+        <file alias="os/alpinelinux.svg">icons/os/alpinelinux.svg</file>
+        <file alias="os/apple.svg">icons/os/apple.svg</file>
+        <file alias="os/archlinux.svg">icons/os/archlinux.svg</file>
+        <file alias="os/centos.svg">icons/os/centos.svg</file>
+        <file alias="os/debian.svg">icons/os/debian.svg</file>
+        <file alias="os/deepin.svg">icons/os/deepin.svg</file>
+        <file alias="os/fedora.svg">icons/os/fedora.svg</file>
+        <file alias="os/freebsd.svg">icons/os/freebsd.svg</file>
+        <file alias="os/gentoo.svg">icons/os/gentoo.svg</file>
+        <file alias="os/kalilinux.svg">icons/os/kalilinux.svg</file>
+        <file alias="os/linux.svg">icons/os/linux.svg</file>
+        <file alias="os/linuxmint.svg">icons/os/linuxmint.svg</file>
+        <file alias="os/manjaro.svg">icons/os/manjaro.svg</file>
+        <file alias="os/nixos.svg">icons/os/nixos.svg</file>
+        <file alias="os/opensuse.svg">icons/os/opensuse.svg</file>
+        <file alias="os/redhat.svg">icons/os/redhat.svg</file>
+        <file alias="os/rockylinux.svg">icons/os/rockylinux.svg</file>
+        <file alias="os/suse.svg">icons/os/suse.svg</file>
+        <file alias="os/ubuntu.svg">icons/os/ubuntu.svg</file>
+        <!-- 远程桌面协议图标（RDP/VNC/SPICE）——主机列表「系统」列用。跟发行版
+             图标一样只当蒙版，颜色由 style/osicons.cpp 按主题填。这三个协议
+             拿不到 OS（没有可执行通道，见 core/remoteidentity.h），图标表示
+             的是"连接类型"，不是"系统类型"。 -->
+        <file alias="protocol/rdp.svg">icons/protocol/rdp.svg</file>
+        <file alias="protocol/vnc.svg">icons/protocol/vnc.svg</file>
+        <file alias="protocol/spice.svg">icons/protocol/spice.svg</file>
+        <!-- 右键菜单/列表操作用的图标（连接/编辑/删除）——跟图标栏一样只当
+             蒙版，颜色由 osicons::tintedResource() 按主题填。 -->
+        <file alias="terminal.svg">icons/ui/terminal.svg</file>
+        <file alias="pencil.svg">icons/ui/pencil.svg</file>
+        <file alias="trash.svg">icons/ui/trash.svg</file>
     </qresource>
 </RCC>

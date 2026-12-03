@@ -17,7 +17,7 @@ constexpr int kHintMs = 3000;
 } // namespace
 
 AssistViewerSession::AssistViewerSession(SyncClient *sync, const Info &info, QWidget *parent)
-    : TerminalSessionBase(parent), m_sync(sync), m_info(info)
+    : TerminalSessionBase(nullptr, parent), m_sync(sync), m_info(info)
 {
     m_scope = info.scope.isEmpty() ? QStringLiteral("view") : info.scope;
     m_holder = info.holder.isEmpty() ? QStringLiteral("owner") : info.holder;

@@ -1,6 +1,8 @@
 #include "spice/spicesession.h"
 
+#include <QDateTime>
 #include <QDebug>
+#include <QImage>
 #include <QPointer>
 #include <QPushButton>
 #include <QSettings>
@@ -17,6 +19,7 @@ SpiceSession::SpiceSession(const SpiceConnectParams &params, CredentialStore *cr
     : SessionView(parent), m_params(params), m_credentials(credentials)
 {
     m_title = params.displayName.isEmpty() ? params.host : params.displayName;
+    m_identity.protocol = SessionView::protocolCode(Protocol::Spice);
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -68,6 +71,26 @@ SpiceSession::SpiceSession(const SpiceConnectParams &params, CredentialStore *cr
     connect(m_client, &SpiceClient::disconnected, this, &SpiceSession::handleDisconnected);
     connect(m_client, &SpiceClient::errorOccurred, this, &SpiceSession::handleError);
     connect(m_client, &SpiceClient::displayFrameChanged, m_view, &SpiceView::setFrame);
+    // 远端画面尺寸——SPICE 没有 VNC/RDP 那种"connected(w,h)"的一次性结果，
+    // 首帧的 QImage 尺寸就是 guest 当前分辨率；动态分辨率变化时会跟着更新。
+    // 只在尺寸真的变了才发信号，不然每帧都刷一次界面。
+    connect(m_client, &SpiceClient::displayFrameChanged, this, [this](const QImage &frame) {
+        if (frame.width() <= 0 || frame.height() <= 0)
+            return;
+        if (m_identity.width == frame.width() && m_identity.height == frame.height())
+            return;
+        m_identity.width = frame.width();
+        m_identity.height = frame.height();
+        m_identity.observedAt = QDateTime::currentSecsSinceEpoch();
+        emit remoteIdentityChanged();
+    });
+    // guest agent 在不在——SPICE 唯一能拿到的"guest 里装了什么"的线索。
+    connect(m_client, &SpiceClient::agentConnected, this, [this]() {
+        m_identity.agentKnown = true;
+        m_identity.agentConnected = true;
+        m_identity.observedAt = QDateTime::currentSecsSinceEpoch();
+        emit remoteIdentityChanged();
+    });
     connect(m_client, &SpiceClient::cursorShapeChanged, m_view, &SpiceView::setCursorShape);
     connect(m_client, &SpiceClient::cursorHidden, m_view, &SpiceView::setCursorHidden);
     connect(m_client, &SpiceClient::cursorPositionChanged, m_view, &SpiceView::setCursorPosition);
@@ -118,6 +141,11 @@ void SpiceSession::startConnect(const QString &password)
 
 void SpiceSession::handleConnected()
 {
+    // 会话连上就说明"agent 状态可判断"了——没装 agent 的话它永远不会来，
+    // 界面显示"未连接"是准确的（不是"还不知道"）。
+    m_identity.agentKnown = true;
+    m_identity.observedAt = QDateTime::currentSecsSinceEpoch();
+    emit remoteIdentityChanged();
     setState(ConnectionState::Connected);
     m_toolbar->setConnected(true);
 }

@@ -68,6 +68,9 @@ public:
 
 signals:
     void connected(int width, int height);
+    // RFB ServerInit 里的桌面名（服务端自报，常见 "Ubuntu 22.04" 或主机名）。
+    // 紧跟在 connected 之后发一次，没有就是空——见 core/remoteidentity.h。
+    void serverDesktopName(QString name);
     void disconnected();
     void errorOccurred(QString message);
     // 每收完一整条 rfbFramebufferUpdate 消息(可能包含多个矩形)发一次完整

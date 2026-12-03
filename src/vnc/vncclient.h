@@ -48,6 +48,8 @@ public:
 
 signals:
     void connected(int width, int height);
+    // 转自 VncWorker：RFB ServerInit 的 desktop name（可能为空）。
+    void serverDesktopName(const QString &name);
     void disconnected();
     void errorOccurred(const QString &message);
     void frameChanged(const QImage &frame);

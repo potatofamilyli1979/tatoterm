@@ -4,6 +4,8 @@
 #include <QWidget>
 
 class SyncClient;
+class KbDiscussionPanel;
+class QSplitter;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -40,6 +42,8 @@ public:
 signals:
     // 复制成功了，调用方(KbView)据此触发一次同步，副本才会出现在本地知识库。
     void documentCopied(const QString &title);
+    // 讨论区里点「私信」，由 KbView 转给 ConnectionManagerView。
+    void privateMessageRequested(qint64 userId, const QString &name);
 
 private:
     void fetchList();
@@ -59,6 +63,9 @@ private:
     QListWidget *m_list = nullptr;
     QLabel *m_meta = nullptr;
     QTextBrowser *m_body = nullptr;
+    QSplitter *m_detailSplitter = nullptr;
+    KbDiscussionPanel *m_discussionPanel = nullptr;
+    QPushButton *m_discussionButton = nullptr;
     QPushButton *m_copyButton = nullptr;
     QPushButton *m_prevButton = nullptr;
     QPushButton *m_nextButton = nullptr;

@@ -108,6 +108,10 @@ signals:
     // 远端没配置上报时这个信号永远不发，界面上要如实显示"用不了"，不能假装
     // 在跟随。
     void workingDirectoryChanged(const QString &path);
+    // Shell 集成（OSC 133 的 D 标记）：一条命令结束时带上退出码。
+    // 解析端只认转义序列，不依赖注入——用户自己的 shell 配置发了也能用；
+    // 注入那段脚本见 ssh/shellintegration.h（默认关）。
+    void shellCommandFinished(int exitCode);
 
 public:
 
@@ -187,6 +191,10 @@ public:
     QString debugSelectionText(VTermPos a, VTermPos b) const;
     void copySelection();
     void pasteFromClipboard();
+    // AI 助手用：把一段文本写进终端输入行，**不回车**——只插入，执行与否
+    // 由用户按 Enter 决定。只取第一行：多行内容在不支持 bracketed paste 的
+    // shell 里会被逐行执行，风险太大。
+    void insertText(const QString &text);
 
 private slots:
     void onPtyReadyRead();
@@ -300,6 +308,7 @@ private:
     // OSC 载荷的跨分片缓冲（跟 m_pendingTitle 同理）。
     QString m_pendingOsc;
     QString m_workingDirectory;
+
 
     // 光标闪烁——terminal/cursorBlink 设置项，见构造函数里的读取和
     // toggleCursorBlink() 的注释。

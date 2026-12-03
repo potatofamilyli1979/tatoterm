@@ -1,6 +1,7 @@
 #include "knowledgebase/kbdocumentstore.h"
 
 #include <QDateTime>
+#include <QSet>
 #include <QDir>
 #include <QFile>
 #include <QFileSystemWatcher>
@@ -288,12 +289,65 @@ bool KbDocumentStore::removeDocument(const QString &id)
 
 QVector<KbDocument> KbDocumentStore::documentsChangedSince(qint64 sinceMs) const
 {
+    // 已经打了墓碑的 id 不能再当"有改动"推上去：删除之后如果同一轮同步先
+    // pull 回了云端版本，文档会被重新落盘，于是同一批 push 里既推它又推
+    // 墓碑，服务端按 updated_at 判冲突，删除永远赢不了——实测就是这个症状：
+    // 删一篇已同步的文档，弹冲突框，选保留云端/保留本地都删不掉。
+    QSet<QString> deleted;
+    for (const KbTombstone &t : pendingTombstones())
+        deleted.insert(t.id);
+
+    // unsynced() 那一条见头文件里的说明：光看 updatedAt > sinceMs 会让"没被
+    // 服务端确认过、时间戳又已经落在水位线之下"的文档永远推不上去。
     QVector<KbDocument> result;
     for (const KbDocument &doc : listDocuments()) {
-        if (doc.updatedAt > sinceMs)
+        if (deleted.contains(doc.id))
+            continue;
+        if (doc.updatedAt > sinceMs || doc.unsynced())
             result << doc;
     }
     return result;
+}
+
+qint64 KbDocumentStore::pendingTombstoneTime(const QString &id) const
+{
+    QFile f(tombstonesPath());
+    if (!f.open(QIODevice::ReadOnly))
+        return -1;
+    const QJsonArray arr = QJsonDocument::fromJson(f.readAll()).array();
+    for (const QJsonValue &v : arr) {
+        const QJsonObject o = v.toObject();
+        if (o.value(QStringLiteral("id")).toString() == id)
+            return o.value(QStringLiteral("deletedAt")).toVariant().toLongLong();
+    }
+    return -1;
+}
+
+void KbDocumentStore::bumpTombstone(const QString &id, qint64 atLeastMs)
+{
+    QFile f(tombstonesPath());
+    if (!f.open(QIODevice::ReadOnly))
+        return;
+    QJsonArray arr = QJsonDocument::fromJson(f.readAll()).array();
+    f.close();
+    bool changed = false;
+    for (int i = 0; i < arr.size(); ++i) {
+        QJsonObject o = arr.at(i).toObject();
+        if (o.value(QStringLiteral("id")).toString() != id)
+            continue;
+        const qint64 current = o.value(QStringLiteral("deletedAt")).toVariant().toLongLong();
+        if (current < atLeastMs) {
+            o[QStringLiteral("deletedAt")] = atLeastMs;
+            arr.replace(i, o);
+            changed = true;
+        }
+    }
+    if (!changed)
+        return;
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        f.write(QJsonDocument(arr).toJson(QJsonDocument::Compact));
+        f.close();
+    }
 }
 
 QVector<KbDocumentStore::KbTombstone> KbDocumentStore::pendingTombstones() const
@@ -336,6 +390,20 @@ void KbDocumentStore::clearTombstones(const QStringList &ids)
 
 bool KbDocumentStore::applyRemoteDocument(const KbDocument &remote, const QString &body, bool deleted)
 {
+    // 本地已经明确删过这篇、而且删除还没被服务端确认：云端版本**不能**把它
+    // 复活。否则删除会被下一次 pull 撤销，用户看到的就是"删了又回来"。
+    // 如果云端版本比本地删除时间还新（别的设备在删除之后又改过），把墓碑
+    // 顶到它之后，让下一轮 push 里的删除赢——删除确认框里已经写明"其他
+    // 设备上的同一篇也会被删除"，这里按用户的删除意图执行。
+    if (!deleted) {
+        const qint64 tombstoneTime = pendingTombstoneTime(remote.id);
+        if (tombstoneTime >= 0) {
+            if (remote.updatedAt >= tombstoneTime)
+                bumpTombstone(remote.id, remote.updatedAt + 1000);
+            return false;
+        }
+    }
+
     const bool localExists = sidecarExists(remote.id);
     if (localExists) {
         const KbDocument local = readSidecar(remote.id);

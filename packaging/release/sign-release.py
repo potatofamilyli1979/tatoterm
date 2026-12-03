@@ -13,7 +13,8 @@
   # 在 Django admin 上传安装包时粘贴到"签名"那一栏。
   sign-release.py sign --version 0.2.0 packaging/linux/dist/TatoTerm-0.2.0-x86_64.AppImage
   sign-release.py sign --version 0.7.0 packaging/windows/dist/TatoTerm-0.7.0-windows-x64-setup.exe
-  # 平台按格式推断（exe → windows-x86_64，其余 → linux-x86_64），也可以用 --platform 指定。
+  # 平台按格式推断（exe → windows-x86_64；dmg 按文件名里的 arm64/x86_64 判断；
+  # 其余 → linux-x86_64），也可以用 --platform 指定。
   # Windows 安装器要先做完 Authenticode 代码签名（signtool）再跑这一步：代码签名会改写文件
   # 内容，先签这里的话 sha256 就对不上了。
 
@@ -60,12 +61,22 @@ def guess_format(path):
         return "deb"
     if name.endswith(".exe"):
         return "exe"
-    sys.exit(f"认不出安装包格式：{path.name}（用 --format 指定 appimage、deb 或 exe）")
+    if name.endswith(".dmg"):
+        return "dmg"
+    sys.exit(f"认不出安装包格式：{path.name}（用 --format 指定 appimage、deb、exe 或 dmg）")
 
 
-def platform_for(package_format):
-    """没给 --platform 时按格式推断：exe 只有 Windows 版，其余是 Linux。"""
-    return "windows-x86_64" if package_format == "exe" else "linux-x86_64"
+def platform_for(package_format, path):
+    """没给 --platform 时按格式推断：exe 只有 Windows 版，其余是 Linux；dmg 看
+    文件名里的架构（产物名固定带 macos-x86_64 / macos-arm64）。"""
+    if package_format == "exe":
+        return "windows-x86_64"
+    if package_format == "dmg":
+        name = path.name.lower()
+        if "arm64" in name:
+            return "macos-arm64"
+        return "macos-x86_64"
+    return "linux-x86_64"
 
 
 def public_b64(private_key):
@@ -107,7 +118,7 @@ def cmd_sign(args):
     path = Path(args.file)
     fmt = args.format or guess_format(path)
     sha = sha256_file(path)
-    platform = args.platform or platform_for(fmt)
+    platform = args.platform or platform_for(fmt, path)
     signature = base64.b64encode(load_private(args.key).sign(manifest(args.version, platform, fmt, sha))).decode()
     Path(str(path) + ".sig").write_text(signature + "\n")
     print(signature)
@@ -119,7 +130,7 @@ def cmd_verify(args):
     path = Path(args.file)
     fmt = args.format or guess_format(path)
     signature = args.signature or Path(str(path) + ".sig").read_text().strip()
-    message = manifest(args.version, args.platform or platform_for(fmt), fmt, sha256_file(path))
+    message = manifest(args.version, args.platform or platform_for(fmt, path), fmt, sha256_file(path))
     try:
         key = Ed25519PublicKey.from_public_bytes(base64.b64decode(args.pubkey, validate=True))
         key.verify(base64.b64decode(signature, validate=True), message)
@@ -144,8 +155,8 @@ def main():
         s = sub.add_parser(name)
         s.add_argument("file")
         s.add_argument("--version", required=True, help="版本号，必须跟 admin 里建的发布一致")
-        s.add_argument("--platform", help="默认按格式推断：exe → windows-x86_64，其余 → linux-x86_64")
-        s.add_argument("--format", choices=["appimage", "deb", "exe"], help="默认按扩展名推断")
+        s.add_argument("--platform", help="默认按格式推断：exe → windows-x86_64，dmg 按文件名架构，其余 → linux-x86_64")
+        s.add_argument("--format", choices=["appimage", "deb", "exe", "dmg"], help="默认按扩展名推断")
         if name == "verify":
             s.add_argument("--pubkey", required=True)
             s.add_argument("--signature", help="默认读同名 .sig 文件")

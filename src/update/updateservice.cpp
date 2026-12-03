@@ -99,7 +99,10 @@ UpdateService::InstallKind UpdateService::installKind()
 
 QString UpdateService::platformId()
 {
-#ifdef Q_OS_WIN
+#if defined(Q_OS_MACOS)
+    // 服务端对应 Platform.MACOS_X86_64 / MACOS_ARM64；QSysInfo 报 x86_64 / arm64。
+    return QStringLiteral("macos-%1").arg(QSysInfo::currentCpuArchitecture());
+#elif defined(Q_OS_WIN)
     // 原来写死 linux-：Windows 版去查会拿到 Linux 的 AppImage 当成"有新版本"。
     // 服务端对应 server/releases/models.py 的 Platform.WINDOWS_X86_64，只配 exe 格式。
     return QStringLiteral("windows-%1").arg(QSysInfo::currentCpuArchitecture());
@@ -110,7 +113,10 @@ QString UpdateService::platformId()
 
 QString UpdateService::packageFormat()
 {
-#ifdef Q_OS_WIN
+#if defined(Q_OS_MACOS)
+    // macOS 发 dmg；自动替换还没做，升级窗口先提供下载。
+    return QStringLiteral("dmg");
+#elif defined(Q_OS_WIN)
     // Windows 只发安装器。便携版/开发构建也按 exe 去查：至少能告诉用户"有新版本"，升级窗口里
     // 给浏览器下载地址。
     return QStringLiteral("exe");

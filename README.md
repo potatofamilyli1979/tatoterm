@@ -67,7 +67,8 @@ TatoTerm 把这些收进一个窗口，并且尽量复用**你已经有的那条
 ## 安装
 
 - **Linux**：deb 包 / AppImage（用 `packaging/` 下的脚本构建）；
-- **Windows**：移植进行中（ConPTY 终端、凭据管理器、安装器），暂未提供正式安装包。
+- **macOS**：x86_64 / arm64 的 dmg，见 Releases（GitHub Actions 构建；未签名，首次打开需右键 →「打开」）；
+- **Windows**：x64 安装器（由 Windows 构建机产出）。
 
 系统依赖（Linux）：Qt 6、libssh、FreeRDP 3、libvncclient、spice-client-glib、qtkeychain、
 libsecret 等；打包脚本见 `packaging/`。

@@ -38,7 +38,7 @@ TatoTerm 把这些收进一个窗口，并且尽量复用**你已经有的那条
 ### 远程桌面
 
 - **RDP**（FreeRDP 3）、**VNC**（libvncclient）、**SPICE**（spice-gtk）；
-- 缩放模式、键鼠抓取、全屏、多显示器尺寸适配；
+- 缩放模式、键鼠抓取、全屏、分辨率适配；
 - SPICE 额外支持剪贴板、USB 重定向、目录映射；
 - 连接失败/断开在会话内提示原因，不弹全局对话框。
 
@@ -64,7 +64,7 @@ TatoTerm 把这些收进一个窗口，并且尽量复用**你已经有的那条
 
 ## 安装
 
-- **Linux**：deb 包 / AppImage，见 Releases；
+- **Linux**：deb 包 / AppImage（用 `packaging/` 下的脚本构建）；
 - **Windows**：移植进行中（ConPTY 终端、凭据管理器、安装器），暂未提供正式安装包。
 
 系统依赖（Linux）：Qt 6、libssh、FreeRDP 3、libvncclient、spice-client-glib、qtkeychain、

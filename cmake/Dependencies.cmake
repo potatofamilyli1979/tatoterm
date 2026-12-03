@@ -101,6 +101,52 @@ if(UNIX AND NOT APPLE)
         tatoterm_wrap_dep(fontconfig PkgConfig::FONTCONFIG)
     endif()
 
+elseif(APPLE)
+    # -----------------------------------------------------------------------
+    # macOS：依赖全部来自 Homebrew（CI 里 brew install），qtkeychain 没有能在
+    # 这里复用的公式（Homebrew 的 qtkeychain 可能链的是 Qt5），由 CI 用源码
+    # 对着同一份 Qt6 编一个，再通过 CMAKE_PREFIX_PATH 指过来。
+    #
+    # SPICE（spice-gtk）在 macOS 上没有可用的预编译包，先明确不支持；RDP/VNC
+    # 的客户端库 Homebrew 都有。
+    # -----------------------------------------------------------------------
+    find_package(Qt6Keychain REQUIRED)
+    tatoterm_wrap_dep(keychain Qt6Keychain::Qt6Keychain)
+    set(TATOTERM_QTKEYCHAIN_VERSION_STR "${Qt6Keychain_VERSION}")
+
+    find_package(PkgConfig REQUIRED)
+
+    pkg_check_modules(LIBSSH REQUIRED IMPORTED_TARGET libssh>=0.11)
+    tatoterm_wrap_dep(libssh PkgConfig::LIBSSH)
+    set(TATOTERM_LIBSSH_VERSION_STR "${LIBSSH_VERSION}")
+
+    if(TATOTERM_WITH_SPICE)
+        message(FATAL_ERROR
+            "macOS 构建暂不支持 SPICE（spice-gtk 没有可用的 macOS 包）。\n"
+            "配置时加 -DTATOTERM_WITH_SPICE=OFF。")
+    endif()
+
+    if(TATOTERM_WITH_VNC)
+        pkg_check_modules(VNC REQUIRED IMPORTED_TARGET libvncclient)
+        tatoterm_wrap_dep(vnc PkgConfig::VNC)
+        set(TATOTERM_VNC_VERSION_STR "${VNC_VERSION}")
+    endif()
+
+    if(TATOTERM_WITH_RDP)
+        # Homebrew 的 freerdp 装出来的 config 文件名跟 Windows 一样，按 config
+        # 文件名 find_package（理由见 Windows 分支里那段注释）。
+        find_package(FreeRDP CONFIG REQUIRED)
+        find_package(FreeRDP-Client CONFIG REQUIRED)
+        find_package(WinPR CONFIG REQUIRED)
+        tatoterm_wrap_dep(freerdp freerdp freerdp-client winpr)
+        set(TATOTERM_FREERDP_VERSION_STR "${FreeRDP_VERSION}")
+    endif()
+
+    find_package(Fontconfig QUIET)
+    if(Fontconfig_FOUND)
+        tatoterm_wrap_dep(fontconfig Fontconfig::Fontconfig)
+    endif()
+
 elseif(WIN32)
     # -----------------------------------------------------------------------
     # Windows：没有 pkg-config，各依赖来源不同，逐个说明

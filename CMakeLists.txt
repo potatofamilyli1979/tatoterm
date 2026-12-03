@@ -357,6 +357,19 @@ add_executable(tatoterm
 # 那段注释记了实测经过）。其它平台上这个属性会被忽略。
 set_target_properties(tatoterm PROPERTIES WIN32_EXECUTABLE ON)
 
+# macOS：做成 .app（CMake 默认 Info.plist 就够用，图标先用系统默认；打包时
+# macdeployqt 会把 Qt 框架和插件收进 bundle）。CMAKE_MACOSX_BUNDLE 在
+# add_executable 之前设置，属性由它初始化。
+if(APPLE)
+    set_target_properties(tatoterm PROPERTIES
+        MACOSX_BUNDLE ON
+        MACOSX_BUNDLE_BUNDLE_NAME "TatoTerm"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "com.tatoterm.app"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+    )
+endif()
+
 # exe 本身的图标与版本信息(资源管理器、任务栏固定、快捷方式、文件属性读的都是它)。
 # 以前 exe 里没有图标资源，拷出去显示成默认的空白程序图标。运行时的窗口/托盘图标
 # 是另一回事(main.cpp 的 setWindowIcon)。版本号跟 project(VERSION) 走。

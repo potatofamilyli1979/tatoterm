@@ -3,6 +3,9 @@
 
 #include <termios.h>
 #include <errno.h>
+#if defined(Q_OS_MACOS)
+#include <util.h> // openpty；macOS 没有 posix_openpt/grantpt/unlockpt
+#endif
 #if !defined(Q_OS_ANDROID) && !defined(Q_OS_FREEBSD)
 #include <utmpx.h>
 #endif
@@ -51,6 +54,25 @@ bool UnixPtyProcess::startProcess(const QString &shellPath, QStringList environm
 
     int rc = 0;
 
+#if defined(Q_OS_MACOS)
+    // macOS 的 pty 分配只有 openpty 这一条路：posix_openpt/grantpt/unlockpt/
+    // ptsname 都是 Linux/glibc 的扩展，macOS 的 libc 里没有。openpty 一次把
+    // master/slave 两个 fd 和 slave 名字都给出来，后面的 fcntl/termios 设置
+    // 跟 Linux 分支完全一致。
+    char slaveName[256] = {0};
+    int masterFd = -1;
+    int slaveFd = -1;
+    rc = ::openpty(&masterFd, &slaveFd, slaveName, nullptr, nullptr);
+    if (rc != 0 || masterFd < 0 || slaveFd < 0)
+    {
+        m_lastError = QString("UnixPty Error: openpty failed -> %1").arg(strerror(errno));
+        kill();
+        return false;
+    }
+    m_shellProcess.m_handleMaster = masterFd;
+    m_shellProcess.m_handleSlave = slaveFd;
+    m_shellProcess.m_handleSlaveName = QString::fromLocal8Bit(slaveName);
+#else
     m_shellProcess.m_handleMaster = ::posix_openpt(O_RDWR | O_NOCTTY);
     if (m_shellProcess.m_handleMaster <= 0)
     {
@@ -90,6 +112,7 @@ bool UnixPtyProcess::startProcess(const QString &shellPath, QStringList environm
         kill();
         return false;
     }
+#endif
 
     rc = fcntl(m_shellProcess.m_handleMaster, F_SETFD, FD_CLOEXEC);
     if (rc == -1)

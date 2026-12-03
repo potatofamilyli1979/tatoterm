@@ -25,6 +25,8 @@ jobs:
         with:
           version: "6.8.3"
           cache: true
+          # WebSockets 不在 qtbase 里（远程协助的实时通道用到），必须显式装。
+          modules: qtwebsockets
 
       - name: 安装 Homebrew 依赖
         run: |

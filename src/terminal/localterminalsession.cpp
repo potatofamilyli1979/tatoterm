@@ -5,6 +5,9 @@
 #include "terminal/experimental/termwidget.h"
 
 #include <QDir>
+#include <QTimer>
+
+#include <memory>
 
 LocalTerminalSession::LocalTerminalSession(CredentialStore *credentials, QWidget *parent)
     : TerminalSessionBase(credentials, parent)
@@ -21,6 +24,25 @@ LocalTerminalSession::LocalTerminalSession(CredentialStore *credentials, QWidget
     // 本地 shell 跟 SSH 一样注入 shell 集成：上报工作目录（OSC 7）和每条命令的
     // 退出码（OSC 133），状态栏的「命令失败 · 问 AI」对本地终端也就生效了。
     // 注入内容跟远端完全一致，设置也是同一个开关；默认关。
-    if (shellintegration::enabled() && terminalWidget() != nullptr)
-        terminalWidget()->sendInput(shellintegration::promptCommandLine().toUtf8());
+    //
+    // **不能在 start() 一返回就写 pty**：那时 shell 还没起完，内核的 tty 回显
+    // 会先把这行打出来，等 bash/readline 启动后又把输入缓冲里的同一行重画一遍
+    // ——截图里“脚本显示两次、实际只注入一次”就是这么来的。等第一段输出之后
+    // 再等 150ms 没有新输出（说明提示符已经画完、shell 在等输入）再注入，
+    // readline 就只会正常回显一次。
+    if (shellintegration::enabled() && terminalWidget() != nullptr) {
+        auto *quietTimer = new QTimer(this);
+        quietTimer->setSingleShot(true);
+        quietTimer->setInterval(150);
+        auto connection = std::make_shared<QMetaObject::Connection>();
+        *connection = connect(terminalWidget(), &TermWidget::incomingData, this,
+                              [quietTimer](const QByteArray &) { quietTimer->start(); });
+        connect(quietTimer, &QTimer::timeout, this, [this, quietTimer, connection]() {
+            QObject::disconnect(*connection);
+            quietTimer->stop();
+            quietTimer->deleteLater();
+            if (terminalWidget() != nullptr)
+                terminalWidget()->sendInput(shellintegration::promptCommandLine().toUtf8());
+        });
+    }
 }

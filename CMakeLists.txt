@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.16)
 # C：给 vterm 静态库用(libvterm 是纯 C 源码)——不声明这个语言，CMake 不会
 # 报错，只会静默把 .c 源文件从目标里丢掉，链接 tatoterm 时才会冒出一堆
 # vterm_* 符号未定义的错误，排查过一次，见 git log 里这一行的提交说明。
-project(tatoterm VERSION 0.9.0 LANGUAGES CXX C)
+project(tatoterm VERSION 0.9.1 LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -367,6 +367,9 @@ if(APPLE)
         MACOSX_BUNDLE_GUI_IDENTIFIER "com.tatoterm.app"
         MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        # 自定义 Info.plist：声明 zh_CN / zh_TW / en 三种本地化，macOS 才会
+        # 把系统语言正确交给 QLocale（见 core/translator.cpp 的注释）。
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Info.plist.in"
     )
 endif()
 

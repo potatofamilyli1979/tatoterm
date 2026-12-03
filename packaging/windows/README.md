@@ -20,7 +20,7 @@ libvncclient、MSYS2 的路径，以及 SPICE/VNC/RDP 开关）。脚本不替�
   **不用另外装**：`packaging/windows/languages/ChineseSimplified.isl` 跟着仓库走，脚本直接引用它。
 
 缺哪一项通常在 CMake 配置阶段就会报出来，不用等打包到一半。版本号取自 `CMakeLists.txt`
-的 `project(tatoterm VERSION ...)`，目前是 `0.9.0`，产物名会自动带上它。
+的 `project(tatoterm VERSION ...)`，目前是 `0.9.1`，产物名会自动带上它。
 
 **发布包必须带发布公钥**：配置时加 `-DTATOTERM_RELEASE_PUBKEY=<公钥>`（跟服务器 `.env` 里的
 `RELEASE_SIGNING_PUBLIC_KEY` 是同一把，公钥不是秘密；它存在构建目录的 CMakeCache 里，配一次即可）。

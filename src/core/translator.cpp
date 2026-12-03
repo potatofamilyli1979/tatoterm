@@ -3,6 +3,8 @@
 #include <QApplication>
 #include <QCoreApplication>
 #include <QDebug>
+#include <QProcess>
+#include <QRegularExpression>
 #include <QFile>
 #include <QLibraryInfo>
 #include <QLocale>
@@ -26,15 +28,60 @@ constexpr const char *kEnglish = "en";
 // 系统区域 → 我们支持的语言。zh 系按地区分简繁（TW/HK/MO 算繁体，其余算简体），
 // 其它语言一律落 en——我们只有这三种，日语法语之类选"跟随系统"就是英文界面，
 // 比给一屏看不懂的中文强。
-QString resolveSystemLanguage()
+QString normalizeLanguage(const QString &name)
 {
-    const QString name = QLocale::system().name(); // zh_CN / zh_TW / en_US / ja_JP ...
-    if (name.startsWith(QLatin1String("zh"))) {
-        if (name.contains(QLatin1String("TW")) || name.contains(QLatin1String("HK"))
-            || name.contains(QLatin1String("MO")))
+    if (name.isEmpty())
+        return QString();
+    if (name.startsWith(QLatin1String("zh"), Qt::CaseInsensitive)) {
+        if (name.contains(QLatin1String("Hant"), Qt::CaseInsensitive)
+            || name.contains(QLatin1String("TW"), Qt::CaseInsensitive)
+            || name.contains(QLatin1String("HK"), Qt::CaseInsensitive)
+            || name.contains(QLatin1String("MO"), Qt::CaseInsensitive))
             return QString::fromLatin1(kTraditional);
         return QString::fromLatin1(kSimplified);
     }
+    if (name.startsWith(QLatin1String("en"), Qt::CaseInsensitive))
+        return QString::fromLatin1(kEnglish);
+    return QString();
+}
+
+QString resolveSystemLanguage()
+{
+    // **按顺序取第一个能识别的语言**，不能“扫到中文就用中文”：一个把英文排在
+    // 首选的用户，uiLanguages() 里也可能带着 zh-Hans 作为后备，扫到就用会违背
+    // 他的选择。
+    //
+    // 优先 uiLanguages()：macOS 上应用包的本地化声明会影响 QLocale::system()，
+    // 但 uiLanguages() 反映的是用户的偏好语言列表；配合 Info.plist 里的
+    // CFBundleLocalizations，中文系统能稳定拿到中文。
+    const QLocale system = QLocale::system();
+    QStringList names = system.uiLanguages();
+    names << system.name();
+    for (const QString &name : names) {
+        const QString code = normalizeLanguage(name);
+        if (!code.isEmpty())
+            return code;
+    }
+
+#ifdef Q_OS_MACOS
+    // 极端情况下 Qt 报上来的两个来源都被压成英文（比如应用未声明本地化、
+    // 或者从 Finder 启动时 locale 环境缺失）。直接问系统偏好设置里的
+    // AppleLanguages，取第一项——它才是用户在“语言与地区”里排的顺序。
+    QProcess process;
+    process.start(QStringLiteral("defaults"),
+                  {QStringLiteral("read"), QStringLiteral("-g"), QStringLiteral("AppleLanguages")});
+    if (process.waitForFinished(500)) {
+        const QString output = QString::fromUtf8(process.readAllStandardOutput());
+        static const QRegularExpression firstLanguage(QStringLiteral("\"([A-Za-z-]+)\""));
+        const auto match = firstLanguage.match(output);
+        if (match.hasMatch()) {
+            const QString code = normalizeLanguage(match.captured(1));
+            if (!code.isEmpty())
+                return code;
+        }
+    }
+#endif
+
     return QString::fromLatin1(kEnglish);
 }
 

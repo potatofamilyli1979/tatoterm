@@ -1145,6 +1145,31 @@ void TermWidget::keyPressEvent(QKeyEvent *event)
     if (!m_vterm)
         return;
 
+#ifdef Q_OS_MACOS
+    // macOS 的修饰键映射跟 Linux/Windows 相反：物理 Command = Qt::ControlModifier，
+    // 物理 Control = Qt::MetaModifier。终端语义里的「Ctrl+C」指的是**物理 Control**，
+    // 而 Command+C 是复制。之前这里只看 Qt::ControlModifier，结果：
+    //   - 按物理 Ctrl+C 走不到控制字符分支，远端收不到 ^C；
+    //   - 按 Command+C 反而被当成 Ctrl+C，往远端发了 0x03（选中文字后按 Cmd+C
+    //     复制，远端就中断了）。
+    // 先按 macOS 习惯处理 Command 组合，再在下面把物理 Control 归一成 Ctrl。
+    if (event->modifiers() & Qt::ControlModifier) {
+        if (event->key() == Qt::Key_C) {
+            copySelection();
+            event->accept();
+            return;
+        }
+        if (event->key() == Qt::Key_V) {
+            pasteFromClipboard();
+            event->accept();
+            return;
+        }
+        // 其余 Command 组合（Cmd+K 之类）不能落进默认分支变成一个普通字符。
+        event->accept();
+        return;
+    }
+#endif
+
     // 复制/粘贴快捷键——跟 TerminalSessionBase 用的是同一套 ShortcutRegistry
     // id(terminal.copy/terminal.paste)，用户在设置页改的键位这里立刻生效。
     // TermWidget 自己的按键处理是我们自己的代码(不像 QTermWidget 是编译好的
@@ -1200,12 +1225,21 @@ void TermWidget::keyPressEvent(QKeyEvent *event)
     if (m_scrollOffset != 0)
         scrollToBottom();
 
+    // macOS 上把物理 Control（Qt 的 MetaModifier）当成终端的 Ctrl；Command
+    // 已经被上面的分支吃掉，不参与终端修饰位。
+    Qt::KeyboardModifiers terminalModifiers = event->modifiers();
+#ifdef Q_OS_MACOS
+    terminalModifiers &= ~Qt::ControlModifier;
+    if (event->modifiers() & Qt::MetaModifier)
+        terminalModifiers |= Qt::ControlModifier;
+#endif
+
     VTermModifier mod = VTERM_MOD_NONE;
-    if (event->modifiers() & Qt::ShiftModifier)
+    if (terminalModifiers & Qt::ShiftModifier)
         mod = static_cast<VTermModifier>(mod | VTERM_MOD_SHIFT);
-    if (event->modifiers() & Qt::AltModifier)
+    if (terminalModifiers & Qt::AltModifier)
         mod = static_cast<VTermModifier>(mod | VTERM_MOD_ALT);
-    if (event->modifiers() & Qt::ControlModifier)
+    if (terminalModifiers & Qt::ControlModifier)
         mod = static_cast<VTermModifier>(mod | VTERM_MOD_CTRL);
 
     switch (event->key()) {
@@ -1266,7 +1300,7 @@ void TermWidget::keyPressEvent(QKeyEvent *event)
         // 的实现)。用 event->key()(未经修饰键转换的物理键；Qt::Key 枚举里
         // 可打印 ASCII 范围的键值本来就等于对应字符的 ASCII 码，字母键固定是
         // 大写)转小写，让 libvterm 自己去做转换。
-        if ((event->modifiers() & Qt::ControlModifier) && event->key() >= Qt::Key_Space
+        if ((terminalModifiers & Qt::ControlModifier) && event->key() >= Qt::Key_Space
             && event->key() <= Qt::Key_AsciiTilde) {
             const uint32_t codepoint = static_cast<uint32_t>(QChar::toLower(static_cast<char16_t>(event->key())));
             vterm_keyboard_unichar(m_vterm, codepoint, mod);

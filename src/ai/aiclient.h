@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QJsonArray>
 #include <QNetworkAccessManager>
+#include <QNetworkReply> // QPointer<QNetworkReply> 需要完整类型（macOS/clang 强制）
 #include <QObject>
 #include <QPointer>
 #include <QString>

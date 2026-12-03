@@ -113,6 +113,8 @@ add_executable(tatoterm
     src/ai/aiclient.cpp
     src/ai/aipanel.h
     src/ai/aipanel.cpp
+    src/ai/markdownrender.h
+    src/ai/markdownrender.cpp
     src/style/theme.h
     src/style/theme.cpp
     src/style/cjkfontnormalizer.h

@@ -1,6 +1,7 @@
 #include "ai/aipanel.h"
 
 #include <QCheckBox>
+#include <QEvent>
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QJsonArray>
@@ -11,10 +12,12 @@
 #include <QPushButton>
 #include <QScrollBar>
 #include <QShortcut>
-#include <QTextEdit>
+#include <QTextBrowser>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include "ai/aiclient.h"
+#include "ai/markdownrender.h"
 #include "core/credentialstore.h"
 #include "style/theme.h"
 
@@ -84,11 +87,13 @@ AiPanel::AiPanel(CredentialStore *credentials, QWidget *parent) : QWidget(parent
     m_banner->hide();
     layout->addWidget(m_banner);
 
-    m_chat = new QTextEdit(this);
+    m_chat = new QTextBrowser(this);
     m_chat->setObjectName(QStringLiteral("AiChat"));
     m_chat->setReadOnly(true);
     m_chat->setAcceptRichText(true);
     m_chat->setFrameShape(QFrame::NoFrame);
+    // 回答里的链接点了直接在系统浏览器打开，而不是在只读富文本里"跳转"。
+    m_chat->setOpenExternalLinks(true);
     layout->addWidget(m_chat, 1);
 
     auto *contextRow = new QHBoxLayout;
@@ -122,24 +127,41 @@ AiPanel::AiPanel(CredentialStore *credentials, QWidget *parent) : QWidget(parent
     sendRow->addWidget(m_sendButton);
     layout->addLayout(sendRow);
 
+    // 流式输出每 80ms 最多重绘一次聊天区；逐字重绘整段 HTML 在长回答下会明显卡。
+    m_renderTimer = new QTimer(this);
+    m_renderTimer->setSingleShot(true);
+    m_renderTimer->setInterval(80);
+    connect(m_renderTimer, &QTimer::timeout, this, &AiPanel::renderChat);
+
     m_client = new AiClient(this);
-    connect(m_client, &AiClient::delta, this, &AiPanel::appendAssistantText);
+    connect(m_client, &AiClient::delta, this, [this](const QString &delta) {
+        if (m_streamingIndex < 0 || m_streamingIndex >= m_messages.size())
+            return;
+        m_messages[m_streamingIndex].text += delta;
+        m_lastAnswer += delta;
+        updateActions();
+        scheduleRender();
+    });
     connect(m_client, &AiClient::finished, this, [this]() {
         m_streaming = false;
-        // 只给聊天区补空行，不要写进 m_lastAnswer——那份是"复制回答"的内容，
-        // 尾部多两个换行复制出去很难看。
-        if (!m_lastAnswer.isEmpty()) {
-            m_chat->moveCursor(QTextCursor::End);
-            m_chat->insertPlainText(QStringLiteral("\n\n"));
+        m_renderTimer->stop();
+        m_streamingIndex = -1;
+        if (m_lastAnswer.trimmed().isEmpty()) {
+            dropEmptyAssistant();
+            appendMessage(Role::System, tr("AI 没有返回内容。"));
+        } else {
+            renderChat();
         }
         m_sendButton->setEnabled(true);
         m_stopButton->hide();
         updateActions();
-        m_chat->verticalScrollBar()->setValue(m_chat->verticalScrollBar()->maximum());
     });
     connect(m_client, &AiClient::failed, this, [this](const QString &message) {
         m_streaming = false;
-        appendSystem(tr("请求失败：%1").arg(message), true);
+        m_renderTimer->stop();
+        m_streamingIndex = -1;
+        dropEmptyAssistant();
+        appendMessage(Role::Error, tr("请求失败：%1").arg(message));
         m_sendButton->setEnabled(true);
         m_stopButton->hide();
         updateActions();
@@ -149,8 +171,10 @@ AiPanel::AiPanel(CredentialStore *credentials, QWidget *parent) : QWidget(parent
     connect(m_stopButton, &QPushButton::clicked, this, &AiPanel::stop);
     connect(m_settingsButton, &QPushButton::clicked, this, &AiPanel::settingsRequested);
     connect(m_clearButton, &QPushButton::clicked, this, [this]() {
-        m_chat->clear();
+        m_messages.clear();
         m_lastAnswer.clear();
+        m_streamingIndex = -1;
+        renderChat();
         updateActions();
     });
     connect(m_copyButton, &QPushButton::clicked, this, [this]() {
@@ -246,6 +270,10 @@ void AiPanel::send()
     appendUser(question);
     m_input->clear();
     m_lastAnswer.clear();
+    // 先把空的 AI 消息挂上去：流式的增量直接往这条里追加，角色标签只出现一次。
+    m_messages.append({Role::Assistant, QString()});
+    m_streamingIndex = m_messages.size() - 1;
+    renderChat();
     updateActions();
 
     QJsonObject systemMessage;
@@ -280,7 +308,10 @@ void AiPanel::stop()
         return;
     m_client->abort();
     m_streaming = false;
-    appendSystem(tr("已停止。"));
+    m_renderTimer->stop();
+    m_streamingIndex = -1;
+    dropEmptyAssistant();
+    appendMessage(Role::System, tr("已停止。"));
     m_sendButton->setEnabled(true);
     m_stopButton->hide();
     updateActions();
@@ -300,36 +331,90 @@ QString AiPanel::buildContext() const
 
 void AiPanel::appendSystem(const QString &text, bool error)
 {
-    const QString color = error ? QStringLiteral("#b03030") : mutedColor();
-    m_chat->moveCursor(QTextCursor::End);
-    m_chat->insertHtml(QStringLiteral("<p style='color:%1;'>%2</p>")
-                           .arg(color, text.toHtmlEscaped().replace(QLatin1Char('\n'), QStringLiteral("<br>"))));
-    m_chat->verticalScrollBar()->setValue(m_chat->verticalScrollBar()->maximum());
+    appendMessage(error ? Role::Error : Role::System, text);
 }
 
 void AiPanel::appendUser(const QString &text)
 {
-    m_chat->moveCursor(QTextCursor::End);
-    m_chat->insertHtml(QStringLiteral("<p><b style='color:%1;'>你</b></p>").arg(roleColor()));
-    m_chat->insertPlainText(text);
-    m_chat->insertPlainText(QStringLiteral("\n\n"));
-    m_chat->verticalScrollBar()->setValue(m_chat->verticalScrollBar()->maximum());
+    appendMessage(Role::User, text);
 }
 
-void AiPanel::beginAssistant()
+void AiPanel::appendMessage(Role role, const QString &text)
 {
-    m_chat->moveCursor(QTextCursor::End);
-    m_chat->insertHtml(QStringLiteral("<p><b style='color:%1;'>AI</b></p>").arg(roleColor()));
+    m_messages.append({role, text});
+    renderChat();
 }
 
-void AiPanel::appendAssistantText(const QString &text)
+void AiPanel::scheduleRender()
 {
-    if (m_lastAnswer.isEmpty())
-        beginAssistant();
-    m_lastAnswer += text;
-    m_chat->moveCursor(QTextCursor::End);
-    m_chat->insertPlainText(text);
-    m_chat->verticalScrollBar()->setValue(m_chat->verticalScrollBar()->maximum());
+    if (m_renderTimer != nullptr && !m_renderTimer->isActive())
+        m_renderTimer->start();
+}
+
+void AiPanel::dropEmptyAssistant()
+{
+    if (!m_messages.isEmpty() && m_messages.last().role == Role::Assistant
+        && m_messages.last().text.trimmed().isEmpty()) {
+        m_messages.removeLast();
+    }
+}
+
+void AiPanel::renderChat()
+{
+    if (m_chat == nullptr)
+        return; // 构造过程中可能先收到 StyleChange
+    markdownrender::Style style;
+    style.text = theme::text();
+    style.muted = theme::textAlpha(55);
+    // 深色主题下 accent700 太暗，改用更亮的 accent400；判断依据是文字色的明度。
+    const bool dark = theme::text().lightness() > 128;
+    style.accent = dark ? theme::accent400() : theme::accent700();
+    const QColor bg = theme::bg();
+    const QColor fg = theme::text();
+    const auto mix = [](int a, int b) { return (a * 92 + b * 8) / 100; };
+    style.codeBackground = QColor(mix(bg.red(), fg.red()), mix(bg.green(), fg.green()), mix(bg.blue(), fg.blue()));
+    style.codeBorder = style.accent;
+    style.monoFamily = theme::monoFont(10).family();
+
+    QScrollBar *bar = m_chat->verticalScrollBar();
+    const bool atBottom = bar->value() >= bar->maximum() - 8;
+
+    QString html = QStringLiteral("<html><body style=\"color:%1; font-size:13px;\">").arg(style.text.name());
+    for (const Message &message : m_messages) {
+        switch (message.role) {
+        case Role::User:
+        case Role::Assistant: {
+            const QString label = message.role == Role::User ? tr("你") : tr("AI");
+            html += QStringLiteral("<p style=\"margin:10px 0 2px; font-weight:600; color:%1;\">%2</p>")
+                        .arg(style.accent.name(), label);
+            html += markdownrender::toHtml(message.text, style);
+            break;
+        }
+        case Role::System:
+        case Role::Error: {
+            const QString color = message.role == Role::Error ? QStringLiteral("#c0392b") : style.muted.name();
+            QString text = message.text.toHtmlEscaped();
+            text.replace(QLatin1Char('\n'), QStringLiteral("<br>"));
+            html += QStringLiteral("<p style=\"margin:6px 0; font-size:12px; color:%1;\">%2</p>")
+                        .arg(color, text);
+            break;
+        }
+        }
+    }
+    html += QStringLiteral("</body></html>");
+
+    m_chat->setHtml(html);
+    if (atBottom)
+        bar->setValue(bar->maximum());
+    else
+        bar->setValue(qMin(bar->value(), bar->maximum()));
+}
+
+void AiPanel::changeEvent(QEvent *event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::StyleChange || event->type() == QEvent::PaletteChange)
+        renderChat();
 }
 
 void AiPanel::updateActions()

@@ -1,10 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有十七个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有十八个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
 `upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
 `kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
-`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
@@ -26,7 +26,22 @@ tools/build_against_app.sh tools/unit-tests/host_facts.cpp /tmp/host_facts
 /tmp/host_facts
 ```
 
-## `osc133.cpp` —— Shell 集成：从字节流里捞命令退出码
+## `ai_markdown.cpp` —— AI 回答的 Markdown 渲染
+
+聊天区之前把模型输出原样 `insertPlainText`，于是 `## 原因`、```bash 围栏、`**粗体**`
+全都以源码形式堆在屏幕上。现在 `src/ai/markdownrender.cpp` 按行渲染成 QTextEdit
+能吃的 HTML 子集（标题/段落/列表/围栏代码块/行内代码/粗斜体/链接/引用/分隔线），
+流式输出时 80ms 合并重绘一次，未闭合的围栏按"代码块延续到结尾"处理。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/ai_markdown.cpp /tmp/ai_markdown
+QT_QPA_PLATFORM=offscreen /tmp/ai_markdown
+```
+
+覆盖：标题、围栏（含未闭合）、行内代码、粗体、有序/无序列表、链接、HTML 转义、
+引用与分隔线。
+
+## `osc133.cpp`、`ai_markdown.cpp` —— Shell 集成：从字节流里捞命令退出码
 
 远端 shell 被注入一行设置后，每条命令结束会发 `OSC 133;D;<exit>`。TermWidget
 在 libvterm 的 unrecognised-OSC 回调节点解析它，`shellCommandFinished(int)` 往
@@ -40,7 +55,7 @@ tools/build_against_app.sh tools/unit-tests/osc133.cpp /tmp/osc133
 QT_QPA_PLATFORM=offscreen /tmp/osc133
 ```
 
-## `kb_delete_tombstone.cpp`、`osc133.cpp` —— 删掉的文档不能被云端版本复活
+## `kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp` —— 删掉的文档不能被云端版本复活
 
 用户反馈"删除文档弹冲突框，选保留云端/保留本地都删不掉"。根因是一条链：
 pull 把刚删掉的文档又落回本地 → 同一批 push 里既推文档又推墓碑 → 服务端按

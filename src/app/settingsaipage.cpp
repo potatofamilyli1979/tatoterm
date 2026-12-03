@@ -66,9 +66,9 @@ SettingsAiPage::SettingsAiPage(CredentialStore *credentials, QWidget *parent)
     // 它会改动远端 shell 的 PROMPT_COMMAND，所以默认关、要在这一页显式打开，
     // 并且能查看到底往远端敲了什么。
     m_shellIntegration = new QCheckBox(this);
-    m_shellIntegration->setChecked(QSettings().value(QStringLiteral("ssh/shellIntegration"), false).toBool());
+    m_shellIntegration->setChecked(shellintegration::enabled());
     connect(m_shellIntegration, &QCheckBox::toggled, this, [](bool checked) {
-        QSettings().setValue(QStringLiteral("ssh/shellIntegration"), checked);
+        shellintegration::setEnabled(checked);
     });
     m_viewScript = new QPushButton(tr("查看脚本"), this);
     theme::styleButton(m_viewScript, theme::ButtonVariant::Ghost);
@@ -88,7 +88,8 @@ SettingsAiPage::SettingsAiPage(CredentialStore *credentials, QWidget *parent)
     shellLayout->addWidget(m_viewScript);
     auto *shellSettingRow = settingswidgets::makeSettingsRow(
         this, tr("Shell 集成"),
-        tr("SSH 会话上报工作目录与命令退出码（AI 助手判断命令失败用）。下次连接生效，目前支持 bash / zsh"),
+        tr("本地终端与 SSH 会话上报工作目录和命令退出码（AI 助手判断命令失败用）。"
+           "下次打开会话生效，目前支持 bash / zsh"),
         shellRow);
     settingswidgets::markLastRow(shellSettingRow);
     rows->addWidget(shellSettingRow);

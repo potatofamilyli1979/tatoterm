@@ -63,6 +63,9 @@ public:
     void askAssistant(const QString &prefill) override;
 
 protected:
+    // 本地会话注入 shell 集成脚本需要往终端写字节；SSH 走自己的 worker，不用这个。
+    TermWidget *terminalWidget() const { return m_term; }
+
     struct LaunchParams
     {
         QString program;

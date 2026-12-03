@@ -109,7 +109,7 @@ SshSession::SshSession(const SshConnectParams &params, CredentialStore *credenti
         setState(ConnectionState::Connected);
         // 用户显式开过 shell 集成才注入。默认关——往别人的 shell 里敲东西不是
         // 可以顺手替他决定的事。见 ssh/shellintegration.h。
-        if (QSettings().value(QStringLiteral("ssh/shellIntegration"), false).toBool())
+        if (shellintegration::enabled())
             m_worker->sendData(shellintegration::promptCommandLine().toUtf8());
     });
     connect(m_worker, &SshWorker::errorOccurred, this, [this, term, logTarget](const QString &message) {

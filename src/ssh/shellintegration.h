@@ -1,19 +1,39 @@
 #pragma once
 
+#include <QSettings>
 #include <QString>
 
-// 客户端往远端 shell 注入一行设置，做两件事：
+// 客户端往用户的 shell（本地终端或远端 SSH 会话）注入一行设置，做两件事：
 //   1. 每次提示符上报工作目录（OSC 7）——「跟随 cd」用；
 //   2. 每条命令结束上报退出码（OSC 133 的 D 标记）——AI 助手判断"上一条命令
 //      失败了"用。
-// 很多服务器两样都不发：systemd 的 OSC 3008 profile 脚本是 256+ 才有的，而
+// 很多 shell 两样都不发：systemd 的 OSC 3008 profile 脚本是 256+ 才有的，而
 // bash 自己从来不发 OSC 7。VS Code 的 shell integration 是同一个思路。
+// 本地终端与 SSH 用同一个开关（terminal/shellIntegration，旧键 ssh/shellIntegration
+// 作为回退），注入内容完全一致。
 //
 // **这是会改动用户远端环境的操作，必须显式同意**，所以默认关闭，由
 // QSettings 的 ssh/shellIntegration 控制，第一次启用时还要弹一次确认并把要发
 // 的原文摊给用户看。不要改成默认开。
 namespace shellintegration
 {
+// 这个开关现在同时管本地终端和 SSH——两边都是"往用户的 shell 里注入一行设置"。
+// 旧版本只写 `ssh/shellIntegration`，读取时优先新键、回退旧键，升级后不用重开。
+inline bool enabled()
+{
+    QSettings settings;
+    if (settings.contains(QStringLiteral("terminal/shellIntegration")))
+        return settings.value(QStringLiteral("terminal/shellIntegration")).toBool();
+    return settings.value(QStringLiteral("ssh/shellIntegration"), false).toBool();
+}
+
+inline void setEnabled(bool on)
+{
+    QSettings settings;
+    settings.setValue(QStringLiteral("terminal/shellIntegration"), on);
+    settings.remove(QStringLiteral("ssh/shellIntegration"));
+}
+
 // 会话建立后往远端 shell 敲的那一行。几个刻意的选择：
 //
 // - **开头有一个空格**：Debian/Ubuntu 的默认 HISTCONTROL 是 ignoreboth，

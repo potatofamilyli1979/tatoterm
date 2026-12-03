@@ -4,8 +4,10 @@
 UI 设计定稿见 `design/TatoTerm 跨平台工具设计/`（下称"设计稿"，方案 3a 为准，2a 为旧方案对比）。
 
 本文档合并了：初版技术选型讨论、SPICE/VNC 范围调整、设计稿（UI 稿 v2 + 尺寸标注 4a +
-交互规格 5a）里的结构性约定。账号同步 + 论坛后端（Phase 6，Django + DRF，`server/` 目录）
-的详细设计见 [`docs/SERVER_ARCHITECTURE.md`](SERVER_ARCHITECTURE.md)。
+交互规格 5a）里的结构性约定。账号同步 + 论坛后端（Phase 6，Django + DRF）的代码
+**已拆到独立的私有仓库** <https://github.com/potatofamilyli1979/tatoterm-server>，
+本仓库不再包含 `server/`；协议与数据模型的说明仍保留在
+[`docs/SERVER_ARCHITECTURE.md`](SERVER_ARCHITECTURE.md)。
 
 ## 1. 技术选型
 

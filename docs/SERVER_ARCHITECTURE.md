@@ -1,8 +1,12 @@
 # TatoTerm 后端架构（Phase 6：账号同步 + 论坛）
 
 对应 `docs/ARCHITECTURE.md` 里的 Phase 6a——账号系统、连接配置同步、三板块论坛的
-Django 后端，代码在仓库根目录下的 `server/`，跟 `src/`(Qt 客户端) 平级、同一个仓库，
-但技术栈和部署生命周期完全独立。
+Django 后端。
+
+**代码在独立的私有仓库 <https://github.com/potatofamilyli1979/tatoterm-server>**，
+不再跟 Qt 客户端放在同一个仓库（技术栈和部署生命周期本来就完全独立）。这份文档
+保留在客户端仓库里，是因为客户端的 `SyncClient`/`ProfileStore` 要按同一份协议
+对齐字段和 LWW/墓碑语义。
 
 ## 1. 技术选型
 

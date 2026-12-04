@@ -77,9 +77,9 @@ void WindowControlButton::paintEvent(QPaintEvent *)
         break;
     case Glyph::Plus:
         // 比窗口按钮的 10px 图形大一档：tab 条上的「+」旁边没有文字，
-        // 10px 看起来太小，用 16px。
-        painter.drawLine(QPointF(cx - 8, cy), QPointF(cx + 8, cy));
-        painter.drawLine(QPointF(cx, cy - 8), QPointF(cx, cy + 8));
+        // 10px 看起来太小，用 12px。
+        painter.drawLine(QPointF(cx - 6, cy), QPointF(cx + 6, cy));
+        painter.drawLine(QPointF(cx, cy - 6), QPointF(cx, cy + 6));
         break;
     }
 }

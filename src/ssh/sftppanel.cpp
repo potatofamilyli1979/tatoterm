@@ -16,7 +16,11 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QLocale>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QMenu>
+#include <QMimeData>
+#include <QUrl>
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QDir>
@@ -174,6 +178,12 @@ void SftpPanel::buildUi()
     m_tree->setRootIsDecorated(true);
     m_tree->setUniformRowHeights(true);
     m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
+    // 拖拽上传：本地文件拖到目录树，上传到当前远端目录。目录树自己不吃 drop，
+    // 在 viewport 的事件过滤器里处理。
+    setAcceptDrops(true);
+    m_tree->setAcceptDrops(true);
+    m_tree->viewport()->setAcceptDrops(true);
+    m_tree->viewport()->installEventFilter(this);
     root->addWidget(m_tree, 1);
 
     connect(m_tree, &QTreeWidget::itemExpanded, this, [this](QTreeWidgetItem *item) {
@@ -688,4 +698,38 @@ void SftpPanel::promptDownload(const QString &path, bool isDir)
             return;
     }
     m_worker->requestSftpDownload(path, dir, isDir);
+}
+
+
+bool SftpPanel::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_tree->viewport()) {
+        if (event->type() == QEvent::DragEnter) {
+            auto *drag = static_cast<QDragEnterEvent *>(event);
+            if (drag->mimeData()->hasUrls()) {
+                drag->acceptProposedAction();
+                return true;
+            }
+        } else if (event->type() == QEvent::DragMove) {
+            auto *drag = static_cast<QDragMoveEvent *>(event);
+            if (drag->mimeData()->hasUrls()) {
+                drag->acceptProposedAction();
+                return true;
+            }
+        } else if (event->type() == QEvent::Drop) {
+            auto *drop = static_cast<QDropEvent *>(event);
+            if (!drop->mimeData()->hasUrls())
+                return false;
+            for (const QUrl &url : drop->mimeData()->urls()) {
+                if (!url.isLocalFile())
+                    continue;
+                const QString localPath = url.toLocalFile();
+                const bool isDir = QFileInfo(localPath).isDir();
+                m_worker->requestSftpUpload(localPath, m_currentPath, isDir);
+            }
+            drop->acceptProposedAction();
+            return true;
+        }
+    }
+    return QWidget::eventFilter(watched, event);
 }

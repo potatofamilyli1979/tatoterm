@@ -64,6 +64,7 @@ private slots:
     void handleFailed(const QString &operation, const QString &message);
 
 protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     // 第一次真正被显示出来的时候才去列目录 —— SFTP 通道是按需建立的，面板
     // 没打开就不该碰远端。

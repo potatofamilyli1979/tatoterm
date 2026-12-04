@@ -30,6 +30,9 @@ constexpr int kPreviewDelayMs = 400;
 // 发行版图标的逻辑尺寸。tab 高 40、文字 15px 左右，14px 的图标跟它齐平；
 // 再大就会把标题挤到省略号。
 constexpr int kOsIconSize = 14;
+// 连接 tab 上的品牌 logo 尺寸，以及它和字标之间的间距。
+constexpr int kBrandIconSize = 14;
+constexpr int kBrandGap = 6;
 } // namespace
 
 TabItem::TabItem(Kind kind, QWidget *parent) : QWidget(parent), m_kind(kind)
@@ -112,7 +115,8 @@ QSize TabItem::sizeHint() const
         // 宽度跟着字标实际渲染宽度走，不用写死的常量——换了界面字体或者开了
         // 缩放之后，写死的宽度会把字裁掉。
         const QFontMetrics fm(theme::brandFont(13, QFont::Bold));
-        const int content = kHPad() * 2 + fm.horizontalAdvance(QStringLiteral("TATOTERM"));
+        const int content = kHPad() * 2 + kBrandIconSize + kBrandGap
+                            + fm.horizontalAdvance(QStringLiteral("TATOTERM"));
         return QSize(qMax(theme::kConnectionTabWidth, content), theme::kTopBarHeight);
     }
     // Session：按文字内容估一个宽度，clamp 到 min/max 之间。尺寸标注 4a 里
@@ -202,7 +206,20 @@ void TabItem::paintEvent(QPaintEvent * /*event*/)
         QFont f = theme::brandFont(13, QFont::Bold);
         p.setFont(f);
         p.setPen(theme::text());
-        p.drawText(r, Qt::AlignCenter, QStringLiteral("TATOTERM"));
+        const QFontMetrics fm(f);
+        const QString brand = QStringLiteral("TATOTERM");
+        const int textWidth = fm.horizontalAdvance(brand);
+        const int total = kBrandIconSize + kBrandGap + textWidth;
+        const int x = (r.width() - total) / 2;
+        static const QIcon brandIcon(QStringLiteral(":/icons/16.png"));
+        const QPixmap brandPixmap =
+            brandIcon.pixmap(QSize(kBrandIconSize, kBrandIconSize), devicePixelRatioF());
+        if (!brandPixmap.isNull()) {
+            p.drawPixmap(QRect(x, (r.height() - kBrandIconSize) / 2, kBrandIconSize, kBrandIconSize),
+                         brandPixmap);
+        }
+        p.drawText(QRect(x + kBrandIconSize + kBrandGap, 0, textWidth + 2, r.height()),
+                   Qt::AlignVCenter | Qt::AlignLeft, brand);
         p.setOpacity(1.0);
         return;
     }

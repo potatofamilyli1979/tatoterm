@@ -2,9 +2,7 @@
 #include "app/windowcontrolbutton.h"
 
 #include <QHBoxLayout>
-#include <QLabel>
 #include <QMouseEvent>
-#include <QPixmap>
 #include <QToolButton>
 #include <QWindow>
 
@@ -28,16 +26,9 @@ TopBar::TopBar(QWidget *parent) : QWidget(parent)
     layout->setContentsMargins(theme::kSpace3(), 0, 0, 0);
     layout->setSpacing(0);
 
-    // 设计稿里这里原来是一个纯 accent 色方块占位——正式图标资产定下来之后
-    // 换成真的品牌图标(assets/icons.qrc 里 16px 那张，跟这个坑位的尺寸最
-    // 接近，缩放到 14px 显示，比继续用一个纯色方块更接近最终视觉)。
-    auto *logo = new QLabel(this);
-    logo->setFixedSize(14, 14);
-    logo->setPixmap(QPixmap(QStringLiteral(":/icons/16.png"))
-                         .scaled(14, 14, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-    layout->addWidget(logo);
-    layout->addSpacing(theme::kSpace3());
-
+    // 品牌 logo 不再单独占一个坑位——它已经并进连接 tab，画在 "TATOTERM"
+    // 字标左边（见 TabItem::paintEvent() 的 Connection 分支）。这样左上角
+    // 从"logo + 一段空白 + tab"变成"一个带 logo 的 tab"，省出一截标题栏宽度。
     m_tabBar = new TabBar(this);
     layout->addWidget(m_tabBar);
 

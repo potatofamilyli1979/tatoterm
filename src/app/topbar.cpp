@@ -1,5 +1,5 @@
 #include "app/topbar.h"
-#include "app/windowclosebutton.h"
+#include "app/windowcontrolbutton.h"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -14,8 +14,8 @@
 TopBar::TopBar(QWidget *parent) : QWidget(parent)
 {
     setAttribute(Qt::WA_StyledBackground, true);
-    // 背景/边框/按钮悬停色都交给 assets/qss/tatoterm-light.qss 的
-    // #TitleBar/#WindowButton/#WindowButtonClose 规则，不再自己拼 QSS。
+    // 背景/边框交给 assets/qss/tatoterm-light.qss 的 #TitleBar 规则；三个
+    // 窗口控制按钮是 WindowControlButton 自绘的（不依赖文字/调色板组）。
     setObjectName(QStringLiteral("TitleBar"));
     setFixedHeight(theme::kTopBarHeight);
     setMouseTracking(true);
@@ -45,21 +45,15 @@ TopBar::TopBar(QWidget *parent) : QWidget(parent)
     // TopBar 自己身上，由下面的 mousePressEvent 发起 startSystemMove()。
     layout->addStretch(1);
 
-    auto *minimizeButton = new QToolButton(this);
-    minimizeButton->setText(QStringLiteral("—"));
-    minimizeButton->setObjectName(QStringLiteral("WindowButton"));
-    minimizeButton->setFixedSize(theme::kWindowButtonWidth, theme::kWindowButtonHeight);
+    auto *minimizeButton = new WindowControlButton(WindowControlButton::Glyph::Minimize, this);
     connect(minimizeButton, &QToolButton::clicked, this, &TopBar::minimizeRequested);
     layout->addWidget(minimizeButton);
 
-    m_maximizeButton = new QToolButton(this);
-    m_maximizeButton->setText(QStringLiteral("▢"));
-    m_maximizeButton->setObjectName(QStringLiteral("WindowButton"));
-    m_maximizeButton->setFixedSize(theme::kWindowButtonWidth, theme::kWindowButtonHeight);
+    m_maximizeButton = new WindowControlButton(WindowControlButton::Glyph::Maximize, this);
     connect(m_maximizeButton, &QToolButton::clicked, this, &TopBar::maximizeRestoreRequested);
     layout->addWidget(m_maximizeButton);
 
-    auto *closeButton = new WindowCloseButton(this);
+    auto *closeButton = new WindowControlButton(WindowControlButton::Glyph::Close, this);
     connect(closeButton, &QToolButton::clicked, this, &TopBar::closeRequested);
     layout->addWidget(closeButton);
     layout->addSpacing(theme::kSpace2());
@@ -67,8 +61,8 @@ TopBar::TopBar(QWidget *parent) : QWidget(parent)
 
 void TopBar::setMaximizedState(bool isMaximized)
 {
-    m_maximizeButton->setText(isMaximized ? QStringLiteral("❐") : QStringLiteral("▢"));
-    m_maximizeButton->setToolTip(isMaximized ? tr("向下还原") : tr("最大化"));
+    m_maximizeButton->setGlyph(isMaximized ? WindowControlButton::Glyph::Restore
+                                           : WindowControlButton::Glyph::Maximize);
 }
 
 // 窗口拖动的实现和踩坑记录完整照搬自 cmcc-spice-poc 的 TitleBar

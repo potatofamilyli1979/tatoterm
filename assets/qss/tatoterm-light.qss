@@ -69,23 +69,6 @@ QToolTip {
   font-family: "Barlow Condensed", "Barlow", sans-serif;
   font-weight: 600; font-size: 15px;
 }
-/* WindowButtonClose 也要吃这条基础规则(尺寸/默认色跟其它两个按钮一致)，
- * 只有 hover 态单独覆盖成 accent 底色——两个 objectName 都写进选择器，
- * 因为 Qt 的 QSS 里一个 widget 只能有一个 objectName，没法用 HTML class
- * 那种多标签叠加写法。 */
-#WindowButton, #WindowButtonClose {
-  background: transparent; border: none;
-  min-width: 28px; max-width: 28px; min-height: 22px; max-height: 22px;
-  color: rgba(29, 31, 32, 0.60);
-}
-/* 关闭按钮的 ✕ 用不透明的前景色：原来 60% 透明的深色在浅色标题栏上几乎
- * 看不见（用户反馈弹窗右上角的 ✕ 要悬停才看得清）。浅色主题深色 ✕，
- * 深色主题浅色 ✕，见 dark.qss。 */
-#WindowButtonClose { color: #1d1f20; font-weight: 500; }
-#WindowButton:hover { background: rgba(29, 31, 32, 0.07); }
-#WindowButton:pressed { background: rgba(29, 31, 32, 0.14); }
-#WindowButtonClose:hover { background: #5980a6; color: #f2f2f3; }
-
 QTabWidget::pane { border: none; }
 QTabBar { qproperty-drawBase: 0; background: transparent; }
 QTabBar::tab {

@@ -4,7 +4,7 @@
 #include <QWidget>
 
 class TabBar;
-class QToolButton;
+class WindowControlButton;
 
 // 整条 40px 高的顶栏——logo 方块 + TabBar(纯 tab 逻辑) + 可拖拽空白区(撑开
 // 窗口移动区) + 窗口控制按钮(—/□/✕)。对应设计稿"tab 条并入自绘标题栏，
@@ -39,7 +39,7 @@ protected:
 
 private:
     TabBar *m_tabBar = nullptr;
-    QToolButton *m_maximizeButton = nullptr;
+    WindowControlButton *m_maximizeButton = nullptr;
 
     bool m_dragging = false;
     QPoint m_dragStartGlobalPos;

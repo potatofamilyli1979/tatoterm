@@ -1,5 +1,5 @@
 #include "app/framelessdialog.h"
-#include "app/windowclosebutton.h"
+#include "app/windowcontrolbutton.h"
 
 #include <QEvent>
 #include <QHBoxLayout>
@@ -106,7 +106,7 @@ FramelessDialog::FramelessDialog(QWidget *parent) : QDialog(parent)
     m_titleLabel->setFont(theme::headingFont(15));
     headerLayout->addWidget(m_titleLabel);
     headerLayout->addStretch(1);
-    auto *closeButton = new WindowCloseButton(header);
+    auto *closeButton = new WindowControlButton(WindowControlButton::Glyph::Close, header);
     connect(closeButton, &QToolButton::clicked, this, &FramelessDialog::reject);
     headerLayout->addWidget(closeButton);
     cardLayout->addWidget(header);

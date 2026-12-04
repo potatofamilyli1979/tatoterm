@@ -656,6 +656,93 @@ bool TermWidget::getCellAt(int viewRow, int col, VTermScreenCell &out) const
     return vterm_screen_get_cell(m_vtermScreen, pos, &out) != 0;
 }
 
+QString TermWidget::linePlainTextAt(int globalLine, QVector<int> *charToCell) const
+{
+    QString text;
+    if (charToCell != nullptr)
+        charToCell->clear();
+
+    const int scrollback = static_cast<int>(m_scrollback.size());
+    auto appendCell = [&](const VTermScreenCell &cell, int col) {
+        if (cell.width == 0)
+            return; // 宽字符的续格
+        text += cell.chars[0] != 0 ? QChar(static_cast<char16_t>(cell.chars[0])) : QLatin1Char(' ');
+        if (charToCell != nullptr)
+            charToCell->append(col);
+    };
+
+    if (globalLine < scrollback) {
+        const ScrollbackLine &line = m_scrollback[static_cast<size_t>(globalLine)];
+        for (int col = 0; col < line.cells.size(); ++col)
+            appendCell(line.cells.at(col), col);
+        return text;
+    }
+
+    const int row = globalLine - scrollback;
+    if (row < 0 || row >= m_rows)
+        return text;
+    for (int col = 0; col < m_cols; ++col) {
+        VTermScreenCell cell{};
+        vterm_screen_get_cell(m_vtermScreen, VTermPos{row, col}, &cell);
+        appendCell(cell, col);
+    }
+    return text;
+}
+
+bool TermWidget::findText(const QString &needle, bool forward)
+{
+    if (needle.isEmpty()) {
+        clearSearchSelection();
+        return false;
+    }
+    if (needle != m_searchNeedle) {
+        m_searchNeedle = needle;
+        m_searchMatches.clear();
+        m_searchIndex = -1;
+        const int total = static_cast<int>(m_scrollback.size()) + m_rows;
+        for (int line = 0; line < total; ++line) {
+            QVector<int> charToCell;
+            const QString text = linePlainTextAt(line, &charToCell);
+            int pos = 0;
+            while ((pos = text.indexOf(needle, pos, Qt::CaseInsensitive)) >= 0) {
+                if (pos < charToCell.size())
+                    m_searchMatches.append(qMakePair(line, charToCell.at(pos)));
+                pos += qMax(1, needle.size());
+            }
+        }
+    }
+    if (m_searchMatches.isEmpty())
+        return false;
+
+    const int count = m_searchMatches.size();
+    m_searchIndex = forward ? (m_searchIndex + 1) % count : (m_searchIndex - 1 + count) % count;
+    const QPair<int, int> match = m_searchMatches.at(m_searchIndex);
+
+    const int scrollback = static_cast<int>(m_scrollback.size());
+    m_scrollOffset = match.first < scrollback ? qBound(0, scrollback - match.first, scrollback) : 0;
+    updateScrollBarRange();
+
+    const int viewRow = match.first - (scrollback - m_scrollOffset);
+    if (viewRow < 0 || viewRow >= m_rows)
+        return false;
+    m_selStart = VTermPos{viewRow, match.second};
+    m_selEnd = VTermPos{viewRow, qMin(match.second + needle.size() - 1, m_cols - 1)};
+    m_hasSelection = true;
+    update();
+    return true;
+}
+
+void TermWidget::clearSearchSelection()
+{
+    m_searchNeedle.clear();
+    m_searchMatches.clear();
+    m_searchIndex = -1;
+    if (m_hasSelection) {
+        m_hasSelection = false;
+        update();
+    }
+}
+
 QString TermWidget::rowPlainText(int row) const
 {
     QString line;

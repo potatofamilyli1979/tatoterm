@@ -133,7 +133,7 @@ design/           UI 设计稿与设计系统
 
 按 P0 → P1 → P2 顺序推进，详细说明和完成状态见 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
 
-- [ ] P0 终端内搜索：搜回滚缓冲区、高亮、上一个/下一个
+- [x] P0 终端内搜索：搜回滚缓冲区、高亮、上一个/下一个
 - [ ] P0 可点击链接：URL、文件:行号、IP:端口
 - [ ] P0 SSH 配置导入：~/.ssh/config 与 known_hosts
 - [ ] P0 密钥管理：生成/导入/复制公钥/passphrase 记忆

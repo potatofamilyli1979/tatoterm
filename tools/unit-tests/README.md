@@ -1,10 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有十八个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有十九个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
 `upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
 `kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
-`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
@@ -26,7 +26,20 @@ tools/build_against_app.sh tools/unit-tests/host_facts.cpp /tmp/host_facts
 /tmp/host_facts
 ```
 
-## `ai_markdown.cpp` —— AI 回答的 Markdown 渲染
+## `terminal_search.cpp` —— 终端内查找
+
+Ctrl+F 查找条的底层：`TermWidget::findText()` 在**回滚缓冲区 + 当前屏幕**里
+做大小写不敏感搜索，选中匹配并滚到可见位置；`clearSearchSelection()` 清匹配。
+
+覆盖：屏幕内第一处/第二处/上一处、找不到返回 false、回滚区里的行也能找到并选中、
+清除后无选区。用剪贴板（`copySelection()`）验证当前选中内容。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/terminal_search.cpp /tmp/terminal_search
+QT_QPA_PLATFORM=offscreen /tmp/terminal_search
+```
+
+## `ai_markdown.cpp`、`terminal_search.cpp` —— AI 回答的 Markdown 渲染
 
 聊天区之前把模型输出原样 `insertPlainText`，于是 `## 原因`、```bash 围栏、`**粗体**`
 全都以源码形式堆在屏幕上。现在 `src/ai/markdownrender.cpp` 按行渲染成 QTextEdit
@@ -41,7 +54,7 @@ QT_QPA_PLATFORM=offscreen /tmp/ai_markdown
 覆盖：标题、围栏（含未闭合）、行内代码、粗体、有序/无序列表、链接、HTML 转义、
 引用与分隔线。
 
-## `osc133.cpp`、`ai_markdown.cpp` —— Shell 集成：从字节流里捞命令退出码
+## `osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp` —— Shell 集成：从字节流里捞命令退出码
 
 远端 shell 被注入一行设置后，每条命令结束会发 `OSC 133;D;<exit>`。TermWidget
 在 libvterm 的 unrecognised-OSC 回调节点解析它，`shellCommandFinished(int)` 往
@@ -55,7 +68,7 @@ tools/build_against_app.sh tools/unit-tests/osc133.cpp /tmp/osc133
 QT_QPA_PLATFORM=offscreen /tmp/osc133
 ```
 
-## `kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp` —— 删掉的文档不能被云端版本复活
+## `kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp` —— 删掉的文档不能被云端版本复活
 
 用户反馈"删除文档弹冲突框，选保留云端/保留本地都删不掉"。根因是一条链：
 pull 把刚删掉的文档又落回本地 → 同一批 push 里既推文档又推墓碑 → 服务端按

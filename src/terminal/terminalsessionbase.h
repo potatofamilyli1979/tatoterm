@@ -6,6 +6,7 @@
 #include "core/sessionview.h"
 
 class QLabel;
+class QLineEdit;
 class QTabWidget;
 class TermWidget;
 class AiPanel;
@@ -63,6 +64,8 @@ public:
     void askAssistant(const QString &prefill) override;
 
 protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
     // 本地会话注入 shell 集成脚本需要往终端写字节；SSH 走自己的 worker，不用这个。
     TermWidget *terminalWidget() const { return m_term; }
 
@@ -175,6 +178,14 @@ private:
     class QPushButton *m_reconnectButton = nullptr;
 
     TermWidget *m_term = nullptr;
+
+    // 终端内查找（Ctrl+F）的浮动条。
+    QWidget *m_findBar = nullptr;
+    QLineEdit *m_findEdit = nullptr;
+    void buildFindBar();
+    void showFindBar();
+    void hideFindBar();
+    void repositionFindBar();
     ConnectionState m_state = ConnectionState::Connecting;
     QString m_title;
     bool m_autoCloseTabOnFinish = true;

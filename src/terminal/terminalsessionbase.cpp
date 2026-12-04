@@ -1,6 +1,8 @@
 #include "terminal/terminalsessionbase.h"
 
 #include <QAction>
+#include <QEvent>
+#include <QLineEdit>
 #include <QHBoxLayout>
 #include <QSettings>
 #include <QStyle>
@@ -10,6 +12,8 @@
 #include <QLabel>
 #include <QMenu>
 #include <QPushButton>
+#include <QShortcut>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 #include "ai/aipanel.h"
@@ -21,6 +25,7 @@ TerminalSessionBase::TerminalSessionBase(CredentialStore *credentials, QWidget *
     : SessionView(parent), m_credentials(credentials)
 {
     buildUi();
+    buildFindBar();
 
     // AI 面板：只有拿到 CredentialStore（能读 API key）的会话才有。远程协助
     // 的查看端传 nullptr，不挂这一页。
@@ -483,4 +488,101 @@ void TerminalSessionBase::showContextMenu(const QPoint &pos)
     }
 
     menu.exec(m_term->mapToGlobal(pos));
+}
+
+
+void TerminalSessionBase::buildFindBar()
+{
+    if (m_term == nullptr || m_findBar != nullptr)
+        return;
+
+    m_findBar = new QWidget(m_term);
+    m_findBar->setObjectName(QStringLiteral("FindBar"));
+    auto *layout = new QHBoxLayout(m_findBar);
+    layout->setContentsMargins(8, 4, 8, 4);
+    layout->setSpacing(4);
+
+    m_findEdit = new QLineEdit(m_findBar);
+    m_findEdit->setPlaceholderText(tr("在终端中查找"));
+    m_findEdit->setClearButtonEnabled(true);
+    m_findEdit->setFixedWidth(220);
+    layout->addWidget(m_findEdit);
+
+    auto *prev = new QToolButton(m_findBar);
+    prev->setText(QStringLiteral("↑"));
+    prev->setToolTip(tr("上一处"));
+    auto *next = new QToolButton(m_findBar);
+    next->setText(QStringLiteral("↓"));
+    next->setToolTip(tr("下一处"));
+    auto *close = new QToolButton(m_findBar);
+    close->setText(tr("关闭"));
+    for (QToolButton *button : {prev, next, close}) {
+        button->setCursor(Qt::PointingHandCursor);
+        button->setFocusPolicy(Qt::NoFocus);
+        layout->addWidget(button);
+    }
+
+    connect(m_findEdit, &QLineEdit::textChanged, this, [this](const QString &text) {
+        if (text.isEmpty())
+            m_term->clearSearchSelection();
+        else
+            m_term->findText(text, true);
+    });
+    connect(m_findEdit, &QLineEdit::returnPressed, this,
+            [this]() { m_term->findText(m_findEdit->text(), true); });
+    connect(prev, &QToolButton::clicked, this,
+            [this]() { m_term->findText(m_findEdit->text(), false); });
+    connect(next, &QToolButton::clicked, this,
+            [this]() { m_term->findText(m_findEdit->text(), true); });
+    connect(close, &QToolButton::clicked, this, &TerminalSessionBase::hideFindBar);
+
+    auto *escape = new QShortcut(QKeySequence(Qt::Key_Escape), m_findBar);
+    escape->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(escape, &QShortcut::activated, this, &TerminalSessionBase::hideFindBar);
+    auto *shiftEnter = new QShortcut(QKeySequence(Qt::SHIFT | Qt::Key_Return), m_findBar);
+    shiftEnter->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(shiftEnter, &QShortcut::activated, this,
+            [this]() { m_term->findText(m_findEdit->text(), false); });
+
+    m_findBar->hide();
+    m_term->installEventFilter(this);
+
+    auto *findShortcut = new QShortcut(QKeySequence::Find, this);
+    findShortcut->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(findShortcut, &QShortcut::activated, this, &TerminalSessionBase::showFindBar);
+}
+
+void TerminalSessionBase::showFindBar()
+{
+    if (m_findBar == nullptr)
+        return;
+    repositionFindBar();
+    m_findBar->show();
+    m_findBar->raise();
+    m_findEdit->setFocus(Qt::ShortcutFocusReason);
+    m_findEdit->selectAll();
+}
+
+void TerminalSessionBase::hideFindBar()
+{
+    if (m_findBar == nullptr)
+        return;
+    m_findBar->hide();
+    m_term->clearSearchSelection();
+    m_term->setFocus(Qt::OtherFocusReason);
+}
+
+void TerminalSessionBase::repositionFindBar()
+{
+    if (m_findBar == nullptr || m_term == nullptr)
+        return;
+    m_findBar->adjustSize();
+    m_findBar->move(qMax(8, m_term->width() - m_findBar->width() - 12), 10);
+}
+
+bool TerminalSessionBase::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_term && event->type() == QEvent::Resize && m_findBar != nullptr && m_findBar->isVisible())
+        repositionFindBar();
+    return SessionView::eventFilter(watched, event);
 }

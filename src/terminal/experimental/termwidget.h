@@ -119,6 +119,11 @@ public:
     // 不带颜色/属性信息。用来在没有真人盯着屏幕看的情况下，程序化断言
     // "某段输出真的被正确解析并出现在了正确的位置"。
     QString debugScreenText() const;
+    // 在回滚缓冲区 + 当前屏幕里查找 needle，选中并滚到可见位置。
+    // forward=false 表示找上一处；同一段 needle 连续调用会依次跳转。
+    bool findText(const QString &needle, bool forward);
+    // 关掉查找：清空匹配缓存并取消当前匹配的选中高亮。
+    void clearSearchSelection();
     // 把当前**可见屏幕**导出成一段等价的 ANSI 字节流(清屏 + 逐行重画 + 定位
     // 光标)，喂给另一个 TermWidget 就能得到同一屏内容。远程协助用它补"协助方
     // 中途加入时的那一屏"：协助方只能在连接之后看到新产生的字节，主人之前
@@ -364,6 +369,12 @@ private:
         QVector<VTermScreenCell> cells;
         bool continuation = false;
     };
+    // 终端内查找（Ctrl+F）的状态。
+    QString m_searchNeedle;
+    QVector<QPair<int, int>> m_searchMatches; // (全局行号, 列)
+    int m_searchIndex = -1;
+    QString linePlainTextAt(int globalLine, QVector<int> *charToCell) const;
+
     std::deque<ScrollbackLine> m_scrollback;
     int m_scrollbackMaxLines = 10000;
     int m_scrollOffset = 0; // 0=停在最新输出，>0=往上翻了多少行

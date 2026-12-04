@@ -20,6 +20,7 @@ public:
         Minimize,
         Maximize,
         Restore,
+        Plus,
     };
 
     explicit WindowControlButton(Glyph glyph, QWidget *parent = nullptr);

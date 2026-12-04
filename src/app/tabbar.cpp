@@ -4,6 +4,7 @@
 #include <QToolButton>
 
 #include "app/tabitem.h"
+#include "app/windowcontrolbutton.h"
 #include "style/theme.h"
 
 TabBar::TabBar(QWidget *parent) : QWidget(parent)

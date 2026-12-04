@@ -31,6 +31,9 @@ void WindowControlButton::setGlyph(Glyph glyph)
     case Glyph::Restore:
         setToolTip(tr("向下还原"));
         break;
+    case Glyph::Plus:
+        setToolTip(tr("新建"));
+        break;
     }
     update();
 }
@@ -41,10 +44,17 @@ void WindowControlButton::paintEvent(QPaintEvent *)
     painter.setRenderHint(QPainter::Antialiasing, true);
 
     const bool hot = underMouse() || isDown();
-    if (hot)
-        painter.fillRect(rect(), theme::accent());
-
-    painter.setPen(QPen(hot ? QColor(255, 255, 255) : theme::text(), 1.3, Qt::SolidLine, Qt::RoundCap));
+    if (m_glyph == Glyph::Plus) {
+        // tab 条上的「+」跟窗口按钮不一样：悬停用很淡的底色 + accent 线条，
+        // 整块 accent 底色放在 40px 高的 tab 条上太重。
+        if (hot)
+            painter.fillRect(rect(), theme::textAlpha(6));
+        painter.setPen(QPen(hot ? theme::accent() : theme::text(), 1.4, Qt::SolidLine, Qt::RoundCap));
+    } else {
+        if (hot)
+            painter.fillRect(rect(), theme::accent());
+        painter.setPen(QPen(hot ? QColor(255, 255, 255) : theme::text(), 1.3, Qt::SolidLine, Qt::RoundCap));
+    }
     const qreal cx = width() / 2.0;
     const qreal cy = height() / 2.0;
 
@@ -64,6 +74,10 @@ void WindowControlButton::paintEvent(QPaintEvent *)
         painter.drawRect(QRectF(cx - 6, cy - 3, 8, 8));
         painter.drawLine(QPointF(cx - 2, cy - 7), QPointF(cx + 6, cy - 7));
         painter.drawLine(QPointF(cx + 6, cy - 7), QPointF(cx + 6, cy + 1));
+        break;
+    case Glyph::Plus:
+        painter.drawLine(QPointF(cx - 5, cy), QPointF(cx + 5, cy));
+        painter.drawLine(QPointF(cx, cy - 5), QPointF(cx, cy + 5));
         break;
     }
 }

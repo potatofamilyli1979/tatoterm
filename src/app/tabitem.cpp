@@ -278,11 +278,15 @@ void TabItem::paintEvent(QPaintEvent * /*event*/)
     }
 
     if (showClose) {
-        QFont closeFont = font();
-        // 跟界面其它字号一样走"整体加大一档"那个常量(见 theme.h)。
-        closeFont.setPointSize(9 + theme::kFontSizeStep);
-        p.setFont(closeFont);
-        p.setPen(theme::textAlpha(70));
-        p.drawText(closeIconRect(), Qt::AlignCenter, QStringLiteral("✕"));
+        // 自绘 ✕：Barlow Condensed 在 9pt 下这个字符栅格化得很淡，而且
+        // 非激活窗口时文字色还会按 Inactive 调色板组走。两条线跟窗口控制
+        // 按钮同一套画法。
+        const QRect closeRect = closeIconRect();
+        const QPoint center = closeRect.center();
+        const int arm = 4;
+        p.setPen(QPen(m_active || m_hovered ? theme::text() : theme::textAlpha(70), 1.2,
+                      Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(QPointF(center.x() - arm, center.y() - arm), QPointF(center.x() + arm, center.y() + arm));
+        p.drawLine(QPointF(center.x() + arm, center.y() - arm), QPointF(center.x() - arm, center.y() + arm));
     }
 }

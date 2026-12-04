@@ -157,7 +157,11 @@ SettingsAboutPage::SettingsAboutPage(QWidget *parent) : QWidget(parent)
     m_updateStatus->setProperty("muted", true);
     m_updateStatus->setWordWrap(true);
     m_updateStatus->setMaximumWidth(220);
-    m_updateStatus->hide();
+    // 预留两行高度并且**一直可见**：否则"已是最新版本（0.9.1）"出现时
+    // 这一列突然长高，把整页下面的内容往下挤。空文本时也占着这两行。
+    m_updateStatus->setMinimumHeight(38);
+    m_updateStatus->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    m_updateStatus->setText(QString());
     actionsColumn->addWidget(m_updateStatus);
     headerRow->addLayout(actionsColumn);
 

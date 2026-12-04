@@ -9,6 +9,7 @@
 #include <QHash>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QMouseEvent>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
@@ -225,7 +226,10 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     // 了，见 filterrow.cpp)。手型指针也是同一批"这是可点的东西"的视觉
     // 提示，一起补上。
     m_table->setMouseTracking(true);
-    m_table->setCursor(Qt::PointingHandCursor);
+    // 手型指针**不能设在整张表上**：设了之后表头下方的空白区（行数不足一屏
+    // 时那块区域）也会是手型，看起来像整块都能点。改成在 eventFilter 里
+    // 按鼠标位置判断——只有落在真实行上才是 PointingHandCursor，空白区保持
+    // 箭头（用户反馈过这个细节）。
     // 表格/表头/选中行样式交给 assets/qss/tatoterm-light.qss 的 #HostTable
     // /QHeaderView::section 规则(选中行底色定成了 accent-100 纯色
     // #eef6ff，见 theme::accent100())。QPalette 这份沿用之前踩坑时留的
@@ -390,9 +394,19 @@ bool HostListView::eventFilter(QObject *watched, QEvent *event)
             }
         }
     }
-    if (watched == m_table->viewport() && event->type() == QEvent::Leave) {
-        static_cast<HoverRowDelegate *>(m_hoverDelegate)->setHoverRow(-1);
-        m_table->viewport()->update();
+    if (watched == m_table->viewport()) {
+        if (event->type() == QEvent::Leave) {
+            static_cast<HoverRowDelegate *>(m_hoverDelegate)->setHoverRow(-1);
+            m_table->viewport()->update();
+            m_table->viewport()->setCursor(Qt::ArrowCursor);
+        } else if (event->type() == QEvent::MouseMove) {
+            // 只有真实行上是手型；行下方的空白区保持普通箭头。
+            auto *mouseEvent = static_cast<QMouseEvent *>(event);
+            const bool overRow = m_table->indexAt(mouseEvent->position().toPoint()).isValid();
+            const Qt::CursorShape shape = overRow ? Qt::PointingHandCursor : Qt::ArrowCursor;
+            if (m_table->viewport()->cursor().shape() != shape)
+                m_table->viewport()->setCursor(shape);
+        }
     }
     return QWidget::eventFilter(watched, event);
 }

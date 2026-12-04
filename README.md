@@ -138,7 +138,7 @@ design/           UI 设计稿与设计系统
 - [x] P0 SSH 配置导入：~/.ssh/config（known_hosts 由 libssh 直接使用）
 - [x] P0 密钥管理：生成/导入/复制公钥/passphrase 记忆
 - [x] P0 长命令完成通知：成功/失败/退出码
-- [ ] P0 会话恢复：重启后恢复连接 tab 与布局
+- [ ] P0 会话恢复增强：tab 顺序/当前 tab/窗口位置 + 崩溃恢复（现有设置已能恢复本地/SSH 连接）
 - [ ] P0 SFTP 体验：拖拽、队列、断点续传、远程编辑
 - [ ] P1 部署引擎：plan/apply、幂等、可回滚
 - [ ] P1 AI 生成部署计划：schema 约束 + 人工确认

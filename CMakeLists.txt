@@ -184,6 +184,8 @@ add_executable(tatoterm
     src/ssh/sftppanel.cpp
     src/ssh/sftppanel.h
     src/ssh/shellintegration.h
+    src/ssh/sshconfigparser.h
+    src/ssh/sshconfigparser.cpp
     src/ssh/sshconnectiontester.cpp
     src/ssh/sshconnectiontester.h
     src/ssh/sshjumpauth.cpp
@@ -221,6 +223,8 @@ add_executable(tatoterm
     src/connectionmanager/detailpanel.cpp
     src/connectionmanager/connectiondialog.h
     src/connectionmanager/connectiondialog.cpp
+    src/connectionmanager/sshconfigimportdialog.h
+    src/connectionmanager/sshconfigimportdialog.cpp
     src/connectionmanager/sshtestdialog.h
     src/connectionmanager/sshtestdialog.cpp
     src/connectionmanager/quickconnectdialog.h

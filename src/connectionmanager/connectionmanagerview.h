@@ -94,6 +94,7 @@ signals:
     void profileDeleted(qint64 profileId);
 
 private:
+    void importSshConfig();
     void handleNewConnection();
     void handleEditRequested(qint64 profileId);
     void handleDeleteRequested(qint64 profileId);

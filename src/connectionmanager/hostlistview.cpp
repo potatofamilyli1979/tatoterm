@@ -141,6 +141,12 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     connect(localTerminalButton, &QPushButton::clicked, this, &HostListView::newLocalTerminalRequested);
     searchRow->addWidget(localTerminalButton);
 
+    auto *importButton = new QPushButton(tr("导入"), toolbar);
+    theme::styleButton(importButton, theme::ButtonVariant::Ghost);
+    importButton->setToolTip(tr("从 ~/.ssh/config 导入连接"));
+    connect(importButton, &QPushButton::clicked, this, &HostListView::importSshConfigRequested);
+    searchRow->addWidget(importButton);
+
     toolbarLayout->addLayout(searchRow);
 
     auto *hitRow = new QHBoxLayout();

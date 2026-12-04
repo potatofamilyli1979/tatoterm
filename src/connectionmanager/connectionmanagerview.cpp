@@ -1,7 +1,13 @@
 #include "connectionmanager/connectionmanagerview.h"
+#include "connectionmanager/sshconfigimportdialog.h"
+#include "ssh/sshconfigparser.h"
 
 #include <QAbstractButton>
+#include <QDir>
 #include <QEvent>
+#include <QFile>
+#include <QHash>
+#include <QDialog>
 #include <QIcon>
 #include <QJsonObject>
 #include <QPixmap>
@@ -259,6 +265,8 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     connect(m_hostList, &HostListView::newConnectionRequested, this, &ConnectionManagerView::handleNewConnection);
     connect(m_hostList, &HostListView::newLocalTerminalRequested, this,
             &ConnectionManagerView::newLocalTerminalRequested);
+    connect(m_hostList, &HostListView::importSshConfigRequested, this,
+            &ConnectionManagerView::importSshConfig);
     connect(m_hostList, &HostListView::selectionChanged, this, &ConnectionManagerView::handleSelectionChanged);
     // 星标列点了一下：列表自己已经重建过了，这里只把左侧"收藏"那一行的
     // 计数重新算一遍（GroupPanel::reload() 不重置当前筛选项）。
@@ -637,4 +645,71 @@ void ConnectionManagerView::focusSearch()
 {
     if (m_hostList != nullptr)
         m_hostList->focusSearch();
+}
+
+
+void ConnectionManagerView::importSshConfig()
+{
+    const QString path = sshconfigparser::defaultConfigPath();
+    QVector<SshConfigHost> hosts;
+    QFile file(path);
+    if (file.open(QIODevice::ReadOnly | QIODevice::Text))
+        hosts = sshconfigparser::parse(QString::fromUtf8(file.readAll()), QDir::homePath());
+
+    SshConfigImportDialog dialog(hosts, path, this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const QVector<SshConfigHost> selected = dialog.selectedHosts();
+    if (selected.isEmpty())
+        return;
+
+    // 已有连接也进 alias 表，ProxyJump 可以指向一条早就存在的连接。
+    QHash<QString, qint64> aliasToId;
+    for (const ConnectionProfile &profile : m_store->listProfiles())
+        aliasToId.insert(profile.name.toLower(), profile.id);
+
+    QVector<QPair<qint64, QString>> jumps;
+    for (const SshConfigHost &host : selected) {
+        if (aliasToId.contains(host.alias.toLower()))
+            continue; // 同名连接已存在，跳过而不是覆盖
+        ConnectionProfile profile;
+        profile.name = host.alias;
+        profile.protocol = ConnectionProtocol::Ssh;
+        profile.host = host.hostName;
+        profile.port = host.port > 0 ? static_cast<quint16>(host.port) : 22;
+        profile.username = host.user;
+        if (!host.identityFile.isEmpty()) {
+            profile.authMethod = SshAuthMethod::PrivateKey;
+            profile.privateKeyPath = host.identityFile;
+        }
+        const qint64 id = m_store->addProfile(profile);
+        aliasToId.insert(host.alias.toLower(), id);
+        if (!host.proxyJump.isEmpty())
+            jumps.append({id, host.proxyJump});
+    }
+
+    // 第二遍再回填跳板机：Import 表里后面的 Host 可能引用前面的 Host。
+    for (const auto &entry : jumps) {
+        QString target = entry.second;
+        if (const int at = target.lastIndexOf(QLatin1Char('@')); at >= 0)
+            target = target.mid(at + 1);
+        if (target.startsWith(QLatin1Char('['))) {
+            const int close = target.indexOf(QLatin1Char(']'));
+            if (close > 0)
+                target = target.mid(1, close - 1);
+        } else if (const int colon = target.lastIndexOf(QLatin1Char(':')); colon > 0
+                   && target.indexOf(QLatin1Char(':')) == colon) {
+            target = target.left(colon);
+        }
+        const auto it = aliasToId.constFind(target.toLower());
+        if (it == aliasToId.constEnd())
+            continue;
+        auto profile = m_store->findProfile(entry.first);
+        if (!profile)
+            continue;
+        profile->jumpHostId = it.value();
+        m_store->updateProfile(*profile);
+    }
+
+    m_hostList->reload();
 }

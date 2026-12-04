@@ -53,6 +53,7 @@ protected:
 signals:
     void newConnectionRequested();
     void newLocalTerminalRequested();
+    void importSshConfigRequested();
     void selectionChanged(); // 调用方用 selectedProfile() 取当前选中的是哪条
     void connectRequested(qint64 profileId);
     void editRequested(qint64 profileId);

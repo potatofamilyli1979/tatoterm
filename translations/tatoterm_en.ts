@@ -294,7 +294,7 @@
     <message>
         <location filename="../src/ai/aipanel.cpp" line="282"/>
         <source>你是 TatoTerm 的内置运维助手，帮助用户排查 Linux、网络和服务配置问题。回答用中文，简洁直接；需要执行命令时放进 ```bash 代码块，一次给一条可执行命令。不要编造不存在的包名或参数；信息不足时先问清楚，不要猜目标环境。上下文里的系统信息来自实际探测，可以信任。</source>
-        <translation>You are TatoTerm's built-in operations assistant, helping users troubleshoot Linux, network, and service configuration issues. Answer in Chinese, concisely and directly; when a command is needed, put it in a ```bash code block and give one runnable command at a time. Do not invent package names or options that do not exist; when information is insufficient, ask first and do not guess the target environment. The system information in the context comes from actual probing and can be trusted.</translation>
+        <translation>You are TatoTerm&apos;s built-in operations assistant, helping users troubleshoot Linux, network, and service configuration issues. Answer in Chinese, concisely and directly; when a command is needed, put it in a ```bash code block and give one runnable command at a time. Do not invent package names or options that do not exist; when information is insufficient, ask first and do not guess the target environment. The system information in the context comes from actual probing and can be trusted.</translation>
     </message>
     <message>
         <location filename="../src/ai/aipanel.cpp" line="314"/>
@@ -1105,47 +1105,47 @@
 <context>
     <name>ConnectionManagerView</name>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="120"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="126"/>
         <source>连接</source>
         <translation>Connections</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="133"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="139"/>
         <source>知识库</source>
         <translation>Knowledge base</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="142"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="148"/>
         <source>团队</source>
         <translation>Teams</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="158"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="164"/>
         <source>消息</source>
         <translation>Messages</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="167"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="173"/>
         <source>私信</source>
         <translation>Direct messages</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="173"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="179"/>
         <source>升级</source>
         <translation>Upgrade</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="194"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="200"/>
         <source>设置</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="411"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="419"/>
         <source>本地终端</source>
         <translation>Local terminal</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="418"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="426"/>
         <source>确定要删除连接“%1”吗？
 
 %2
@@ -1158,7 +1158,7 @@
 This cannot be undone.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="420"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="428"/>
         <source>
 
 这台主机当前有会话开着，删除后会一并关闭。</source>
@@ -1167,18 +1167,18 @@ This cannot be undone.</translation>
 This host has open sessions; they will be closed as well.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="423"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="431"/>
         <source>删除连接</source>
         <translation>Delete connection</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="429"/>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="459"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="437"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="467"/>
         <source>删除失败</source>
         <translation>Delete failed</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="441"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="449"/>
         <source>确定要删除分组“%1”吗？
 
 </source>
@@ -1187,22 +1187,22 @@ This host has open sessions; they will be closed as well.</translation>
 </translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="443"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="451"/>
         <source>%1 个子分组会一并删除，组内 %2 台连接会移到「未分组」。</source>
         <translation>%1 subgroups will be deleted too, and the %2 connections in this group will be moved to “Ungrouped”.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="447"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="455"/>
         <source>组内 %1 台连接会移到「未分组」。</source>
         <translation>The %1 connections in this group will be moved to “Ungrouped”.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="449"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="457"/>
         <source>这个分组是空的。</source>
         <translation>This group is empty.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="451"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="459"/>
         <source>
 
 删除后无法恢复。</source>
@@ -1211,17 +1211,17 @@ This host has open sessions; they will be closed as well.</translation>
 This cannot be undone.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="453"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="461"/>
         <source>删除分组</source>
         <translation>Delete group</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="532"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="540"/>
         <source>账号与同步 · %1</source>
         <translation>Account and sync · %1</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="533"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="541"/>
         <source>账号与同步(未登录)</source>
         <translation>Account and sync (signed out)</translation>
     </message>
@@ -1613,37 +1613,37 @@ This cannot be undone.</translation>
         <translation>Filter groups</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/grouppanel.cpp" line="180"/>
+        <location filename="../src/connectionmanager/grouppanel.cpp" line="185"/>
         <source>删除分组</source>
         <translation>Delete group</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/grouppanel.cpp" line="189"/>
+        <location filename="../src/connectionmanager/grouppanel.cpp" line="194"/>
         <source>全部</source>
         <translation>All</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/grouppanel.cpp" line="190"/>
+        <location filename="../src/connectionmanager/grouppanel.cpp" line="195"/>
         <source>全部主机</source>
         <translation>All hosts</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/grouppanel.cpp" line="191"/>
+        <location filename="../src/connectionmanager/grouppanel.cpp" line="196"/>
         <source>收藏</source>
         <translation>Favorite</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/grouppanel.cpp" line="192"/>
+        <location filename="../src/connectionmanager/grouppanel.cpp" line="197"/>
         <source>最近 7 天</source>
         <translation>Last 7 days</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/grouppanel.cpp" line="197"/>
+        <location filename="../src/connectionmanager/grouppanel.cpp" line="202"/>
         <source>分组</source>
         <translation>Groups</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/grouppanel.cpp" line="198"/>
+        <location filename="../src/connectionmanager/grouppanel.cpp" line="203"/>
         <source>未分组</source>
         <translation>Ungrouped</translation>
     </message>
@@ -1651,144 +1651,154 @@ This cannot be undone.</translation>
 <context>
     <name>HostListView</name>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="40"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="41"/>
         <source>从未</source>
         <translation>Never</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="43"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="44"/>
         <source>刚刚</source>
         <translation>Just now</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="45"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="46"/>
         <source>%1 分钟</source>
         <translation>%1 min</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="47"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="48"/>
         <source>%1 小时</source>
         <translation>%1 h</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="49"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="50"/>
         <source>昨天</source>
         <translation>Yesterday</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="51"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="52"/>
         <source>%1 天</source>
         <translation>%1 d</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="65"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="66"/>
         <source>内核 %1</source>
         <translation>Kernel %1</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="128"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="129"/>
         <source>搜索名称 / 地址 / 标签，或 group:xxx proto:ssh</source>
         <translation>Search name / address / tag, or group:xxx proto:ssh</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="133"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="134"/>
         <source>+ 新建连接</source>
         <translation>+ New connection</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="138"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="139"/>
         <source>本地终端</source>
         <translation>Local terminal</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="169"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="144"/>
+        <source>导入</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="146"/>
+        <source>从 ~/.ssh/config 导入连接</source>
+        <translation>Import connections from ~/.ssh/config</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="176"/>
         <source>最近使用</source>
         <translation>Recently used</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="171"/>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="189"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="178"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="196"/>
         <source>名称</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="189"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="196"/>
         <source>协议</source>
         <translation>Protocol</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="189"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="196"/>
         <source>地址</source>
         <translation>Address</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="189"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="196"/>
         <source>分组</source>
         <translation>Group</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="189"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="196"/>
         <source>状态</source>
         <translation>Status</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="189"/>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="529"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="196"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="553"/>
         <source>收藏</source>
         <translation>Favorite</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="189"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="196"/>
         <source>系统</source>
         <translation>System</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="258"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="272"/>
         <source>连接</source>
         <translation>Connect</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="260"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="274"/>
         <source>编辑</source>
         <translation>Edit</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="263"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="277"/>
         <source>删除</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="333"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="347"/>
         <source>双击 / 回车连接</source>
         <translation>Double-click / Enter to connect</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="487"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="511"/>
         <source>命中 %1 / %2 台</source>
         <translation>%1 of %2 hosts</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="529"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="553"/>
         <source>取消收藏</source>
         <translation>Remove from favorites</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="547"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="571"/>
         <source>RDP 远程桌面</source>
         <translation>RDP remote desktop</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="550"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="574"/>
         <source>VNC 远程桌面</source>
         <translation>VNC remote desktop</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="553"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="577"/>
         <source>SPICE 虚拟机桌面</source>
         <translation>SPICE virtual machine desktop</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="572"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="596"/>
         <source>已连接</source>
         <translation>Connected</translation>
     </message>
@@ -3184,58 +3194,58 @@ New fingerprint: %2</translation>
         <translation>Copy version info</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="174"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="178"/>
         <source>已是最新版本（%1）</source>
         <translation>Up to date (%1)</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="178"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="182"/>
         <source>检查失败：%1</source>
         <translation>Check failed: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="183"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="187"/>
         <source>发现新版本 %1</source>
         <translation>Version %1 is available</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="194"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="198"/>
         <source>运行时</source>
         <translation>Runtime</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="205"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="209"/>
         <source>内置</source>
         <translation>Bundled</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="227"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="231"/>
         <source>目录</source>
         <translation>Directories</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="247"/>
-        <location filename="../src/app/settingsaboutpage.cpp" line="250"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="251"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="254"/>
         <source>配置</source>
         <translation>Config</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="247"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="251"/>
         <source>注册表 %1</source>
         <translation>Registry %1</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="254"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="258"/>
         <source>知识库</source>
         <translation>Knowledge base</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="256"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="260"/>
         <source>日志</source>
         <translation>Logs</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="277"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="281"/>
         <source>正在检查…</source>
         <translation>Checking…</translation>
     </message>
@@ -5105,6 +5115,65 @@ After you change the shared folder, a network drive that is already mounted in t
     </message>
 </context>
 <context>
+    <name>SshConfigImportDialog</name>
+    <message>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="16"/>
+        <source>导入 SSH 配置</source>
+        <translation>Import SSH Config</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="27"/>
+        <source>没有可导入的 Host：%1 不存在、为空，或里面只有通配 Host。</source>
+        <translation>No hosts to import: %1 does not exist, is empty, or contains only wildcard hosts.</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="29"/>
+        <source>从 %1 读取到 %2 条 Host。勾选要导入的连接；known_hosts 由 libssh 直接使用，无需导入。</source>
+        <translation>Found %2 host(s) in %1. Check the connections to import; known_hosts is used directly by libssh and does not need importing.</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="36"/>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="67"/>
+        <source>导入</source>
+        <translation>Import</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="36"/>
+        <source>别名</source>
+        <translation>Alias</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="36"/>
+        <source>主机</source>
+        <translation>Host</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="36"/>
+        <source>端口</source>
+        <translation>Port</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="36"/>
+        <source>用户</source>
+        <translation>User</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="36"/>
+        <source>跳板机</source>
+        <translation>Jump host</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="51"/>
+        <source>默认</source>
+        <translation>Default</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="63"/>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+</context>
+<context>
     <name>SshConnectionTester</name>
     <message>
         <location filename="../src/ssh/sshconnectiontester.cpp" line="26"/>
@@ -5773,6 +5842,14 @@ This may also be a man-in-the-middle. Continue?</translation>
     </message>
 </context>
 <context>
+    <name>TabBar</name>
+    <message>
+        <location filename="../src/app/tabbar.cpp" line="29"/>
+        <source>新建本地终端</source>
+        <translation>New local terminal</translation>
+    </message>
+</context>
+<context>
     <name>TeamDetailPanel</name>
     <message>
         <location filename="../src/team/teamdetailpanel.cpp" line="83"/>
@@ -5969,12 +6046,22 @@ This may also be a man-in-the-middle. Continue?</translation>
 <context>
     <name>TermWidget</name>
     <message>
-        <location filename="../src/terminal/experimental/termwidget.cpp" line="902"/>
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="773"/>
+        <source>Ctrl+单击在浏览器中打开</source>
+        <translation>Ctrl+click to open in browser</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="773"/>
+        <source>Ctrl+单击复制</source>
+        <translation>Ctrl+click to copy</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="1111"/>
         <source>粘贴确认</source>
         <translation>Confirm paste</translation>
     </message>
     <message>
-        <location filename="../src/terminal/experimental/termwidget.cpp" line="903"/>
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="1112"/>
         <source>即将粘贴 %1 行内容，确定要粘贴吗？</source>
         <translation>About to paste %1 lines. Paste anyway?</translation>
     </message>
@@ -5982,68 +6069,82 @@ This may also be a man-in-the-middle. Continue?</translation>
 <context>
     <name>TerminalSessionBase</name>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="32"/>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="461"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="50"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="479"/>
         <source>AI 助手</source>
         <translation>AI Assistant</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="132"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="150"/>
         <source>会话已结束</source>
         <translation>Session ended</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="135"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="153"/>
         <source>重连</source>
         <translation>Reconnect</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="139"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="157"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="531"/>
         <source>关闭</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="438"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="456"/>
         <source>复制	%1</source>
         <translation>Copy	%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="442"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="460"/>
         <source>粘贴	%1</source>
         <translation>Paste	%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="453"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="471"/>
         <source>保存到知识库</source>
         <translation>Save to the knowledge base</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="466"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="484"/>
         <source>让 AI 解释选中内容</source>
         <translation>Ask AI to explain the selection</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="469"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="487"/>
         <source>解释这段内容，如果是报错请给出修复命令。</source>
         <translation>Explain this content; if it is an error, give me a fix command.</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="481"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="499"/>
         <source>共享给团队成员…</source>
         <translation>Share with team members…</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="519"/>
+        <source>在终端中查找</source>
+        <translation>Find in terminal</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="526"/>
+        <source>上一处</source>
+        <translation>Previous match</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="529"/>
+        <source>下一处</source>
+        <translation>Next match</translation>
     </message>
 </context>
 <context>
     <name>TopBar</name>
     <message>
-        <location filename="../src/app/topbar.cpp" line="76"/>
         <source>向下还原</source>
-        <translation>Restore down</translation>
+        <translation type="vanished">Restore down</translation>
     </message>
     <message>
-        <location filename="../src/app/topbar.cpp" line="76"/>
         <source>最大化</source>
-        <translation>Maximize</translation>
+        <translation type="vanished">Maximize</translation>
     </message>
 </context>
 <context>
@@ -6651,6 +6752,34 @@ Download link: %1</translation>
     </message>
 </context>
 <context>
+    <name>WindowControlButton</name>
+    <message>
+        <location filename="../src/app/windowcontrolbutton.cpp" line="23"/>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../src/app/windowcontrolbutton.cpp" line="26"/>
+        <source>最小化</source>
+        <translation>Minimize</translation>
+    </message>
+    <message>
+        <location filename="../src/app/windowcontrolbutton.cpp" line="29"/>
+        <source>最大化</source>
+        <translation>Maximize</translation>
+    </message>
+    <message>
+        <location filename="../src/app/windowcontrolbutton.cpp" line="32"/>
+        <source>向下还原</source>
+        <translation>Restore down</translation>
+    </message>
+    <message>
+        <location filename="../src/app/windowcontrolbutton.cpp" line="35"/>
+        <source>新建</source>
+        <translation>New</translation>
+    </message>
+</context>
+<context>
     <name>settingswidgets</name>
     <message>
         <location filename="../src/app/settingswidgets.cpp" line="171"/>
@@ -6661,7 +6790,7 @@ Download link: %1</translation>
 <context>
     <name>translator</name>
     <message>
-        <location filename="../src/core/translator.cpp" line="62"/>
+        <location filename="../src/core/translator.cpp" line="99"/>
         <source>跟随系统</source>
         <translation>Follow system</translation>
     </message>

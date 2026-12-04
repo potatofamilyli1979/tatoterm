@@ -135,7 +135,7 @@ design/           UI 设计稿与设计系统
 
 - [x] P0 终端内搜索：搜回滚缓冲区、高亮、上一个/下一个
 - [x] P0 可点击链接：URL、文件:行号、IP:端口
-- [ ] P0 SSH 配置导入：~/.ssh/config 与 known_hosts
+- [x] P0 SSH 配置导入：~/.ssh/config（known_hosts 由 libssh 直接使用）
 - [ ] P0 密钥管理：生成/导入/复制公钥/passphrase 记忆
 - [ ] P0 长命令完成通知：成功/失败/退出码
 - [ ] P0 会话恢复：重启后恢复连接 tab 与布局

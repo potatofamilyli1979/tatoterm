@@ -62,6 +62,7 @@ private:
     };
 
     void rebuildRows();
+    void focusAdjacentRow(FilterRow *from, int delta);
     void applySearchText(const QString &text);
 
     ProfileStore *m_store = nullptr;

@@ -28,6 +28,8 @@ public:
 
 signals:
     void clicked();
+    // 上下方向键：把焦点交给分组面板里的上一行/下一行（delta = -1/+1）。
+    void moveFocus(int delta);
     // 点在箭头范围内——只切换折叠状态，不当成"选中这一行"处理(点箭头
     // 展开/收起子分组时，不应该把筛选器切到这个分组上)。
     void collapseToggled();
@@ -35,6 +37,7 @@ signals:
 protected:
     void paintEvent(QPaintEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
     void enterEvent(QEnterEvent *event) override;
     void leaveEvent(QEvent *event) override;
 

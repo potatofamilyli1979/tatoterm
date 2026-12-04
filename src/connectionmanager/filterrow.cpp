@@ -2,6 +2,7 @@
 
 #include <QEnterEvent>
 #include <QFontMetrics>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
 
@@ -12,6 +13,8 @@ FilterRow::FilterRow(const QString &text, QWidget *parent) : QWidget(parent), m_
     setFixedHeight(29);
     setCursor(Qt::PointingHandCursor);
     setMouseTracking(true);
+    // 分组行要能一个个用 Tab/方向键走到，而不是整块面板一个焦点。
+    setFocusPolicy(Qt::StrongFocus);
 }
 
 void FilterRow::setCount(int count)
@@ -65,9 +68,47 @@ QRect FilterRow::arrowRect() const
     return QRect(left, 0, kArrowWidth, height());
 }
 
+void FilterRow::keyPressEvent(QKeyEvent *event)
+{
+    switch (event->key()) {
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+    case Qt::Key_Space:
+        emit clicked();
+        event->accept();
+        return;
+    case Qt::Key_Up:
+        emit moveFocus(-1);
+        event->accept();
+        return;
+    case Qt::Key_Down:
+        emit moveFocus(1);
+        event->accept();
+        return;
+    case Qt::Key_Left:
+        if (m_collapsible && !m_collapsed) {
+            emit collapseToggled();
+            event->accept();
+            return;
+        }
+        break;
+    case Qt::Key_Right:
+        if (m_collapsible && m_collapsed) {
+            emit collapseToggled();
+            event->accept();
+            return;
+        }
+        break;
+    default:
+        break;
+    }
+    QWidget::keyPressEvent(event);
+}
+
 void FilterRow::mousePressEvent(QMouseEvent *event)
 {
     if (event->button() == Qt::LeftButton) {
+        setFocus(Qt::MouseFocusReason);
         if (m_collapsible && arrowRect().contains(event->pos()))
             emit collapseToggled();
         else

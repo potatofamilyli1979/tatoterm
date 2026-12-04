@@ -62,12 +62,15 @@ GroupPanel::GroupPanel(ProfileStore *store, QWidget *parent) : QWidget(parent), 
 
     auto *scrollArea = new QScrollArea(this);
     scrollArea->setWidgetResizable(true);
+    // 整块滚动区不要抢焦点——焦点要落到一行一行的 FilterRow 上。
+    scrollArea->setFocusPolicy(Qt::NoFocus);
     scrollArea->setFrameShape(QFrame::NoFrame);
     auto *rowsHost = new QWidget();
     m_rowsLayout = new QVBoxLayout(rowsHost);
     m_rowsLayout->setContentsMargins(0, theme::kSpace2(), 0, theme::kSpace2());
     m_rowsLayout->setSpacing(0);
     m_rowsLayout->addStretch(1);
+    rowsHost->setFocusPolicy(Qt::NoFocus);
     scrollArea->setWidget(rowsHost);
     outer->addWidget(scrollArea, 1);
 
@@ -154,6 +157,8 @@ void GroupPanel::rebuildRows()
     auto addRow = [this](const QString &label, int count, const HostFilter &filter, int depth, qint64 groupId,
                           bool hasChildren, int subGroupCount) {
         auto *row = new FilterRow(label, this);
+        connect(row, &FilterRow::moveFocus, this,
+                [this, row](int delta) { focusAdjacentRow(row, delta); });
         row->setCount(count);
         row->setIndent(depth * 12);
         row->setSelected(filter == m_currentFilter);
@@ -231,5 +236,25 @@ void GroupPanel::applySearchText(const QString &text)
         if (entry.filter.kind != HostFilter::Kind::Group)
             continue;
         entry.row->setVisible(text.isEmpty() || entry.label.contains(text, Qt::CaseInsensitive));
+    }
+}
+
+
+void GroupPanel::focusAdjacentRow(FilterRow *from, int delta)
+{
+    int index = -1;
+    for (int i = 0; i < m_rows.size(); ++i) {
+        if (m_rows.at(i).row == from) {
+            index = i;
+            break;
+        }
+    }
+    if (index < 0)
+        return;
+    for (int i = index + delta; i >= 0 && i < m_rows.size(); i += delta) {
+        if (m_rows.at(i).row->isVisible()) {
+            m_rows.at(i).row->setFocus(Qt::TabFocusReason);
+            return;
+        }
     }
 }

@@ -431,6 +431,22 @@ scroll 累加取整），抽成 `RemoteDisplayView` 基类后 RDP/VNC 直接受�
 侧。下载走右键菜单（文件/目录都支持），进度进队列，行为是确定的；硬凑一个
 "拖出去下载"只会得到时灵时不灵的结果。
 
+**拖进来的那一段（2026-12-05 补齐）**：设计稿里的 `#SftpDropOverlay` 之前只
+实现了"接受 drop"，没有任何视觉反馈，而且不管拖到哪一行都传到面板根——用起来
+就像没做。现在：
+
+- 拖入时整个面板盖上 `#SftpDropOverlay`（accent 半透明底 + 2px 描边），中间
+  一行写着落点的绝对路径；
+- **落点按光标下面那一行算**：目录行就是它自己，文件行是它的父目录，空白处是
+  面板当前目录。拖到哪个目录上就进哪个目录，跟文件管理器一致；
+- 高亮层是 `WA_TransparentForMouseEvents` 的纯展示 widget，DragMove 继续交给
+  树处理（否则光标一进面板中间，落点就不再更新了）；拖出 viewport 或放下后
+  立刻收掉。
+
+`run_sftp_e2e.sh` 里那一段真的往 viewport 发 `QDragEnterEvent` /
+`QDragLeaveEvent` / `QDropEvent`：断言高亮出现、文字里是光标下的目录、拖出后
+收起、放下后文件确实落进那个目录，而不只是"代码里有个 eventFilter"。
+
 ### 传输队列：worker 是唯一权威
 
 队列状态**只在 `SshWorker` 里维护**，面板不自己记。一个目录上传会展开成几百

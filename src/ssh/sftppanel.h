@@ -11,6 +11,7 @@
 class SshWorker;
 class QFileSystemWatcher;
 class QLabel;
+class QResizeEvent;
 class QTemporaryDir;
 class QTimer;
 class QToolButton;
@@ -89,6 +90,8 @@ protected:
     // 第一次真正被显示出来的时候才去列目录 —— SFTP 通道是按需建立的，面板
     // 没打开就不该碰远端。
     void showEvent(QShowEvent *event) override;
+    // 拖拽高亮层要跟着面板尺寸走（它是子 widget，不参与布局）。
+    void resizeEvent(QResizeEvent *event) override;
 
 private:
     void buildUi();
@@ -119,6 +122,13 @@ private:
     static QString joinPath(const QString &base, const QString &name);
     // 传输队列（面板下半部分那一条）。worker 发完整快照，这里只负责画。
     void buildTransferQueueUi(QVBoxLayout *root);
+    // 拖拽上传的高亮层（设计稿 #SftpDropOverlay）。
+    void buildDropOverlay();
+    // 光标下面这一行对应的落点目录：目录就是它自己，文件是它所在的目录，
+    // 空白处是面板当前目录。
+    QString dropTargetDirAt(const QPoint &pos) const;
+    void updateDropOverlay(const QString &dir);
+    void hideDropOverlay();
     void rebuildQueueRows();
     void updateQueueTitle();
     void clearQueueRows();
@@ -134,6 +144,9 @@ private:
     QLabel *m_summaryLabel = nullptr;
     QLabel *m_protocolLabel = nullptr;
     QToolButton *m_followButton = nullptr;
+    QWidget *m_dropOverlay = nullptr;
+    QLabel *m_dropHint = nullptr;
+    QString m_dropTargetDir;
     QWidget *m_queue = nullptr;
     QLabel *m_queueTitle = nullptr;
     QToolButton *m_queueCancel = nullptr;

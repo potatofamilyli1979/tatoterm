@@ -207,6 +207,12 @@ QSplitter::handle:hover { background: #5980a6; }
 #SftpQueueTree QScrollBar::add-page:vertical,
 #SftpQueueTree QScrollBar::sub-page:vertical { background: transparent; }
 
+/* 拖入上传时的整面板高亮（设计稿 #SftpDropOverlay）*/
+#SftpDropOverlay { background: rgba(148, 188, 227, 0.16); border: 2px solid #94bce3; }
+#SftpDropHint {
+  color: #e9e9ea; font-size: 12px; font-weight: 500; background: transparent;
+}
+
 #SftpFooter { border-top: 1px solid rgba(233, 233, 234, 0.17); color: rgba(233, 233, 234, 0.55); }
 #SftpToggle { border-color: rgba(233, 233, 234, 0.17); color: rgba(233, 233, 234, 0.62); }
 #SftpToggle:hover { border-color: #94bce3; color: #e9e9ea; }

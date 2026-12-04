@@ -4753,6 +4753,12 @@
         <source>编辑…</source>
         <translation>編輯…</translation>
     </message>
+    <message>
+        <source>松开上传到
+%1</source>
+        <translation>放開以上傳到
+%1</translation>
+    </message>
 </context>
 <context>
     <name>ShareDialog</name>

@@ -13,14 +13,21 @@
 //
 // 参数：<port> <user> <clientKey> <remoteRoot>
 #include <QApplication>
+#include <QDragEnterEvent>
+#include <QDragLeaveEvent>
+#include <QDropEvent>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QLabel>
+#include <QMimeData>
 #include <QThread>
 #include <QTemporaryDir>
 #include <QTreeWidget>
+#include <QTreeWidgetItemIterator>
+#include <QUrl>
 
 #include <cstdio>
 #include <functional>
@@ -498,10 +505,27 @@ int main(int argc, char **argv)
 
     // ── 7. 面板：队列 UI + 编辑副本保存自动回传 ──
     {
+        // 给拖拽上传准备一个真的远端子目录：落点要按光标下面那一行算，
+        // 拖到目录上就该进那个目录。
+        check(QDir().mkpath(QDir(remoteRoot).filePath(QStringLiteral("dropdir"))),
+              QStringLiteral("准备远端 dropdir"));
         SftpPanel panel(&worker);
         panel.resize(360, 560);
         panel.show();
         panel.navigateTo(remoteRoot);
+        auto findTreeItem = [&panel](const QString &name) -> QTreeWidgetItem * {
+            auto *tree = panel.findChild<QTreeWidget *>(QStringLiteral("SftpTree"));
+            if (tree == nullptr)
+                return nullptr;
+            for (QTreeWidgetItemIterator it(tree); *it; ++it) {
+                if ((*it)->text(0) == name)
+                    return *it;
+            }
+            return nullptr;
+        };
+        check(waitUntil([&] { return findTreeItem(QStringLiteral("dropdir")) != nullptr; }, 15000,
+                        QStringLiteral("目录树列出 dropdir")),
+              QStringLiteral("目录树列出了远端 dropdir"));
         // 上传一笔，让队列 UI 有东西可显示。
         const QString local = localTmp.filePath(QStringLiteral("panel-queue.txt"));
         check(writeFile(local, "panel queue\n"), QStringLiteral("准备面板队列上传文件"));
@@ -525,6 +549,53 @@ int main(int argc, char **argv)
             }
         }
         check(sawDone, QStringLiteral("队列行显示了「完成」"));
+
+        // ── 拖拽上传：不只是看代码里有没有 eventFilter，真的往 viewport 上
+        // 发一对 DragEnter/Drop，看文件是不是落到了远端。 ──
+        const QString draggedLocal = localTmp.filePath(QStringLiteral("dropped.txt"));
+        const QByteArray draggedContent = QByteArrayLiteral("dropped by drag\n");
+        check(writeFile(draggedLocal, draggedContent), QStringLiteral("准备拖拽上传的本地文件"));
+        auto *fileTree = panel.findChild<QTreeWidget *>(QStringLiteral("SftpTree"));
+        check(fileTree != nullptr, QStringLiteral("找到文件树"));
+        if (fileTree != nullptr) {
+            QMimeData mime;
+            mime.setUrls({QUrl::fromLocalFile(draggedLocal)});
+            state.resetTransfer();
+            // 刚上传完一笔，面板刷新过目录树（异步），等 dropdir 那行重新出现
+            // 再算落点。
+            check(waitUntil([&] { return findTreeItem(QStringLiteral("dropdir")) != nullptr; }, 10000,
+                            QStringLiteral("目录树再次列出 dropdir")),
+                  QStringLiteral("刷新后目录树还有 dropdir"));
+            QTreeWidgetItem *dropItem = findTreeItem(QStringLiteral("dropdir"));
+            check(dropItem != nullptr, QStringLiteral("找到要拖进去的目录行"));
+            const QRect rowRect = dropItem != nullptr ? fileTree->visualItemRect(dropItem) : QRect(10, 10, 10, 10);
+            const QPoint dropPos = rowRect.center();
+            QDragEnterEvent enter(dropPos, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(fileTree->viewport(), &enter);
+            check(enter.isAccepted(), QStringLiteral("拖入时 viewport 接受了这个 drag"));
+            auto *overlay = panel.findChild<QWidget *>(QStringLiteral("SftpDropOverlay"));
+            auto *hint = panel.findChild<QLabel *>(QStringLiteral("SftpDropHint"));
+            check(overlay != nullptr && overlay->isVisible(), QStringLiteral("拖入时显示整面板高亮"));
+            check(hint != nullptr && hint->text().contains(QStringLiteral("dropdir")),
+                  QStringLiteral("高亮层写着落点是 dropdir"),
+                  hint != nullptr ? hint->text() : QString());
+            // 离开 viewport：高亮要收掉，否则拖走之后那块颜色会一直盖着。
+            QDragLeaveEvent leave;
+            QApplication::sendEvent(fileTree->viewport(), &leave);
+            check(overlay != nullptr && !overlay->isVisible(), QStringLiteral("拖出后高亮收掉"));
+
+            QDragEnterEvent enterAgain(dropPos, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(fileTree->viewport(), &enterAgain);
+            QDropEvent drop(QPointF(dropPos), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(fileTree->viewport(), &drop);
+            check(drop.isAccepted(), QStringLiteral("放下时 viewport 接受了这个 drop"));
+            check(overlay != nullptr && !overlay->isVisible(), QStringLiteral("放下后高亮收掉"));
+            check(waitUntil([&] { return state.finished; }, 15000, QStringLiteral("拖拽上传完成")),
+                  QStringLiteral("拖拽上传完成信号"));
+            check(state.finishedOk, QStringLiteral("拖拽上传成功"), state.finishedMessage);
+            check(readFile(QDir(remoteRoot).filePath(QStringLiteral("dropdir/dropped.txt"))) == draggedContent,
+                  QStringLiteral("拖到目录行上：文件落进了 dropdir"));
+        }
 
         // 编辑副本：不走系统编辑器（openWithSystemHandler=false），直接改
         // 临时副本，验证面板的 watcher → 防抖 → 回传整条链路。

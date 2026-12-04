@@ -34,6 +34,7 @@ EN = {
         "Could not create a temporary directory to hold the editable copy.",
     "正在下载 %1 以便编辑…": "Downloading %1 for editing…",
     "编辑副本不见了：%1": "The editable copy is gone: %1",
+    "松开上传到\n%1": "Drop to upload into\n%1",
 
     # ---------- SshWorker：续传 / 编辑回传的错误 ----------
     "远端文件 %1 已经不存在了，没有回传。": "Remote file %1 no longer exists; nothing was uploaded.",
@@ -55,4 +56,5 @@ TW = {
     "传输队列 · %1 项完成": "傳輸佇列 · %1 項完成",
     "取消这一批传输里还没传完的部分": "取消這一批傳輸裡還沒傳完的部分",
     "从 %1 处续传": "從 %1 處續傳",
+    "松开上传到\n%1": "放開以上傳到\n%1",
 }

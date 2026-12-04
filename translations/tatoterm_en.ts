@@ -4753,6 +4753,12 @@ This cannot be undone; the remote side has no recycle bin.</translation>
         <source>编辑…</source>
         <translation>Edit…</translation>
     </message>
+    <message>
+        <source>松开上传到
+%1</source>
+        <translation>Drop to upload into
+%1</translation>
+    </message>
 </context>
 <context>
     <name>ShareDialog</name>

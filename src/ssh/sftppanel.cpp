@@ -12,6 +12,7 @@
 #include <QShowEvent>
 #include <QPainter>
 #include <QPalette>
+#include <QResizeEvent>
 #include <QScrollBar>
 #include <QStyledItemDelegate>
 #include <QMessageBox>
@@ -333,6 +334,67 @@ void SftpPanel::buildUi()
     m_protocolLabel = new QLabel(footer);
     footerLayout->addWidget(m_protocolLabel);
     root->addWidget(footer);
+
+    // 最后建：要高过树和队列，拖拽时整面板高亮。
+    buildDropOverlay();
+}
+
+void SftpPanel::buildDropOverlay()
+{
+    m_dropOverlay = new QWidget(this);
+    m_dropOverlay->setObjectName(QStringLiteral("SftpDropOverlay"));
+    // 高亮层只是视觉反馈：它不能让底下的树收不到 DragMove（否则拖到面板
+    // 中间就忽然不再更新落点了），也不该参与鼠标命中。
+    m_dropOverlay->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+    m_dropOverlay->setAttribute(Qt::WA_StyledBackground, true);
+    auto *layout = new QVBoxLayout(m_dropOverlay);
+    layout->setContentsMargins(theme::kSpace4(), theme::kSpace4(), theme::kSpace4(), theme::kSpace4());
+    layout->addStretch(1);
+    m_dropHint = new QLabel(m_dropOverlay);
+    m_dropHint->setObjectName(QStringLiteral("SftpDropHint"));
+    m_dropHint->setAlignment(Qt::AlignCenter);
+    m_dropHint->setWordWrap(true);
+    m_dropHint->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+    layout->addWidget(m_dropHint);
+    layout->addStretch(1);
+    m_dropOverlay->hide();
+}
+
+QString SftpPanel::dropTargetDirAt(const QPoint &pos) const
+{
+    QTreeWidgetItem *item = m_tree->itemAt(pos);
+    if (item == nullptr)
+        return m_currentPath;
+    const QString path = item->data(0, kPathRole).toString();
+    if (path.isEmpty())
+        return m_currentPath;
+    return item->data(0, kIsDirRole).toBool() ? path : parentOf(path);
+}
+
+void SftpPanel::updateDropOverlay(const QString &dir)
+{
+    if (m_dropOverlay == nullptr)
+        return;
+    m_dropTargetDir = dir;
+    m_dropHint->setText(tr("松开上传到\n%1").arg(dir));
+    m_dropOverlay->setGeometry(rect());
+    m_dropOverlay->raise();
+    m_dropOverlay->show();
+}
+
+void SftpPanel::hideDropOverlay()
+{
+    m_dropTargetDir.clear();
+    if (m_dropOverlay != nullptr)
+        m_dropOverlay->hide();
+}
+
+void SftpPanel::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    // 高亮层是子 widget、不在布局里，尺寸得自己跟。
+    if (m_dropOverlay != nullptr)
+        m_dropOverlay->setGeometry(rect());
 }
 
 void SftpPanel::buildTransferQueueUi(QVBoxLayout *root)
@@ -1136,26 +1198,44 @@ bool SftpPanel::eventFilter(QObject *watched, QEvent *event)
     if (watched == m_tree->viewport()) {
         if (event->type() == QEvent::DragEnter) {
             auto *drag = static_cast<QDragEnterEvent *>(event);
-            if (drag->mimeData()->hasUrls()) {
-                drag->acceptProposedAction();
-                return true;
+            if (!drag->mimeData()->hasUrls()) {
+                hideDropOverlay();
+                return false;
             }
+            drag->acceptProposedAction();
+            updateDropOverlay(dropTargetDirAt(drag->position().toPoint()));
+            return true;
         } else if (event->type() == QEvent::DragMove) {
             auto *drag = static_cast<QDragMoveEvent *>(event);
-            if (drag->mimeData()->hasUrls()) {
-                drag->acceptProposedAction();
-                return true;
+            if (!drag->mimeData()->hasUrls()) {
+                hideDropOverlay();
+                return false;
             }
+            drag->acceptProposedAction();
+            // 光标在行之间移动时不重建高亮层（会闪），只换文字。
+            const QString dir = dropTargetDirAt(drag->position().toPoint());
+            if (!m_dropOverlay->isVisible() || dir != m_dropTargetDir)
+                updateDropOverlay(dir);
+            return true;
+        } else if (event->type() == QEvent::DragLeave) {
+            hideDropOverlay();
+            return true;
         } else if (event->type() == QEvent::Drop) {
             auto *drop = static_cast<QDropEvent *>(event);
-            if (!drop->mimeData()->hasUrls())
+            if (!drop->mimeData()->hasUrls()) {
+                hideDropOverlay();
                 return false;
+            }
+            // 落点是**光标下面那一行**对应的目录，不是面板根：拖到一个目录
+            // 上就应该进那个目录，跟文件管理器一致。
+            const QString targetDir = dropTargetDirAt(drop->position().toPoint());
+            hideDropOverlay();
             for (const QUrl &url : drop->mimeData()->urls()) {
                 if (!url.isLocalFile())
                     continue;
                 const QString localPath = url.toLocalFile();
                 const bool isDir = QFileInfo(localPath).isDir();
-                m_worker->requestSftpUpload(localPath, m_currentPath, isDir);
+                m_worker->requestSftpUpload(localPath, targetDir, isDir);
             }
             drop->acceptProposedAction();
             return true;

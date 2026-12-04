@@ -37,6 +37,7 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-05 · **P0-4 密钥管理（进行中）**：设置 › 安全与密钥链 →「管理密钥…」：生成 Ed25519（libssh 导出 OpenSSH 格式，权限 0600，`ssh-keygen` 可读）、导入现有私钥（含加密私钥口令提示）、复制公钥；口令记忆与"直接把公钥装到服务器"还没做，P0-4 暂不勾选
 - 2026-12-05 · **P0-3 SSH 配置导入**：连接列表「导入」→ 解析 `~/.ssh/config`（Host / HostName / User / Port / IdentityFile / ProxyJump），勾选后导入为连接；ProxyJump 自动映射到导入或已有的连接；known_hosts 由 libssh 直接使用，不重复导入。路径统一走 `QDir::homePath()`，Windows/macOS 一致。验证：`tools/unit-tests/ssh_config.cpp`
 - 2026-12-05 · **P0-2 可点击链接**：悬停识别 URL / host:port / file:line，手型光标 + 下划线 + 提示；Ctrl/Cmd+单击激活（URL 打开浏览器，文件/主机先复制到剪贴板；主机地址的"新建连接"动作后续补）。验证：`tools/unit-tests/terminal_links.cpp`
 - 2026-12-05 · **P0-1 终端内搜索**：Ctrl+F 浮动查找条；回滚缓冲区 + 当前屏幕；大小写不敏感、上一处/下一处、Esc 关闭。验证：`tools/unit-tests/terminal_search.cpp`（含回滚区用例）。

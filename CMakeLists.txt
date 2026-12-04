@@ -186,6 +186,8 @@ add_executable(tatoterm
     src/ssh/shellintegration.h
     src/ssh/sshconfigparser.h
     src/ssh/sshconfigparser.cpp
+    src/ssh/sshkeymanager.h
+    src/ssh/sshkeymanager.cpp
     src/ssh/sshconnectiontester.cpp
     src/ssh/sshconnectiontester.h
     src/ssh/sshjumpauth.cpp
@@ -298,6 +300,8 @@ add_executable(tatoterm
     src/app/settingsaccountpage.h
     src/app/settingsaccountpage.cpp
     src/app/settingssecuritypage.h
+    src/app/sshkeysdialog.h
+    src/app/sshkeysdialog.cpp
     src/app/settingssecuritypage.cpp
     src/app/settingsaboutpage.h
     src/app/settingsaboutpage.cpp

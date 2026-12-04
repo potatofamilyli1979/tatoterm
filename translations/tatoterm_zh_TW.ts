@@ -4046,114 +4046,124 @@
 <context>
     <name>SettingsSecurityPage</name>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="73"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="74"/>
         <source>系统密钥链（%1，通过 qtkeychain 接入，具体后端取决于当前系统）</source>
         <translation>系統鑰匙圈（%1，透過 qtkeychain 接入，實際後端取決於目前系統）</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="75"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="76"/>
         <source>系统凭据管理器</source>
         <translation>系統憑證管理員</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="84"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="85"/>
         <source>凭据</source>
         <translation>憑證</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="102"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="103"/>
         <source>保存密码与私钥口令</source>
         <translation>儲存密碼與私鑰密語</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="102"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="103"/>
         <source>只进系统密钥链，永不上传服务器</source>
         <translation>只進系統金鑰鏈，永不上傳伺服器</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="109"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="110"/>
         <source>15 分钟</source>
         <translation>15 分鐘</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="109"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="110"/>
         <source>1 小时</source>
         <translation>1 小時</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="109"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="110"/>
         <source>不要求</source>
         <translation>不要求</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="111"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="112"/>
         <source>空闲多久后要求重新解锁</source>
         <translation>閒置多久後要求重新解鎖</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="125"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="126"/>
         <source>SSH agent 转发</source>
         <translation>SSH agent 轉發</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="125"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="126"/>
         <source>对全部 SSH 连接生效，默认关闭</source>
         <translation>對全部 SSH 連線生效，預設關閉</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="134"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="135"/>
+        <source>SSH 密钥</source>
+        <translation>SSH 金鑰</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="137"/>
+        <source>管理密钥…</source>
+        <translation>管理金鑰…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="148"/>
         <source>主机指纹</source>
         <translation>主機指紋</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="150"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="164"/>
         <source>主机</source>
         <translation>主機</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="150"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="164"/>
         <source>协议</source>
         <translation>通訊協定</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="150"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="164"/>
         <source>指纹</source>
         <translation>指紋</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="169"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="183"/>
         <source>审计日志只记录主机指纹变更事件</source>
         <translation>稽核日誌只記錄主機指紋變更事件</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="176"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="190"/>
         <source>打开审计日志</source>
         <translation>開啟稽核日誌</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="184"/>
-        <location filename="../src/app/settingssecuritypage.cpp" line="243"/>
-        <location filename="../src/app/settingssecuritypage.cpp" line="247"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="198"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="257"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="261"/>
         <source>清除全部凭据</source>
         <translation>清除全部憑證</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="198"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="212"/>
         <source>%1 条已知主机</source>
         <translation>%1 筆已知主機</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="205"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="219"/>
         <source>删除</source>
         <translation>刪除</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="243"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="257"/>
         <source>没有已保存的凭据。</source>
         <translation>沒有已儲存的憑證。</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="248"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="262"/>
         <source>将删除系统密钥链里保存的 %1 条连接密码/私钥口令，下次连接需要重新输入。此操作不可撤销，确定继续吗？</source>
         <translation>將刪除系統鑰匙圈裡儲存的 %1 筆連線密碼／私鑰密語，下次連線需要重新輸入。此操作無法復原，確定要繼續嗎？</translation>
     </message>
@@ -5338,6 +5348,131 @@
         <location filename="../src/ssh/sshconnectiontester.cpp" line="373"/>
         <source>会话通道可用（%1 ms）</source>
         <translation>工作階段通道可用（%1 ms）</translation>
+    </message>
+</context>
+<context>
+    <name>SshKeysDialog</name>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="20"/>
+        <source>SSH 密钥</source>
+        <translation>SSH 金鑰</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="28"/>
+        <source>密钥保存在 %1。生成的是 Ed25519，导入支持 OpenSSH/PEM 私钥。</source>
+        <translation>金鑰儲存在 %1。產生的是 Ed25519，匯入支援 OpenSSH/PEM 私鑰。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="35"/>
+        <source>名称</source>
+        <translation>名稱</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="35"/>
+        <source>类型</source>
+        <translation>類型</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="35"/>
+        <source>指纹</source>
+        <translation>指紋</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="47"/>
+        <source>生成新密钥…</source>
+        <translation>產生新金鑰…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="51"/>
+        <source>导入私钥…</source>
+        <translation>匯入私鑰…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="55"/>
+        <source>复制公钥</source>
+        <translation>複製公鑰</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="60"/>
+        <source>关闭</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="95"/>
+        <source>（已加密，需要口令）</source>
+        <translation>（已加密，需要密碼）</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="127"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="131"/>
+        <source>生成新密钥</source>
+        <translation>產生新金鑰</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="127"/>
+        <source>密钥文件名：</source>
+        <translation>金鑰檔名：</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="132"/>
+        <source>口令（可留空）：</source>
+        <translation>密碼（可留空）：</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="139"/>
+        <source>生成失败</source>
+        <translation>產生失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="149"/>
+        <source>已生成</source>
+        <translation>已產生</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="150"/>
+        <source>私钥：%1
+公钥：%2
+
+可以把公钥追加到服务器的 ~/.ssh/authorized_keys。</source>
+        <translation>私鑰：%1
+公鑰：%2
+
+可以把公鑰附加到伺服器的 ~/.ssh/authorized_keys。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="157"/>
+        <source>导入 SSH 私钥</source>
+        <translation>匯入 SSH 私鑰</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="159"/>
+        <source>所有文件 (*)</source>
+        <translation>所有檔案 (*)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="166"/>
+        <source>私钥口令</source>
+        <translation>私鑰密碼</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="167"/>
+        <source>这把私钥有口令，输入口令：</source>
+        <translation>這把私鑰有密碼，請輸入：</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="172"/>
+        <source>导入失败</source>
+        <translation>匯入失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="189"/>
+        <source>已复制</source>
+        <translation>已複製</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="189"/>
+        <source>公钥已复制到剪贴板。</source>
+        <translation>公鑰已複製到剪貼簿。</translation>
     </message>
 </context>
 <context>

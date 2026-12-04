@@ -4046,114 +4046,124 @@ Continue?</translation>
 <context>
     <name>SettingsSecurityPage</name>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="73"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="74"/>
         <source>系统密钥链（%1，通过 qtkeychain 接入，具体后端取决于当前系统）</source>
         <translation>System keychain (%1 via qtkeychain; the backend depends on your system)</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="75"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="76"/>
         <source>系统凭据管理器</source>
         <translation>System credential manager</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="84"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="85"/>
         <source>凭据</source>
         <translation>Credentials</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="102"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="103"/>
         <source>保存密码与私钥口令</source>
         <translation>Save passwords and key passphrases</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="102"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="103"/>
         <source>只进系统密钥链，永不上传服务器</source>
         <translation>Stored in the system keychain only, never uploaded</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="109"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="110"/>
         <source>15 分钟</source>
         <translation>15 minutes</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="109"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="110"/>
         <source>1 小时</source>
         <translation>1 hour</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="109"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="110"/>
         <source>不要求</source>
         <translation>Not required</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="111"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="112"/>
         <source>空闲多久后要求重新解锁</source>
         <translation>Ask for unlock after this much idle time</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="125"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="126"/>
         <source>SSH agent 转发</source>
         <translation>SSH agent forwarding</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="125"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="126"/>
         <source>对全部 SSH 连接生效，默认关闭</source>
         <translation>Applies to all SSH connections, off by default</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="134"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="135"/>
+        <source>SSH 密钥</source>
+        <translation>SSH Keys</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="137"/>
+        <source>管理密钥…</source>
+        <translation>Manage keys…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="148"/>
         <source>主机指纹</source>
         <translation>Host fingerprints</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="150"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="164"/>
         <source>主机</source>
         <translation>Host</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="150"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="164"/>
         <source>协议</source>
         <translation>Protocol</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="150"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="164"/>
         <source>指纹</source>
         <translation>Fingerprint</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="169"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="183"/>
         <source>审计日志只记录主机指纹变更事件</source>
         <translation>The audit log only records host fingerprint changes</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="176"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="190"/>
         <source>打开审计日志</source>
         <translation>Open audit log</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="184"/>
-        <location filename="../src/app/settingssecuritypage.cpp" line="243"/>
-        <location filename="../src/app/settingssecuritypage.cpp" line="247"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="198"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="257"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="261"/>
         <source>清除全部凭据</source>
         <translation>Clear all credentials</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="198"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="212"/>
         <source>%1 条已知主机</source>
         <translation>%1 known hosts</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="205"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="219"/>
         <source>删除</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="243"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="257"/>
         <source>没有已保存的凭据。</source>
         <translation>No saved credentials.</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="248"/>
+        <location filename="../src/app/settingssecuritypage.cpp" line="262"/>
         <source>将删除系统密钥链里保存的 %1 条连接密码/私钥口令，下次连接需要重新输入。此操作不可撤销，确定继续吗？</source>
         <translation>This deletes %1 saved connection password(s)/key passphrase(s) from the system keychain; you will be asked again on the next connection. This cannot be undone. Continue?</translation>
     </message>
@@ -5338,6 +5348,131 @@ After you change the shared folder, a network drive that is already mounted in t
         <location filename="../src/ssh/sshconnectiontester.cpp" line="373"/>
         <source>会话通道可用（%1 ms）</source>
         <translation>Session channel is usable (%1 ms)</translation>
+    </message>
+</context>
+<context>
+    <name>SshKeysDialog</name>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="20"/>
+        <source>SSH 密钥</source>
+        <translation>SSH Keys</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="28"/>
+        <source>密钥保存在 %1。生成的是 Ed25519，导入支持 OpenSSH/PEM 私钥。</source>
+        <translation>Keys are stored in %1. Generated keys are Ed25519; import supports OpenSSH/PEM private keys.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="35"/>
+        <source>名称</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="35"/>
+        <source>类型</source>
+        <translation>Type</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="35"/>
+        <source>指纹</source>
+        <translation>Fingerprint</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="47"/>
+        <source>生成新密钥…</source>
+        <translation>Generate new key…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="51"/>
+        <source>导入私钥…</source>
+        <translation>Import private key…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="55"/>
+        <source>复制公钥</source>
+        <translation>Copy public key</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="60"/>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="95"/>
+        <source>（已加密，需要口令）</source>
+        <translation>(encrypted, passphrase required)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="127"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="131"/>
+        <source>生成新密钥</source>
+        <translation>Generate new key</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="127"/>
+        <source>密钥文件名：</source>
+        <translation>Key file name:</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="132"/>
+        <source>口令（可留空）：</source>
+        <translation>Passphrase (optional):</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="139"/>
+        <source>生成失败</source>
+        <translation>Generation failed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="149"/>
+        <source>已生成</source>
+        <translation>Created</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="150"/>
+        <source>私钥：%1
+公钥：%2
+
+可以把公钥追加到服务器的 ~/.ssh/authorized_keys。</source>
+        <translation>Private key: %1
+Public key: %2
+
+Append the public key to ~/.ssh/authorized_keys on the server.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="157"/>
+        <source>导入 SSH 私钥</source>
+        <translation>Import SSH private key</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="159"/>
+        <source>所有文件 (*)</source>
+        <translation>All files (*)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="166"/>
+        <source>私钥口令</source>
+        <translation>Private key passphrase</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="167"/>
+        <source>这把私钥有口令，输入口令：</source>
+        <translation>This key is encrypted. Enter its passphrase:</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="172"/>
+        <source>导入失败</source>
+        <translation>Import failed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="189"/>
+        <source>已复制</source>
+        <translation>Copied</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="189"/>
+        <source>公钥已复制到剪贴板。</source>
+        <translation>Public key copied to the clipboard.</translation>
     </message>
 </context>
 <context>

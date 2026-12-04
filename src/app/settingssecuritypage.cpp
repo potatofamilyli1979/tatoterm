@@ -1,4 +1,5 @@
 #include "app/settingssecuritypage.h"
+#include "app/sshkeysdialog.h"
 
 #include <QAbstractItemView>
 #include <QHBoxLayout>
@@ -128,6 +129,19 @@ SettingsSecurityPage::SettingsSecurityPage(TrustStore *trustStore, ProfileStore 
 
     credentialSection->addLayout(credentialRows);
     root->addLayout(credentialSection);
+
+    // ── SSH 密钥 ──
+    auto *keysHeader = new QHBoxLayout();
+    keysHeader->addWidget(settingswidgets::makeSectionHeading(this, tr("SSH 密钥")));
+    keysHeader->addStretch(1);
+    auto *manageKeys = new QPushButton(tr("管理密钥…"), this);
+    theme::styleButton(manageKeys, theme::ButtonVariant::Secondary);
+    connect(manageKeys, &QPushButton::clicked, this, [this]() {
+        SshKeysDialog dialog(this);
+        dialog.exec();
+    });
+    keysHeader->addWidget(manageKeys);
+    root->addLayout(keysHeader);
 
     // ── 主机指纹(真实数据) ──
     auto *fingerprintHeader = new QHBoxLayout();

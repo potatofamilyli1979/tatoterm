@@ -23,17 +23,10 @@ TabBar::TabBar(QWidget *parent) : QWidget(parent)
             [this]() { setActiveTab(kConnectionTabId); });
     m_layout->addWidget(m_connectionItem);
 
-    m_newTabButton = new QToolButton(this);
-    m_newTabButton->setText(QStringLiteral("+"));
+    // 「+」用自绘按钮：Barlow Condensed 的 + 在 15px 下又小又淡。
+    m_newTabButton = new WindowControlButton(WindowControlButton::Glyph::Plus, this);
     m_newTabButton->setFixedSize(theme::kNewTabButtonWidth, theme::kTopBarHeight);
-    m_newTabButton->setAutoRaise(true);
-    m_newTabButton->setCursor(Qt::PointingHandCursor);
-    theme::styleDynamic(m_newTabButton, [this]() {
-        m_newTabButton->setStyleSheet(
-            QStringLiteral("QToolButton { border: none; background: transparent; color: %1; font-size: 15px; } "
-                           "QToolButton:hover { color: %2; }")
-                .arg(theme::cssRgba(theme::textAlpha(60)), theme::accent700().name()));
-    });
+    m_newTabButton->setToolTip(tr("新建本地终端"));
     connect(m_newTabButton, &QToolButton::clicked, this, &TabBar::newTabRequested);
     m_layout->addWidget(m_newTabButton);
 

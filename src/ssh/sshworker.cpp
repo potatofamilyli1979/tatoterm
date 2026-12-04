@@ -434,6 +434,22 @@ bool SshWorker::verifyHostKey(QString *error)
 
 bool SshWorker::authenticate(QString *error)
 {
+    // 加密私钥：口令存在系统密钥链里（见 sshkeymanager::passphraseRef）。
+    // 用显式 import + ssh_userauth_publickey，而不是让 auto 去猜——auto 没有
+    // 口令回调，遇到加密 key 只会失败。
+    if (!m_params.privateKeyPath.isEmpty() && !m_params.keyPassphrase.isEmpty()) {
+        ssh_key key = nullptr;
+        const QByteArray pass = m_params.keyPassphrase.toUtf8();
+        if (ssh_pki_import_privkey_file(m_params.privateKeyPath.toUtf8().constData(), pass.constData(), nullptr,
+                                        nullptr, &key)
+            == SSH_OK) {
+            const int keyResult = ssh_userauth_publickey(m_session, nullptr, key);
+            ssh_key_free(key);
+            if (keyResult == SSH_AUTH_SUCCESS)
+                return true;
+        }
+    }
+
     // 顺序跟 OpenSSH 客户端一致：先公钥（agent 和 ~/.ssh 里的默认 key、以及
     // 上面 ADD_IDENTITY 加进去的那个），再密码。公钥能过就不会去问密码。
     int rc = ssh_userauth_publickey_auto(m_session, nullptr, nullptr);

@@ -13,6 +13,8 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 
+#include "core/credentialstore.h"
+
 #include "style/theme.h"
 
 SshKeysDialog::SshKeysDialog(QWidget *parent) : FramelessDialog(parent)
@@ -56,6 +58,10 @@ SshKeysDialog::SshKeysDialog(QWidget *parent) : FramelessDialog(parent)
     theme::styleButton(copy, theme::ButtonVariant::Ghost);
     connect(copy, &QPushButton::clicked, this, &SshKeysDialog::copyPublicKey);
     buttonRow->addWidget(copy);
+    auto *install = new QPushButton(tr("复制安装命令"), body);
+    theme::styleButton(install, theme::ButtonVariant::Ghost);
+    connect(install, &QPushButton::clicked, this, &SshKeysDialog::copyInstallCommand);
+    buttonRow->addWidget(install);
     buttonRow->addStretch(1);
     auto *close = new QPushButton(tr("关闭"), body);
     theme::styleButton(close, theme::ButtonVariant::Secondary);
@@ -64,6 +70,7 @@ SshKeysDialog::SshKeysDialog(QWidget *parent) : FramelessDialog(parent)
     layout->addLayout(buttonRow);
 
     bodyLayout()->addWidget(body);
+    m_credentials = new CredentialStore(this);
     reload();
 }
 
@@ -139,6 +146,8 @@ void SshKeysDialog::generateKey()
         QMessageBox::warning(this, tr("生成失败"), error);
         return;
     }
+    if (!passphrase.isEmpty())
+        m_credentials->store(sshkeymanager::passphraseRef(info.privatePath), passphrase, nullptr);
     reload();
     for (int row = 0; row < m_infos.size(); ++row) {
         if (m_infos.at(row).privatePath == info.privatePath) {
@@ -172,6 +181,8 @@ void SshKeysDialog::importKey()
             QMessageBox::warning(this, tr("导入失败"), error);
             return;
         }
+        // 口令记进系统密钥链，连接时 SshWorker 会自动用它。
+        m_credentials->store(sshkeymanager::passphraseRef(path), passphrase, nullptr);
     }
     appendRow(info, false);
     m_table->selectRow(m_table->rowCount() - 1);
@@ -187,4 +198,25 @@ void SshKeysDialog::copyPublicKey()
         return;
     QGuiApplication::clipboard()->setText(publicKey);
     QMessageBox::information(this, tr("已复制"), tr("公钥已复制到剪贴板。"));
+}
+
+
+void SshKeysDialog::copyInstallCommand()
+{
+    const int row = m_table->currentRow();
+    if (row < 0 || row >= m_infos.size())
+        return;
+    const QString publicKey = sshkeymanager::readPublicKey(m_infos.at(row).privatePath);
+    if (publicKey.isEmpty())
+        return;
+    QString escaped = publicKey;
+    escaped.replace(QStringLiteral("'"), QStringLiteral("'\\''"));
+    const QString command =
+        QStringLiteral("mkdir -p ~/.ssh && chmod 700 ~/.ssh && "
+                       "{ grep -qxF '%1' ~/.ssh/authorized_keys 2>/dev/null || "
+                       "echo '%1' >> ~/.ssh/authorized_keys; } && chmod 600 ~/.ssh/authorized_keys")
+            .arg(escaped);
+    QGuiApplication::clipboard()->setText(command);
+    QMessageBox::information(this, tr("已复制"),
+                             tr("安装命令已复制到剪贴板，在目标服务器的终端里粘贴执行即可。"));
 }

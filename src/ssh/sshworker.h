@@ -52,6 +52,7 @@ public:
         quint16 port = 22;
         QString username;
         QString privateKeyPath; // 空 = 不显式指定，走 agent 和默认 key
+        QString keyPassphrase;  // 加密私钥的口令，从系统密钥链取；空 = 没保存过
         // 这条 profile 保存过的密码。空 = 不做密码认证。
         // 跟原来 sshpass 那条路不一样：libssh 直接把密码传给协议栈，不需要
         // 借一个外部程序去应答另一个进程的终端提示。

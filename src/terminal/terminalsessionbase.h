@@ -64,6 +64,8 @@ public:
     void askAssistant(const QString &prefill) override;
 
 protected:
+    CredentialStore *credentialStore() const { return m_credentials; }
+
     bool eventFilter(QObject *watched, QEvent *event) override;
 
     // 本地会话注入 shell 集成脚本需要往终端写字节；SSH 走自己的 worker，不用这个。

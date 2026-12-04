@@ -112,6 +112,12 @@ bool sshkeymanager::inspect(const QString &privatePath, const QString &passphras
     return true;
 }
 
+QString sshkeymanager::passphraseRef(const QString &privatePath)
+{
+    return QStringLiteral("ssh-key-passphrase:")
+           + QString::fromLatin1(QCryptographicHash::hash(privatePath.toUtf8(), QCryptographicHash::Sha256).toHex());
+}
+
 QString sshkeymanager::readPublicKey(const QString &privatePath)
 {
     QFile pubFile(privatePath + QStringLiteral(".pub"));

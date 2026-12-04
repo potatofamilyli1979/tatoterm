@@ -11,6 +11,8 @@
 
 #include "ssh/sftppanel.h"
 #include "ssh/shellintegration.h"
+#include "core/credentialstore.h"
+#include "ssh/sshkeymanager.h"
 #include "ssh/sshjumpauth.h"
 #include "ssh/sshworker.h"
 #include "ssh/tunneldialog.h"
@@ -70,6 +72,8 @@ SshSession::SshSession(const SshConnectParams &params, CredentialStore *credenti
     wp.port = params.port != 0 ? params.port : 22;
     wp.username = params.username;
     wp.privateKeyPath = params.privateKeyPath;
+    if (!params.privateKeyPath.isEmpty() && credentialStore() != nullptr)
+        wp.keyPassphrase = credentialStore()->loadSync(sshkeymanager::passphraseRef(params.privateKeyPath));
     wp.password = params.password;
     wp.loginCommand = params.loginCommand;
     wp.proxy = params.proxy;

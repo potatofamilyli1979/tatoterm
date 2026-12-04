@@ -22,6 +22,8 @@ QString defaultKeysDir();
 bool generate(const QString &name, const QString &passphrase, SshKeyInfo *info, QString *error);
 // 读私钥（passphrase 可空）并算出类型/公钥/指纹。加密密钥口令不对会失败。
 bool inspect(const QString &privatePath, const QString &passphrase, SshKeyInfo *info, QString *error);
+// 加密私钥的口令在系统密钥链里的 key（按私钥路径稳定生成）。
+QString passphraseRef(const QString &privatePath);
 // 直接读 .pub 的内容（没有 .pub 时用 inspect 的结果）。
 QString readPublicKey(const QString &privatePath);
 } // namespace sshkeymanager

@@ -1,4 +1,5 @@
 #include "app/topbar.h"
+#include "app/windowclosebutton.h"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -58,13 +59,7 @@ TopBar::TopBar(QWidget *parent) : QWidget(parent)
     connect(m_maximizeButton, &QToolButton::clicked, this, &TopBar::maximizeRestoreRequested);
     layout->addWidget(m_maximizeButton);
 
-    auto *closeButton = new QToolButton(this);
-    closeButton->setText(QStringLiteral("✕"));
-    // 单独的 objectName——设计稿把关闭按钮的 hover 换成了 accent 底色，
-    // 不再是 Windows 那种红底(#e81123)，跟 #WindowButton 共用尺寸/默认态，
-    // 只有 hover 态用更具体的 #WindowButtonClose:hover 选择器覆盖。
-    closeButton->setObjectName(QStringLiteral("WindowButtonClose"));
-    closeButton->setFixedSize(theme::kWindowButtonWidth, theme::kWindowButtonHeight);
+    auto *closeButton = new WindowCloseButton(this);
     connect(closeButton, &QToolButton::clicked, this, &TopBar::closeRequested);
     layout->addWidget(closeButton);
     layout->addSpacing(theme::kSpace2());

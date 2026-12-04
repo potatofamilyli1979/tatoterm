@@ -327,6 +327,8 @@ add_executable(tatoterm
     src/messages/directmessagedialog.cpp
     src/app/topbar.h
     src/app/topbar.cpp
+    src/app/windowclosebutton.h
+    src/app/windowclosebutton.cpp
     src/app/sessionstatusbar.h
     src/app/sessionstatusbar.cpp
     src/app/closesessionsdialog.h

@@ -16,6 +16,7 @@ QToolTip { background: #1f2123; color: #e9e9ea; border: 1px solid rgba(233, 233,
 
 #TitleBar { background: #1f2123; border-bottom: 1px solid rgba(233, 233, 234, 0.17); }
 #WindowButton, #WindowButtonClose { color: rgba(233, 233, 234, 0.60); }
+#WindowButtonClose { color: #e9e9ea; font-weight: 500; }
 #WindowButton:hover { background: rgba(233, 233, 234, 0.08); }
 #WindowButton:pressed { background: rgba(233, 233, 234, 0.16); }
 #WindowButtonClose:hover { background: #5980a6; color: #f2f2f3; }

@@ -78,6 +78,10 @@ QToolTip {
   min-width: 28px; max-width: 28px; min-height: 22px; max-height: 22px;
   color: rgba(29, 31, 32, 0.60);
 }
+/* 关闭按钮的 ✕ 用不透明的前景色：原来 60% 透明的深色在浅色标题栏上几乎
+ * 看不见（用户反馈弹窗右上角的 ✕ 要悬停才看得清）。浅色主题深色 ✕，
+ * 深色主题浅色 ✕，见 dark.qss。 */
+#WindowButtonClose { color: #1d1f20; font-weight: 500; }
 #WindowButton:hover { background: rgba(29, 31, 32, 0.07); }
 #WindowButton:pressed { background: rgba(29, 31, 32, 0.14); }
 #WindowButtonClose:hover { background: #5980a6; color: #f2f2f3; }

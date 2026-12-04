@@ -6,6 +6,7 @@
 
 #include <QProcess>
 
+#include "app/sessionlayout.h"
 #include "app/sessionwindow.h"
 #include "app/autostart.h"
 #include "core/logging.h"
@@ -154,6 +155,8 @@ int main(int argc, char *argv[])
     // 就调 ensureWindow()，当场恢复；登录自启动(--tray)一个窗口都不建，这份快照
     // 一直等到用户第一次打开主窗口才跑起来(见本文件末尾的两条注释)。
     QVector<qint64> pendingRestoreProfileIds;
+    SessionLayout pendingSessionLayout;
+    bool hasPendingSessionLayout = false;
     // 只负责"把窗口建出来"，不碰显示状态——窗口的"建"与"显示"是两件事，
     // ensureWindow() 里 show() 之后还有"推迟到事件循环里再建会话"这一步。
     auto createWindow = [&]() -> SessionWindow * {
@@ -180,7 +183,11 @@ int main(int argc, char *argv[])
         w->show();
         w->raise();
         w->activateWindow();
-        if (!pendingRestoreProfileIds.isEmpty()) {
+        if (hasPendingSessionLayout) {
+            const SessionLayout layout = pendingSessionLayout;
+            hasPendingSessionLayout = false;
+            QTimer::singleShot(0, w, [w, layout]() { w->restoreSessionLayout(layout); });
+        } else if (!pendingRestoreProfileIds.isEmpty()) {
             const QVector<qint64> ids = pendingRestoreProfileIds;
             pendingRestoreProfileIds.clear();
             // 再推迟一轮：show() 只是把窗口标记成可见，真实的窗口尺寸/布局要等
@@ -270,10 +277,7 @@ int main(int argc, char *argv[])
     QObject::connect(&app, &QApplication::aboutToQuit, &app, [&]() {
         if (window.isNull())
             return;
-        QStringList ids;
-        for (qint64 id : window->restorableSessionProfileIds())
-            ids << QString::number(id);
-        QSettings().setValue(QStringLiteral("session/lastSessionProfileIds"), ids);
+        window->saveSessionLayoutNow();
     });
 
     // 开机自启动相关——条目的路径/内容/X-GNOME 那一堆杂事全在 app/autostart.h
@@ -296,10 +300,19 @@ int main(int argc, char *argv[])
     // ensureWindow() 里——也就是说恢复只发生在"窗口确实被打开"之后，两条
     // 启动路径共用同一段逻辑，不再各写一份。
     if (QSettings().value(QStringLiteral("app/restoreLastSession"), false).toBool()) {
-        const QStringList ids =
-            QSettings().value(QStringLiteral("session/lastSessionProfileIds")).toStringList();
-        for (const QString &s : ids)
-            pendingRestoreProfileIds << s.toLongLong();
+        // 优先用布局快照（tab 顺序/当前 tab/几何）；没有时退回旧的 profile id 列表。
+        const QByteArray layoutJson = QSettings().value(QStringLiteral("session/lastSessionLayout")).toByteArray();
+        if (!layoutJson.isEmpty()) {
+            bool ok = false;
+            pendingSessionLayout = SessionLayout::fromJson(layoutJson, &ok);
+            hasPendingSessionLayout = ok && !pendingSessionLayout.tabs.isEmpty();
+        }
+        if (!hasPendingSessionLayout) {
+            const QStringList ids =
+                QSettings().value(QStringLiteral("session/lastSessionProfileIds")).toStringList();
+            for (const QString &s : ids)
+                pendingRestoreProfileIds << s.toLongLong();
+        }
     }
 
     if (startHidden) {

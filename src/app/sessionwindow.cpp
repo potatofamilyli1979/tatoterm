@@ -869,6 +869,7 @@ void SessionWindow::closeSessionTab(int tabId)
 
 void SessionWindow::removeSessionTab(int tabId)
 {
+    scheduleLayoutSave();
     SessionEntry *entry = findSession(tabId);
     if (entry == nullptr)
         return;
@@ -1133,6 +1134,7 @@ void SessionWindow::showQuickConnect()
 
 void SessionWindow::handleActiveTabChanged(int tabId)
 {
+    scheduleLayoutSave();
     // 切走旧 tab 时释放它的键鼠抓取——交互规格"切 tab 切走时释放抓取"。
     // RemoteDisplayView::focusOutEvent() 本身也会在真正丢失 Qt 焦点时释放，
     // 但这里是 QStackedWidget 换页(旧 view 可能因为被隐藏而根本收不到
@@ -1535,4 +1537,88 @@ void SessionWindow::showEvent(QShowEvent *event)
         && m_connectionManager != nullptr) {
         m_connectionManager->focusSearch();
     }
+}
+
+
+void SessionWindow::scheduleLayoutSave()
+{
+    if (m_layoutSaveTimer == nullptr) {
+        m_layoutSaveTimer = new QTimer(this);
+        m_layoutSaveTimer->setSingleShot(true);
+        m_layoutSaveTimer->setInterval(300);
+        connect(m_layoutSaveTimer, &QTimer::timeout, this, &SessionWindow::saveSessionLayoutNow);
+    }
+    m_layoutSaveTimer->start();
+}
+
+SessionLayout SessionWindow::sessionLayout() const
+{
+    SessionLayout layout;
+    layout.geometry = saveGeometry();
+    layout.maximized = isMaximized();
+    layout.activeIndex = -1;
+    const int activeTab = m_topBar->tabBar()->activeTab();
+    for (const SessionEntry &entry : m_sessions) {
+        const SessionView::Protocol protocol = entry.view->protocol();
+        if (protocol != SessionView::Protocol::Local && protocol != SessionView::Protocol::Ssh)
+            continue;
+        SessionLayoutEntry item;
+        item.profileId = entry.profileId != 0 ? entry.profileId : entry.sourceProfileId;
+        item.sidePanel = entry.view->assistantVisible();
+        if (entry.tabId == activeTab)
+            layout.activeIndex = layout.tabs.size();
+        layout.tabs.append(item);
+    }
+    return layout;
+}
+
+void SessionWindow::saveSessionLayoutNow()
+{
+    const SessionLayout layout = sessionLayout();
+    QSettings settings;
+    settings.setValue(QStringLiteral("session/lastSessionLayout"), layout.toJson());
+    QStringList ids;
+    for (const SessionLayoutEntry &entry : layout.tabs)
+        ids << QString::number(entry.profileId);
+    settings.setValue(QStringLiteral("session/lastSessionProfileIds"), ids);
+}
+
+void SessionWindow::restoreSessionLayout(const SessionLayout &layout)
+{
+    if (!layout.geometry.isEmpty())
+        restoreGeometry(layout.geometry);
+    if (layout.maximized)
+        showMaximized();
+    QVector<int> created;
+    for (const SessionLayoutEntry &entry : layout.tabs) {
+        const int before = m_sessions.size();
+        if (entry.profileId == 0) {
+            openLocalTerminal();
+        } else {
+            const auto profile = m_store->findProfile(entry.profileId);
+            if (!profile.has_value() || profile->protocol != ConnectionProtocol::Ssh)
+                continue;
+            connectToProfile(entry.profileId);
+        }
+        if (m_sessions.size() > before) {
+            SessionEntry &createdEntry = m_sessions.last();
+            if (entry.sidePanel && createdEntry.view != nullptr)
+                createdEntry.view->setAssistantVisible(true);
+            created << createdEntry.tabId;
+        }
+    }
+    if (layout.activeIndex >= 0 && layout.activeIndex < created.size())
+        m_topBar->tabBar()->setActiveTab(created.at(layout.activeIndex));
+}
+
+void SessionWindow::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    scheduleLayoutSave();
+}
+
+void SessionWindow::moveEvent(QMoveEvent *event)
+{
+    QWidget::moveEvent(event);
+    scheduleLayoutSave();
 }

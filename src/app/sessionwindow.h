@@ -4,7 +4,10 @@
 #include <QPoint>
 #include <QRect>
 #include <QVector>
+#include <QTimer>
 #include <QWidget>
+
+#include "app/sessionlayout.h"
 
 #include "knowledgebase/kbdocumentstore.h"
 #include "style/theme.h"
@@ -77,6 +80,10 @@ public:
     // 被删或者协议不是 Local/Ssh 就跳过(不报错，静默忽略——这是"尽量恢复"
     // 不是"必须恢复"的语义)。
     void restoreSessions(const QVector<qint64> &profileIds);
+    // 布局快照：tab 顺序/当前 tab/侧栏/窗口几何。崩溃安全靠"变更即存"。
+    SessionLayout sessionLayout() const;
+    void restoreSessionLayout(const SessionLayout &layout);
+    void saveSessionLayoutNow();
 
     // 真正要退出整个程序前调("退出 TatoTerm"托盘菜单项，main.cpp 接线)——
     // 跟 closeEvent() 里"关窗口"那一半共用同一套"有活动会话就逐条确认/
@@ -95,6 +102,8 @@ signals:
     void sessionMovedToBackground(SessionView *view, qint64 profileId);
 
 protected:
+    void resizeEvent(QResizeEvent *event) override;
+    void moveEvent(QMoveEvent *event) override;
     // 主窗口第一次显示（以及从托盘恢复且停在连接 tab）时，把焦点放到搜索框，
     // 否则要先用鼠标点一下窗口，键盘 Tab 才有焦点可切。
     void showEvent(QShowEvent *event) override;
@@ -204,6 +213,8 @@ private:
     SyncClient *m_syncClient = nullptr;
     KbDocumentStore m_kbStore; // 知识库本地存储，构造时 open()，见 .cpp
     TopBar *m_topBar = nullptr;
+    QTimer *m_layoutSaveTimer = nullptr;
+    void scheduleLayoutSave();
     QStackedWidget *m_stack = nullptr;
     // 真正可见的窗口内容包在 shell 里面的 m_card(挂 #sessionWindowCard
     // 背景 + 1px 发线边框)，四周跟 SessionWindow 之间隔着

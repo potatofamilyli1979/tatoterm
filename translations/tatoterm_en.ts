@@ -6215,71 +6215,86 @@ This may also be a man-in-the-middle. Continue?</translation>
 <context>
     <name>TerminalSessionBase</name>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="50"/>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="479"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="51"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="488"/>
         <source>AI 助手</source>
         <translation>AI Assistant</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="150"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="159"/>
         <source>会话已结束</source>
         <translation>Session ended</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="153"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="162"/>
         <source>重连</source>
         <translation>Reconnect</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="157"/>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="531"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="166"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="540"/>
         <source>关闭</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="456"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="465"/>
         <source>复制	%1</source>
         <translation>Copy	%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="460"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="469"/>
         <source>粘贴	%1</source>
         <translation>Paste	%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="471"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="480"/>
         <source>保存到知识库</source>
         <translation>Save to the knowledge base</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="484"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="493"/>
         <source>让 AI 解释选中内容</source>
         <translation>Ask AI to explain the selection</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="487"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="496"/>
         <source>解释这段内容，如果是报错请给出修复命令。</source>
         <translation>Explain this content; if it is an error, give me a fix command.</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="499"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="508"/>
         <source>共享给团队成员…</source>
         <translation>Share with team members…</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="519"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="528"/>
         <source>在终端中查找</source>
         <translation>Find in terminal</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="526"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="535"/>
         <source>上一处</source>
         <translation>Previous match</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="529"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="538"/>
         <source>下一处</source>
         <translation>Next match</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="640"/>
+        <source>成功</source>
+        <translation>Succeeded</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="640"/>
+        <source>失败（退出码 %1）</source>
+        <translation>Failed (exit code %1)</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="641"/>
+        <source>命令%1 · 耗时 %2 秒</source>
+        <translation>Command %1 · took %2 s</translation>
     </message>
 </context>
 <context>
@@ -6296,22 +6311,22 @@ This may also be a man-in-the-middle. Continue?</translation>
 <context>
     <name>TrayIcon</name>
     <message>
-        <location filename="../src/app/trayicon.cpp" line="14"/>
+        <location filename="../src/app/trayicon.cpp" line="21"/>
         <source>新建本地终端</source>
         <translation>New local terminal</translation>
     </message>
     <message>
-        <location filename="../src/app/trayicon.cpp" line="17"/>
+        <location filename="../src/app/trayicon.cpp" line="24"/>
         <source>打开连接管理器</source>
         <translation>Open connection manager</translation>
     </message>
     <message>
-        <location filename="../src/app/trayicon.cpp" line="22"/>
+        <location filename="../src/app/trayicon.cpp" line="29"/>
         <source>后台会话</source>
         <translation>Background sessions</translation>
     </message>
     <message>
-        <location filename="../src/app/trayicon.cpp" line="27"/>
+        <location filename="../src/app/trayicon.cpp" line="34"/>
         <source>退出 TatoTerm</source>
         <translation>Quit TatoTerm</translation>
     </message>

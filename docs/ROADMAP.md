@@ -9,7 +9,7 @@
 - [x] **可点击链接**：识别 URL、`文件:行号`、IP:端口，点击打开浏览器/复制/新建连接。
 - [x] **SSH 配置导入**：导入 `~/.ssh/config`（Host/ProxyJump/IdentityFile）与 known_hosts。
 - [x] **密钥管理**：生成/导入密钥、复制公钥到服务器、passphrase 记忆。
-- [ ] **长命令完成通知**：命令超过阈值或窗口不在前台时发桌面通知（成功/失败/退出码）。
+- [x] **长命令完成通知**：命令超过阈值或窗口不在前台时发桌面通知（成功/失败/退出码）。
 - [ ] **会话恢复**：崩溃或重启后恢复上次的连接 tab 与布局（不恢复进程）。
 - [ ] **SFTP 体验**：拖拽上传/下载、传输队列与进度、断点续传、远程文件本地编辑后回传。
 
@@ -37,6 +37,7 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-05 · **P0-5 长命令完成通知**：回车提交命令时开始计时，OSC 133 报退出码时若耗时 ≥10s 或窗口不在前台，发系统托盘通知（成功/失败 + 退出码 + 耗时）。阈值/开关读 `terminal/notifyLongCommand`、`terminal/notifyLongCommandSecs`（默认开、10 秒）
 - 2026-12-05 · **P0-4 密钥管理**：设置 › 安全与密钥链 →「管理密钥…」：生成 Ed25519（OpenSSH 格式、0600）、导入（含加密私钥）、复制公钥；加密私钥口令存入系统密钥链，SshWorker 连接时自动取出并显式认证；「复制安装命令」生成追加 authorized_keys 的完整命令。验证：本机 `ssh-keygen -l/-y` 可读、生成/导入流程
 - 2026-12-05 · **P0-3 SSH 配置导入**：连接列表「导入」→ 解析 `~/.ssh/config`（Host / HostName / User / Port / IdentityFile / ProxyJump），勾选后导入为连接；ProxyJump 自动映射到导入或已有的连接；known_hosts 由 libssh 直接使用，不重复导入。路径统一走 `QDir::homePath()`，Windows/macOS 一致。验证：`tools/unit-tests/ssh_config.cpp`
 - 2026-12-05 · **P0-2 可点击链接**：悬停识别 URL / host:port / file:line，手型光标 + 下划线 + 提示；Ctrl/Cmd+单击激活（URL 打开浏览器，文件/主机先复制到剪贴板；主机地址的"新建连接"动作后续补）。验证：`tools/unit-tests/terminal_links.cpp`

@@ -1466,6 +1466,7 @@ void TermWidget::keyPressEvent(QKeyEvent *event)
     switch (event->key()) {
     case Qt::Key_Return:
     case Qt::Key_Enter:
+        emit commandSubmitted();
         vterm_keyboard_key(m_vterm, VTERM_KEY_ENTER, mod);
         break;
     case Qt::Key_Backspace:

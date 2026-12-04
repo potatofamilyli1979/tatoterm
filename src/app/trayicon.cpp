@@ -7,6 +7,13 @@
 
 #include "style/theme.h"
 
+namespace { TrayIcon *s_instance = nullptr; }
+
+TrayIcon *TrayIcon::instance()
+{
+    return s_instance;
+}
+
 TrayIcon::TrayIcon(QObject *parent) : QObject(parent)
 {
     m_menu = new QMenu();
@@ -29,6 +36,7 @@ TrayIcon::TrayIcon(QObject *parent) : QObject(parent)
 
     connect(m_menu, &QMenu::aboutToShow, this, &TrayIcon::aboutToShowMenu);
 
+    s_instance = this;
     m_icon = new QSystemTrayIcon(theme::appIcon(), this);
     m_icon->setToolTip(QStringLiteral("TatoTerm"));
     m_icon->setContextMenu(m_menu);
@@ -50,6 +58,12 @@ TrayIcon::TrayIcon(QObject *parent) : QObject(parent)
                 emit openConnectionManagerRequested();
         }
     });
+}
+
+void TrayIcon::notify(const QString &title, const QString &body)
+{
+    if (m_icon != nullptr && QSystemTrayIcon::supportsMessages())
+        m_icon->showMessage(title, body, QSystemTrayIcon::Information, 6000);
 }
 
 void TrayIcon::show()

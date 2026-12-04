@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QElapsedTimer>
 #include <QPoint>
 #include <QStringList>
 
@@ -165,6 +166,8 @@ private:
     int m_aiTabIndex = -1;
     QString m_assistantNote;
     int m_lastExitCode = 0;
+    QElapsedTimer m_commandTimer;
+    bool m_commandRunning = false;
     CredentialStore *m_credentials = nullptr;
     bool m_sidePanelOnLeft = false;
     // 面板宽度。设计稿默认 340、可拖 260–560。存成员而不是每次去问
@@ -185,6 +188,7 @@ private:
     QWidget *m_findBar = nullptr;
     QLineEdit *m_findEdit = nullptr;
     void buildFindBar();
+    void notifyCommandFinished(int exitCode, qint64 elapsedMs);
     void showFindBar();
     void hideFindBar();
     void repositionFindBar();

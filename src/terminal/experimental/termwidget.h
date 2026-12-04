@@ -115,6 +115,8 @@ signals:
     // 终端里的可点击链接（Ctrl/Cmd + 单击）。Url 由会话层打开浏览器，
     // File/HostPort 目前复制到剪贴板。
     void linkActivated(const QString &target, int kind);
+    // 用户按回车/粘贴带换行、把一条命令提交给 shell 的时刻；用来算命令耗时。
+    void commandSubmitted();
 
 public:
 

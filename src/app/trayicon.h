@@ -22,6 +22,10 @@ public:
     explicit TrayIcon(QObject *parent = nullptr);
 
     void show();
+    // 系统级通知（命令完成等）。没有托盘/系统不支持消息时静默忽略。
+    void notify(const QString &title, const QString &body);
+    // main.cpp 里那一个实例；会话侧发通知用。
+    static TrayIcon *instance();
 
     // "后台保持"的会话(交互规格"关窗口"一条)——main.cpp 在
     // aboutToShowMenu() 里调这个刷新子菜单内容，titles 为空就把这个子

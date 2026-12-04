@@ -22,6 +22,7 @@
 #include <QVBoxLayout>
 
 #include "ai/aipanel.h"
+#include "app/trayicon.h"
 #include "app/shortcutregistry.h"
 #include "style/theme.h"
 #include "terminal/experimental/termwidget.h"
@@ -132,7 +133,15 @@ void TerminalSessionBase::buildUi()
     // 显示"命令失败 · 问 AI"。没有注入脚本的 shell 不会发，界面就永远不会出现。
     connect(m_term, &TermWidget::shellCommandFinished, this, [this](int exitCode) {
         m_lastExitCode = exitCode;
+        const bool wasRunning = m_commandRunning;
+        m_commandRunning = false;
+        if (wasRunning)
+            notifyCommandFinished(exitCode, m_commandTimer.elapsed());
         emit shellCommandFinished(exitCode);
+    });
+    connect(m_term, &TermWidget::commandSubmitted, this, [this]() {
+        m_commandTimer.restart();
+        m_commandRunning = true;
     });
     connect(m_term, &TermWidget::finished, this, &TerminalSessionBase::notifySessionFinished);
 
@@ -613,4 +622,21 @@ bool TerminalSessionBase::eventFilter(QObject *watched, QEvent *event)
         }
     }
     return SessionView::eventFilter(watched, event);
+}
+
+
+void TerminalSessionBase::notifyCommandFinished(int exitCode, qint64 elapsedMs)
+{
+    QSettings settings;
+    if (!settings.value(QStringLiteral("terminal/notifyLongCommand"), true).toBool())
+        return;
+    const qint64 thresholdMs =
+        qint64(settings.value(QStringLiteral("terminal/notifyLongCommandSecs"), 10).toInt()) * 1000;
+    const bool active = window() != nullptr && window()->isActiveWindow();
+    if (elapsedMs < thresholdMs && active)
+        return;
+    if (TrayIcon::instance() == nullptr)
+        return;
+    const QString state = exitCode == 0 ? tr("成功") : tr("失败（退出码 %1）").arg(exitCode);
+    TrayIcon::instance()->notify(tabTitle(), tr("命令%1 · 耗时 %2 秒").arg(state).arg(elapsedMs / 1000.0, 0, 'f', 1));
 }

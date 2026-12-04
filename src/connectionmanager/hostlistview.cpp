@@ -215,6 +215,10 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     m_table->verticalHeader()->setDefaultSectionSize(30);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
+    // 默认的 Tab 键导航会把焦点困在表格里（Tab 只在单元格之间循环，走到最后
+    // 一个又绕回第一个），右侧详情面板的按钮永远轮不到。关掉之后 Tab 正常
+    // 把焦点移到下一个控件。
+    m_table->setTabKeyNavigation(false);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setShowGrid(false);
     m_table->setAlternatingRowColors(false);

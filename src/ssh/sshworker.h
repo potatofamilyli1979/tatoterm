@@ -17,6 +17,8 @@
 #include "core/hostfacts.h"
 #include "core/proxyconfig.h"
 #include "ssh/sftpentry.h"
+#include "ssh/sftpresumejournal.h"
+#include "ssh/sftptransfer.h"
 
 struct ssh_session_struct;
 struct ssh_channel_struct;
@@ -123,11 +125,30 @@ public:
     // isDir 决定走 rmdir 还是 unlink；目录会递归删干净。**不可逆，调用方
     // 负责先做二次确认。**
     void requestSftpRemove(const QString &path, bool isDir);
-    void requestSftpUpload(const QString &localPath, const QString &remoteDir, bool isDir);
-    void requestSftpDownload(const QString &remotePath, const QString &localDir, bool isDir);
+    // tag 是调用方自己的记号，原样回在 sftpTransferCompleted() 里。目前用于
+    // 远程文件编辑：同一批传输里既有"打开编辑前的下载"又有"保存后的回传"，
+    // 界面要靠 tag 认得出哪一笔是自己的。
+    void requestSftpUpload(const QString &localPath, const QString &remoteDir, bool isDir,
+                           const QString &tag = QString());
+    void requestSftpDownload(const QString &remotePath, const QString &localDir, bool isDir,
+                             const QString &tag = QString());
+    // 下载到**精确的本地路径**（远程编辑用：临时文件名由界面决定，不能按
+    // 远端 basename 放到某个目录里）。
+    void requestSftpDownloadTo(const QString &remotePath, const QString &localPath,
+                               const QString &tag = QString());
+    // 本地编辑后回传：写到精确的远端路径，并且 expectedRemoteMtimeSec > 0
+    // 时先核对远端 mtime——编辑期间远端被另一个人改过就拒绝覆盖，不拿旧内容
+    // 盖掉别人的修改。0 = 不检查（普通上传走普通路径，不会用这个）。
+    void requestSftpUploadEdit(const QString &localPath, const QString &remotePath,
+                               qint64 expectedRemoteMtimeSec, const QString &tag = QString());
     // 取消整个传输队列，包括正在传的那一笔。已经写出去的部分保留在目标端
     // ——SFTP 没有事务，假装"已回滚"是撒谎；界面上如实说"已取消"。
     void cancelSftpTransfers();
+    // 清掉面板上已经结束的那批记录（队列里还有东西时它们照样在传）。
+    // 面板那个队列条上的 × 就是它。
+    void clearSftpTransferHistory();
+    // 请求重发一次队列快照。面板中途打开时用：之前的快照它没收到。
+    void refreshSftpTransferQueue() { m_queueDirty = true; }
 
     // ── 端口转发（本地 / 远程 / 动态 SOCKS）────────────────────────────
     //
@@ -177,12 +198,20 @@ signals:
     // 一笔非传输类操作做完了（mkdir/rename/remove/新建文件）。path 是受影响
     // 的**目录**，面板拿它决定刷新哪一层。
     void sftpOperationDone(QString operation, QString path);
+    // 队列快照。**每次队列结构变化才发**（新任务、开始、结束、取消），不是
+    // 每 120ms 一次——进度请接下面的 sftpTransferProgress()。
+    void sftpTransferQueue(SftpTransferQueue queue);
     // 传输进度。name 是当前这个文件的名字，queueRemaining 是队列里还剩多少
     // 笔（展开中的递归任务也算），设计稿状态栏那一段就靠这几个字段拼。
     // bytesPerSecond 是这一笔从开始到现在的平均速度，不是瞬时值——瞬时值在
-    // 状态栏上跳得没法读。
+    // 状态栏上跳得没法读。itemId 用来在面板的队列里认出是哪一行。
     void sftpTransferProgress(bool upload, QString name, quint64 done, quint64 total, double bytesPerSecond,
-                              int queueRemaining);
+                              int queueRemaining, int itemId);
+    // 一笔传输结束（成功或失败）。tag 是调用方当初给的原样记号；下载时
+    // remoteMtimeSec 是远端文件的 mtime，上传且做了并发检查时是回传后远端
+    // 的新 mtime（其余情况为 0）。编辑回传要靠它更新下一次检查的基准。
+    void sftpTransferCompleted(bool ok, bool upload, QString remotePath, QString localPath, QString tag,
+                               QString message, qint64 remoteMtimeSec);
     // 整个队列跑完（或被取消）。ok=false 时 message 说明原因。
     void sftpTransferFinished(bool ok, QString message);
 
@@ -234,6 +263,13 @@ private:
         Type type = Type::List;
         QString path;
         QString other;
+        // 传输任务才用：队列显示用的 id、调用方的记号、上传源文件大小
+        // （入队时取一次，快照就不用每个都去 stat 本地文件了）、编辑回传的
+        // 远端 mtime 检查基准。
+        int itemId = 0;
+        QString tag;
+        quint64 sizeHint = 0;
+        qint64 expectedRemoteMtimeSec = 0;
     };
 
     // 处理排队的 SFTP 请求。只在工作线程里调。
@@ -249,11 +285,23 @@ private:
     // 推进正在传的那一笔，最多花 kTransferBudgetMs。返回 false 表示这一笔
     // 已经结束（成功、失败或被取消）。
     bool advanceTransfer();
-    void finishTransfer(bool ok, const QString &message);
+    void finishTransfer(bool ok, const QString &message, bool cancelled = false);
     // 终结整批传输：清掉队列里剩下的传输任务，发 sftpTransferFinished(false)。
     void abortTransferBatch(const QString &message);
-    // 清掉队列里还没开始的传输任务，返回有没有真的清掉东西。
-    bool purgeTransferTasks();
+    // 把队列里还没开始的传输任务摘出来（不包含普通文件操作）。调用方
+    // （abortTransferBatch）负责把它们记成「已取消」，界面上要如实显示这一批
+    // 里有多少笔没传。
+    QVector<SftpTask> takeQueuedTransferTasks();
+    bool hasQueuedTransferTasks();
+    static bool isTransferTask(const SftpTask &task);
+    // 发一次队列快照。**只能在 worker 线程里调**（它会读 m_sftpTasks 和
+    // 正在传的那一笔）。
+    // force=true 跳过节流：整批结束时必须把最终状态发出去，否则界面可能停在
+    // "传输中"直到下一次有别的动作。
+    void emitTransferQueue(bool force = false);
+    void appendFinishedTransfer(const SftpTransferItem &item);
+    // 远端文件的 size/mtime。不存在或 stat 失败返回 false。
+    bool statRemoteFile(const QString &path, quint64 *size, qint64 *mtimeSec);
     void enqueueFront(const QVector<SftpTask> &tasks);
     int queueSize();
     bool ensureSftp();
@@ -342,6 +390,8 @@ private:
     struct ActiveTransfer
     {
         bool upload = false;
+        int itemId = 0;
+        QString tag;
         QString name;
         QString remotePath;
         QString localPath;
@@ -349,6 +399,20 @@ private:
         QFile *local = nullptr;
         quint64 done = 0;
         quint64 total = 0;
+        // 源的 size/mtime——失败时写回账本要用。size 就是 total；mtime 上传
+        // 时是本地文件的、下载时是远端的（remoteMtimeSec 那份）。
+        quint64 sourceSize = 0;
+        qint64 sourceMtimeSec = 0;
+        // 从目标端已有的这个字节数接着传（断点续传）。
+        quint64 resumedFrom = 0;
+        // 编辑回传的并发保护：>0 时开始前核对远端 mtime。
+        qint64 expectedRemoteMtimeSec = 0;
+        // 下载时是源文件 mtime；上传且做了并发检查时，回传成功后更新为远端
+        // 的新 mtime。给 sftpTransferCompleted() 用。
+        qint64 remoteMtimeSec = 0;
+        // 账本里有没有这个文件的记录。失败/中断时要更新 partialBytes，没开始
+        // 记账的失败（比如目标端 mtime 检查没过）不该凭空写一条。
+        bool journalStarted = false;
         QElapsedTimer clock;
         qint64 lastReportMs = -1;
     };
@@ -356,6 +420,27 @@ private:
     bool m_transferActive = false;
     // 队列里出现过传输任务（用来决定跑完之后发不发 sftpTransferFinished）。
     bool m_transferBatch = false;
+    // 已经结束的传输（按结束顺序）。只保留最近 kFinishedHistoryLimit 项——
+    // 一万个文件传完之后没必要把每个文件名都留在内存里。新一批开始时清空。
+    QVector<SftpTransferItem> m_finishedTransfers;
+    static constexpr int kFinishedHistoryLimit = 200;
+    // 面板上最多显示多少行排队项。剩下的靠 remaining 计数表达。
+    static constexpr int kMaxQueuedRows = 100;
+    // 这一批的累计计数（worker 线程）。新一批开始时清零。
+    int m_batchDone = 0;
+    int m_batchFailed = 0;
+    // 队列快照的节流时钟：传一个几百文件的目录时，每完成一笔都发一份完整
+    // 快照会让 GUI 线程一直在重建行。100ms 最多一份，期间的状态变化靠
+    // m_queueDirty 在下一轮 pump 补发。
+    QElapsedTimer m_lastQueueEmit;
+    // 传输项 id 由 GUI 线程在入队时分配。递归展开时在 worker 线程里分配，
+    // 两边都要原子。
+    std::atomic<int> m_nextTransferItemId{1};
+    // 入队发生在 GUI 线程，快照要在 worker 线程里发，所以只传一个"脏"标志。
+    std::atomic<bool> m_queueDirty{false};
+    std::atomic<bool> m_clearTransferHistory{false};
+    // 断点续传账本。只在 worker 线程里碰。
+    SftpResumeJournal m_resumeJournal;
     std::atomic<bool> m_stopRequested{false};
 
     // 待发给对端的字节。用队列而不是直接写 channel：channel 只能在工作线程

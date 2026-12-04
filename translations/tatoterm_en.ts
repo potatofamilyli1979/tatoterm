@@ -4632,6 +4632,127 @@ This cannot be undone; the remote side has no recycle bin.</translation>
         <source>%1 已经存在，要覆盖吗？</source>
         <translation>%1 already exists. Overwrite it?</translation>
     </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="159" />
+        <source>排队中</source>
+        <translation>Queued</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="161" />
+        <source>续传中</source>
+        <translation>Resuming</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="162" />
+        <source>传输中</source>
+        <translation>Transferring</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="164" />
+        <source>完成</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="166" />
+        <source>失败</source>
+        <translation>Failed</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="168" />
+        <source>已取消</source>
+        <translation>Cancelled</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="357" />
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="359" />
+        <source>取消这一批传输里还没传完的部分</source>
+        <translation>Cancel what is left in this batch</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="366" />
+        <source>收起这个列表（正在传的文件会继续传）</source>
+        <translation>Hide this list (files already transferring keep going)</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="455" />
+        <source>从 %1 处续传</source>
+        <translation>Resumed from %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="470" />
+        <source>传输队列 · 剩余 %1 项</source>
+        <translation>Transfers · %1 remaining</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="472" />
+        <source>传输队列 · %1 项未完成</source>
+        <translation>Transfers · %1 not completed</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="474" />
+        <source>传输队列 · %1 项完成</source>
+        <translation>Transfers · %1 completed</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="525" />
+        <source>编辑前下载失败：%1</source>
+        <translation>Could not download the file for editing: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="532" />
+        <location filename="../src/ssh/sftppanel.cpp" line="582" />
+        <source>打不开编辑器，可以手动编辑这个副本：%1</source>
+        <translation>Could not open an editor; you can edit this copy manually: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="535" />
+        <source>已打开 %1，保存后回传</source>
+        <translation>Opened %1; save it to upload your changes back</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="537" />
+        <source>已下载 %1 的编辑副本</source>
+        <translation>Downloaded an editable copy of %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="550" />
+        <source>回传 %1 失败：%2</source>
+        <translation>Could not upload %1 back: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="554" />
+        <source>已回传 %1</source>
+        <translation>Uploaded %1 back</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="591" />
+        <source>无法编辑</source>
+        <translation>Cannot edit</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="591" />
+        <source>建不了临时目录，没法放编辑副本。</source>
+        <translation>Could not create a temporary directory to hold the editable copy.</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="603" />
+        <source>正在下载 %1 以便编辑…</source>
+        <translation>Downloading %1 for editing…</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="619" />
+        <source>编辑副本不见了：%1</source>
+        <translation>The editable copy is gone: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="995" />
+        <source>编辑…</source>
+        <translation>Edit…</translation>
+    </message>
 </context>
 <context>
     <name>ShareDialog</name>
@@ -5895,6 +6016,43 @@ This may also be a man-in-the-middle. Continue?</translation>
         <location filename="../src/ssh/sshworker.cpp" line="1328"/>
         <source>已中断</source>
         <translation>Interrupted</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1329" />
+        <source>远端文件 %1 已经不存在了，没有回传。</source>
+        <translation>Remote file %1 no longer exists; nothing was uploaded.</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1332" />
+        <source>远端文件 %1 在编辑期间被修改过，没有覆盖。重新打开编辑可以拿到最新内容。</source>
+        <translation>Remote file %1 was modified while you were editing, so it was not overwritten. Reopen it for editing to get the latest content.</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1352" />
+        <source>打不开远端文件 %1（续传）：%2</source>
+        <translation>Could not open remote file %1 (resume): %2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1355" />
+        <location filename="../src/ssh/sshworker.cpp" line="1407" />
+        <source>无法定位到远端文件 %1 的第 %2 字节（续传）：%3</source>
+        <translation>Could not seek to byte %2 of remote file %1 (resume): %3</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1361" />
+        <location filename="../src/ssh/sshworker.cpp" line="1417" />
+        <source>无法定位到本地文件 %1 的第 %2 字节（续传）。</source>
+        <translation>Could not seek to byte %2 of local file %1 (resume).</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1385" />
+        <source>读不到远端文件 %1：%2</source>
+        <translation>Could not read remote file %1: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1413" />
+        <source>写不了本地文件 %1（续传）：%2</source>
+        <translation>Could not write local file %1 (resume): %2</translation>
     </message>
 </context>
 <context>

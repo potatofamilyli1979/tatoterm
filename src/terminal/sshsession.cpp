@@ -191,7 +191,9 @@ SshSession::SshSession(const SshConnectParams &params, CredentialStore *credenti
 
     // 传输进度就地显示在状态栏，不弹独立窗口（设计稿 9a）。
     connect(m_worker, &SshWorker::sftpTransferProgress, this,
-            [this](bool upload, const QString &name, quint64 done, quint64 total, double speed, int remaining) {
+            [this](bool upload, const QString &name, quint64 done, quint64 total, double speed, int remaining,
+                   int itemId) {
+                Q_UNUSED(itemId) // 面板的队列用它认行，状态栏只要文字
                 m_transferText = formatTransfer(upload, name, done, total, speed, remaining);
                 // 总大小拿不到时不编造进度：进度条停在 0，文字如实报已传字节数。
                 m_transferPercent =

@@ -4632,6 +4632,127 @@
         <source>%1 已经存在，要覆盖吗？</source>
         <translation>%1 已經存在，要覆寫嗎？</translation>
     </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="159" />
+        <source>排队中</source>
+        <translation>排隊中</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="161" />
+        <source>续传中</source>
+        <translation>續傳中</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="162" />
+        <source>传输中</source>
+        <translation>傳輸中</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="164" />
+        <source>完成</source>
+        <translation>完成</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="166" />
+        <source>失败</source>
+        <translation>失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="168" />
+        <source>已取消</source>
+        <translation>已取消</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="357" />
+        <source>取消</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="359" />
+        <source>取消这一批传输里还没传完的部分</source>
+        <translation>取消這一批傳輸裡還沒傳完的部分</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="366" />
+        <source>收起这个列表（正在传的文件会继续传）</source>
+        <translation>收起這個列表（正在傳的檔案會繼續傳）</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="455" />
+        <source>从 %1 处续传</source>
+        <translation>從 %1 處續傳</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="470" />
+        <source>传输队列 · 剩余 %1 项</source>
+        <translation>傳輸佇列 · 剩餘 %1 項</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="472" />
+        <source>传输队列 · %1 项未完成</source>
+        <translation>傳輸佇列 · %1 項未完成</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="474" />
+        <source>传输队列 · %1 项完成</source>
+        <translation>傳輸佇列 · %1 項完成</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="525" />
+        <source>编辑前下载失败：%1</source>
+        <translation>編輯前下載失敗：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="532" />
+        <location filename="../src/ssh/sftppanel.cpp" line="582" />
+        <source>打不开编辑器，可以手动编辑这个副本：%1</source>
+        <translation>打不開編輯器，可以手動編輯這個副本：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="535" />
+        <source>已打开 %1，保存后回传</source>
+        <translation>已開啟 %1，儲存後回傳</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="537" />
+        <source>已下载 %1 的编辑副本</source>
+        <translation>已下載 %1 的編輯副本</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="550" />
+        <source>回传 %1 失败：%2</source>
+        <translation>回傳 %1 失敗：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="554" />
+        <source>已回传 %1</source>
+        <translation>已回傳 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="591" />
+        <source>无法编辑</source>
+        <translation>無法編輯</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="591" />
+        <source>建不了临时目录，没法放编辑副本。</source>
+        <translation>建不了臨時目錄，沒法放編輯副本。</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="603" />
+        <source>正在下载 %1 以便编辑…</source>
+        <translation>正在下載 %1 以便編輯…</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="619" />
+        <source>编辑副本不见了：%1</source>
+        <translation>編輯副本不見了：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="995" />
+        <source>编辑…</source>
+        <translation>編輯…</translation>
+    </message>
 </context>
 <context>
     <name>ShareDialog</name>
@@ -5895,6 +6016,43 @@
         <location filename="../src/ssh/sshworker.cpp" line="1328"/>
         <source>已中断</source>
         <translation>已中斷</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1329" />
+        <source>远端文件 %1 已经不存在了，没有回传。</source>
+        <translation>遠端檔案 %1 已經不存在了，沒有回傳。</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1332" />
+        <source>远端文件 %1 在编辑期间被修改过，没有覆盖。重新打开编辑可以拿到最新内容。</source>
+        <translation>遠端檔案 %1 在編輯期間被修改過，沒有覆蓋。重新開啟編輯可以拿到最新內容。</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1352" />
+        <source>打不开远端文件 %1（续传）：%2</source>
+        <translation>打不開遠端檔案 %1（續傳）：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1355" />
+        <location filename="../src/ssh/sshworker.cpp" line="1407" />
+        <source>无法定位到远端文件 %1 的第 %2 字节（续传）：%3</source>
+        <translation>無法定位到遠端檔案 %1 的第 %2 位元組（續傳）：%3</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1361" />
+        <location filename="../src/ssh/sshworker.cpp" line="1417" />
+        <source>无法定位到本地文件 %1 的第 %2 字节（续传）。</source>
+        <translation>無法定位到本地檔案 %1 的第 %2 位元組（續傳）。</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1385" />
+        <source>读不到远端文件 %1：%2</source>
+        <translation>讀不到遠端檔案 %1：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1413" />
+        <source>写不了本地文件 %1（续传）：%2</source>
+        <translation>寫不了本地檔案 %1（續傳）：%2</translation>
     </message>
 </context>
 <context>

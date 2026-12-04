@@ -1,15 +1,22 @@
 #pragma once
 
 #include <QHash>
+#include <QSet>
+#include <QVector>
 #include <QWidget>
 
 #include "ssh/sftpentry.h"
+#include "ssh/sftptransfer.h"
 
 class SshWorker;
+class QFileSystemWatcher;
 class QLabel;
+class QTemporaryDir;
+class QTimer;
 class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
+class QVBoxLayout;
 
 // SSH 会话里的远程文件面板，对应设计稿 design/TatoTerm_9a/ 的 "9a · SSH ·
 // 远程文件管理" 一节。跟终端在同一个 tab 里左右分栏。
@@ -27,6 +34,7 @@ class SftpPanel : public QWidget
 
 public:
     explicit SftpPanel(SshWorker *worker, QWidget *parent = nullptr);
+    ~SftpPanel() override;
 
     // 打开并定位到某个目录（面包屑跟着走）。空路径表示家目录。
     void navigateTo(const QString &path);
@@ -43,6 +51,11 @@ public:
     bool followAvailable() const { return m_followAvailable; }
     bool followEnabled() const;
     bool followDetached() const { return m_detached; }
+    // 远程文件本地编辑：下载一份临时副本，用系统默认程序打开，保存后自动
+    // 回传（右键菜单「编辑…」）。openWithSystemHandler=false 只准备副本、
+    // 不真的启动外部程序——自动化测试走完整的"保存→回传"链路时用，免得
+    // 在测试机上弹一个编辑器。
+    void editRemoteFile(const QString &remotePath, bool openWithSystemHandler = true);
     // 当前被高亮成"终端所在目录"的那个节点的路径，空表示没有高亮（终端所在
     // 目录就是面板根、或者根本不在眼前这棵树里）。给自动化测试断言用。
     QString highlightedPath() const;
@@ -62,6 +75,13 @@ private slots:
     void handleListed(const QString &requestedPath, const QString &resolvedPath,
                       const QVector<SftpEntry> &entries);
     void handleFailed(const QString &operation, const QString &message);
+    void handleTransferQueue(const SftpTransferQueue &queue);
+    void handleTransferProgress(bool upload, const QString &name, quint64 done, quint64 total,
+                                double bytesPerSecond, int queueRemaining, int itemId);
+    void handleTransferCompleted(bool ok, bool upload, const QString &remotePath,
+                                 const QString &localPath, const QString &tag,
+                                 const QString &message, qint64 remoteMtimeSec);
+    void handleEditedFileChanged(const QString &localPath);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -94,8 +114,14 @@ private:
     void promptDelete(const QString &path, bool isDir);
     void promptUpload(const QString &dirPath, bool folder);
     void promptDownload(const QString &path, bool isDir);
+    void queueEditSave(const QString &localPath);
     QTreeWidgetItem *itemForPath(const QString &path) const;
     static QString joinPath(const QString &base, const QString &name);
+    // 传输队列（面板下半部分那一条）。worker 发完整快照，这里只负责画。
+    void buildTransferQueueUi(QVBoxLayout *root);
+    void rebuildQueueRows();
+    void updateQueueTitle();
+    void clearQueueRows();
 
     SshWorker *m_worker = nullptr;
     QString m_currentPath;
@@ -108,6 +134,37 @@ private:
     QLabel *m_summaryLabel = nullptr;
     QLabel *m_protocolLabel = nullptr;
     QToolButton *m_followButton = nullptr;
+    QWidget *m_queue = nullptr;
+    QLabel *m_queueTitle = nullptr;
+    QToolButton *m_queueCancel = nullptr;
+    QTreeWidget *m_queueTree = nullptr;
+    QTimer *m_queueHideTimer = nullptr;
+    QVector<SftpTransferItem> m_queueItems;
+    QHash<int, QTreeWidgetItem *> m_queueRows;
+    // 这一批的真实计数。items 可能被截断（见 SftpTransferQueue 注释）。
+    int m_queueRemaining = 0;
+    int m_queueDone = 0;
+    int m_queueFailed = 0;
+
+    // 一个远端文件在本地编辑中的状态。key 是本地临时路径（每个远端文件只有
+    // 一个，见 editRemoteFile()）。
+    struct EditEntry
+    {
+        QString remotePath;
+        QString localPath;
+        // 远端 mtime 的检查基准，取"下载副本时"或"上次回传成功后"的值。
+        qint64 expectedMtimeSec = 0;
+        bool saving = false;
+        // 回传还没结束文件又变了：等这一笔完成后再传一次，不要并发覆盖。
+        bool dirty = false;
+        bool openWithSystemHandler = true;
+    };
+    QHash<QString, EditEntry> m_edits;
+    QTemporaryDir *m_editDir = nullptr;
+    int m_editSerial = 0;
+    QFileSystemWatcher *m_editWatcher = nullptr;
+    QTimer *m_editDebounce = nullptr;
+    QSet<QString> m_editPending;
 
     QString m_terminalCwd;
     // 收到过至少一次上报才算"这台机器支持跟随"。没收到过就别让用户去点一个

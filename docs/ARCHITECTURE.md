@@ -198,7 +198,7 @@ scroll 累加取整），抽成 `RemoteDisplayView` 基类后 RDP/VNC 直接受�
 | **远程桌面设置页补齐** ✅代码完成，VNC/SPICE 已用真实服务端验证 | 把远程桌面页 13 个占位控件里的 8 个接上真实实现。通用四项落在共享基类 `RemoteDisplayView`：默认缩放(新增 `frameRect()`，**paintEvent 和两个坐标换算函数都必须走它**，三处不一致画面就会和点击位置错开)、剪贴板三态(新增 `remotedisplay/clipboardpolicy.h`，两个方向分开判)、切走 tab 时暂停渲染(连接不断、协议照常收帧，只是不重绘)、键鼠抓取模式(“仅全屏时”还要 `SessionWindow` 在进出全屏时推一把——进全屏时焦点多半已经在画面上，不会再来一次 `focusInEvent`)。VNC：压缩档(`appData.encodingsString`/`compressLevel`/`qualityLevel`，握手前设)、仅查看模式、剪贴板(从零加，`GotXCutText` + `SendClientCutTextUTF8`)。SPICE：视频编码首选(是**偏好**不是命令，服务端不支持就不生效)、USB 重定向策略(关闭/询问/自动)、剪贴板从"整体开关"升级成真三态(agent 的 grab/request 本来就分方向，早先"不能拆成单向"的判断是看错了)。**验证方式**：VNC 连 QEMU 内建的 VNC 服务端，证据从**网线**上取——写了个 RFB 解析代理夹在中间，直接看 SetEncodings 报了什么、KeyEvent/PointerEvent/ClientCutText 有没有上线，入向剪贴板由代理**注入**一条 ServerCutText 来验(QEMU 没有客户机在跑，不会主动发)；14 项断言全过。SPICE 连 QEMU 的 SPICE 服务端，回读 spice-gtk 的 GObject 属性(不是回读我们自己的 QSettings，那等于自己验自己)。这一验抓到一个自己造的 bug：USB 策略选"关闭"时只关 session 的 `enable-usbredir` 不够，spice-gtk 照样把设备管理器给你，`isUsbRedirectionAvailable()` 仍是 true、USB 对话框照开照列设备、点了却什么都不发生。**没做的 5 项全部是 RDP**(网络质量/音频重定向/驱动器重定向/字体平滑/桌面合成)加 RDP 剪贴板：卡的不是实现(前三项各是一行 `freerdp_settings_set_*`)，是**没有 RDP 服务端可验**。`freerdp-shadow-x11` 能把当前 X 桌面共享成 RDP，装它要 sudo；用户 2026-09-11 决定先不做。不在真实服务端上验就交，就是重复"跟随 cd"那次的错误(只在开发机上验、结论完全错) | 已完成 |
 | **设置页占位收尾** ✅代码完成 | 逐项核实设置页里剩下的占位控件，只接真正有底层能力的：外观页"界面字体"(`theme::setUiHeadingFontFamily()`，只影响 `headingFont()` 那一路，用 `QFontComboBox` 列真实安装的字体而不是手写候选列表)；安全页"打开审计日志"(`TrustStore` 新增 `listAuditLogEntries()` 查询方法 + 新增 `AuditLogDialog` 只读展示，顺手把旁边"记录指纹变更与凭据读取"这句不准确的文案改成如实的"只记录主机指纹变更事件"——`CredentialStore` 从来没有凭据读取日志这回事)；远程桌面页 16 个控件逐一核实过底层协议客户端封装(`rdpworker.cpp`/`spiceclient.cpp`/`spicesession.cpp`/`spiceview.cpp`/`vncclient.cpp`)，只有 3 个真的有能挂靠的开关：RDP 色深(`FreeRDP_ColorDepth` 本来就在设置、之前硬编码成 32)、SPICE 剪贴板整体开关、SPICE 动态分辨率(agent)开关(后两个原本都是无条件启用，这轮加了能关掉的开关)，全局默认、现读 `QSettings`，不逐个改协议层的 `ConnectParams` 传参链。**这一段后来被推翻了一半，见下面"远程桌面设置页补齐"一行**——"当前协议客户端里没有对应能力"这个判断对当时的封装是成立的，但 FreeRDP/libvncclient/spice-gtk 本身都有对应能力，13 项里有 8 项后来接上了；RDPGFX/RFX 动态图形管线(`FreeRDP_SupportGraphicsPipeline` 现在硬编码 `FALSE`)需要实现一整套平行的 GFX 通道回调，仍然划在单独的协议层工作里；界面语言(无 i18n 基础设施，全项目字符串都是硬编码中文)、空闲重新解锁(qtkeychain/libsecret 没有"是否已解锁"这个可查询/可强制触发的概念)判定为不可行，没有勉强做 | 已完成 |
 | **Phase 6e** 🔶部分完成 | 已完成(论坛以外的部分)：**网页模板正式样式**——`server/static/css/design-system.css` 是从 `design/TatoTerm_7/_ds/` 原样拷来的设计系统(不要在那份里改，设计稿更新要能直接覆盖回去)，网页端自己的补充(Barlow 字体 @font-face、页面骨架、Django 表单/消息条样式)全在 `server/static/css/site.css`；账号相关 6 个模板重做(登录/注册/待验证/重发验证/改密码统一成窄卡片，账号管理页分资料卡 + 设备表)。**账号管理页"已同步设备"列表**——新增 `accounts.Device` + `/api/devices/heartbeat/`(客户端每次同步开头上报) + `DeviceNotRevoked` 权限类(撤销后 sync/kb/teams 三处端点一律 403 `device_revoked`，客户端认这个 detail 清登录态)，详见 `docs/SERVER_ARCHITECTURE.md` 4.1 节。顺带补掉 Phase 6b 记的已知限制：**服务器地址可配置**(QSettings `sync/serverUrl` 覆盖 `kDefaultServerBaseUrl`，设置页可改，改完先退登录)——这是**过渡手段**，注册正式域名后会把域名写回常量、这一行可以去掉。**仍未做**：①论坛正式启用(模板样式)——按你的决定这一轮跳过，`base.html` 里论坛入口已注释掉(路由一直是通的，要启用把那行取消注释即可)；②**生产环境域名 + TLS**——卡在还没有域名，没有域名就签不了证书，`server/nginx/tatoterm.conf` 现在只处理明文 HTTP；③账号管理页只有网页版，客户端设置页给的是一个跳浏览器的入口(理由见 `settingsaccountpage.cpp` 的注释) | ~1 周 |
-| **SSH 远程文件管理（SFTP 面板）**（浏览已实现，文件操作未做） | 会话内嵌的远程文件管理器，跟终端在同一个 tab 里分栏。设计稿 `design/TatoTerm_9a/`，QSS 落地包在 `design/TatoTerm_9a/design/qt/`。形态和实现前要先解决的问题见下面第 9 节。**前置决定：SSH 要不要整体换成 libssh**，排期前先查证 Windows 的 OpenSSH 支不支持 ControlMaster | 未估 |
+| **SSH 远程文件管理（SFTP 面板）**（已实现：浏览 / 文件操作 / 跟随 cd / 传输队列 / 续传 / 编辑回传） | 会话内嵌的远程文件管理器，跟终端在同一个 tab 里分栏。设计稿 `design/TatoTerm_9a/`，QSS 落地包在 `design/TatoTerm_9a/design/qt/`。形态和实现细节见下面第 9 节。**前置决定：SSH 要不要整体换成 libssh**，排期前先查证 Windows 的 OpenSSH 支不支持 ControlMaster | 未估 |
 | **团队远程协助** 🔷设计稿 | 团队成员之间邀请远程协助：被协助方**逐个 tab** 勾选要共享的会话（本地终端/SSH/RDP/SPICE/VNC），协助方在自己的 TatoTerm 里以新 tab 看到并（视权限）操作。核心选择：**协助方不连目标机、不拿任何凭据**——终端走字节管道、远程桌面走画面转播，都由服务端的 WS 中继转发；录制/回放做成可选项。详细设计（含服务端 `assist` app、Redis/ASGI 改造、WS 协议、分阶段验收）见 [`docs/REMOTE_ASSIST.md`](REMOTE_ASSIST.md) | P1 约 1.5–2 周 |
 | **Phase 7**（按需） | 批量执行、终端分屏(Ctrl+⇧+E/O)、导入向导(~/.ssh/config / Remmina / PuTTY/MobaXterm) | 各自独立，视优先级排 |
 | **未纳入路线图** | （无） | — |
@@ -386,7 +386,7 @@ scroll 累加取整），抽成 `RemoteDisplayView` 基类后 RDP/VNC 直接受�
   过，换平台大概率会遇到"这次是另一种坑"，只是不用重新设计机制本身。
 
 
-## 9. SSH 远程文件管理（SFTP 面板）——浏览 + 文件操作 + 跟随 cd 已实现
+## 9. SSH 远程文件管理（SFTP 面板）——浏览 / 文件操作 / 跟随 cd / 传输队列 / 续传 / 编辑回传已实现
 
 设计稿：`design/TatoTerm_9a/`（"9a · SSH · 远程文件管理" 一节），QSS 落地包在
 `design/TatoTerm_9a/design/qt/`。
@@ -419,8 +419,78 @@ scroll 累加取整），抽成 `RemoteDisplayView` 基类后 RDP/VNC 直接受�
 **跟随 cd（2026-09-10 补齐）**：见下面「机制换了」那一节。三态开关（关 / 开 /
 已偏离）、终端所在目录那一行铺底色、按 Home 回到终端所在目录，都按设计稿做了。
 
-**未实现**：拖拽上传、断点续传、传输队列的独立面板（设计稿本来也只要状态栏
-那一段）。
+**传输队列、断点续传、远程编辑（2026-12-05 补齐）**：拖拽上传、面板内
+的传输队列、跨中断的续传、远程文件本地编辑后回传都做了。设计稿原本只要状态栏
+那一段进度，这里在面板里**另加了一条可收起的队列**：状态栏那一行只能显示
+"当前这一笔 + 还剩几项"，看不到具体在传什么、哪一笔失败了；队列仍然不弹独立
+窗口，传完 5 秒自动收起，有失败才留着。
+
+**拖出去下载没有做**，不是漏了：Qt 拖放的 `text/uri-list` 要求本地文件在
+`QDrag::exec()` **开始之前**就已经存在，而远程文件得先异步下载——等下载完，
+用户的手早就松开了。能做的是"拖到应用内某个本地目录"，这个面板没有本地那一
+侧。下载走右键菜单（文件/目录都支持），进度进队列，行为是确定的；硬凑一个
+"拖出去下载"只会得到时灵时不灵的结果。
+
+### 传输队列：worker 是唯一权威
+
+队列状态**只在 `SshWorker` 里维护**，面板不自己记。一个目录上传会展开成几百
+笔任务，界面上再存一份同样的状态，两边迟早对不上（递归展开的规模、取消时清了
+哪些、续传从哪个偏移开始，只有 worker 知道）。
+
+- worker 在队列结构变化时发**完整快照** `sftpTransferQueue(SftpTransferQueue)`，
+  进度用 `sftpTransferProgress(..., itemId)` 按 id 增量发。每次进度都重发整张
+  表的话，几千项时跨线程信号队列会被灌爆。
+- 快照里 `items` 只是**要显示的行**：正在传的 + 前 100 个排队项 + 最近 200 个
+  完成项；真实计数在 `remaining/done/failed` 里，标题用计数而不是 `items.size()`。
+  一个几万文件的目录不能真的往 QTreeWidget 里塞几万行。
+- 快照按 100ms 节流（`m_lastQueueEmit`），期间的变化用 `m_queueDirty` 在下一轮
+  pump 补发。整批结束/取消时用 `emitTransferQueue(true)` **跳过节流**，并且先发
+  队列、再发 `sftpTransferFinished`——两条信号按发出顺序到达，界面收尾时不会还
+  停在"传输中"。
+- 进度列是自己画的（`TransferProgressDelegate`），不是每行一个 QProgressBar：
+  行数可能上百，重建控件比画一条 4px 的细条贵得多。
+- 点"取消"仍然是 `cancelSftpTransfers()` → worker 线程里收尾；被清掉的排队项会
+  以「已取消」进历史，界面如实显示这一批有多少笔没传，不假装成功。
+
+### 断点续传：只认账本记录过的中断
+
+**不能只看"目标比源小"就续传**。用户上传一个同名的新文件（更小）时，远端旧文件
+的前半截会被当成"已传部分"，拼出一个既不是旧文件也不是新文件的怪物，大小还
+看起来很合理。所以：
+
+- `src/ssh/sftpresumejournal.*` 在传输**开始**时记一条（方向 + 本地绝对路径 +
+  远端绝对路径 → 源的 size + mtime，partialBytes 从 0 起）。硬杀/断电不会给
+  "写失败记录"的机会，但开始那一刻的源身份足以让下一次判断"还是不是同一个源"。
+- 下一次传输先查账本：源 size 完全相等、mtime 相等（SFTP 只有秒精度，两边都是
+  0 视为未知也匹配）、目标端已写字节数小于源大小，才承认目标端那截是合法前缀。
+  `offset = min(源大小, max(账本 partial, 目标端实际大小))`——硬杀前最后几笔可能
+  比账本记的更远，那部分同样是前缀。上传用 `sftp_seek64` + 本地 `seek`，下载用
+  `sftp_seek64` + 本地 `QFile::ReadWrite`。
+- 成功就删记录；失败/取消/线程中断把当前 `done` 写回去。记录 30 天后或本地源
+  文件已不存在时由 `prune()` 清掉。
+- **已知限制**：源身份是 size + 秒级 mtime。同一秒内改成同样大小且内容不同，
+  识别不出来；多进程同时传**同一对路径**时后写覆盖前写（最坏是下次从头传，
+  不会拼出坏文件）。路径键由调用方保证是绝对路径且写法稳定。
+
+### 远程编辑：临时副本 + 保存即回传
+
+右键文件 →「其他 ▸ 编辑…」：
+
+1. 下载到 `QTemporaryDir` 里的精确路径（面板决定文件名，不按远端 basename 往
+   某个目录里放），拿到远端 mtime 作为下一次并发检查的基准；
+2. `QDesktopServices::openUrl` 交给系统默认程序打开；`QFileSystemWatcher` 盯着
+   这份副本；
+3. 保存触发 `fileChanged` → 400ms 防抖 → `requestSftpUploadEdit()` 回传到**同一个
+   远端路径**。很多编辑器是"写临时文件再 rename"，watcher 会丢掉原路径，所以
+   每次 `fileChanged` 都重新 `addPath`；
+4. 回传期间又保存了：记 `dirty`，等这一笔完成再用新的 mtime 基准传最后一次，
+   不并发写同一个远端文件；
+5. **并发保护**：上传前 stat 远端，mtime 跟基准不一致就拒绝覆盖并说清原因（编辑
+   期间别人改过）。成功后 worker 回新的 mtime，面板更新基准，否则下一次保存会
+   误报。
+
+限制同续传：mtime 秒精度，同一秒内的远端修改可能漏检。这个功能不做双向同步，
+远端在编辑期间被改过时只拒绝、不合并。
 
 **端到端验证过**（真 `SshSession`/`SshWorker` + 独立测试 sshd）。面板层 9 项：
 目录树填上真实远端内容（110 项）、面包屑解析成绝对路径、展开子目录按需拉取、
@@ -439,6 +509,13 @@ scroll 累加取整），抽成 `RemoteDisplayView` 基类后 RDP/VNC 直接受�
 （本地文件打不开）却发出 `sftpTransferFinished(true)`；`advanceTransfer()`
 因取消让出后继续往下走，看到空队列把这一批报成成功；取消恰好落在"任务已排队、
 还没开始传"之间时两个分支都不成立，取消被静默吞掉、文件照传不误。
+
+**P0-7 的端到端测试这次入库了**：`tools/sftp-tests/`（`run_sftp_e2e.sh` 自己起
+一个非 root 的私有 sshd，客户端 HOME/XDG 都隔离）。覆盖：队列快照/进度信号、
+上下载、递归上传、上传与下载两条续传（96MB 传到 4MB 时取消 → 再传的首条进度
+从非零偏移开始 → 内容逐字节一致 → 账本清掉）、编辑回传与"远端被改过就拒绝
+覆盖"、面板队列 UI、以及面板"改临时副本 → watcher/防抖 → 自动回传"整条链路。
+续传账本本身的纯函数用例在 `tools/unit-tests/sftp_resume_journal.cpp`。
 
 ### 设计稿定下来的形态
 

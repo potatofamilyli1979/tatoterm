@@ -183,6 +183,9 @@ add_executable(tatoterm
     src/ssh/sftpentry.h
     src/ssh/sftppanel.cpp
     src/ssh/sftppanel.h
+    src/ssh/sftpresumejournal.cpp
+    src/ssh/sftpresumejournal.h
+    src/ssh/sftptransfer.h
     src/ssh/shellintegration.h
     src/ssh/sshconfigparser.h
     src/ssh/sshconfigparser.cpp

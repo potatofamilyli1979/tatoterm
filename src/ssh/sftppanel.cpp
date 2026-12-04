@@ -3,6 +3,8 @@
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
+#include <QDesktopServices>
+#include <QFileSystemWatcher>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QInputDialog>
@@ -10,6 +12,7 @@
 #include <QShowEvent>
 #include <QPainter>
 #include <QPalette>
+#include <QScrollBar>
 #include <QStyledItemDelegate>
 #include <QMessageBox>
 #include <QHBoxLayout>
@@ -26,6 +29,9 @@
 #include <QDir>
 #include <QSettings>
 #include <QStyle>
+#include <QTemporaryDir>
+#include <QTimer>
+#include <QUrl>
 #include <QVBoxLayout>
 
 #include "ssh/shellintegration.h"
@@ -42,6 +48,13 @@ constexpr int kPlaceholderRole = Qt::UserRole + 3;
 // "这一项是终端所在目录"。设计稿里是 #SftpTree::item[cwd="true"] 这条 QSS
 // 规则，但树里的 item 不是 widget，QSS 的属性选择器选不到它们。
 constexpr int kCwdRole = Qt::UserRole + 4;
+// 传输队列行上挂的数据。进度条由委托自己画，所以状态/字节数走 role，
+// 不在文本里拼——文本列留给"排队中/传输中"这种短状态。
+constexpr int kTransferIdRole = Qt::UserRole + 10;
+constexpr int kTransferStateRole = Qt::UserRole + 11;
+constexpr int kTransferDoneRole = Qt::UserRole + 12;
+constexpr int kTransferTotalRole = Qt::UserRole + 13;
+constexpr int kTransferResumedRole = Qt::UserRole + 14;
 
 // 远端路径的父目录。不用 QFileInfo——那是**本地**路径语义。
 QString parentOf(const QString &path)
@@ -84,6 +97,84 @@ QString formatSize(quint64 bytes, bool isDir)
         return QStringLiteral("—"); // 目录不显示大小：SFTP 给的是目录项本身的字节数，不是内容总和，显示出来会误导
     return QLocale().formattedDataSize(static_cast<qint64>(bytes), 1, QLocale::DataSizeTraditionalFormat);
 }
+
+// 传输队列里那一列进度。**自己画**，不是每行塞一个 QProgressBar：一个目录
+// 可能展开出几千行，每行一个 widget 光创建就够卡一阵的，而且滚动时还要跟着
+// 重建。画法很简单——底部一条 4px 的细条 + 左上百分比，跟状态栏那条
+// #TransferProgress 是同一个语言。
+class TransferProgressDelegate : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        // 只有进度列自己画；名称和状态两列走基类。以前这里没判列号，结果
+        // 每一列都把文字清掉再画一条进度条，名称列直接空了。
+        if (index.column() != 1) {
+            QStyledItemDelegate::paint(painter, option, index);
+            return;
+        }
+        // 数据都挂在第 0 列，这一列只是负责画。
+        const QModelIndex base = index.siblingAtColumn(0);
+        const auto state = static_cast<SftpTransferItem::State>(base.data(kTransferStateRole).toInt());
+        const bool withBar =
+            state == SftpTransferItem::State::Active || state == SftpTransferItem::State::Done;
+
+        QStyleOptionViewItem opt(option);
+        initStyleOption(&opt, index);
+        if (withBar)
+            opt.text.clear(); // 文字自己画，别让基类先画一遍
+        QStyledItemDelegate::paint(painter, opt, index); // 背景 / hover / 选中态
+        if (!withBar)
+            return;
+
+        const quint64 total = base.data(kTransferTotalRole).toULongLong();
+        const quint64 done = base.data(kTransferDoneRole).toULongLong();
+        // 总大小未知（服务端没给 size）时不编造进度：条停 0%，文字如实说 0%。
+        const double ratio =
+            total > 0 ? qBound(0.0, static_cast<double>(done) / static_cast<double>(total), 1.0)
+                      : (state == SftpTransferItem::State::Done ? 1.0 : 0.0);
+        const bool selected = option.state.testFlag(QStyle::State_Selected);
+
+        const QRect area = option.rect.adjusted(4, 2, -6, -3);
+        QRect track(area.left(), area.bottom() - 3, area.width(), 4);
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing, true);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(selected ? QColor(255, 255, 255, 60) : theme::dividerColor());
+        painter->drawRoundedRect(track, 2, 2);
+        QRect fill = track;
+        fill.setWidth(static_cast<int>(track.width() * ratio));
+        if (fill.width() > 0) {
+            painter->setBrush(theme::accent());
+            painter->drawRoundedRect(fill, 2, 2);
+        }
+        painter->setPen(selected ? QColor(0xf2, 0xf2, 0xf3) : theme::textAlpha(65));
+        painter->drawText(QRect(area.left(), area.top(), area.width(), area.height() - 6),
+                          Qt::AlignLeft | Qt::AlignVCenter,
+                          QStringLiteral("%1%").arg(static_cast<int>(ratio * 100.0 + 0.5)));
+        painter->restore();
+    }
+};
+
+QString transferStateText(SftpTransferItem::State state, bool resumed)
+{
+    switch (state) {
+    case SftpTransferItem::State::Queued:
+        return QCoreApplication::translate("SftpPanel", "排队中");
+    case SftpTransferItem::State::Active:
+        return resumed ? QCoreApplication::translate("SftpPanel", "续传中")
+                       : QCoreApplication::translate("SftpPanel", "传输中");
+    case SftpTransferItem::State::Done:
+        return QCoreApplication::translate("SftpPanel", "完成");
+    case SftpTransferItem::State::Failed:
+        return QCoreApplication::translate("SftpPanel", "失败");
+    case SftpTransferItem::State::Cancelled:
+        return QCoreApplication::translate("SftpPanel", "已取消");
+    }
+    return QString();
+}
 } // namespace
 
 SftpPanel::SftpPanel(SshWorker *worker, QWidget *parent) : QWidget(parent), m_worker(worker)
@@ -96,6 +187,34 @@ SftpPanel::SftpPanel(SshWorker *worker, QWidget *parent) : QWidget(parent), m_wo
     connect(m_worker, &SshWorker::sftpListed, this, &SftpPanel::handleListed);
     connect(m_worker, &SshWorker::sftpFailed, this, &SftpPanel::handleFailed);
     connect(m_worker, &SshWorker::sftpOperationDone, this, &SftpPanel::handleOperationDone);
+    connect(m_worker, &SshWorker::sftpTransferQueue, this, &SftpPanel::handleTransferQueue);
+    connect(m_worker, &SshWorker::sftpTransferProgress, this, &SftpPanel::handleTransferProgress);
+    connect(m_worker, &SshWorker::sftpTransferCompleted, this, &SftpPanel::handleTransferCompleted);
+
+    // 远程编辑：编辑器保存时多半是"写临时文件 + rename"，QFileSystemWatcher
+    // 会就此丢掉这个路径，所以 fileChanged 里要重新加回来；再加一个 400ms
+    // 的防抖，避免编辑器一口气写多下时回传好几次。
+    m_editWatcher = new QFileSystemWatcher(this);
+    m_editDebounce = new QTimer(this);
+    m_editDebounce->setSingleShot(true);
+    m_editDebounce->setInterval(400);
+    connect(m_editDebounce, &QTimer::timeout, this, [this]() {
+        const QSet<QString> pending = m_editPending;
+        m_editPending.clear();
+        for (const QString &path : pending) {
+            if (m_edits.contains(path) && QFileInfo::exists(path))
+                queueEditSave(path);
+        }
+    });
+    connect(m_editWatcher, &QFileSystemWatcher::fileChanged, this, &SftpPanel::handleEditedFileChanged);
+}
+
+SftpPanel::~SftpPanel()
+{
+    // 零时目录不是 QObject 子对象，得自己收。目录里是编辑用的副本；远端那份
+    // 已经回传过的话删掉没关系，没回传的改动本来也只在这一份副本里。
+    delete m_editDir;
+    m_editDir = nullptr;
 }
 
 void SftpPanel::buildUi()
@@ -202,6 +321,8 @@ void SftpPanel::buildUi()
     });
     connect(m_tree, &QWidget::customContextMenuRequested, this, &SftpPanel::showContextMenu);
 
+    buildTransferQueueUi(root);
+
     // ── 底栏：项数/总大小 + 协议版本 ──
     auto *footer = new QWidget(this);
     footer->setObjectName(QStringLiteral("SftpFooter"));
@@ -212,6 +333,307 @@ void SftpPanel::buildUi()
     m_protocolLabel = new QLabel(footer);
     footerLayout->addWidget(m_protocolLabel);
     root->addWidget(footer);
+}
+
+void SftpPanel::buildTransferQueueUi(QVBoxLayout *root)
+{
+    m_queue = new QWidget(this);
+    m_queue->setObjectName(QStringLiteral("SftpQueue"));
+    // 跟面板本体一样的原因（见构造函数里那段注释）：不设 WA_StyledBackground
+    // 的话 qss 的 background 不会画，滚动条那一条会透出下层终端的黑底。
+    m_queue->setAttribute(Qt::WA_StyledBackground, true);
+    m_queue->setAutoFillBackground(true);
+    QPalette queuePal = m_queue->palette();
+    queuePal.setColor(QPalette::Window, theme::bg());
+    m_queue->setPalette(queuePal);
+    auto *layout = new QVBoxLayout(m_queue);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    auto *head = new QWidget(m_queue);
+    head->setObjectName(QStringLiteral("SftpQueueHead"));
+    auto *headLayout = new QHBoxLayout(head);
+    headLayout->setContentsMargins(theme::kSpace3(), theme::kSpace1(), theme::kSpace2(), theme::kSpace1());
+    headLayout->setSpacing(theme::kSpace1());
+    m_queueTitle = new QLabel(head);
+    m_queueTitle->setObjectName(QStringLiteral("SftpQueueTitle"));
+    headLayout->addWidget(m_queueTitle, 1);
+    m_queueCancel = new QToolButton(head);
+    m_queueCancel->setObjectName(QStringLiteral("SftpQueueAction"));
+    m_queueCancel->setText(tr("取消"));
+    m_queueCancel->setCursor(Qt::PointingHandCursor);
+    m_queueCancel->setToolTip(tr("取消这一批传输里还没传完的部分"));
+    connect(m_queueCancel, &QToolButton::clicked, this, [this]() { m_worker->cancelSftpTransfers(); });
+    headLayout->addWidget(m_queueCancel);
+    auto *close = new QToolButton(head);
+    close->setObjectName(QStringLiteral("SftpQueueClose"));
+    close->setText(QStringLiteral("✕"));
+    close->setCursor(Qt::PointingHandCursor);
+    close->setToolTip(tr("收起这个列表（正在传的文件会继续传）"));
+    connect(close, &QToolButton::clicked, this, [this]() {
+        clearQueueRows();
+        m_worker->clearSftpTransferHistory();
+    });
+    headLayout->addWidget(close);
+    layout->addWidget(head);
+
+    m_queueTree = new QTreeWidget(m_queue);
+    m_queueTree->setObjectName(QStringLiteral("SftpQueueTree"));
+    m_queueTree->setColumnCount(3);
+    m_queueTree->setHeaderHidden(true);
+    m_queueTree->setRootIsDecorated(false);
+    m_queueTree->setUniformRowHeights(true);
+    // 纯展示：列表里的行没有可执行的动作，选中只会让人以为能点什么。
+    m_queueTree->setSelectionMode(QAbstractItemView::NoSelection);
+    m_queueTree->setFocusPolicy(Qt::NoFocus);
+    m_queueTree->setItemDelegate(new TransferProgressDelegate(m_queueTree));
+    m_queueTree->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    m_queueTree->header()->setSectionResizeMode(1, QHeaderView::Fixed);
+    m_queueTree->header()->setSectionResizeMode(2, QHeaderView::Fixed);
+    m_queueTree->setColumnWidth(1, 76);
+    m_queueTree->setColumnWidth(2, 58);
+    // 最多露四五行的样子：队列是状态提示，不是主界面，不能把文件树挤没了。
+    m_queueTree->setMinimumHeight(60);
+    m_queueTree->setMaximumHeight(132);
+    layout->addWidget(m_queueTree);
+    root->addWidget(m_queue);
+
+    // 全部成功传完 5 秒后自动收起；有失败/取消就留着，让人看得见原因。
+    m_queueHideTimer = new QTimer(this);
+    m_queueHideTimer->setSingleShot(true);
+    m_queueHideTimer->setInterval(5000);
+    connect(m_queueHideTimer, &QTimer::timeout, this, [this]() {
+        // 只收界面。worker 的记录留着，下一次传输开始时会自己清掉——这里不能
+        // 顺手 clearSftpTransferHistory()，否则下次打开队列会是一张空表。
+        m_queue->hide();
+    });
+    m_queue->hide();
+}
+
+void SftpPanel::handleTransferQueue(const SftpTransferQueue &queue)
+{
+    m_queueItems = queue.items;
+    m_queueRemaining = queue.remaining;
+    m_queueDone = queue.done;
+    m_queueFailed = queue.failed;
+    if (m_queueItems.isEmpty()) {
+        clearQueueRows();
+        return;
+    }
+    m_queue->show();
+    rebuildQueueRows();
+    updateQueueTitle();
+
+    if (m_queueRemaining == 0 && m_queueFailed == 0)
+        m_queueHideTimer->start();
+    else
+        m_queueHideTimer->stop();
+}
+
+void SftpPanel::rebuildQueueRows()
+{
+    if (m_queueTree == nullptr)
+        return;
+    // 快照一次最多 100ms 一份，重建时把滚动位置留在原处——否则用户想看看
+    // 后面排着什么，列表会一直把他弹回顶部。
+    const int scroll = m_queueTree->verticalScrollBar()->value();
+    m_queueTree->clear();
+    m_queueRows.clear();
+    QList<QTreeWidgetItem *> rows;
+    rows.reserve(m_queueItems.size());
+    for (const SftpTransferItem &item : m_queueItems) {
+        auto *row = new QTreeWidgetItem();
+        row->setText(0, QStringLiteral("%1 %2")
+                            .arg(item.upload ? QStringLiteral("↑") : QStringLiteral("↓"), item.name));
+        row->setData(0, kTransferIdRole, item.id);
+        row->setData(0, kTransferStateRole, static_cast<int>(item.state));
+        row->setData(0, kTransferDoneRole, QVariant::fromValue<qulonglong>(item.done));
+        row->setData(0, kTransferTotalRole, QVariant::fromValue<qulonglong>(item.total));
+        row->setData(0, kTransferResumedRole, QVariant::fromValue<qulonglong>(item.resumedFrom));
+        // 进度列由委托画；排队/失败这些状态没有进度可言，给个占位符。
+        row->setText(1, (item.state == SftpTransferItem::State::Active
+                         || item.state == SftpTransferItem::State::Done)
+                            ? QString()
+                            : QStringLiteral("—"));
+        row->setText(2, transferStateText(item.state, item.resumedFrom > 0));
+        row->setToolTip(0, item.remotePath);
+        if (item.resumedFrom > 0) {
+            row->setToolTip(2, tr("从 %1 处续传").arg(QLocale().formattedDataSize(
+                                 static_cast<qint64>(item.resumedFrom), 1, QLocale::DataSizeTraditionalFormat)));
+        }
+        m_queueRows.insert(item.id, row);
+        rows.append(row);
+    }
+    m_queueTree->addTopLevelItems(rows);
+    m_queueTree->verticalScrollBar()->setValue(scroll);
+    // QTreeWidget 的 sizeHint 是固定的一大块（默认 192 高），不按行数收的话
+    // 只传一个文件也会在文件树下面占掉一百多像素。行高是 qss 里的 28px，
+    // 这里按行数算一个高度，超过四五行就封顶、内部滚动。
+    const int rowHeight = 28;
+    m_queueTree->setFixedHeight(qBound(34, m_queueItems.size() * rowHeight + 6, 132));
+}
+
+void SftpPanel::updateQueueTitle()
+{
+    if (m_queueTitle == nullptr)
+        return;
+    if (m_queueRemaining > 0)
+        m_queueTitle->setText(tr("传输队列 · 剩余 %1 项").arg(m_queueRemaining));
+    else if (m_queueFailed > 0)
+        m_queueTitle->setText(tr("传输队列 · %1 项未完成").arg(m_queueFailed));
+    else
+        m_queueTitle->setText(tr("传输队列 · %1 项完成").arg(m_queueDone));
+    m_queueCancel->setEnabled(m_queueRemaining > 0);
+}
+
+void SftpPanel::clearQueueRows()
+{
+    m_queueItems.clear();
+    m_queueRows.clear();
+    m_queueRemaining = 0;
+    m_queueDone = 0;
+    m_queueFailed = 0;
+    if (m_queueTree != nullptr)
+        m_queueTree->clear();
+    if (m_queue != nullptr)
+        m_queue->hide();
+    if (m_queueHideTimer != nullptr)
+        m_queueHideTimer->stop();
+}
+
+void SftpPanel::handleTransferProgress(bool upload, const QString &name, quint64 done, quint64 total,
+                                       double bytesPerSecond, int queueRemaining, int itemId)
+{
+    Q_UNUSED(upload)
+    Q_UNUSED(name)
+    Q_UNUSED(bytesPerSecond)
+    Q_UNUSED(queueRemaining)
+    auto it = m_queueRows.find(itemId);
+    if (it == m_queueRows.end())
+        return;
+    QTreeWidgetItem *row = it.value();
+    row->setData(0, kTransferStateRole, static_cast<int>(SftpTransferItem::State::Active));
+    row->setData(0, kTransferDoneRole, QVariant::fromValue<qulonglong>(done));
+    row->setData(0, kTransferTotalRole, QVariant::fromValue<qulonglong>(total));
+    row->setText(2, transferStateText(SftpTransferItem::State::Active,
+                                      row->data(0, kTransferResumedRole).toULongLong() > 0));
+    m_queueTree->viewport()->update();
+}
+
+void SftpPanel::handleTransferCompleted(bool ok, bool upload, const QString &remotePath,
+                                        const QString &localPath, const QString &tag,
+                                        const QString &message, qint64 remoteMtimeSec)
+{
+    Q_UNUSED(upload)
+    // 远程编辑的两条路：打开编辑前的下载、保存后的回传。普通上传/下载的
+    // tag 是空的，这里直接忽略。
+    if (tag.startsWith(QStringLiteral("edit-dl:"))) {
+        auto it = m_edits.find(localPath);
+        if (it == m_edits.end())
+            return;
+        if (!ok) {
+            m_edits.erase(it);
+            m_summaryLabel->setText(tr("编辑前下载失败：%1").arg(message));
+            return;
+        }
+        it->expectedMtimeSec = remoteMtimeSec;
+        if (!m_editWatcher->files().contains(localPath))
+            m_editWatcher->addPath(localPath);
+        if (it->openWithSystemHandler && !QDesktopServices::openUrl(QUrl::fromLocalFile(localPath))) {
+            m_summaryLabel->setText(tr("打不开编辑器，可以手动编辑这个副本：%1").arg(localPath));
+        } else {
+            m_summaryLabel->setText(it->openWithSystemHandler
+                                        ? tr("已打开 %1，保存后回传")
+                                              .arg(remotePath.section(QLatin1Char('/'), -1))
+                                        : tr("已下载 %1 的编辑副本")
+                                              .arg(remotePath.section(QLatin1Char('/'), -1)));
+        }
+        return;
+    }
+    if (!tag.startsWith(QStringLiteral("edit-save:")))
+        return;
+    auto it = m_edits.find(localPath);
+    if (it == m_edits.end())
+        return;
+    it->saving = false;
+    if (!ok) {
+        m_summaryLabel->setText(
+            tr("回传 %1 失败：%2").arg(it->remotePath.section(QLatin1Char('/'), -1), message));
+        return;
+    }
+    it->expectedMtimeSec = remoteMtimeSec;
+    m_summaryLabel->setText(tr("已回传 %1").arg(it->remotePath.section(QLatin1Char('/'), -1)));
+    // 回传期间又保存过：现在基准已经是新的 mtime 了，把最后一次改动再传上去。
+    if (it->dirty) {
+        it->dirty = false;
+        queueEditSave(localPath);
+    }
+}
+
+void SftpPanel::handleEditedFileChanged(const QString &localPath)
+{
+    if (!m_edits.contains(localPath))
+        return;
+    // 很多编辑器保存是"写临时文件再 rename 覆盖"，原路径会从 watcher 里消失；
+    // 文件还在就重新加回来，否则下一次保存就收不到通知了。
+    if (QFileInfo::exists(localPath) && !m_editWatcher->files().contains(localPath))
+        m_editWatcher->addPath(localPath);
+    m_editPending.insert(localPath);
+    m_editDebounce->start();
+}
+
+void SftpPanel::editRemoteFile(const QString &remotePath, bool openWithSystemHandler)
+{
+    // 同一份远端文件只留一个副本：重复点"编辑"应该回到同一个文件，否则两个
+    // 副本会各自回传、互相覆盖。
+    for (auto it = m_edits.cbegin(); it != m_edits.cend(); ++it) {
+        if (it->remotePath != remotePath)
+            continue;
+        if (openWithSystemHandler && !QDesktopServices::openUrl(QUrl::fromLocalFile(it->localPath)))
+            m_summaryLabel->setText(tr("打不开编辑器，可以手动编辑这个副本：%1").arg(it->localPath));
+        return;
+    }
+
+    if (m_editDir == nullptr) {
+        m_editDir = new QTemporaryDir(QDir::tempPath() + QStringLiteral("/tatoterm-edit-XXXXXX"));
+        if (!m_editDir->isValid()) {
+            delete m_editDir;
+            m_editDir = nullptr;
+            QMessageBox::warning(this, tr("无法编辑"), tr("建不了临时目录，没法放编辑副本。"));
+            return;
+        }
+    }
+    const QString name = remotePath.section(QLatin1Char('/'), -1);
+    const QString localPath =
+        m_editDir->filePath(QStringLiteral("%1-%2").arg(++m_editSerial).arg(name));
+    EditEntry entry;
+    entry.remotePath = remotePath;
+    entry.localPath = localPath;
+    entry.openWithSystemHandler = openWithSystemHandler;
+    m_edits.insert(localPath, entry);
+    m_summaryLabel->setText(tr("正在下载 %1 以便编辑…").arg(name));
+    m_worker->requestSftpDownloadTo(remotePath, localPath, QStringLiteral("edit-dl:") + remotePath);
+}
+
+void SftpPanel::queueEditSave(const QString &localPath)
+{
+    auto it = m_edits.find(localPath);
+    if (it == m_edits.end())
+        return;
+    // 上一笔回传还没结束：记下"又改了"，等它完成再传，不能并发写同一个远端
+    // 文件（两笔上传交错，结果取决于服务端处理顺序）。
+    if (it->saving) {
+        it->dirty = true;
+        return;
+    }
+    if (!QFileInfo::exists(localPath)) {
+        m_summaryLabel->setText(tr("编辑副本不见了：%1").arg(localPath));
+        return;
+    }
+    it->saving = true;
+    it->dirty = false;
+    m_worker->requestSftpUploadEdit(localPath, it->remotePath, it->expectedMtimeSec,
+                                    QStringLiteral("edit-save:") + localPath);
 }
 
 void SftpPanel::navigateTo(const QString &path)
@@ -451,6 +873,9 @@ void SftpPanel::showEvent(QShowEvent *event)
         navigateTo(m_terminalCwd, false);
     else
         navigateTo(QString(), false);
+    // 面板可能是在别的 tab 里传东西传到一半才打开的——之前那些队列快照
+    // 它没收到，主动要一份。
+    m_worker->refreshSftpTransferQueue();
 }
 
 void SftpPanel::keyPressEvent(QKeyEvent *event)
@@ -575,6 +1000,11 @@ void SftpPanel::showContextMenu(const QPoint &pos)
                 [this, path]() { navigateTo(path); });
         connect(otherMenu->addAction(tr("在终端中进入")), &QAction::triggered, this,
                 [this, path]() { emit terminalCdRequested(path); });
+    } else if (item != nullptr) {
+        // 下载到临时副本、用系统默认程序打开、保存就回传。放在"其他"里，
+        // 跟"重命名"这类不常用的动作一起，不挤占右键菜单的主路径。
+        connect(otherMenu->addAction(tr("编辑…")), &QAction::triggered, this,
+                [this, path]() { editRemoteFile(path); });
     }
     QAction *renameAction = otherMenu->addAction(tr("重命名…"));
     renameAction->setEnabled(item != nullptr);

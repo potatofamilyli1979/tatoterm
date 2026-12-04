@@ -1,10 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有二十二个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有二十三个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
 `upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
 `kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
-`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
@@ -38,6 +38,24 @@ Host（`Host *`）不生成条目。
 tools/build_against_app.sh tools/unit-tests/ssh_config.cpp /tmp/ssh_config
 QT_QPA_PLATFORM=offscreen /tmp/ssh_config
 ```
+
+## `sftp_resume_journal.cpp` —— 断点续传账本
+
+P0-7 的断点续传只对**账本记录过的那次中断**生效：`src/ssh/sftpresumejournal.*`
+按「方向 + 本地路径 + 远端路径」记下源的 size + mtime，只有源没被改动过，才
+承认目标端那截是同一个源的合法前缀。这个测试只测账本本身（纯文件逻辑，不连
+SSH），覆盖：空/损坏 JSON 当空账本、offset 取 `min(源大小, max(账本, 目标端))`、
+源 size/mtime/方向/路径任一不匹配就不续传、双方 mtime 都为 0 视为未知但匹配、
+成功后删记录、跨实例持久化、两个实例"写前重读合并"、prune 的过期/源文件消失/
+download 不按本地文件判。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/sftp_resume_journal.cpp /tmp/sftp_resume_journal
+QT_QPA_PLATFORM=offscreen /tmp/sftp_resume_journal
+```
+
+真正的传输行为（队列快照、从非零偏移续写、编辑回传的并发保护）在
+`tools/sftp-tests/` 的端到端测试里，那个要一个能跑的 sshd。
 
 ## `terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp` —— 终端可点击链接
 

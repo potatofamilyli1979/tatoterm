@@ -529,6 +529,34 @@ QSplitter::handle:hover { background: #5980a6; }
 #SftpTree::item { height: 26px; border: none; }
 #SftpTree::item:hover { background: rgba(29, 31, 32, 0.05); }
 #SftpTree::item:selected { background: #5980a6; color: #f2f2f3; }
+/* 传输队列：文件树和底栏之间那一条。就地展示，不弹独立传输窗口（设计稿 9a） */
+#SftpQueue { background: #f2f2f3; border-top: 1px solid rgba(29, 31, 32, 0.16); }
+#SftpQueueTitle {
+  font-family: "IBM Plex Mono", monospace; font-size: 11px;
+  color: rgba(29, 31, 32, 0.55);
+}
+#SftpQueueAction, #SftpQueueClose {
+  border: 1px solid rgba(29, 31, 32, 0.16); background: transparent; border-radius: 3px;
+  min-height: 18px; max-height: 18px; padding: 0 6px;
+  font-size: 11px; color: rgba(29, 31, 32, 0.65);
+}
+#SftpQueueClose { padding: 0 4px; }
+#SftpQueueAction:hover, #SftpQueueClose:hover { border-color: #5980a6; color: #1d1f20; }
+#SftpQueueAction:disabled { color: rgba(29, 31, 32, 0.28); border-color: rgba(29, 31, 32, 0.10); }
+#SftpQueueTree {
+  /* 跟 #SftpTree 一样用不透明底色，理由见下面滚动条那条注释。 */
+  background: #f2f2f3; border: none; outline: none; font-size: 12px;
+}
+#SftpQueueTree::item { height: 28px; border: none; }
+#SftpQueueTree::item:hover { background: rgba(29, 31, 32, 0.05); }
+#SftpQueueTree QScrollBar:vertical { background: #f2f2f3; width: 8px; margin: 0; }
+#SftpQueueTree QScrollBar::handle:vertical { background: rgba(29, 31, 32, 0.22); min-height: 20px; border-radius: 4px; }
+#SftpQueueTree QScrollBar::handle:vertical:hover { background: rgba(29, 31, 32, 0.38); }
+#SftpQueueTree QScrollBar::add-line:vertical,
+#SftpQueueTree QScrollBar::sub-line:vertical { height: 0; }
+#SftpQueueTree QScrollBar::add-page:vertical,
+#SftpQueueTree QScrollBar::sub-page:vertical { background: transparent; }
+
 #SftpFooter {
   border-top: 1px solid rgba(29, 31, 32, 0.16);
   min-height: 26px; max-height: 26px;

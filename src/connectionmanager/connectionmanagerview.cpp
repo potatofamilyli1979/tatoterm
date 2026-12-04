@@ -631,3 +631,10 @@ void ConnectionManagerView::openSettingsDialog(const QString &page)
         dialog->selectPage(page);
     dialog->show();
 }
+
+
+void ConnectionManagerView::focusSearch()
+{
+    if (m_hostList != nullptr)
+        m_hostList->focusSearch();
+}

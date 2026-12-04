@@ -1524,3 +1524,15 @@ bool SessionWindow::eventFilter(QObject *watched, QEvent *event)
 
     return QWidget::eventFilter(watched, event);
 }
+
+
+void SessionWindow::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    // 只有停在连接 tab 时才抢焦点：从托盘恢复时如果正在终端会话里，不能把
+    // 键盘输入从终端上抢走。
+    if (m_topBar != nullptr && m_topBar->tabBar()->activeTab() == TabBar::kConnectionTabId
+        && m_connectionManager != nullptr) {
+        m_connectionManager->focusSearch();
+    }
+}

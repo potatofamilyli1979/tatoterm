@@ -95,6 +95,9 @@ signals:
     void sessionMovedToBackground(SessionView *view, qint64 profileId);
 
 protected:
+    // 主窗口第一次显示（以及从托盘恢复且停在连接 tab）时，把焦点放到搜索框，
+    // 否则要先用鼠标点一下窗口，键盘 Tab 才有焦点可切。
+    void showEvent(QShowEvent *event) override;
     void changeEvent(QEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;

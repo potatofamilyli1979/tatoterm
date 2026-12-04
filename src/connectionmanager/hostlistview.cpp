@@ -605,3 +605,10 @@ void HostListView::rebuildTable(qint64 selectProfileId)
     }
     emit selectionChanged();
 }
+
+
+void HostListView::focusSearch()
+{
+    if (m_search != nullptr)
+        m_search->setFocus(Qt::OtherFocusReason);
+}

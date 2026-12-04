@@ -34,6 +34,8 @@ public:
     explicit HostListView(ProfileStore *store, QWidget *parent = nullptr);
 
     void reload(); // profile 数据变化后调用
+    // 把键盘焦点放到顶部搜索框（主窗口启动时用）。
+    void focusSearch();
     void setFilter(const HostFilter &filter);
     void setConnectedProfileIds(const QSet<qint64> &ids);
 

@@ -49,6 +49,9 @@ public:
     // 按钮文案("连接" vs "切到该 tab")。
     void setConnectedProfileIds(const QSet<qint64> &ids);
 
+    // 主窗口显示时把焦点放到连接列表顶部的搜索框。
+    void focusSearch();
+
     // 数据变了但不是通过这个类自己的新建/编辑对话框改的时候(比如
     // SessionWindow 在会话真正连上那一刻写了 last_connected_at)，调用方
     // 用这个方法让分组计数/主机列表/详情面板都重新读一遍数据库。

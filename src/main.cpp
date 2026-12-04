@@ -16,6 +16,7 @@
 #include "core/sessionview.h"
 #include "core/syncclient.h"
 #include "core/truststore.h"
+#include "app/focusringoverlay.h"
 #include "core/translator.h"
 #include "style/cjkfontnormalizer.h"
 #include "style/theme.h"
@@ -113,6 +114,8 @@ int main(int argc, char *argv[])
 #endif
 #endif
     theme::watchColorScheme(app);
+    // 键盘焦点环：覆盖在焦点控件上的透明子控件，只响应键盘切换。
+    new FocusRingController(&app);
     theme::applyBasePalette(app);
     theme::applyStyleSheet(app);
 

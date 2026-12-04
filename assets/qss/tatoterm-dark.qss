@@ -57,7 +57,8 @@ QPushButton:disabled { color: rgba(233, 233, 234, 0.45); border-color: rgba(233,
 /* 鼠标点击不显示焦点框；键盘（Tab）切换焦点时画一圈 accent 细框。
  * keyboardFocus 属性由 app/focusringfilter.cpp 维护。 */
 
-QPushButton:focus { border-color: #94bce3; }
+QPushButton:focus { border-color: #94bce3; outline: none; }
+QToolButton:focus { outline: none; }
 QToolButton:focus { }
 QPushButton[variant="primary"] { background: #5980a6; border-color: #5980a6; color: #f2f2f3; }
 QPushButton[variant="primary"]:hover { background: #749dc4; border-color: #749dc4; }

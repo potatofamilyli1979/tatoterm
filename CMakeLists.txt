@@ -329,6 +329,8 @@ add_executable(tatoterm
     src/app/topbar.cpp
     src/app/windowcontrolbutton.h
     src/app/windowcontrolbutton.cpp
+    src/app/focusringoverlay.h
+    src/app/focusringoverlay.cpp
     src/app/sessionstatusbar.h
     src/app/sessionstatusbar.cpp
     src/app/closesessionsdialog.h

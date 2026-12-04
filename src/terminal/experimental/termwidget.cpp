@@ -315,6 +315,11 @@ void TermWidget::feedIncoming(const QByteArray &data)
 {
     if (m_vterm == nullptr || data.isEmpty())
         return;
+    // 搜索高亮的位置是按"当时的行/列"记的；终端内容一变（shell 回显、命令
+    // 输出、滚动）高亮区就对到别的内容上了。任何新输出进来都先把搜索高亮
+    // 清掉；用户自己拖出来的选区不受影响。
+    if (m_searchSelectionActive)
+        clearSearchSelection();
     // 先旁路发一份给远程协助（如果有）；放在 vterm_input_write 之前，保证转发
     // 的就是"原样收到的字节"，不受解析副作用影响。
     emit incomingData(data);
@@ -728,16 +733,20 @@ bool TermWidget::findText(const QString &needle, bool forward)
     m_selStart = VTermPos{viewRow, match.second};
     m_selEnd = VTermPos{viewRow, qMin(match.second + needle.size() - 1, m_cols - 1)};
     m_hasSelection = true;
+    m_searchSelectionActive = true;
     update();
     return true;
 }
 
 void TermWidget::clearSearchSelection()
 {
+    const bool hadSearchSelection = m_searchSelectionActive;
     m_searchNeedle.clear();
     m_searchMatches.clear();
     m_searchIndex = -1;
-    if (m_hasSelection) {
+    m_searchSelectionActive = false;
+    // 只清"搜索造成的"选区：用户后来自己拖选的文字不能被查找条关闭时顺手清掉。
+    if (hadSearchSelection && m_hasSelection) {
         m_hasSelection = false;
         update();
     }
@@ -1208,6 +1217,9 @@ void TermWidget::resizeEvent(QResizeEvent *event)
     recalcGrid();
     if (m_scrollBar)
         m_scrollBar->setGeometry(width() - kScrollBarWidth, 0, kScrollBarWidth, height());
+    // 窗口最大化/还原会改变网格，高亮区的内容已经重排了，清掉搜索高亮。
+    if (m_searchSelectionActive)
+        clearSearchSelection();
     if (m_vterm) {
         vterm_set_size(m_vterm, m_rows, m_cols);
         // **两种模式都发**。外部字节流模式（SSH）是拿它去改远端 pty 尺寸；
@@ -1481,6 +1493,7 @@ void TermWidget::mousePressEvent(QMouseEvent *event)
     m_clickTimer.start();
     m_lastClickPos = pos;
     m_selecting = true;
+    m_searchSelectionActive = false;
 
     if (m_clickCount == 2) {
         const QString line = rowPlainText(pos.row);

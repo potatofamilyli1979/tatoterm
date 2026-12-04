@@ -2,6 +2,7 @@
 
 #include <QAction>
 #include <QEvent>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QHBoxLayout>
 #include <QSettings>
@@ -546,6 +547,7 @@ void TerminalSessionBase::buildFindBar()
 
     m_findBar->hide();
     m_term->installEventFilter(this);
+    m_findEdit->installEventFilter(this);
 
     auto *findShortcut = new QShortcut(QKeySequence::Find, this);
     findShortcut->setContext(Qt::WidgetWithChildrenShortcut);
@@ -584,5 +586,19 @@ bool TerminalSessionBase::eventFilter(QObject *watched, QEvent *event)
 {
     if (watched == m_term && event->type() == QEvent::Resize && m_findBar != nullptr && m_findBar->isVisible())
         repositionFindBar();
+    // 查找框里的 Enter 必须在这里吃掉：QLineEdit 的 returnPressed 有时还会让
+    // 事件继续冒泡到终端，导致按回车查找的同时给 shell 发了一个换行。
+    if (watched == m_findEdit && event->type() == QEvent::KeyPress) {
+        auto *keyEvent = static_cast<QKeyEvent *>(event);
+        if (keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter) {
+            const bool forward = !(keyEvent->modifiers() & Qt::ShiftModifier);
+            m_term->findText(m_findEdit->text(), forward);
+            return true;
+        }
+        if (keyEvent->key() == Qt::Key_Escape) {
+            hideFindBar();
+            return true;
+        }
+    }
     return SessionView::eventFilter(watched, event);
 }

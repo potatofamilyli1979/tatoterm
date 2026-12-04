@@ -373,6 +373,9 @@ private:
     QString m_searchNeedle;
     QVector<QPair<int, int>> m_searchMatches; // (全局行号, 列)
     int m_searchIndex = -1;
+    // 当前选区是不是"搜索高亮"（而不是用户拖出来的选区）。只有它会在内容
+    // 变化/resize 时被自动清掉。
+    bool m_searchSelectionActive = false;
     QString linePlainTextAt(int globalLine, QVector<int> *charToCell) const;
 
     std::deque<ScrollbackLine> m_scrollback;

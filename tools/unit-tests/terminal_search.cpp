@@ -55,6 +55,12 @@ int main(int argc, char **argv)
     check(selectedText(term) == QStringLiteral("line0"), QStringLiteral("回滚区匹配被选中"),
           selectedText(term));
 
+    // 终端内容一变（新输出），搜索高亮必须失效，否则高亮框会留在新内容上。
+    check(term.findText(QStringLiteral("line10"), true), QStringLiteral("再次查找用于验证清除"));
+    check(!selectedText(term).isEmpty(), QStringLiteral("清除前有高亮"));
+    term.feedIncoming(QByteArrayLiteral("new output\r\n"));
+    check(selectedText(term).isEmpty(), QStringLiteral("新输出进来后搜索高亮被清掉"));
+
     term.clearSearchSelection();
     check(selectedText(term).isEmpty(), QStringLiteral("清除搜索后无选区"));
 

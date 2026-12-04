@@ -23,7 +23,9 @@ TopBar::TopBar(QWidget *parent) : QWidget(parent)
     setCursor(Qt::ArrowCursor);
 
     auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(theme::kSpace3(), 0, 0, 0);
+    // 连接 tab 贴窗口左边缘：不留左边距，tab 自己的 kHPad 已经给了 logo
+    // 和字标足够的内边距。
+    layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
 
     // 品牌 logo 不再单独占一个坑位——它已经并进连接 tab，画在 "TATOTERM"

@@ -58,6 +58,8 @@ QPushButton { border-color: rgba(233, 233, 234, 0.17); color: #e9e9ea; }
 QPushButton:hover { background: rgba(233, 233, 234, 0.08); }
 QPushButton:pressed { background: rgba(233, 233, 234, 0.16); }
 QPushButton:disabled { color: rgba(233, 233, 234, 0.45); border-color: rgba(233, 233, 234, 0.10); }
+QPushButton:focus { border-color: #94bce3; outline: none; }
+QToolButton:focus { outline: none; }
 QPushButton[variant="primary"] { background: #5980a6; border-color: #5980a6; color: #f2f2f3; }
 QPushButton[variant="primary"]:hover { background: #749dc4; border-color: #749dc4; }
 QPushButton[variant="primary"]:pressed { background: #597ea3; border-color: #597ea3; }

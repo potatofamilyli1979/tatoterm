@@ -112,6 +112,9 @@ signals:
     // 解析端只认转义序列，不依赖注入——用户自己的 shell 配置发了也能用；
     // 注入那段脚本见 ssh/shellintegration.h（默认关）。
     void shellCommandFinished(int exitCode);
+    // 终端里的可点击链接（Ctrl/Cmd + 单击）。Url 由会话层打开浏览器，
+    // File/HostPort 目前复制到剪贴板。
+    void linkActivated(const QString &target, int kind);
 
 public:
 
@@ -174,6 +177,7 @@ protected:
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
+    void leaveEvent(QEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
     void inputMethodEvent(QInputMethodEvent *event) override;
     QVariant inputMethodQuery(Qt::InputMethodQuery query) const override;
@@ -376,6 +380,21 @@ private:
     // 当前选区是不是"搜索高亮"（而不是用户拖出来的选区）。只有它会在内容
     // 变化/resize 时被自动清掉。
     bool m_searchSelectionActive = false;
+
+    // 鼠标下方识别到的链接。kind: 0=url, 1=host:port, 2=file:line。
+    struct HoveredLink
+    {
+        bool valid = false;
+        int row = -1;
+        int startCol = -1;
+        int endCol = -1;
+        QString text;
+        int kind = 0;
+    };
+    HoveredLink m_hoveredLink;
+    void updateHoveredLink(const QPoint &pos);
+    void clearHoveredLink();
+    QString viewRowPlainText(int row, QVector<int> *charToCell) const;
     QString linePlainTextAt(int globalLine, QVector<int> *charToCell) const;
 
     std::deque<ScrollbackLine> m_scrollback;

@@ -1,4 +1,5 @@
 #include "terminal/experimental/termwidget.h"
+#include "style/theme.h"
 
 #include "terminal/experimental/ptyqt/iptyprocess.h"
 #include "terminal/experimental/ptyqt/ptyqt.h"
@@ -17,6 +18,7 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QRegularExpression>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QScrollBar>
@@ -200,6 +202,7 @@ TermWidget::TermWidget(QWidget *parent) : QWidget(parent)
     setAttribute(Qt::WA_InputMethodEnabled, true);
     setFocusPolicy(Qt::StrongFocus);
     setCursor(Qt::IBeamCursor);
+    setMouseTracking(true); // 链接悬停需要没有按键时的鼠标移动
 
     m_font = settingsTerminalFont();
     QFontMetrics fm(m_font);
@@ -320,6 +323,7 @@ void TermWidget::feedIncoming(const QByteArray &data)
     // 清掉；用户自己拖出来的选区不受影响。
     if (m_searchSelectionActive)
         clearSearchSelection();
+    clearHoveredLink();
     // 先旁路发一份给远程协助（如果有）；放在 vterm_input_write 之前，保证转发
     // 的就是"原样收到的字节"，不受解析副作用影响。
     emit incomingData(data);
@@ -659,6 +663,115 @@ bool TermWidget::getCellAt(int viewRow, int col, VTermScreenCell &out) const
         return false;
     VTermPos pos{logicalRow, col};
     return vterm_screen_get_cell(m_vtermScreen, pos, &out) != 0;
+}
+
+QString TermWidget::viewRowPlainText(int row, QVector<int> *charToCell) const
+{
+    QString text;
+    if (charToCell != nullptr)
+        charToCell->clear();
+    for (int col = 0; col < m_cols; ++col) {
+        VTermScreenCell cell{};
+        if (!getCellAt(row, col, cell) || cell.width == 0)
+            continue;
+        text += cell.chars[0] != 0 ? QChar(static_cast<char16_t>(cell.chars[0])) : QLatin1Char(' ');
+        if (charToCell != nullptr)
+            charToCell->append(col);
+    }
+    return text;
+}
+
+void TermWidget::clearHoveredLink()
+{
+    if (!m_hoveredLink.valid)
+        return;
+    m_hoveredLink = HoveredLink{};
+    setCursor(Qt::IBeamCursor);
+    setMouseTracking(true); // 链接悬停需要没有按键时的鼠标移动
+    setToolTip(QString());
+    update();
+}
+
+void TermWidget::updateHoveredLink(const QPoint &pos)
+{
+    if (!m_vterm) {
+        clearHoveredLink();
+        return;
+    }
+    const VTermPos cellPos = posFromPixel(pos);
+    if (cellPos.row < 0 || cellPos.row >= m_rows || cellPos.col < 0 || cellPos.col >= m_cols) {
+        clearHoveredLink();
+        return;
+    }
+
+    QVector<int> charToCell;
+    const QString line = viewRowPlainText(cellPos.row, &charToCell);
+    int charIndex = -1;
+    for (int i = 0; i < charToCell.size(); ++i) {
+        if (charToCell.at(i) == cellPos.col) {
+            charIndex = i;
+            break;
+        }
+    }
+    if (charIndex < 0) {
+        for (int i = 0; i < charToCell.size(); ++i) {
+            if (charToCell.at(i) == cellPos.col - 1) {
+                charIndex = i;
+                break;
+            }
+        }
+    }
+    if (charIndex < 0) {
+        clearHoveredLink();
+        return;
+    }
+
+    static const QRegularExpression urlPattern(
+        QStringLiteral(R"RX(https?://[^\s<>"']+)RX"));
+    static const QRegularExpression filePattern(
+        QStringLiteral(R"RX((?:~|\.{1,2})?(?:[\w.@%+-]+/)+[\w.@%+-]+\.[A-Za-z0-9]+:\d+(?::\d+)?|\b[\w.-]+\.(?:c|h|cc|cpp|hpp|py|js|ts|rs|go|java|rb|php|sh|md|txt|log|conf|ini|json|ya?ml|toml|sql|css|html|xml):\d+(?::\d+)?)RX"));
+    static const QRegularExpression hostPattern(
+        QStringLiteral(R"RX(\b(?:(?:\d{1,3}\.){3}\d{1,3}|localhost):\d{1,5}\b)RX"));
+
+    QString text;
+    int start = -1;
+    int end = -1;
+    int kind = 0;
+    auto findIn = [&](const QRegularExpression &re, int kindValue, QString *out, int *startCol, int *endCol) {
+        auto it = re.globalMatch(line);
+        while (it.hasNext()) {
+            const QRegularExpressionMatch match = it.next();
+            int matchEnd = match.capturedEnd(0);
+            if (charIndex < match.capturedStart(0) || charIndex >= matchEnd)
+                continue;
+            QString matched = match.captured(0);
+            if (kindValue == 0) {
+                while (!matched.isEmpty() && QStringLiteral(".,;:!?)]}").contains(matched.back()))
+                    matched.chop(1);
+                matchEnd -= match.captured(0).size() - matched.size();
+            }
+            if (matched.isEmpty())
+                continue;
+            kind = kindValue;
+            *out = matched;
+            *startCol = charToCell.value(match.capturedStart(0), cellPos.col);
+            *endCol = charToCell.value(qMax(match.capturedStart(0), matchEnd - 1), cellPos.col);
+            return true;
+        }
+        return false;
+    };
+
+    if (!findIn(urlPattern, 0, &text, &start, &end) && !findIn(filePattern, 2, &text, &start, &end)
+        && !findIn(hostPattern, 1, &text, &start, &end)) {
+        clearHoveredLink();
+        return;
+    }
+    if (m_hoveredLink.valid && m_hoveredLink.text == text && m_hoveredLink.row == cellPos.row)
+        return;
+    m_hoveredLink = HoveredLink{true, cellPos.row, start, end, text, kind};
+    setCursor(Qt::PointingHandCursor);
+    setToolTip(kind == 0 ? tr("Ctrl+单击在浏览器中打开") : tr("Ctrl+单击复制"));
+    update();
 }
 
 QString TermWidget::linePlainTextAt(int globalLine, QVector<int> *charToCell) const
@@ -1209,6 +1322,14 @@ void TermWidget::paintEvent(QPaintEvent *event)
                 painter.fillRect(cursorRect, QColor(255, 255, 255, 120));
         }
     }
+
+    // 悬停链接下划线（画在字符底部，不改变文字本身）。
+    if (m_hoveredLink.valid && m_hoveredLink.row >= 0 && m_hoveredLink.row < m_rows) {
+        const QRect linkRect(m_hoveredLink.startCol * m_cellWidth,
+                             m_hoveredLink.row * m_cellHeight + m_cellHeight - 2,
+                             (m_hoveredLink.endCol - m_hoveredLink.startCol + 1) * m_cellWidth, 1);
+        painter.fillRect(linkRect, theme::accent());
+    }
 }
 
 void TermWidget::resizeEvent(QResizeEvent *event)
@@ -1220,6 +1341,7 @@ void TermWidget::resizeEvent(QResizeEvent *event)
     // 窗口最大化/还原会改变网格，高亮区的内容已经重排了，清掉搜索高亮。
     if (m_searchSelectionActive)
         clearSearchSelection();
+    clearHoveredLink();
     if (m_vterm) {
         vterm_set_size(m_vterm, m_rows, m_cols);
         // **两种模式都发**。外部字节流模式（SSH）是拿它去改远端 pty 尺寸；
@@ -1483,6 +1605,13 @@ void TermWidget::mousePressEvent(QMouseEvent *event)
         return;
     }
 
+    if (m_hoveredLink.valid
+        && (event->modifiers() & (Qt::ControlModifier | Qt::MetaModifier))) {
+        emit linkActivated(m_hoveredLink.text, m_hoveredLink.kind);
+        event->accept();
+        return;
+    }
+
     const VTermPos pos = posFromPixel(event->pos());
     // 三击选行——Qt 没有原生的"三击"事件，自己用间隔计时器判连续点击次数：
     // 400ms 内、同一个格子，才算"连续点击"，1=按字符选区起点，2=选词，
@@ -1534,9 +1663,11 @@ void TermWidget::mousePressEvent(QMouseEvent *event)
 void TermWidget::mouseMoveEvent(QMouseEvent *event)
 {
     if (!m_selecting) {
+        updateHoveredLink(event->pos());
         QWidget::mouseMoveEvent(event);
         return;
     }
+    clearHoveredLink();
     const VTermPos pos = posFromPixel(event->pos());
     if (pos.row != m_selEnd.row || pos.col != m_selEnd.col) {
         m_selEnd = pos;
@@ -1904,4 +2035,11 @@ int TermWidget::cbSbPopline(int cols, VTermScreenCell *cells, void *user)
         cells[i].width = 1;
     }
     return 1;
+}
+
+
+void TermWidget::leaveEvent(QEvent *event)
+{
+    clearHoveredLink();
+    QWidget::leaveEvent(event);
 }

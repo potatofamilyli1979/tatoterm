@@ -1,7 +1,11 @@
 #include "terminal/terminalsessionbase.h"
 
 #include <QAction>
+#include <QClipboard>
+#include <QDesktopServices>
 #include <QEvent>
+#include <QGuiApplication>
+#include <QUrl>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QHBoxLayout>
@@ -27,6 +31,14 @@ TerminalSessionBase::TerminalSessionBase(CredentialStore *credentials, QWidget *
 {
     buildUi();
     buildFindBar();
+
+    // 终端里的可点击链接：URL 打开浏览器，文件/主机地址先复制。
+    connect(m_term, &TermWidget::linkActivated, this, [](const QString &target, int kind) {
+        if (kind == 0)
+            QDesktopServices::openUrl(QUrl(target));
+        else
+            QGuiApplication::clipboard()->setText(target);
+    });
 
     // AI 面板：只有拿到 CredentialStore（能读 API key）的会话才有。远程协助
     // 的查看端传 nullptr，不挂这一页。

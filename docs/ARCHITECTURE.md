@@ -1381,3 +1381,54 @@ P2 开始时片段只能"存到知识库"再靠知识库共享范围间接共享
 - `TeamSnippetsDialog` 截图/手动：自己的共享片段、未登录提示、插入/复制。
 - 共享 API 的服务端行为（团队可见性、owner 排除、只读）已有
   `server/knowledgebase/tests.py` 覆盖，本项未改服务端。
+
+## 22. 无障碍（P2-4，2026-12-06）
+
+### 高对比度主题
+
+- `appearance/colorScheme` 新增值 `high-contrast`；设置 › 外观第四张卡片。
+- `theme::highContrast()`：
+  - `bg() #000000`、`surface() #0a0a0a`、`text() #ffffff`；
+  - `accent()/accent400()/accent700()` 返回黄色 `#ffd400`，自绘控件
+    （tab 指示、焦点环、强调文字）也跟着换；
+  - `dividerColor()/tableRuleColor()` 用高不透明度的白，边框在纯黑上可见。
+- QSS：`tatoterm-highcontrast.qss` 追加在浅色 QSS 之后（不走 dark），覆盖
+  按钮/输入/列表/表格/tab/菜单/滚动条/复选框/进度条/图标栏等关键控件；
+  `#IconRail` 这种被原 QSS 用更具体选择器设成浅色的容器单独覆盖。
+- 对比度（WCAG 2.x 相对亮度）：
+  - 正文黑/白 21:1（AAA 要求 7:1）；
+  - 强调黄/黑 14.7:1（AAA 要求 4.5:1）。
+  `tools/unit-tests/accessibility.cpp` 会算这两个比例，避免以后改色时悄悄
+  低于门槛。
+- 终端本身的颜色方案仍由终端设置决定；高对比度主题只保证 UI 框架和状态
+  文字可读。需要终端也高对比时，用户可在终端主题里选高对比配色（后续可
+  把两者联动，这一轮不做）。
+
+### 屏幕阅读器标签
+
+关键入口统一补 `accessibleName`/`accessibleDescription`：
+
+- `SessionStatusBar`：状态栏本身、侧面板、AI、端口转发、会话录制、命令失败、
+  会话监控、取消传输；
+- `ConnectionManagerView` 图标栏：连接、知识库、团队、消息、私信、升级、
+  账号与同步、设置；
+- `CommandPaletteDialog` 搜索框/结果列表（含 ↑↓/Enter/Esc 说明）；
+- `HostListView` 搜索框/连接列表；
+- `SettingsDialog` 设置分类；
+- `TermWidget` 终端输出区（说明 Ctrl+F 搜索、Tab 切焦点）。
+
+QMenu/QAction 使用文字标签，Qt 会自动生成可访问名称；不是每个内嵌控件都
+做了逐一审计，这一轮覆盖的是主窗口导航和终端这些高频路径。后续可用
+`QAccessible` 事件/Accerciser 做一次全量审计。
+
+### 验证
+
+`tools/unit-tests/accessibility.cpp`：
+
+- 切到 high-contrast，检查黑底/白字/黄强调、正文/强调对比度、QSS 包含
+  高对比规则；
+- `SessionStatusBar` 的可见 QToolButton 都有 accessibleName，状态栏和
+  `TermWidget` 都能拿到 `QAccessibleInterface`；
+- 恢复 system 主题，避免污染后续测试。
+
+另外用真实主窗口在高对比度下截图检查图标栏/按钮/表格/搜索框的实际观感。

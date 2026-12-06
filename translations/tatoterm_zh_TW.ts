@@ -1370,6 +1370,12 @@
         <source>账号与同步(未登录)</source>
         <translation>帳號與同步（未登入）</translation>
     </message>
+
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="201"/>
+        <source>账号与同步</source>
+        <translation>帳號與同步</translation>
+    </message>
 </context>
 <context>
     <name>ConnectionState</name>
@@ -1968,6 +1974,22 @@
         <location filename="../src/connectionmanager/hostlistview.cpp" line="158"/>
         <source>多主机部署：先看计划，再执行，可回滚</source>
         <translation>多主机部署：先看计划，再执行，可回滚</translation>
+    </message>
+
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="130"/>
+        <source>搜索连接</source>
+        <translation>搜尋連線</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="207"/>
+        <source>连接列表</source>
+        <translation>連線清單</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="208"/>
+        <source>列出本机保存的连接，回车打开，右键更多操作</source>
+        <translation>列出本機儲存的連線，Enter 開啟，右鍵更多操作</translation>
     </message>
 </context>
 <context>
@@ -3238,6 +3260,57 @@
         <source>正在录制终端输出，点击停止并保存</source>
         <translation>正在錄製終端輸出，點擊停止並儲存</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="45"/>
+        <source>AI 助手</source>
+        <translation>AI 助手</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="46"/>
+        <source>打开右侧 AI 助手面板</source>
+        <translation>開啟右側 AI 助手面板</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="57"/>
+        <source>端口转发</source>
+        <translation>連接埠轉送</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="58"/>
+        <source>打开本地、远程或动态端口转发</source>
+        <translation>開啟本機、遠端或動態連接埠轉送</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="68"/>
+        <source>会话录制</source>
+        <translation>工作階段錄製</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="79"/>
+        <source>命令失败，询问 AI</source>
+        <translation>指令失敗，詢問 AI</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="110"/>
+        <source>取消文件传输</source>
+        <translation>取消檔案傳輸</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="125"/>
+        <source>会话监控</source>
+        <translation>工作階段監控</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="21"/>
+        <source>会话状态栏</source>
+        <translation>工作階段狀態列</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="28"/>
+        <source>侧面板</source>
+        <translation>側邊面板</translation>
+    </message>
 </context>
 <context>
     <name>SessionWindow</name>
@@ -3936,6 +4009,17 @@
         <source>缩放/字体改完不会立刻生效，需要重启应用</source>
         <translation>縮放／字型變更後不會立即生效，需要重新啟動</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/settingsappearancepage.cpp" line="103"/>
+        <source>高对比度</source>
+        <translation>高對比度</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsappearancepage.cpp" line="104"/>
+        <source>黑底白字、黄色强调，适合低视力或强光环境</source>
+        <translation>黑底白字、黃色強調，適合低視力或強光環境</translation>
+    </message>
 </context>
 <context>
     <name>SettingsDialog</name>
@@ -3998,6 +4082,12 @@
         <location filename="../src/app/settingsdialog.cpp" line="166"/>
         <source>没有匹配的设置</source>
         <translation>沒有匹配的設定</translation>
+    </message>
+
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="70"/>
+        <source>设置分类</source>
+        <translation>設定分類</translation>
     </message>
 </context>
 <context>
@@ -6931,6 +7021,17 @@
         <source>即将粘贴 %1 行内容，确定要粘贴吗？</source>
         <translation>即將貼上 %1 行內容，確定要貼上嗎？</translation>
     </message>
+
+    <message>
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="198"/>
+        <source>终端</source>
+        <translation>終端機</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="199"/>
+        <source>终端输出区域，可输入命令；按 Ctrl+F 搜索，Tab 切换焦点。</source>
+        <translation>終端機輸出區，可輸入指令；按 Ctrl+F 搜尋，Tab 切換焦點。</translation>
+    </message>
 </context>
 <context>
     <name>TerminalSessionBase</name>
@@ -7949,6 +8050,22 @@
         <location filename="../src/app/commandpalette.cpp" line="61"/>
         <source>搜索连接 / 知识库 / 片段 / 动作…（group:xxx proto:ssh）</source>
         <translation>搜尋連線、知識庫、片段與動作…（group:xxx proto:ssh）</translation>
+    </message>
+
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="62"/>
+        <source>命令面板搜索</source>
+        <translation>命令面板搜尋</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="63"/>
+        <source>输入关键词，↑↓ 选择，Enter 执行，Esc 关闭</source>
+        <translation>輸入關鍵詞，↑↓ 選擇，Enter 執行，Esc 關閉</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="72"/>
+        <source>命令面板结果</source>
+        <translation>命令面板結果</translation>
     </message>
 </context>
 <context>

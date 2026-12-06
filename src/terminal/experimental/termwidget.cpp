@@ -195,6 +195,8 @@ QColor iniColor(const QSettings &ini, const QString &group, const QColor &fallba
 TermWidget::TermWidget(QWidget *parent) : QWidget(parent)
 {
     setAttribute(Qt::WA_OpaquePaintEvent);
+    setAccessibleName(tr("终端"));
+    setAccessibleDescription(tr("终端输出区域，可输入命令；按 Ctrl+F 搜索，Tab 切换焦点。"));
     // IME(中文/日文等输入法)支持的前提——没有这个属性，Qt 不会给这个 widget
     // 建立输入法上下文，inputMethodEvent()/inputMethodQuery() 根本收不到
     // 调用，fcitx5/ibus 的切换热键、组字预览全都不会工作(实测复现过：Ctrl+

@@ -99,15 +99,21 @@ SettingsAppearancePage::SettingsAppearancePage(QWidget *parent) : QWidget(parent
     auto *systemCard = new ThemeChoiceCard(tr("跟随系统"), makeSplitPreview(this), this);
     auto *lightCard = new ThemeChoiceCard(tr("浅色"), makeSolidPreview(this, QStringLiteral("#f2f2f3")), this);
     auto *darkCard = new ThemeChoiceCard(tr("深色"), makeSolidPreview(this, QStringLiteral("#17191a")), this);
+    auto *contrastCard =
+        new ThemeChoiceCard(tr("高对比度"), makeSolidPreview(this, QStringLiteral("#000000")), this);
+    contrastCard->setToolTip(tr("黑底白字、黄色强调，适合低视力或强光环境"));
     cardsGrid->addWidget(systemCard, 0, 0);
     cardsGrid->addWidget(lightCard, 0, 1);
     cardsGrid->addWidget(darkCard, 0, 2);
+    cardsGrid->addWidget(contrastCard, 0, 3);
 
-    auto refreshSelection = [systemCard, lightCard, darkCard]() {
+    auto refreshSelection = [systemCard, lightCard, darkCard, contrastCard]() {
         const QString mode = theme::colorSchemeOverride();
-        systemCard->setSelected(mode != QStringLiteral("light") && mode != QStringLiteral("dark"));
+        systemCard->setSelected(mode != QStringLiteral("light") && mode != QStringLiteral("dark")
+                                && mode != QStringLiteral("high-contrast"));
         lightCard->setSelected(mode == QStringLiteral("light"));
         darkCard->setSelected(mode == QStringLiteral("dark"));
+        contrastCard->setSelected(mode == QStringLiteral("high-contrast"));
     };
     systemCard->onClick = [refreshSelection]() {
         theme::setColorSchemeOverride(QStringLiteral("system"));
@@ -119,6 +125,10 @@ SettingsAppearancePage::SettingsAppearancePage(QWidget *parent) : QWidget(parent
     };
     darkCard->onClick = [refreshSelection]() {
         theme::setColorSchemeOverride(QStringLiteral("dark"));
+        refreshSelection();
+    };
+    contrastCard->onClick = [refreshSelection]() {
+        theme::setColorSchemeOverride(QStringLiteral("high-contrast"));
         refreshSelection();
     };
     refreshSelection();

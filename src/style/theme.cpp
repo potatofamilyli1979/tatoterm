@@ -62,7 +62,7 @@ bool effectiveDark(bool systemDark)
     const QString mode = colorSchemeOverrideFlag();
     if (mode == QStringLiteral("light"))
         return false;
-    if (mode == QStringLiteral("dark"))
+    if (mode == QStringLiteral("dark") || mode == QStringLiteral("high-contrast"))
         return true;
     return systemDark;
 }
@@ -218,9 +218,36 @@ int kSpace4() { return 14; }
 int kSpace6() { return 20; }
 int kSpace8() { return 27; }
 
-QColor bg() { return darkModeFlag() ? QColor(0x17, 0x19, 0x1a) : QColor(0xf2, 0xf2, 0xf3); }
-QColor surface() { return darkModeFlag() ? QColor(0x1f, 0x21, 0x23) : QColor(0xe9, 0xe9, 0xea); }
-QColor text() { return darkModeFlag() ? QColor(0xe9, 0xe9, 0xea) : QColor(0x1d, 0x1f, 0x20); }
+bool highContrast()
+{
+    return colorSchemeOverrideFlag() == QStringLiteral("high-contrast");
+}
+
+QColor accent()
+{
+    return highContrast() ? QColor(0xff, 0xd4, 0x00) : QColor(0x59, 0x80, 0xa6);
+}
+
+QColor bg()
+{
+    if (highContrast())
+        return QColor(0x00, 0x00, 0x00);
+    return darkModeFlag() ? QColor(0x17, 0x19, 0x1a) : QColor(0xf2, 0xf2, 0xf3);
+}
+
+QColor surface()
+{
+    if (highContrast())
+        return QColor(0x0a, 0x0a, 0x0a);
+    return darkModeFlag() ? QColor(0x1f, 0x21, 0x23) : QColor(0xe9, 0xe9, 0xea);
+}
+
+QColor text()
+{
+    if (highContrast())
+        return QColor(0xff, 0xff, 0xff);
+    return darkModeFlag() ? QColor(0xe9, 0xe9, 0xea) : QColor(0x1d, 0x1f, 0x20);
+}
 
 QColor textAlpha(int percent)
 {
@@ -231,11 +258,15 @@ QColor textAlpha(int percent)
 
 QColor dividerColor()
 {
+    if (highContrast())
+        return QColor(255, 255, 255, 160);
     return textAlpha(16);
 }
 
 QColor tableRuleColor()
 {
+    if (highContrast())
+        return QColor(255, 255, 255, 120);
     return textAlpha(8);
 }
 
@@ -688,7 +719,9 @@ void applyStyleSheet(QApplication &app)
     // 更新成新的有效值，这里读到的就是新值。
     const auto rebuild = [&app]() {
         QString qss = readResourceFile(QStringLiteral(":/qss/tatoterm-light.qss"));
-        if (darkModeFlag())
+        if (highContrast())
+            qss += readResourceFile(QStringLiteral(":/qss/tatoterm-highcontrast.qss"));
+        else if (darkModeFlag())
             qss += readResourceFile(QStringLiteral(":/qss/tatoterm-dark.qss"));
         app.setStyleSheet(
             applyMonoFallbackOverride(applyDocumentFontOverride(applyFontFamilyOverride(applyZoomToFontSizes(qss)))));
@@ -715,7 +748,8 @@ void watchColorScheme(QApplication &app)
 
 void setColorSchemeOverride(const QString &mode)
 {
-    const QString normalized = (mode == QStringLiteral("light") || mode == QStringLiteral("dark"))
+    const QString normalized = (mode == QStringLiteral("light") || mode == QStringLiteral("dark")
+                               || mode == QStringLiteral("high-contrast"))
         ? mode
         : QStringLiteral("system");
     QSettings settings;

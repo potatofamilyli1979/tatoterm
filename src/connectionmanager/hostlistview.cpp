@@ -127,6 +127,7 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     auto *searchRow = new QHBoxLayout();
     m_search = new QLineEdit(toolbar);
     m_search->setPlaceholderText(tr("搜索名称 / 地址 / 标签，或 group:xxx proto:ssh"));
+    m_search->setAccessibleName(tr("搜索连接"));
     m_search->setClearButtonEnabled(true);
     connect(m_search, &QLineEdit::textChanged, this, &HostListView::applyFilters);
     searchRow->addWidget(m_search, 1);
@@ -203,6 +204,8 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     outer->addWidget(toolbar);
 
     m_table = new QTableWidget(this);
+    m_table->setAccessibleName(tr("连接列表"));
+    m_table->setAccessibleDescription(tr("列出本机保存的连接，回车打开，右键更多操作"));
     m_table->setColumnCount(7);
     m_table->setHorizontalHeaderLabels(
         {tr("收藏"), tr("系统"), tr("名称"), tr("协议"), tr("地址"), tr("分组"), tr("状态")});

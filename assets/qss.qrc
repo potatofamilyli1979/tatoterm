@@ -2,6 +2,7 @@
     <qresource prefix="/qss">
         <file alias="tatoterm-light.qss">qss/tatoterm-light.qss</file>
         <file alias="tatoterm-dark.qss">qss/tatoterm-dark.qss</file>
+        <file alias="tatoterm-highcontrast.qss">qss/tatoterm-highcontrast.qss</file>
     </qresource>
     <qresource prefix="/colorschemes">
         <file alias="TatoTerm.colorscheme">colorschemes/TatoTerm.colorscheme</file>

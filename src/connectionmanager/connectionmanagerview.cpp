@@ -128,6 +128,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     // 它在字体里的墨迹只有 11x14，跟旁边 18x18 的图标比明显偏小。图标本身在
     // refreshRailIcons() 里着色后设上去（要跟选中态/深浅色一起变）。
     connectionsButton->setToolTip(tr("连接"));
+    connectionsButton->setAccessibleName(tr("连接"));
     connectionsButton->setCursor(Qt::PointingHandCursor);
     viewGroup->addButton(connectionsButton);
     connect(connectionsButton, &QToolButton::clicked, this, [this]() {
@@ -141,6 +142,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     // 🎓 换成线框毕业帽 SVG（:/icons/graduation-cap.svg）——原来的 ▤(U+25A4)
     // 跟"列表/文件夹"也分不清。
     m_kbButton->setToolTip(tr("知识库"));
+    m_kbButton->setAccessibleName(tr("知识库"));
     m_kbButton->setCursor(Qt::PointingHandCursor);
     viewGroup->addButton(m_kbButton);
     connect(m_kbButton, &QToolButton::clicked, this, &ConnectionManagerView::switchToKnowledgeBaseView);
@@ -150,6 +152,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     m_teamButton->setCheckable(true);
     // 线框双人 SVG（:/icons/users.svg）——原来的 ☺ 是"笑脸"，看不出是团队。
     m_teamButton->setToolTip(tr("团队"));
+    m_teamButton->setAccessibleName(tr("团队"));
     m_teamButton->setCursor(Qt::PointingHandCursor);
     viewGroup->addButton(m_teamButton);
     connect(m_teamButton, &QToolButton::clicked, this, &ConnectionManagerView::switchToTeamView);
@@ -166,6 +169,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     // ---- 消息/升级/账号/设置(下半部分，弹窗入口) ----
     m_messageButton = new BadgedToolButton(iconRail);
     m_messageButton->setToolTip(tr("消息"));
+    m_messageButton->setAccessibleName(tr("消息"));
     m_messageButton->setCursor(Qt::PointingHandCursor);
     connect(m_messageButton, &QToolButton::clicked, this, &ConnectionManagerView::openMessageCenter);
     railLayout->addWidget(m_messageButton, 0, Qt::AlignHCenter);
@@ -175,12 +179,14 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     // 会让"未读数"变成两种语义相加，用户分不清哪条需要回。
     m_dmButton = new BadgedToolButton(iconRail);
     m_dmButton->setToolTip(tr("私信"));
+    m_dmButton->setAccessibleName(tr("私信"));
     m_dmButton->setCursor(Qt::PointingHandCursor);
     connect(m_dmButton, &QToolButton::clicked, this, [this]() { openDirectMessageDialog(); });
     railLayout->addWidget(m_dmButton, 0, Qt::AlignHCenter);
 
     m_upgradeButton = new BadgedToolButton(iconRail);
     m_upgradeButton->setToolTip(tr("升级"));
+    m_upgradeButton->setAccessibleName(tr("升级"));
     m_upgradeButton->setCursor(Qt::PointingHandCursor);
     m_upgradeButton->setBadgeDot(true);
     // 只有真的查到了可升级的版本才显示（UpdateService 已经按"跳过此版本"过滤
@@ -192,6 +198,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     railLayout->addWidget(m_upgradeButton, 0, Qt::AlignHCenter);
 
     m_accountButton = new BadgedToolButton(iconRail);
+    m_accountButton->setAccessibleName(tr("账号与同步"));
     m_accountButton->setCursor(Qt::PointingHandCursor);
     connect(m_accountButton, &QToolButton::clicked, this, [this]() {
         auto *dialog = new AccountSyncDialog(m_syncClient, m_store, m_kbStore, this);
@@ -202,6 +209,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
 
     auto *settingsButton = m_settingsButton = new QToolButton(iconRail);
     settingsButton->setToolTip(tr("设置"));
+    settingsButton->setAccessibleName(tr("设置"));
     settingsButton->setCursor(Qt::PointingHandCursor);
     connect(settingsButton, &QToolButton::clicked, this, [this]() { openSettingsDialog(); });
     railLayout->addWidget(settingsButton, 0, Qt::AlignHCenter);
@@ -410,8 +418,8 @@ void ConnectionManagerView::refreshRailIcons()
 {
     // 未选中：跟一栏文字同一个色（text 60%，深浅色自动不同）；
     // 选中：压在 #5980a6 上，用与 QSS `:checked { color: #f2f2f3; }` 一致的浅色。
-    const QColor idle = theme::textAlpha(60);
-    const QColor active(0xf2, 0xf2, 0xf3);
+    const QColor idle = theme::highContrast() ? QColor(0xff, 0xff, 0xff) : theme::textAlpha(60);
+    const QColor active = theme::highContrast() ? QColor(0x00, 0x00, 0x00) : QColor(0xf2, 0xf2, 0xf3);
     const auto apply = [&idle, &active](QToolButton *button, const QString &path) {
         if (button == nullptr)
             return;

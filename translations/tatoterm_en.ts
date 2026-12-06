@@ -1370,6 +1370,12 @@ This cannot be undone.</translation>
         <source>账号与同步(未登录)</source>
         <translation>Account and sync (signed out)</translation>
     </message>
+
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="201"/>
+        <source>账号与同步</source>
+        <translation>Account &amp; sync</translation>
+    </message>
 </context>
 <context>
     <name>ConnectionState</name>
@@ -1968,6 +1974,22 @@ This cannot be undone.</translation>
         <location filename="../src/connectionmanager/hostlistview.cpp" line="158"/>
         <source>多主机部署：先看计划，再执行，可回滚</source>
         <translation>多主机部署：先看计划，再执行，可回滚</translation>
+    </message>
+
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="130"/>
+        <source>搜索连接</source>
+        <translation>Search connections</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="207"/>
+        <source>连接列表</source>
+        <translation>Connection list</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="208"/>
+        <source>列出本机保存的连接，回车打开，右键更多操作</source>
+        <translation>Lists saved connections; Enter opens, right-click for more actions</translation>
     </message>
 </context>
 <context>
@@ -3238,6 +3260,57 @@ New fingerprint: %2</translation>
         <source>正在录制终端输出，点击停止并保存</source>
         <translation>Recording terminal output; click to stop and save</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="45"/>
+        <source>AI 助手</source>
+        <translation>AI assistant</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="46"/>
+        <source>打开右侧 AI 助手面板</source>
+        <translation>Open the AI assistant panel on the right</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="57"/>
+        <source>端口转发</source>
+        <translation>Port forwarding</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="58"/>
+        <source>打开本地、远程或动态端口转发</source>
+        <translation>Open local, remote, or dynamic port forwarding</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="68"/>
+        <source>会话录制</source>
+        <translation>Session recording</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="79"/>
+        <source>命令失败，询问 AI</source>
+        <translation>Command failed; ask AI</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="110"/>
+        <source>取消文件传输</source>
+        <translation>Cancel file transfer</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="125"/>
+        <source>会话监控</source>
+        <translation>Session monitor</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="21"/>
+        <source>会话状态栏</source>
+        <translation>Session status bar</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="28"/>
+        <source>侧面板</source>
+        <translation>Side panel</translation>
+    </message>
 </context>
 <context>
     <name>SessionWindow</name>
@@ -3936,6 +4009,17 @@ Continue?</translation>
         <source>缩放/字体改完不会立刻生效，需要重启应用</source>
         <translation>Zoom and font changes take effect after a restart</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/settingsappearancepage.cpp" line="103"/>
+        <source>高对比度</source>
+        <translation>High contrast</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsappearancepage.cpp" line="104"/>
+        <source>黑底白字、黄色强调，适合低视力或强光环境</source>
+        <translation>Black background, white text, yellow accents; for low vision or bright environments</translation>
+    </message>
 </context>
 <context>
     <name>SettingsDialog</name>
@@ -3998,6 +4082,12 @@ Continue?</translation>
         <location filename="../src/app/settingsdialog.cpp" line="166"/>
         <source>没有匹配的设置</source>
         <translation>No matching settings</translation>
+    </message>
+
+    <message>
+        <location filename="../src/app/settingsdialog.cpp" line="70"/>
+        <source>设置分类</source>
+        <translation>Settings categories</translation>
     </message>
 </context>
 <context>
@@ -6931,6 +7021,17 @@ This may also be a man-in-the-middle. Continue?</translation>
         <source>即将粘贴 %1 行内容，确定要粘贴吗？</source>
         <translation>About to paste %1 lines. Paste anyway?</translation>
     </message>
+
+    <message>
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="198"/>
+        <source>终端</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="199"/>
+        <source>终端输出区域，可输入命令；按 Ctrl+F 搜索，Tab 切换焦点。</source>
+        <translation>Terminal output area; type commands here. Ctrl+F searches, Tab moves focus.</translation>
+    </message>
 </context>
 <context>
     <name>TerminalSessionBase</name>
@@ -7949,6 +8050,22 @@ Download link: %1</translation>
         <location filename="../src/app/commandpalette.cpp" line="61"/>
         <source>搜索连接 / 知识库 / 片段 / 动作…（group:xxx proto:ssh）</source>
         <translation>Search connections, knowledge base, snippets, and actions… (group:xxx proto:ssh)</translation>
+    </message>
+
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="62"/>
+        <source>命令面板搜索</source>
+        <translation>Command palette search</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="63"/>
+        <source>输入关键词，↑↓ 选择，Enter 执行，Esc 关闭</source>
+        <translation>Type keywords; ↑/↓ to select, Enter to run, Esc to close</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="72"/>
+        <source>命令面板结果</source>
+        <translation>Command palette results</translation>
     </message>
 </context>
 <context>

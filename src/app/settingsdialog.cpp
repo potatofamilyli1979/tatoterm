@@ -67,6 +67,7 @@ SettingsDialog::SettingsDialog(ProfileStore *store, CredentialStore *credentials
     };
 
     m_nav = new QListWidget(navPanel);
+    m_nav->setAccessibleName(tr("设置分类"));
     m_nav->setObjectName(QStringLiteral("SettingsNavList")); // 测试用它切页
     m_nav->setFrameShape(QFrame::NoFrame);
     m_nav->setFixedHeight(kNavRowHeight * m_pageNames.size());

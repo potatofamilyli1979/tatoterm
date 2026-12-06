@@ -18,12 +18,14 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
     // 语言)；m_captureHint 用 #StatusPrimary 拿强调色，m_infoLabel 不设
     // 专门的 objectName，直接继承 #StatusBar 的默认字体/颜色。
     setObjectName(QStringLiteral("StatusBar"));
+    setAccessibleName(tr("会话状态栏"));
 
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(theme::kSpace3(), 0, theme::kSpace3(), 0);
     layout->setSpacing(theme::kSpace2());
 
     m_sidePanelButton = new QToolButton(this);
+    m_sidePanelButton->setAccessibleName(tr("侧面板"));
     m_sidePanelButton->setObjectName(QStringLiteral("SftpToggle"));
     m_sidePanelButton->setText(tr("远程文件"));
     m_sidePanelButton->setCheckable(true);
@@ -40,6 +42,8 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
     m_aiButton = new QToolButton(this);
     m_aiButton->setObjectName(QStringLiteral("SftpToggle"));
     m_aiButton->setText(tr("AI"));
+    m_aiButton->setAccessibleName(tr("AI 助手"));
+    m_aiButton->setAccessibleDescription(tr("打开右侧 AI 助手面板"));
     m_aiButton->setCheckable(true);
     m_aiButton->setCursor(Qt::PointingHandCursor);
     m_aiButton->setToolTip(tr("AI 助手（与远程文件共用右侧面板）"));
@@ -50,6 +54,8 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
     m_tunnelButton = new QToolButton(this);
     m_tunnelButton->setObjectName(QStringLiteral("SftpToggle"));
     m_tunnelButton->setText(tr("隧道"));
+    m_tunnelButton->setAccessibleName(tr("端口转发"));
+    m_tunnelButton->setAccessibleDescription(tr("打开本地、远程或动态端口转发"));
     m_tunnelButton->setCursor(Qt::PointingHandCursor);
     m_tunnelButton->setToolTip(tr("端口转发（本地 / 远程 / 动态 SOCKS）"));
     m_tunnelButton->hide();
@@ -59,6 +65,7 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
     m_recordButton = new QToolButton(this);
     m_recordButton->setObjectName(QStringLiteral("SftpToggle"));
     m_recordButton->setText(tr("录制"));
+    m_recordButton->setAccessibleName(tr("会话录制"));
     m_recordButton->setCursor(Qt::PointingHandCursor);
     m_recordButton->setToolTip(tr("录制终端输出（asciinema .cast）"));
     m_recordButton->hide();
@@ -69,6 +76,7 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
     m_commandFailButton = new QToolButton(this);
     m_commandFailButton->setCursor(Qt::PointingHandCursor);
     m_commandFailButton->setToolTip(tr("上一条命令非零退出——让 AI 看看最近的输出"));
+    m_commandFailButton->setAccessibleName(tr("命令失败，询问 AI"));
     theme::styleDynamic(m_commandFailButton, [this]() {
         m_commandFailButton->setStyleSheet(
             QStringLiteral("QToolButton { border: none; background: transparent; color: #c0392b; font-size: 12px; }"
@@ -99,6 +107,7 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
     m_transferCancel = new QToolButton(this);
     m_transferCancel->setObjectName(QStringLiteral("SftpToggle"));
     m_transferCancel->setText(tr("取消"));
+    m_transferCancel->setAccessibleName(tr("取消文件传输"));
     m_transferCancel->setCursor(Qt::PointingHandCursor);
     m_transferCancel->hide();
     connect(m_transferCancel, &QToolButton::clicked, this, &SessionStatusBar::transferCancelRequested);
@@ -113,6 +122,8 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
     });
     // 监控摘要本身是个 QLabel，点它打开监控面板（历史曲线/挂载点/Top 进程）。
     // QLabel 没有 clicked 信号，用事件过滤器接一下，不为了可点就换控件。
+    m_monitorLabel->setAccessibleName(tr("会话监控"));
+    m_monitorLabel->setAccessibleDescription(tr("点击查看监控曲线、挂载点和 Top 进程"));
     m_monitorLabel->setCursor(Qt::PointingHandCursor);
     m_monitorLabel->setToolTip(tr("点击查看监控曲线、挂载点和 Top 进程"));
     m_monitorLabel->installEventFilter(this);

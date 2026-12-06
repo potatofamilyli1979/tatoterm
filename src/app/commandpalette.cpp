@@ -59,6 +59,8 @@ CommandPaletteDialog::CommandPaletteDialog(ProfileStore *store, KbDocumentStore 
 
     m_search = new QLineEdit(this);
     m_search->setPlaceholderText(tr("搜索连接 / 知识库 / 片段 / 动作…（group:xxx proto:ssh）"));
+    m_search->setAccessibleName(tr("命令面板搜索"));
+    m_search->setAccessibleDescription(tr("输入关键词，↑↓ 选择，Enter 执行，Esc 关闭"));
     // ↑/↓ 挪选中项、Enter 执行——都是在 QLineEdit 有焦点的情况下按的，装一个
     // 事件过滤器拦在它前面，而不是做成 QShortcut（QLineEdit 自己会先吃掉
     // 方向键用于光标移动，快捷键那一层根本收不到）。
@@ -67,6 +69,7 @@ CommandPaletteDialog::CommandPaletteDialog(ProfileStore *store, KbDocumentStore 
     layout->addWidget(m_search);
 
     m_list = new QListWidget(this);
+    m_list->setAccessibleName(tr("命令面板结果"));
     // 选中行底是 accent 蓝（两套主题同一个值），文字用固定的浅色而不是
     // theme::bg()——深色模式下 bg() 会变深，对比度反而不够（跟原快速连接
     // 弹窗的处理一致）。

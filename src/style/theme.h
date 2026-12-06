@@ -47,18 +47,26 @@ QColor bg();
 QColor surface();
 QColor text();
 
+// 无障碍高对比度模式（appearance/colorScheme=high-contrast）：黑底白字 +
+// 黄色强调，忽略系统深浅色。QSS 另加一串覆盖规则；自绘控件通过 bg()/text()/
+// accent() 也能拿到对应颜色。
+bool highContrast();
+
 // accent 色阶(100-900)，OKLCH 生成的等视觉权重色阶——100-300 用于浅色底纹/
 // hover/细边框，500 是基准色(未在 UI 里直接用到，仍收录以保持色阶完整)，
 // 700-900 用于文字/深色底上的强调、按下态。accent() 本身即 accent-600 之外
 // 的品牌基准色(#5980a6，色阶里没有单列，等价于设计稿里裸的 --color-accent)。
-inline QColor accent() { return QColor(0x59, 0x80, 0xa6); }
+QColor accent();
 inline QColor accent100() { return QColor(0xee, 0xf6, 0xff); }
 inline QColor accent200() { return QColor(0xd6, 0xeb, 0xff); }
 inline QColor accent300() { return QColor(0xb5, 0xd9, 0xfd); }
-inline QColor accent400() { return QColor(0x94, 0xbc, 0xe3); }
+inline QColor accent400() { return highContrast() ? QColor(0xff, 0xd4, 0x00) : QColor(0x94, 0xbc, 0xe3); }
 inline QColor accent500() { return QColor(0x74, 0x9d, 0xc4); }
 inline QColor accent600() { return QColor(0x59, 0x7e, 0xa3); } // btn-primary:hover
-inline QColor accent700() { return QColor(0x41, 0x61, 0x80); } // btn-primary:active / 小字强调
+inline QColor accent700()
+{
+    return highContrast() ? QColor(0xff, 0xd4, 0x00) : QColor(0x41, 0x61, 0x80);
+} // btn-primary:active / 小字强调
 inline QColor accent800() { return QColor(0x2c, 0x45, 0x5d); }
 inline QColor accent900() { return QColor(0x1d, 0x2d, 0x3d); } // 终端墨底
 

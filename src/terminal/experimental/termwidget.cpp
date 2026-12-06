@@ -846,7 +846,10 @@ bool TermWidget::findText(const QString &needle, bool forward)
     if (viewRow < 0 || viewRow >= m_rows)
         return false;
     m_selStart = VTermPos{viewRow, match.second};
-    m_selEnd = VTermPos{viewRow, qMin(match.second + needle.size() - 1, m_cols - 1)};
+    // needle.size() 是 qsizetype（64 位），直接用 qMin 会让结果变成 long long，
+    // macOS 的 clang 对 VTermPos 的 int 字段做窄化检查会报错；先收成 int。
+    const int endColumn = qMin(match.second + static_cast<int>(needle.size()) - 1, m_cols - 1);
+    m_selEnd = VTermPos{viewRow, endColumn};
     m_hasSelection = true;
     m_searchSelectionActive = true;
     update();

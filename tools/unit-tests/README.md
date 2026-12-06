@@ -219,6 +219,12 @@ QT_QPA_PLATFORM=offscreen /tmp/platform_ui
 真实 macOS/Windows 上的签名、公证、安装器升级按
 `docs/PORTING_MACOS.md`、`docs/PORTING_WINDOWS.md` 的清单验收。
 
+Windows Authenticode 辅助另有 Python 单测（不需要 Windows）：
+
+```bash
+python3 -m unittest discover -s packaging/windows/tests -v
+```
+
 ## `accessibility.cpp` —— 高对比度与屏幕阅读器标签
 
 P2-4：

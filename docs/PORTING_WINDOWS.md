@@ -345,6 +345,28 @@ vcpkg 装出来的目录是 `share/freerdp`、`share/freerdp-client3`、`share/w
   终端字体（`terminal/fontSize` 默认 11），出处未查。
 
 
+## Authenticode 签名辅助
+
+`packaging/windows/sign_authenticode.py` 只负责构造/执行 `signtool` 命令，
+证书仍由 CA 签发（证书存储按 SHA1 指纹，或 PFX + 环境变量密码）：
+
+```powershell
+# 证书在 CurrentUser\My，按指纹选；签 tatoterm.exe 和 setup.exe
+python packaging\windows\sign_authenticode.py --signtool signtool.exe `
+  --sha1 <thumbprint> --timestamp http://timestamp.digicert.com `
+  tatoterm.exe setup.exe
+
+# PFX + 密码从环境变量读（避免进命令行历史）
+$env:TATOTERM_PFX_PASSWORD = "..."
+python packaging\windows\sign_authenticode.py --signtool signtool.exe `
+  --pfx cert.pfx --password-env TATOTERM_PFX_PASSWORD setup.exe
+```
+
+签名顺序：**先 Authenticode，再 `sign-release.py sign`（Ed25519）**。代码签名
+会改写 exe，先做 Ed25519 会导致 sha256 对不上。脚本的 `--dry-run` 在 Linux
+上也能用来检查命令；纯命令构造有 `packaging/windows/tests/test_sign_authenticode.py`
+覆盖。
+
 ## 发布前验收清单（Windows 实机）
 
 当前仓库里已有 Inno Setup 安装器、在线升级/Ed25519 验签和便携版打包；下面几项

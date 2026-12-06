@@ -37,6 +37,8 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-06 · **P2-5 平台补齐（三）**：新增 `packaging/windows/sign_authenticode.py`（signtool 命令构造/执行、证书指纹/PFX+环境变量密码、RFC3161 时间戳、密码脱敏、--dry-run）和 6 条 Python 单测；PORTING_WINDOWS 补签名顺序（Authenticode → Ed25519）和用法。**仍未实际签名**：需要 Windows + CA 证书；macOS/Windows 实机验收、dmg 自动更新、WSL 集成仍未完成。
+
 - 2026-12-06 · **P2-5 平台补齐（二）**：补 macOS 原生菜单栏（`app/platformmenu.*` + SessionWindow 的 Q_OS_MACOS 分支：应用菜单 About/Preferences/Quit、文件/显示/窗口），动作清单/角色有单测；PORTING_MACOS 更新。仍未在 macOS 实机验证菜单栏，dmg 自动安装、Windows 签名/WSL 仍未完成。验证：`platform_ui.cpp` 菜单结构/角色。
 
 - 2026-12-06 · **P2-5 平台补齐（进行中）**：macOS 侧补了 LaunchAgent 开机自启（`~/Library/LaunchAgents/com.tatoterm.app.plist`，`--tray`，plist 生成/转义有单测）、快捷键按平台显示（macOS 用 `QKeySequence::NativeText`，⌘）、macOS 工作流增加可选证书导入/Authenticode+公证（notarytool/stapler）步骤（需 Secrets，尚未在真实 runner 验证）；新增 `docs/PORTING_MACOS.md` 和 Windows 实机验收清单。**未完成**：macOS 原生菜单栏、macOS dmg 自动安装、Windows Authenticode 实际签名、WSL/Terminal 集成、干净 Windows 升级链路实测——这些需要 macOS/Windows 机器和证书。验证：`tools/unit-tests/platform_ui.cpp`、macOS workflow YAML 解析。

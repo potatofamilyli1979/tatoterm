@@ -23,6 +23,7 @@ protected:
 
 private:
     QPointer<QWidget> m_target;
+    QMetaObject::Connection m_targetDestroyed;
 };
 
 // 跟踪"上一次输入是键盘还是鼠标"：KeyPress 显示焦点环，MouseButtonPress

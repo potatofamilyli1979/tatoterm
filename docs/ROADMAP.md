@@ -37,6 +37,7 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-06 · **修：关闭命令面板导致整个 app 退出**：焦点环把 overlay 挂到焦点控件所在窗口，焦点进命令面板时它成了弹窗子控件；弹窗关闭析构时焦点切回主窗口，`focusChanged` 在析构过程中调 `attachTo()` 踩到正在销毁的窗口 -> SIGSEGV。改为焦点环不往 QDialog 里挂，并补 QPointer 空保护、目标 destroyed 时 detach。验证：`tools/unit-tests/focus_ring_dialog.cpp`、真窗口里 Ctrl+K -> Esc 不再退出。
 - 2026-12-06 · **P1-3 命令片段 / 运行手册**：`core/snippet.*` 定义 `{{变量}}` / `{{变量:默认值}}` 模板与渲染，`core/snippetstore.*` 本地 JSON 存储（QSaveFile 原子写、坏数据当空）；终端右键「命令片段 ▸」直接列片段，插入前填变量，只写进输入行不执行（多行整段走 bracketed paste）；「管理命令片段…」窗口支持增删改、过滤、复制、插入终端、存到知识库（markdown 直接存，不带代码围栏）。命令面板新增第四路来源「片段」（空查询进启动器，命令正文也能搜）。团队共享走知识库：导出后在知识库设共享范围，独立片段同步留 P2。验证：`tools/unit-tests/snippets.cpp`、`tools/unit-tests/command_palette.cpp`
 - 2026-12-06 · **P1-2 全局命令面板**：Ctrl+K 从"只搜连接"扩成连接 / 知识库文档 / 动作三路。合并、过滤、打分是纯函数 `app/paletteentries.*`（单测覆盖空查询启动器顺序、名字优先于主机/标签、group:/proto: 结构化过滤、文档分类/标签命中、80 条上限）；面板 `app/commandpalette.*` 只负责画。连接沿用 `connectionmanager/searchquery` 的 token 语义；打开面板时缓存 profiles/docs，输入过程中不再扫知识库目录。文档直达会先切回"全部"分类并清掉搜索词，否则残留筛选会把目标文档挡掉。动作：新建本地终端 / 新建连接 / 打开知识库 / 设置。片段等 P1-3 落地后作为第四路来源接进来。验证：`tools/unit-tests/command_palette.cpp`
 - 2026-12-06 · **P1-1 端口转发规则持久化**：`TunnelRule`（本地/远程/SOCKS5）存进连接的 `protocol_options["tunnels"]`，跟代理一样走 JSON、不动表结构/同步 payload；连接设置的「端口转发规则…」是编辑入口，运行时「隧道」弹窗仍只加当前会话的临时规则。`SshSession` 连上后自动逐条启动，失败不致命（终端黄字 + 日志，本地端口被占最常见；同连接里重复监听端口在编辑阶段就挡）。顺带修了 libssh `ssh_channel_listen_forward()` 固定端口不回填 `bound_port` 被误判成失败的真 bug（服务端已在监听，界面却报失败、进来的连接也认不出）。验证：`tools/unit-tests/tunnel_rules.cpp`、`tools/tunnel-tests/run_tunnel_e2e.sh`（真 SshSession + 私有 sshd，保存的三条规则自动启动并回显）

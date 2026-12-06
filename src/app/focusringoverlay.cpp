@@ -1,6 +1,7 @@
 #include "app/focusringoverlay.h"
 
 #include <QApplication>
+#include <QDialog>
 #include <QEvent>
 #include <QPainter>
 
@@ -21,6 +22,13 @@ void FocusRingOverlay::attachTo(QWidget *target)
         detach();
         return;
     }
+    // 目标控件被删时把环收掉，别留一个浮在空中的框（也避免 paintEvent 里
+    // 的 m_target 变成悬空指针）。
+    if (m_target != target) {
+        if (m_targetDestroyed)
+            QObject::disconnect(m_targetDestroyed);
+        m_targetDestroyed = connect(target, &QObject::destroyed, this, &FocusRingOverlay::detach);
+    }
     QWidget *host = target->window();
     if (parentWidget() != host)
         setParent(host);
@@ -33,6 +41,10 @@ void FocusRingOverlay::attachTo(QWidget *target)
 
 void FocusRingOverlay::detach()
 {
+    if (m_targetDestroyed) {
+        QObject::disconnect(m_targetDestroyed);
+        m_targetDestroyed = {};
+    }
     m_target = nullptr;
     hide();
 }
@@ -65,6 +77,11 @@ FocusRingController::~FocusRingController()
 
 bool FocusRingController::eventFilter(QObject *watched, QEvent *event)
 {
+    // overlay 可能被它挂着的窗口一起删掉（QPointer 会置空）。这里所有分支都
+    // 不能再假设它还在。
+    if (!m_overlay)
+        return QObject::eventFilter(watched, event);
+
     if (event->type() == QEvent::KeyPress) {
         m_keyboard = true;
         refresh();
@@ -81,10 +98,22 @@ bool FocusRingController::eventFilter(QObject *watched, QEvent *event)
 
 void FocusRingController::refresh()
 {
+    if (!m_overlay)
+        return;
     QWidget *widget = QApplication::focusWidget();
     // 列表/表格本身用选中行表达焦点，再套一圈大边框反而乱。
     if (!m_keyboard || widget == nullptr || !widget->isVisible() || !widget->isEnabled()
         || widget->inherits("QAbstractItemView")) {
+        m_overlay->detach();
+        return;
+    }
+    // **不要往临时弹窗里挂。** overlay 是目标控件所在窗口的子控件，弹窗关闭
+    // 时它跟着被销毁；而"焦点切回主窗口"的 focusChanged 可能正好发生在弹窗
+    // 析构过程中，attachTo() 会踩到正在销毁的窗口——实测关闭命令面板必崩
+    // （FocusRingOverlay::attachTo 段错误）。主窗口上的焦点环照常工作，弹窗
+    // 里的键盘焦点本来也一眼看得出来。
+    QWidget *window = widget->window();
+    if (window == nullptr || qobject_cast<QDialog *>(window) != nullptr) {
         m_overlay->detach();
         return;
     }

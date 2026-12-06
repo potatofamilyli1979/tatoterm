@@ -1,10 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有二十七个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有二十八个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
 `upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
 `kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
-`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
@@ -87,7 +87,21 @@ QT_QPA_PLATFORM=offscreen /tmp/snippets
 终端插入/右键菜单/管理窗口是界面链路，没放进单测；命令面板那一路在
 `command_palette.cpp` 里覆盖。
 
-## `terminal_snippet_insert.cpp` —— 片段插入不自动执行
+## `focus_ring_dialog.cpp` —— 焦点环 × 模态弹窗
+
+回归用例：关闭命令面板曾让整个 app 退出。`FocusRingOverlay` 会把自己挂到
+焦点控件所在的窗口下，焦点进弹窗时它成了弹窗的子控件；弹窗关闭析构时，
+"焦点切回主窗口"的 `focusChanged` 正好在析构过程中触发 `attachTo()`，踩到
+正在销毁的窗口 -> SIGSEGV。修法是焦点环不再往 `QDialog` 里挂，并对
+QPointer 为空、目标被销毁做保护。测试用最小窗口复现同一时序（键盘焦点 ->
+打开模态 QDialog -> 关闭 -> 再转一圈事件循环），修之前这里会段错误。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/focus_ring_dialog.cpp /tmp/focus_ring_dialog
+QT_QPA_PLATFORM=offscreen /tmp/focus_ring_dialog
+```
+
+## `terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp` —— 片段插入不自动执行
 
 P1-3 的终端侧：`TermWidget::insertText()` 现在支持多行，整段包在 bracketed
 paste 里送进输入行，换行是 paste 负载的一部分，**没有回车（0x0D）**。测试不连

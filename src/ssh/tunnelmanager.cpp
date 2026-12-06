@@ -1,6 +1,7 @@
 #include "ssh/tunnelmanager.h"
 
 #include <QAbstractSocket>
+#include <QDebug>
 #include <QHostAddress>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -76,6 +77,7 @@ SshTunnelManager::SshTunnelManager(SshWorker *worker, QObject *parent) : QObject
         }
     });
     connect(worker, &SshWorker::remoteForwardFailed, this, [this](int forwardId, const QString &message) {
+        qWarning() << "[tunnel] remoteForwardFailed" << forwardId << message;
         if (Rule *r = ruleForForward(forwardId)) {
             r->state = tr("失败：%1").arg(message);
             emit changed();
@@ -169,9 +171,11 @@ int SshTunnelManager::addDynamic(quint16 listenPort, QString *error)
 int SshTunnelManager::addRemote(const QString &bindAddress, quint16 bindPort, const QString &localHost,
                                 quint16 localPort, QString *error)
 {
-    if (bindPort == 0 || localPort == 0 || localHost.trimmed().isEmpty()) {
+    // 远端端口允许 0：sshd 会自己挑一个，实际端口在 remoteForwardReady()
+    // 里回来。配置里的"让服务端决定"就是靠这个语义。
+    if (localPort == 0 || localHost.trimmed().isEmpty()) {
         if (error != nullptr)
-            *error = tr("远端端口、本机目标主机、本机目标端口都要填");
+            *error = tr("本机目标主机、本机目标端口都要填");
         return 0;
     }
     if (!m_worker) {
@@ -192,6 +196,24 @@ int SshTunnelManager::addRemote(const QString &bindAddress, quint16 bindPort, co
     m_rules.insert(r->id, r);
     emit changed();
     return r->id;
+}
+
+int SshTunnelManager::addRule(const TunnelRule &rule, QString *error)
+{
+    if (!rule.isValid()) {
+        if (error != nullptr)
+            *error = tr("规则不完整");
+        return 0;
+    }
+    switch (rule.type) {
+    case TunnelType::Local:
+        return addLocal(rule.listenPort, rule.targetHost, rule.targetPort, error);
+    case TunnelType::Dynamic:
+        return addDynamic(rule.listenPort, error);
+    case TunnelType::Remote:
+        return addRemote(rule.bindAddress, rule.listenPort, rule.targetHost, rule.targetPort, error);
+    }
+    return 0;
 }
 
 void SshTunnelManager::remove(int ruleId)

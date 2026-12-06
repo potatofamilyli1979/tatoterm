@@ -36,6 +36,7 @@
 #include "core/credentialstore.h"
 #include "core/profilestore.h"
 #include "core/proxyconfig.h"
+#include "core/tunnelrules.h"
 #include "core/sessionview.h"
 #include "core/syncclient.h"
 // 三个远程桌面协议可以在构建时单独关掉（cmake/Dependencies.cmake 里的
@@ -1010,6 +1011,9 @@ SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &pro
         params.proxy = proxyConfigFromOptions(profile.protocolOptions);
         if (params.proxy.isEnabled() && !params.proxy.credentialRef.isEmpty())
             params.proxyPassword = m_credentials->loadSync(params.proxy.credentialRef);
+        // 保存下来的端口转发规则：连上之后由 SshSession 自动启动。规则里
+        // 没有凭据，不需要经过密钥链。
+        params.tunnelRules = tunnelRulesFromOptions(profile.protocolOptions);
         // **代理与跳板机二选一**：libssh 的 SSH_OPTIONS_FD 只能替掉"连目标
         // 那一跳"的 socket，它内部的 ProxyJump 是自己另开连接、不经过我们的
         // 代理。两条都配着时以代理为准（sshworker.cpp 里还有一层兜底日志），

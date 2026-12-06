@@ -5,6 +5,7 @@
 
 #include "core/proxyconfig.h"
 #include "core/monitorstats.h"
+#include "core/tunnelrules.h"
 #include "ssh/sshworker.h"
 #include "terminal/terminalsessionbase.h"
 
@@ -23,6 +24,8 @@ struct SshConnectParams
     quint16 port = 22;
     QString username;
     QString privateKeyPath; // 空 = 不显式指定，让 ssh 自己走 agent/默认 key
+    // known_hosts 路径；空 = libssh 默认（~/.ssh/known_hosts）。测试用。
+    QString knownHostsPath;
     // 密码认证时从 CredentialStore::loadSync() 取出来的明文密码，空 = 不用
     // 密码自动登录(私钥认证，或者密码认证但没保存过密码)——见 .cpp 里
     // sshpass 那段的注释。只在构造函数这一次性使用，不会被 SshSession 自己
@@ -46,6 +49,9 @@ struct SshConnectParams
     ProxyConfig proxy;
     // 代理密码明文，由调用方从系统密钥链取出（ProxyConfig 里只有 credentialRef）。
     QString proxyPassword;
+    // 连接配置里保存的端口转发规则（protocol_options["tunnels"]），连上之后
+    // 自动启动。空 = 这条连接没有保存规则。
+    QVector<TunnelRule> tunnelRules;
 };
 
 // SSH 会话——**走 libssh**，不再 spawn 系统 `ssh` 命令。
@@ -98,11 +104,17 @@ private slots:
     void confirmHostKey(SshWorker::HostKeyStatus status, const QString &fingerprint);
 
 private:
+    // 连上之后把配置里的端口转发拉起来。失败不致命——终端上提示一句，
+    // 原因记进日志；会话本身继续可用。
+    void startSavedTunnels(TermWidget *term);
+
     SshWorker *m_worker = nullptr;
     SftpPanel *m_sftpPanel = nullptr;
     SshTunnelManager *m_tunnelManager = nullptr;
     // 非模态、关掉就销毁（WA_DeleteOnClose）；QPointer 在它销毁后自动置空。
     QPointer<TunnelDialog> m_tunnelDialog;
+    QVector<TunnelRule> m_savedTunnels;
+    bool m_savedTunnelsStarted = false;
     MonitorParser m_monitorParser;
     QString m_monitorText;
     QString m_sftpStatus;

@@ -1101,6 +1101,33 @@
         <source>要经代理测试，请先填写代理主机和端口。</source>
         <translation>To test through a proxy, enter the proxy host and port first.</translation>
     </message>
+
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="300"/>
+        <source>端口转发规则</source>
+        <translation>Port forwarding rules</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="302"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="493"/>
+        <source>没有保存规则</source>
+        <translation>No saved rules</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="305"/>
+        <source>编辑规则…</source>
+        <translation>Edit rules…</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="309"/>
+        <source>连上这条连接时自动启动；本地监听绑定 127.0.0.1。</source>
+        <translation>Starts automatically when this connection opens; local listeners bind 127.0.0.1.</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="500"/>
+        <source>%1 条规则：%2</source>
+        <translation>%1 rule(s): %2</translation>
+    </message>
 </context>
 <context>
     <name>ConnectionManagerView</name>
@@ -5704,6 +5731,19 @@ This may also be a man-in-the-middle. Continue?</translation>
         <source>主机身份确认</source>
         <translation>Host identity confirmation</translation>
     </message>
+
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="314"/>
+        <source>%1：%2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="323"/>
+        <source>端口转发没有全部启动：
+%1</source>
+        <translation>Some port forwards did not start:
+%1</translation>
+    </message>
 </context>
 <context>
     <name>SshTestDialog</name>
@@ -5847,6 +5887,17 @@ This may also be a man-in-the-middle. Continue?</translation>
         <location filename="../src/ssh/tunnelmanager.cpp" line="190"/>
         <source>等待服务端确认…</source>
         <translation>Waiting for the server to confirm…</translation>
+    </message>
+
+    <message>
+        <location filename="../src/ssh/tunnelmanager.cpp" line="178"/>
+        <source>本机目标主机、本机目标端口都要填</source>
+        <translation>Both the local target host and local target port are required</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/tunnelmanager.cpp" line="205"/>
+        <source>规则不完整</source>
+        <translation>The rule is incomplete</translation>
     </message>
 </context>
 <context>
@@ -6059,6 +6110,12 @@ This may also be a man-in-the-middle. Continue?</translation>
         <location filename="../src/ssh/sshworker.cpp" line="1413" />
         <source>写不了本地文件 %1（续传）：%2</source>
         <translation>Could not write local file %1 (resume): %2</translation>
+    </message>
+
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="719"/>
+        <source>服务端没有返回实际监听端口，请给这条规则填一个固定的远端端口。</source>
+        <translation>The server did not report the actual listen port; give this rule a fixed remote port.</translation>
     </message>
 </context>
 <context>
@@ -6630,6 +6687,12 @@ This may also be a man-in-the-middle. Continue?</translation>
         <source>远程</source>
         <translation>Remote</translation>
     </message>
+
+    <message>
+        <location filename="../src/ssh/tunneldialog.cpp" line="51"/>
+        <source>这里新增的规则只对当前这条 SSH 连接有效，关掉标签页就失效；要每次连上都自动启动，请到连接设置的「端口转发规则」里保存。本地监听都绑定在 127.0.0.1，不会暴露到局域网。</source>
+        <translation>Rules added here only apply to this SSH session and stop when the tab closes. To start them automatically on every connection, save them under Port forwarding rules in the connection settings. Local listeners bind 127.0.0.1 and are not exposed to the LAN.</translation>
+    </message>
 </context>
 <context>
     <name>UpdateInstaller</name>
@@ -7118,6 +7181,170 @@ Download link: %1</translation>
         <location filename="../src/core/translator.cpp" line="99"/>
         <source>跟随系统</source>
         <translation>Follow system</translation>
+    </message>
+</context>
+<context>
+    <name>TunnelRule</name>
+    <message>
+        <location filename="../src/core/tunnelrules.cpp" line="60"/>
+        <source>本地 %1 → %2</source>
+        <translation>Local %1 → %2</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tunnelrules.cpp" line="63"/>
+        <source>SOCKS5 %1</source>
+        <translation>SOCKS5 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tunnelrules.cpp" line="65"/>
+        <source>远程 %1 → 本机 %2</source>
+        <translation>Remote %1 → local %2</translation>
+    </message>
+</context>
+<context>
+    <name>TunnelRulesDialog</name>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="34"/>
+        <source>本地</source>
+        <translation>Local</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="36"/>
+        <source>远程</source>
+        <translation>Remote</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="38"/>
+        <source>SOCKS5</source>
+        <translation>SOCKS5</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="62"/>
+        <source>端口转发规则</source>
+        <translation>Port forwarding rules</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="74"/>
+        <source>这些规则保存在连接里，每次连上自动启动。本地监听都绑定 127.0.0.1，不会暴露到局域网；临时规则请在会话里的「隧道」弹窗里加。</source>
+        <translation>These rules are saved with the connection and start automatically on every connect. Local listeners bind 127.0.0.1 and are not exposed to the LAN; add one-off rules in the session's Tunnels dialog.</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="89"/>
+        <source>本地转发</source>
+        <translation>Local forwarding</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="90"/>
+        <source>动态代理 (SOCKS5)</source>
+        <translation>Dynamic proxy (SOCKS5)</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="91"/>
+        <source>远程转发</source>
+        <translation>Remote forwarding</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="93"/>
+        <source>远端监听地址</source>
+        <translation>Remote bind address</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="95"/>
+        <source>留空由服务端决定</source>
+        <translation>Leave blank to let the server decide</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="97"/>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="179"/>
+        <source>本地端口</source>
+        <translation>Local port</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="101"/>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="180"/>
+        <source>目标主机</source>
+        <translation>Target host</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="107"/>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="134"/>
+        <source>类型</source>
+        <translation>Type</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="114"/>
+        <source>目标端口</source>
+        <translation>Target port</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="127"/>
+        <source>添加</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="134"/>
+        <source>监听</source>
+        <translation>Listen</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="134"/>
+        <source>目标</source>
+        <translation>Target</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="148"/>
+        <source>删除选中</source>
+        <translation>Remove selected</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="152"/>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="155"/>
+        <source>保存</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="179"/>
+        <source>远端端口</source>
+        <translation>Remote port</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="180"/>
+        <source>本机目标主机</source>
+        <translation>Local target host</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="183"/>
+        <source>留空由服务端挑选</source>
+        <translation>Leave blank to let the server choose</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="202"/>
+        <source>监听端口要填 1-65535</source>
+        <translation>The listen port must be 1-65535</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="206"/>
+        <source>远端端口要么留空，要么填 1-65535</source>
+        <translation>The remote port must be blank or 1-65535</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="215"/>
+        <source>目标主机和目标端口都要填</source>
+        <translation>Both the target host and target port are required</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="223"/>
+        <source>规则不完整</source>
+        <translation>The rule is incomplete</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="232"/>
+        <source>已经有一条规则在监听 %1 端口 %2</source>
+        <translation>A %1 rule is already listening on port %2</translation>
     </message>
 </context>
 </TS>

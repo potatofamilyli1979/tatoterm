@@ -4,6 +4,7 @@
 
 #include "app/framelessdialog.h"
 #include "core/connectionprofile.h"
+#include "core/tunnelrules.h"
 #include "ssh/sshconnectiontester.h"
 
 class ProfileStore;
@@ -41,6 +42,10 @@ private:
     void applyProxyVisibility();
     // 代理与跳板机二选一：选了代理就清掉并锁住跳板机，反之亦然。
     void applyProxyJumpExclusivity();
+    // 端口转发规则：连接设置里编辑，保存进 protocol_options["tunnels"]，
+    // 连上之后由 SshSession 自动启动。
+    void editTunnelRules();
+    void updateTunnelSummary();
     void loadJumpHostChoices();
     void loadGroupChoices();
     void fillFromProfile(const ConnectionProfile &profile);
@@ -78,6 +83,10 @@ private:
     QLineEdit *m_proxyUsernameEdit = nullptr;
     QLineEdit *m_proxyPasswordEdit = nullptr;
     QCheckBox *m_saveProxyPasswordCheck = nullptr;
+    QWidget *m_tunnelRow = nullptr;
+    QLabel *m_tunnelSummary = nullptr;
+    QPushButton *m_tunnelButton = nullptr;
+    QVector<TunnelRule> m_tunnelRules;
     // SPICE 专属说明（spice-gtk 只支持 http 代理，且不接受带特殊字符的账号
     // 密码），只在选中的协议是 SPICE 时显示。
     QLabel *m_proxyHintSpice = nullptr;

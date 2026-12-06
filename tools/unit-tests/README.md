@@ -1,10 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有二十三个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有二十四个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
 `upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
 `kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
-`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
@@ -56,6 +56,20 @@ QT_QPA_PLATFORM=offscreen /tmp/sftp_resume_journal
 
 真正的传输行为（队列快照、从非零偏移续写、编辑回传的并发保护）在
 `tools/sftp-tests/` 的端到端测试里，那个要一个能跑的 sshd。
+
+## `tunnel_rules.cpp` —— 端口转发规则的持久化模型
+
+P1-1 的底层：`core/tunnelrules.*` 把本地 / 远程 / SOCKS5 三类规则存进
+`ConnectionProfile::protocolOptions["tunnels"]`。这个测试只测模型（纯 JSON，
+不连 SSH），覆盖：三种类型往返、可选字段不写进 JSON、空列表删键、非数组/
+坏条目跳过、非法规则保存时丢掉、远程端口 0（服务端挑）合法、描述文字带两端。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/tunnel_rules.cpp /tmp/tunnel_rules
+QT_QPA_PLATFORM=offscreen /tmp/tunnel_rules
+```
+
+真的"连上自动启动并过通道回显"在 `tools/tunnel-tests/`，那个要一个能跑的 sshd。
 
 ## `terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp` —— 终端可点击链接
 

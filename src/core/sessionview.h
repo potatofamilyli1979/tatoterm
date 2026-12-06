@@ -125,8 +125,9 @@ public:
     virtual bool assistantVisible() const { return false; }
     virtual void setAssistantVisible(bool) {}
 
-    // 端口转发（本地/远程/动态 SOCKS）——只有 SSH 会话支持，规则绑在这条
-    // 连接上，不持久化（见 ssh/tunnelmanager.h）。状态栏那个「隧道」按钮
+    // 端口转发（本地/远程/动态 SOCKS）——只有 SSH 会话支持。配置存在连接的
+    // protocol_options 里、连上自动启动；当前会话的运行态见
+    // ssh/tunnelmanager.h。状态栏那个「隧道」按钮
     // 只在 supportsTunnels() 为真时出现，点了调 showTunnels()。
     virtual bool supportsTunnels() const { return false; }
     virtual int tunnelCount() const { return 0; }

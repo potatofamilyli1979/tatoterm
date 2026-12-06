@@ -165,6 +165,8 @@ add_executable(tatoterm
     src/assist/assistincomingdialog.cpp
     src/core/proxyconfig.h
     src/core/proxyconfig.cpp
+    src/core/tunnelrules.h
+    src/core/tunnelrules.cpp
     src/core/proxydialer.h
     src/core/proxydialer.cpp
     src/core/syncclient.h
@@ -228,6 +230,8 @@ add_executable(tatoterm
     src/connectionmanager/detailpanel.cpp
     src/connectionmanager/connectiondialog.h
     src/connectionmanager/connectiondialog.cpp
+    src/connectionmanager/tunnelrulesdialog.h
+    src/connectionmanager/tunnelrulesdialog.cpp
     src/connectionmanager/sshconfigimportdialog.h
     src/connectionmanager/sshconfigimportdialog.cpp
     src/connectionmanager/sshtestdialog.h

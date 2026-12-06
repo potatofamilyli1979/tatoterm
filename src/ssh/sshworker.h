@@ -54,6 +54,9 @@ public:
         quint16 port = 22;
         QString username;
         QString privateKeyPath; // 空 = 不显式指定，走 agent 和默认 key
+        // known_hosts 的路径。空 = libssh 默认（~/.ssh/known_hosts）。测试和
+        // 便携场景可以指到别处，避免把测试主机的指纹写进用户自己的文件。
+        QString knownHostsPath;
         QString keyPassphrase;  // 加密私钥的口令，从系统密钥链取；空 = 没保存过
         // 这条 profile 保存过的密码。空 = 不做密码认证。
         // 跟原来 sshpass 那条路不一样：libssh 直接把密码传给协议栈，不需要

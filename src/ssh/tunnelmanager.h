@@ -7,6 +7,8 @@
 #include <QString>
 #include <QVector>
 
+#include "core/tunnelrules.h"
+
 class SshWorker;
 class QTcpServer;
 class QTcpSocket;
@@ -22,14 +24,18 @@ class QTcpSocket;
 //   ● 远程转发：请 worker 在远端 listen，对端连进来时 worker 发来一个通道，
 //     这里连本机目标再对接。
 //
-// 规则**不持久化**：这些是"这次连接里临时开的东西"，关 tab 就没了。这是明确
-// 的产品决定——这个工具不做后台常驻隧道（见 docs 里的讨论）。
+// 规则分两份：**运行态**在这个 manager 里，关 tab 就没了；**配置**存在连接
+// 的 protocol_options["tunnels"] 里（core/tunnelrules.h），连上时由
+// SshSession 读出来自动启动。会话里临时新增的规则不会写回配置——"临时开
+// 一个"和"以后每次都要"是两件明确的事。这个工具仍然不做后台常驻隧道。
 class SshTunnelManager : public QObject
 {
     Q_OBJECT
 
 public:
-    enum class Type { Local, Remote, Dynamic };
+    // 用 core/tunnelrules.h 里的枚举：配置里的规则和运行态的规则是同一套
+    // 类型，省得两处各定义一份、再写一层转换。
+    using Type = TunnelType;
 
     struct RuleView
     {
@@ -54,6 +60,8 @@ public:
     // sshd 的 GatewayPorts）。
     int addRemote(const QString &bindAddress, quint16 bindPort, const QString &localHost, quint16 localPort,
                   QString *error);
+    // 按连接配置里保存的规则启动。返回规则 id，失败返回 0 并写 error。
+    int addRule(const TunnelRule &rule, QString *error);
 
     void remove(int ruleId);
     QVector<RuleView> rules() const;

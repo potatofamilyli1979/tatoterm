@@ -364,6 +364,12 @@ bool SshWorker::doConnect(QString *error)
         const QByteArray key = m_params.privateKeyPath.toUtf8();
         ssh_options_set(m_session, SSH_OPTIONS_ADD_IDENTITY, key.constData());
     }
+    if (!m_params.knownHostsPath.isEmpty()) {
+        // 只在调用方显式给了路径时改；否则保持 libssh 的默认行为。测试里
+        // 用它把测试主机的指纹写到隔离目录，不污染用户自己的 known_hosts。
+        const QByteArray knownHosts = m_params.knownHostsPath.toUtf8();
+        ssh_options_set(m_session, SSH_OPTIONS_KNOWNHOSTS, knownHosts.constData());
+    }
     if (m_params.proxy.isEnabled()) {
         // 代理与跳板机二选一。对话框那边已经做成互斥，这里再兜一层：账号同步
         // 过来的存量数据、或者别的客户端写的数据里可能两条都有，这种情况
@@ -698,8 +704,19 @@ void SshWorker::drainTunnelRequests()
         int boundPort = -1;
         const int rc = ssh_channel_listen_forward(m_session, address.isEmpty() ? nullptr : address.constData(),
                                                   req.port, &boundPort);
-        if (rc != SSH_OK || boundPort <= 0) {
+        if (rc != SSH_OK) {
             emit remoteForwardFailed(req.id, tr("服务端不允许在远端监听端口：%1").arg(sshError(m_session)));
+            continue;
+        }
+        // libssh 0.11/10 的 ssh_channel_listen_forward() 在"请求一个固定端口"
+        // 时经常返回 SSH_OK 但**不回填** bound_port（实测 -1）。请求成功就是
+        // 成功了，固定端口按请求值算——不能因为输出参数没填就报失败，否则
+        // 服务端明明已经监听了，界面却显示失败、进来的连接也认不出。
+        if (boundPort <= 0)
+            boundPort = req.port;
+        if (boundPort <= 0) {
+            emit remoteForwardFailed(
+                req.id, tr("服务端没有返回实际监听端口，请给这条规则填一个固定的远端端口。"));
             continue;
         }
         m_forwardByPort.insert(quint16(boundPort), req.id);

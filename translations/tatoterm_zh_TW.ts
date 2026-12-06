@@ -1101,6 +1101,33 @@
         <source>要经代理测试，请先填写代理主机和端口。</source>
         <translation>要經代理測試，請先填寫代理主機和連接埠。</translation>
     </message>
+
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="300"/>
+        <source>端口转发规则</source>
+        <translation>連接埠轉送規則</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="302"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="493"/>
+        <source>没有保存规则</source>
+        <translation>沒有儲存的規則</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="305"/>
+        <source>编辑规则…</source>
+        <translation>編輯規則…</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="309"/>
+        <source>连上这条连接时自动启动；本地监听绑定 127.0.0.1。</source>
+        <translation>連上這條連線時自動啟動；本機監聽綁定 127.0.0.1。</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="500"/>
+        <source>%1 条规则：%2</source>
+        <translation>%1 條規則：%2</translation>
+    </message>
 </context>
 <context>
     <name>ConnectionManagerView</name>
@@ -5704,6 +5731,19 @@
         <source>主机身份确认</source>
         <translation>主機身分確認</translation>
     </message>
+
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="314"/>
+        <source>%1：%2</source>
+        <translation>%1：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="323"/>
+        <source>端口转发没有全部启动：
+%1</source>
+        <translation>連接埠轉送沒有全部啟動：
+%1</translation>
+    </message>
 </context>
 <context>
     <name>SshTestDialog</name>
@@ -5847,6 +5887,17 @@
         <location filename="../src/ssh/tunnelmanager.cpp" line="190"/>
         <source>等待服务端确认…</source>
         <translation>等待伺服器確認…</translation>
+    </message>
+
+    <message>
+        <location filename="../src/ssh/tunnelmanager.cpp" line="178"/>
+        <source>本机目标主机、本机目标端口都要填</source>
+        <translation>本機目標主機、本機目標連接埠都要填</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/tunnelmanager.cpp" line="205"/>
+        <source>规则不完整</source>
+        <translation>規則不完整</translation>
     </message>
 </context>
 <context>
@@ -6059,6 +6110,12 @@
         <location filename="../src/ssh/sshworker.cpp" line="1413" />
         <source>写不了本地文件 %1（续传）：%2</source>
         <translation>寫不了本地檔案 %1（續傳）：%2</translation>
+    </message>
+
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="719"/>
+        <source>服务端没有返回实际监听端口，请给这条规则填一个固定的远端端口。</source>
+        <translation>伺服器沒有傳回實際監聽連接埠，請給這條規則填一個固定的遠端連接埠。</translation>
     </message>
 </context>
 <context>
@@ -6630,6 +6687,12 @@
         <source>远程</source>
         <translation>遠端</translation>
     </message>
+
+    <message>
+        <location filename="../src/ssh/tunneldialog.cpp" line="51"/>
+        <source>这里新增的规则只对当前这条 SSH 连接有效，关掉标签页就失效；要每次连上都自动启动，请到连接设置的「端口转发规则」里保存。本地监听都绑定在 127.0.0.1，不会暴露到局域网。</source>
+        <translation>這裡新增的規則只對目前這條 SSH 連線有效，關掉分頁就失效；要每次連上都自動啟動，請到連線設定的「連接埠轉送規則」裡儲存。本機監聽都綁定在 127.0.0.1，不會暴露到區域網路。</translation>
+    </message>
 </context>
 <context>
     <name>UpdateInstaller</name>
@@ -7118,6 +7181,170 @@
         <location filename="../src/core/translator.cpp" line="99"/>
         <source>跟随系统</source>
         <translation>跟隨系統</translation>
+    </message>
+</context>
+<context>
+    <name>TunnelRule</name>
+    <message>
+        <location filename="../src/core/tunnelrules.cpp" line="60"/>
+        <source>本地 %1 → %2</source>
+        <translation>本機 %1 → %2</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tunnelrules.cpp" line="63"/>
+        <source>SOCKS5 %1</source>
+        <translation>SOCKS5 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tunnelrules.cpp" line="65"/>
+        <source>远程 %1 → 本机 %2</source>
+        <translation>遠端 %1 → 本機 %2</translation>
+    </message>
+</context>
+<context>
+    <name>TunnelRulesDialog</name>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="34"/>
+        <source>本地</source>
+        <translation>本機</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="36"/>
+        <source>远程</source>
+        <translation>遠端</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="38"/>
+        <source>SOCKS5</source>
+        <translation>SOCKS5</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="62"/>
+        <source>端口转发规则</source>
+        <translation>連接埠轉送規則</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="74"/>
+        <source>这些规则保存在连接里，每次连上自动启动。本地监听都绑定 127.0.0.1，不会暴露到局域网；临时规则请在会话里的「隧道」弹窗里加。</source>
+        <translation>這些規則儲存在連線裡，每次連上自動啟動。本機監聽都綁定 127.0.0.1，不會暴露到區域網路；臨時規則請在工作階段的「通道」彈窗裡加。</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="89"/>
+        <source>本地转发</source>
+        <translation>本機轉送</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="90"/>
+        <source>动态代理 (SOCKS5)</source>
+        <translation>動態代理 (SOCKS5)</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="91"/>
+        <source>远程转发</source>
+        <translation>遠端轉送</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="93"/>
+        <source>远端监听地址</source>
+        <translation>遠端監聽位址</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="95"/>
+        <source>留空由服务端决定</source>
+        <translation>留空由伺服器決定</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="97"/>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="179"/>
+        <source>本地端口</source>
+        <translation>本機連接埠</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="101"/>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="180"/>
+        <source>目标主机</source>
+        <translation>目標主機</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="107"/>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="134"/>
+        <source>类型</source>
+        <translation>類型</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="114"/>
+        <source>目标端口</source>
+        <translation>目標連接埠</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="127"/>
+        <source>添加</source>
+        <translation>新增</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="134"/>
+        <source>监听</source>
+        <translation>監聽</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="134"/>
+        <source>目标</source>
+        <translation>目標</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="148"/>
+        <source>删除选中</source>
+        <translation>刪除選取</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="152"/>
+        <source>取消</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="155"/>
+        <source>保存</source>
+        <translation>儲存</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="179"/>
+        <source>远端端口</source>
+        <translation>遠端連接埠</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="180"/>
+        <source>本机目标主机</source>
+        <translation>本機目標主機</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="183"/>
+        <source>留空由服务端挑选</source>
+        <translation>留空由伺服器挑選</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="202"/>
+        <source>监听端口要填 1-65535</source>
+        <translation>監聽連接埠要填 1-65535</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="206"/>
+        <source>远端端口要么留空，要么填 1-65535</source>
+        <translation>遠端連接埠要嘛留空，要嘛填 1-65535</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="215"/>
+        <source>目标主机和目标端口都要填</source>
+        <translation>目標主機和目標連接埠都要填</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="223"/>
+        <source>规则不完整</source>
+        <translation>規則不完整</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="232"/>
+        <source>已经有一条规则在监听 %1 端口 %2</source>
+        <translation>已經有一條規則在監聽 %1 連接埠 %2</translation>
     </message>
 </context>
 </TS>

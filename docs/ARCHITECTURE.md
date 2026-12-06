@@ -737,3 +737,30 @@ session channel 确认服务器允许开会话。**不启 pty、不跑 shell、�
 - 大文件传输必须不阻塞 UI，且要能取消；传输队列在会话断开/重连后怎么处理。
 - 删除不可逆，右键菜单那一项要二次确认。
 - `/proc/<pid>/cwd` 这条已经作废，见上面「跟随 cd 的机制必须换」。
+
+## 10. 端口转发规则持久化（P1-1，2026-12-06）
+
+**产品边界**：运行态仍然绑在会话上（关 tab 就停，不做后台常驻隧道），新增的是
+**配置**——可以保存一组规则到连接里，连上自动启动。
+
+- 模型：`src/core/tunnelrules.h` 的 `TunnelRule`（本地 / 远程 / SOCKS5 + 端口 +
+  目标），存在 `ConnectionProfile::protocolOptions["tunnels"]`。跟代理一样走
+  JSONField，不用改 SQLite 表结构、也不用改服务端 serializer；规则里没有任何
+  凭据。
+- 编辑入口：连接设置的「端口转发规则…」（`connectionmanager/tunnelrulesdialog.*`）。
+  运行时「隧道」弹窗仍然只加**当前会话**的临时规则，弹窗顶部写明了这个区别；
+  临时加的不会写回配置。
+- 自动启动：`SessionWindow::createSessionForProfile()` 把
+  `protocol_options["tunnels"]` 读进 `SshConnectParams::tunnelRules`，
+  `SshSession` 在 `connected` 之后逐条 `SshTunnelManager::addRule()`。失败不致命：
+  终端里黄字列出规则和原因，日志也记一条，会话继续可用。
+- 同一条连接里两条规则抢同一个监听端口，在编辑阶段就挡掉——真到连上才失败
+  只会得到一句"端口被占"。
+- **顺带修掉的真 bug**：libssh 的 `ssh_channel_listen_forward()` 对**固定端口**
+  请求会返回 `SSH_OK` 但 `bound_port` 不填（RFC 4254 里只有请求端口为 0 时
+  服务端才回端口）。原代码把 `bound_port <= 0` 当失败，于是服务端明明已经监听，
+  界面却报失败、进来的连接也因为 `forwardId` 没登记而认不出来。现在固定端口
+  按请求值算；只有"请求 0 端口且服务端确实没回端口"才报错。
+- 验证：`tools/unit-tests/tunnel_rules.cpp`（JSON 往返 / 合法性 / 坏数据退化）、
+  `tools/tunnel-tests/run_tunnel_e2e.sh`（真 `SshSession` + 私有 sshd：保存在
+  配置里的本地 / 远程 / SOCKS5 三条规则自动启动，并且真的能过通道回显）。

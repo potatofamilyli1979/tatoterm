@@ -20,6 +20,7 @@
 #include <QVBoxLayout>
 
 #include "connectionmanager/sshtestdialog.h"
+#include "connectionmanager/tunnelrulesdialog.h"
 #include "core/credentialstore.h"
 #include "core/profilestore.h"
 #include "core/proxyconfig.h"
@@ -289,6 +290,28 @@ void ConnectionDialog::buildUi()
     proxyAuthLayout->addWidget(m_saveProxyPasswordCheck);
     layout->addWidget(m_proxyAuthRow);
 
+    // ---- 端口转发规则（仅 SSH）----
+    // 跟运行时的「隧道」弹窗分开：这里编辑的是保存进连接的配置，连上就
+    // 自动启动；会话里临时加的规则不写回这里。
+    m_tunnelRow = new QWidget(body);
+    auto *tunnelLayout = new QVBoxLayout(m_tunnelRow);
+    tunnelLayout->setContentsMargins(0, 0, 0, 0);
+    tunnelLayout->setSpacing(5);
+    tunnelLayout->addWidget(makeCaption(tr("端口转发规则"), m_tunnelRow));
+    auto *tunnelLine = new QHBoxLayout;
+    m_tunnelSummary = makeCaption(tr("没有保存规则"), m_tunnelRow);
+    m_tunnelSummary->setWordWrap(true);
+    tunnelLine->addWidget(m_tunnelSummary, 1);
+    m_tunnelButton = new QPushButton(tr("编辑规则…"), m_tunnelRow);
+    theme::styleButton(m_tunnelButton, theme::ButtonVariant::Ghost);
+    tunnelLine->addWidget(m_tunnelButton);
+    tunnelLayout->addLayout(tunnelLine);
+    auto *tunnelHint = makeCaption(tr("连上这条连接时自动启动；本地监听绑定 127.0.0.1。"), m_tunnelRow);
+    tunnelHint->setWordWrap(true);
+    tunnelLayout->addWidget(tunnelHint);
+    layout->addWidget(m_tunnelRow);
+    connect(m_tunnelButton, &QPushButton::clicked, this, &ConnectionDialog::editTunnelRules);
+
     // ---- 分组 ----
     m_groupCombo = new QComboBox(body);
     m_groupCombo->setEditable(true);
@@ -399,6 +422,7 @@ void ConnectionDialog::applyProtocolVisibility()
     m_privateKeyRow->setVisible(sshWantsPrivateKey);
     m_passwordRow->setVisible(isPasswordOnlyProtocol || (isSsh && !sshWantsPrivateKey));
     m_jumpHostRow->setVisible(isSsh);
+    m_tunnelRow->setVisible(isSsh);
     m_loginCommandRow->setVisible(isSsh || isLocal);
     m_testButton->setVisible(isSsh);
     // 代理那几行的显隐 + 与跳板机的互斥都在这里统一算（applyProxyVisibility()
@@ -452,6 +476,31 @@ void ConnectionDialog::applyProxyJumpExclusivity()
 
     m_updatingProxyJump = false;
     applyProxyVisibility();
+}
+
+void ConnectionDialog::editTunnelRules()
+{
+    TunnelRulesDialog dialog(m_tunnelRules, this);
+    if (dialog.exec() == QDialog::Accepted) {
+        m_tunnelRules = dialog.rules();
+        updateTunnelSummary();
+    }
+}
+
+void ConnectionDialog::updateTunnelSummary()
+{
+    if (m_tunnelRules.isEmpty()) {
+        m_tunnelSummary->setText(tr("没有保存规则"));
+        m_tunnelSummary->setToolTip(QString());
+        return;
+    }
+    QStringList lines;
+    for (const TunnelRule &rule : m_tunnelRules)
+        lines.append(rule.describe());
+    m_tunnelSummary->setText(tr("%1 条规则：%2")
+                                 .arg(m_tunnelRules.size())
+                                 .arg(lines.join(QStringLiteral("；"))));
+    m_tunnelSummary->setToolTip(lines.join(QLatin1Char('\n')));
 }
 
 void ConnectionDialog::loadJumpHostChoices()
@@ -516,6 +565,8 @@ void ConnectionDialog::fillFromProfile(const ConnectionProfile &profile)
     m_proxyUsernameEdit->setText(proxy.username);
     m_proxyPasswordEdit->clear();
     m_saveProxyPasswordCheck->setChecked(!proxy.credentialRef.isEmpty());
+    m_tunnelRules = tunnelRulesFromOptions(profile.protocolOptions);
+    updateTunnelSummary();
     const int groupIndex = m_groupCombo->findData(profile.groupId);
     m_groupCombo->setCurrentIndex(groupIndex >= 0 ? groupIndex : 0);
     m_tagsEdit->setText(profile.tags.join(QStringLiteral(" ")));
@@ -698,6 +749,13 @@ bool ConnectionDialog::trySave(bool alsoConnect)
     } else {
         profile.protocolOptions.remove(QStringLiteral("proxy"));
     }
+
+    // 端口转发规则：只有 SSH 才有。换成别的协议时把键清掉，跟代理同样
+    // 的处理——用户把 SSH 改成本地终端再改回来，不该莫名多出一份规则。
+    if (protocol == ConnectionProtocol::Ssh)
+        setTunnelRulesInOptions(&profile.protocolOptions, m_tunnelRules);
+    else
+        profile.protocolOptions.remove(QStringLiteral("tunnels"));
 
     if (profile.id == 0) {
         const qint64 id = m_store->addProfile(profile);

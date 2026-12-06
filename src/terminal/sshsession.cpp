@@ -62,6 +62,7 @@ SshSession::SshSession(const SshConnectParams &params, CredentialStore *credenti
     // ssh 断开(认证失败、连接被拒、对端关闭)不自动关 tab——报错要留在画面上，
     // 见 TerminalSessionBase::setAutoCloseTabOnFinish() 的注释。
     setAutoCloseTabOnFinish(false);
+    m_savedTunnels = params.tunnelRules;
 
     const QString logTarget = displayTarget(params.username, params.host, params.port);
     const QString title = params.displayName.isEmpty() ? logTarget : params.displayName;
@@ -72,6 +73,7 @@ SshSession::SshSession(const SshConnectParams &params, CredentialStore *credenti
     wp.port = params.port != 0 ? params.port : 22;
     wp.username = params.username;
     wp.privateKeyPath = params.privateKeyPath;
+    wp.knownHostsPath = params.knownHostsPath;
     if (!params.privateKeyPath.isEmpty() && credentialStore() != nullptr)
         wp.keyPassphrase = credentialStore()->loadSync(sshkeymanager::passphraseRef(params.privateKeyPath));
     wp.password = params.password;
@@ -111,6 +113,9 @@ SshSession::SshSession(const SshConnectParams &params, CredentialStore *credenti
     connect(m_worker, &SshWorker::connected, this, [this, logTarget]() {
         qInfo().noquote() << "[sshsession] 已连接:" << logTarget;
         setState(ConnectionState::Connected);
+        // 配置里保存的端口转发：连上就拉起来。放在 setState 之后——状态已经
+        // 是"已连接"，规则失败不该把会话改成失败。
+        startSavedTunnels(termWidget());
         // 用户显式开过 shell 集成才注入。默认关——往别人的 shell 里敲东西不是
         // 可以顺手替他决定的事。见 ssh/shellintegration.h。
         if (shellintegration::enabled())
@@ -294,6 +299,30 @@ void SshSession::confirmHostKey(SshWorker::HostKeyStatus status, const QString &
 int SshSession::tunnelCount() const
 {
     return m_tunnelManager != nullptr ? m_tunnelManager->activeCount() : 0;
+}
+
+void SshSession::startSavedTunnels(TermWidget *term)
+{
+    if (m_savedTunnelsStarted || m_savedTunnels.isEmpty() || m_tunnelManager == nullptr)
+        return;
+    m_savedTunnelsStarted = true;
+
+    QStringList failures;
+    for (const TunnelRule &rule : m_savedTunnels) {
+        QString error;
+        if (m_tunnelManager->addRule(rule, &error) == 0) {
+            failures.append(tr("%1：%2").arg(rule.describe(), error));
+            // 规则失败最常见的原因是本地端口被占（比如另一条连接也配了
+            // 3307），这种错误只有在这里和隧道弹窗里能看到。
+            qWarning().noquote() << "[sshsession] 端口转发自动启动失败:" << rule.describe() << "-"
+                                 << error;
+        }
+    }
+    if (!failures.isEmpty() && term != nullptr) {
+        term->feedIncoming(QStringLiteral("\r\n\033[1;33m%1\033[0m\r\n")
+                               .arg(tr("端口转发没有全部启动：\n%1").arg(failures.join(QLatin1Char('\n'))))
+                               .toUtf8());
+    }
 }
 
 void SshSession::showTunnels()

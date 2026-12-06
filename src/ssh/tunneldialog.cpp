@@ -48,7 +48,8 @@ TunnelDialog::TunnelDialog(SshTunnelManager *manager, const QString &targetLabel
     layout->setContentsMargins(theme::kSpace4(), theme::kSpace4(), theme::kSpace4(), theme::kSpace4());
     layout->setSpacing(theme::kSpace3());
 
-    auto *hint = new QLabel(tr("规则只对当前这条 SSH 连接有效，关闭标签页后自动失效。"
+    auto *hint = new QLabel(tr("这里新增的规则只对当前这条 SSH 连接有效，关掉标签页就失效；"
+                               "要每次连上都自动启动，请到连接设置的「端口转发规则」里保存。"
                                "本地监听都绑定在 127.0.0.1，不会暴露到局域网。"),
                             this);
     hint->setWordWrap(true);

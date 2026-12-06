@@ -997,3 +997,71 @@ apply（幂等执行）→ rollback（尽量撤销）** 的流程，目标机仍
   apply 幂等/回滚/失败中止/路径带空格/内容带引号换行）、
   `tools/deploy-tests/run_deploy_e2e.sh`（私有 sshd 上 plan/apply/apply/
   rollback，以及覆盖已有文件后回滚恢复原内容）。
+
+## 16. AI 生成部署计划（P1-7，2026-12-06）
+
+目标：把"装个 nginx 反代 8080"这种自然语言需求变成 P1-6 的部署计划，但
+**AI 只负责生成草案，不负责执行**。执行的每一步仍走部署引擎的 plan/apply
+和人工确认。
+
+### 提示词
+
+`core/deployai.*`：
+
+- `deployAiSystemPrompt()`：只输出一个 JSON 对象（不要 markdown/解释）、
+  内嵌 schema（version/name/steps 四类步骤）、以及硬约束：
+  - id 唯一且只含 `[A-Za-z0-9_.-]`；
+  - package 用目标发行版的包名；
+  - file 写完整内容，不用 shell 变量；
+  - service 只在 facts 显示 systemd 时用；
+  - command 只用于声明式步骤表达不了的事，**必须有 check**，能写 undo 就写；
+  - 禁止 sudo（引擎自己处理权限）、reboot/shutdown、交互式命令、删用户数据；
+  - 计划尽量最小、幂等，不编造主机/凭据/密钥。
+- `deployAiUserPrompt()`：目标机 facts + 用户需求。facts 来自
+  `ProfileStore::hostFacts()`（P0 的探测脚本），包含发行版、架构、包管理器、
+  init、是否容器，让模型选对 apt/dnf/apk 和 systemctl。
+
+### 解析与校验（不信任模型输出）
+
+`parseAiDeployPlan()`：
+
+- 空回复直接拒绝；
+- 优先取第一个 ```json / ``` 代码围栏；否则取第一个 `{` 到最后一个 `}`；
+- `QJsonDocument` 解析失败 → 报错；
+- 交给 `DeployPlan::fromJson()` 做严格 schema 校验（缺字段、未知 type、
+  重复 id、非法 mode 全部拒绝）；
+- 只有校验通过才把 plan 标为可用。
+
+**没有任何"AI 返回了就自动照做"的路径。**
+
+### 界面
+
+`DeployAiDialog`：
+
+- 显示会发给 AI 的 target facts；
+- 需求输入框；
+- 流式显示模型原始输出，可停止/重新生成；
+- 校验通过后「使用这个计划」才可用；点击只是把 JSON 填回部署面板；
+- 未配置 AI（`aiconfig::load()` 不完整）时显示"去设置"，不发送请求。
+
+回到部署面板后，用户仍然要：
+
+1. 检查/编辑 JSON；
+2. 点「生成计划」，看每台的 CHANGE/OK；
+3. 点「执行」并二次确认；
+4. 需要时回滚。
+
+也就是说 AI 生成的计划**不能绕过** P1-6 的 plan gate 和确认。
+
+目标机 facts 和模型输出都按**不可信输入**处理：facts 只拼进提示词，不执行；
+模型输出必须过 `DeployPlan` 校验，最后还要人看一遍。模型可能在 facts 里
+遇到提示注入（比如主机名/发行版字符串），所以"AI 不执行、必须人工确认"是
+这条链路的硬边界，而不是靠提示词保证安全。
+
+### 验证
+
+`tools/unit-tests/deploy_ai.cpp`：提示词含 schema/约束/facts/需求；纯 JSON、
+代码围栏、前后带说明都能解析；空回复/坏 JSON/空 steps/未知 type 被拒绝；
+默认 mode 正常。`tools/unit-tests/deploy_ai_stream.cpp` 用本地假 SSE 服务端
+验证 `AiClient` 的流式拼接 → 解析校验（不联网、不需要 key）。真实模型调用不放进单测（需要用户自己的 key），由
+`DeployAiDialog` 的手动流程覆盖。

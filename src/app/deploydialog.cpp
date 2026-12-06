@@ -14,12 +14,14 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSettings>
+#include <QTimer>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
 #include <QVBoxLayout>
 
+#include "app/deployaidialog.h"
 #include "app/sshparams.h"
 #include "core/credentialstore.h"
 #include "core/profilestore.h"
@@ -259,6 +261,10 @@ void DeployDialog::buildUi()
     layout->addWidget(splitter, 1);
 
     auto *footer = new QHBoxLayout;
+    auto *ai = new QPushButton(tr("AI 生成…"), this);
+    theme::styleButton(ai, theme::ButtonVariant::Ghost);
+    ai->setToolTip(tr("用自然语言描述需求，AI 生成 JSON 计划；只生成，不执行"));
+    connect(ai, &QPushButton::clicked, this, &DeployDialog::generateWithAi);
     m_planButton = new QPushButton(tr("生成计划"), this);
     theme::styleButton(m_planButton, theme::ButtonVariant::Secondary);
     m_applyButton = new QPushButton(tr("执行"), this);
@@ -274,6 +280,7 @@ void DeployDialog::buildUi()
     connect(m_rollbackButton, &QPushButton::clicked, this, &DeployDialog::startRollback);
     connect(m_cancelButton, &QPushButton::clicked, this, &DeployDialog::cancelRun);
     connect(m_closeButton, &QPushButton::clicked, this, &DeployDialog::reject);
+    footer->addWidget(ai);
     footer->addWidget(m_planButton);
     footer->addWidget(m_applyButton);
     footer->addWidget(m_rollbackButton);
@@ -445,6 +452,57 @@ void DeployDialog::refreshButtons()
                                      : tr("先对当前计划和主机生成一次只读计划。"));
     m_rollbackButton->setEnabled(!busy && m_runner->canRollback());
     m_cancelButton->setEnabled(busy);
+}
+
+void DeployDialog::generateWithAi()
+{
+    const QSet<qint64> ids = selectedIds();
+    if (ids.isEmpty()) {
+        QMessageBox::warning(this, tr("部署"), tr("先勾选至少一台主机，AI 需要知道目标环境。"));
+        return;
+    }
+    QStringList lines;
+    for (qint64 id : ids) {
+        const auto profile = m_store->findProfile(id);
+        if (!profile.has_value())
+            continue;
+        QString line = QStringLiteral("- %1 (%2@%3)").arg(profile->name, profile->username, profile->host);
+        if (const auto facts = m_store->hostFacts(id); facts.has_value() && facts->isValid()) {
+            QStringList details;
+            if (!facts->prettyName.isEmpty())
+                details << facts->prettyName;
+            if (!facts->arch.isEmpty())
+                details << facts->arch;
+            if (!facts->packageManager.isEmpty())
+                details << facts->packageManager;
+            if (!facts->init.isEmpty())
+                details << facts->init;
+            if (facts->isContainer)
+                details << QStringLiteral("container");
+            if (!details.isEmpty())
+                line += QStringLiteral(": ") + details.join(QStringLiteral(", "));
+        } else {
+            line += tr(": 还没有系统探测信息");
+        }
+        lines.append(line);
+    }
+
+    DeployAiDialog dialog(m_credentials, lines.join(QLatin1Char('\n')), this);
+    connect(&dialog, &DeployAiDialog::settingsRequested, this, [this]() {
+        // 先把"用户要去设置"告诉连接管理器，再把部署面板关掉——设置窗口
+        // 在部署面板 exec() 返回之后才开，否则会被模态窗口挡住没法交互。
+        emit aiSettingsRequested();
+        QTimer::singleShot(0, this, &DeployDialog::reject);
+    });
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const DeployPlan plan = dialog.acceptedPlan();
+    m_editor->setPlainText(QString::fromUtf8(
+        QJsonDocument(plan.toJson()).toJson(QJsonDocument::Indented)));
+    m_plannedCanonical.clear();
+    m_plannedHosts.clear();
+    m_status->setText(tr("AI 计划已填入；先检查 JSON，再点「生成计划」。"));
+    refreshButtons();
 }
 
 void DeployDialog::startPlan()

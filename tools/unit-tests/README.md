@@ -1,10 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有三十个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有三十二个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
 `upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
 `kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
-`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`、`monitor_history.cpp`、`deploy_plan.cpp`
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`、`monitor_history.cpp`、`deploy_plan.cpp`、`deploy_ai.cpp`、`deploy_ai_stream.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
@@ -198,6 +198,33 @@ QT_QPA_PLATFORM=offscreen /tmp/kb_delete_tombstone
 
 覆盖：删除后文件消失且留墓碑、墓碑文档不进待推送列表、云端版本落不回来、
 墓碑被顶到云端时间之后、冲突后删除意图仍在。
+
+## `deploy_ai_stream.cpp` —— AI 部署计划的 SSE 链路
+
+本地假 HTTP 服务端返回 `text/event-stream`，把示例计划包在 ```json 围栏里
+分块发回；验证 `AiClient` 的 endpoint 拼接、流式拼接、[DONE]、超时，以及
+最终 `parseAiDeployPlan()` 能校验通过。不联网、不需要真实 API key。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/deploy_ai_stream.cpp /tmp/deploy_ai_stream
+QT_QPA_PLATFORM=offscreen /tmp/deploy_ai_stream
+```
+
+## `deploy_ai.cpp` —— AI 生成部署计划的提示词与解析
+
+P1-7 的纯逻辑：`core/deployai.*` 生成 system/user prompt，并把模型回复
+转成严格校验过的 `DeployPlan`。测试覆盖提示词里的 schema/幂等/回滚/禁止
+sudo 等约束、目标 facts 和需求是否带上；解析纯 JSON、```json 围栏、前后
+带说明文字；空回复、坏 JSON、空 steps、未知 type 一律拒绝；file 缺省 mode
+正常。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/deploy_ai.cpp /tmp/deploy_ai
+QT_QPA_PLATFORM=offscreen /tmp/deploy_ai
+```
+
+真实模型调用需要用户自己的 key，不放进单测；界面（流式输出、校验通过才
+能「使用这个计划」）由 `DeployAiDialog` 手动/截图验证。
 
 ## `deploy_plan.cpp` —— 部署计划模型与 plan/apply/rollback 脚本
 

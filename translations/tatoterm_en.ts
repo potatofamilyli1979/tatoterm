@@ -8477,6 +8477,32 @@ Continue?</translation>
         <source>部署任务还在进行，关闭会取消。继续吗？</source>
         <translation>The deployment is still running; closing cancels it. Continue?</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="153"/>
+        <source>AI 生成…</source>
+        <translation>Generate with AI…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="155"/>
+        <source>用自然语言描述需求，AI 生成 JSON 计划；只生成，不执行</source>
+        <translation>Describe what you need; the AI generates a JSON plan. It only generates, never executes.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="461"/>
+        <source>先勾选至少一台主机，AI 需要知道目标环境。</source>
+        <translation>Select at least one host so the AI knows the target environment.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="485"/>
+        <source>: 还没有系统探测信息</source>
+        <translation>: no system facts detected yet</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="504"/>
+        <source>AI 计划已填入；先检查 JSON，再点「生成计划」。</source>
+        <translation>The AI plan has been inserted; review the JSON, then click "Generate plan".</translation>
+    </message>
 </context>
 <context>
     <name>DeployPlan</name>
@@ -8805,6 +8831,147 @@ Continue?</translation>
         <location filename="../src/core/deployscript.cpp" line="314"/>
         <source>undo 执行失败</source>
         <translation>undo failed</translation>
+    </message>
+</context>
+<context>
+    <name>DeployAi</name>
+    <message>
+        <location filename="../src/core/deployai.cpp" line="67"/>
+        <source>AI 没有返回内容。</source>
+        <translation>The AI returned no content.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployai.cpp" line="91"/>
+        <source>AI 返回的不是合法 JSON：%1</source>
+        <translation>The AI response is not valid JSON: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployai.cpp" line="96"/>
+        <source>AI 返回的 JSON 不是对象。</source>
+        <translation>The AI response is not a JSON object.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployai.cpp" line="102"/>
+        <source>计划校验失败：%1</source>
+        <translation>Plan validation failed: %1</translation>
+    </message>
+</context>
+<context>
+    <name>DeployAiDialog</name>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="34"/>
+        <source>AI 生成部署计划</source>
+        <translation>Generate deployment plan with AI</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="44"/>
+        <source>生成中… 已收到 %1 字符</source>
+        <translation>Generating… %1 characters received</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="53"/>
+        <source>生成失败：%1</source>
+        <translation>Generation failed: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="63"/>
+        <source>描述你想部署什么，AI 只生成 JSON 计划；生成后先检查，再回部署面板生成计划并二次确认执行。</source>
+        <translation>Describe what to deploy; the AI only generates a JSON plan. Review it, then go back to the deployment panel to generate a plan and confirm before applying.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="74"/>
+        <source>去设置</source>
+        <translation>Open settings</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="83"/>
+        <source>目标机 facts（会一起发给 AI）</source>
+        <translation>Target facts (sent to the AI)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="87"/>
+        <source>（还没有探测到目标机信息）</source>
+        <translation>(No target facts detected yet)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="91"/>
+        <source>需求</source>
+        <translation>Request</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="93"/>
+        <source>例如：在选中的机器上装 nginx，写 /etc/nginx/conf.d/app.conf 反代到 127.0.0.1:8080，然后启动并设置开机自启。</source>
+        <translation>e.g. Install nginx on the selected hosts, write a reverse proxy config to /etc/nginx/conf.d/app.conf for 127.0.0.1:8080, then start and enable it at boot.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="99"/>
+        <source>生成计划</source>
+        <translation>Generate plan</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="101"/>
+        <source>停止</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="104"/>
+        <source>还没有生成</source>
+        <translation>Not generated yet</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="112"/>
+        <source>模型原始输出</source>
+        <translation>Raw model output</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="116"/>
+        <source>生成的 JSON 会显示在这里</source>
+        <translation>The generated JSON will appear here</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="120"/>
+        <source>使用这个计划</source>
+        <translation>Use this plan</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="123"/>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="139"/>
+        <source>AI 助手还没配置：去 设置 › AI 助手 填接口地址、模型和 API key，然后再回来生成。</source>
+        <translation>The AI assistant is not configured. Go to Settings › AI Assistant and enter the endpoint, model, and API key, then come back.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="145"/>
+        <source>未配置 AI 服务</source>
+        <translation>AI service not configured</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="159"/>
+        <source>先写一句需求。</source>
+        <translation>Write a request first.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="166"/>
+        <source>正在请求模型…</source>
+        <translation>Requesting the model…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="187"/>
+        <source>已停止</source>
+        <translation>Stopped</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="196"/>
+        <source>重新生成</source>
+        <translation>Regenerate</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="207"/>
+        <source>校验通过：%1（%2 步）。检查无误后点「使用这个计划」。</source>
+        <translation>Validation passed: %1 (%2 steps). Review it, then click "Use this plan".</translation>
     </message>
 </context>
 </TS>

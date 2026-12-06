@@ -29,6 +29,11 @@ class DeployDialog : public FramelessDialog
 public:
     DeployDialog(ProfileStore *store, CredentialStore *credentials, QWidget *parent = nullptr);
 
+signals:
+    // AI 对话框里点了"去设置"。连接管理器在部署面板关掉之后再开设置窗口
+    // （模态对话框里再开一个模态窗口没法交互）。
+    void aiSettingsRequested();
+
 protected:
     void reject() override;
 
@@ -42,6 +47,7 @@ private:
     void startApply();
     void startRollback();
     void cancelRun();
+    void generateWithAi();
     void onRunnerFinished();
     void refreshButtons();
     void rebuildResults();

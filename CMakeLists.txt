@@ -151,6 +151,8 @@ add_executable(tatoterm
     src/core/deployplan.cpp
     src/core/deployscript.h
     src/core/deployscript.cpp
+    src/core/deployai.h
+    src/core/deployai.cpp
     src/core/profilestore.h
     src/core/profilestore.cpp
     src/core/credentialstore.h
@@ -266,6 +268,8 @@ add_executable(tatoterm
     src/app/deployrunner.cpp
     src/app/deploydialog.h
     src/app/deploydialog.cpp
+    src/app/deployaidialog.h
+    src/app/deployaidialog.cpp
     src/app/paletteentries.h
     src/app/paletteentries.cpp
     src/knowledgebase/kbdocument.h

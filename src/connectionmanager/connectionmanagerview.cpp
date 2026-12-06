@@ -3,6 +3,7 @@
 #include "ssh/sshconfigparser.h"
 
 #include <QAbstractButton>
+#include <QCoreApplication>
 #include <QDir>
 #include <QEvent>
 #include <QFile>
@@ -371,7 +372,16 @@ void ConnectionManagerView::showBatchRun()
 void ConnectionManagerView::showDeploy()
 {
     DeployDialog dialog(m_store, m_credentials, this);
+    bool wantAiSettings = false;
+    connect(&dialog, &DeployDialog::aiSettingsRequested, &dialog, [&wantAiSettings]() {
+        wantAiSettings = true;
+    });
     dialog.exec();
+    if (wantAiSettings) {
+        // 部署面板已经关了，再打开设置；页面名跟 SettingsDialog 里
+        // m_pageNames 用的是同一个 tr 上下文。
+        openSettingsDialog(QCoreApplication::translate("SettingsDialog", "AI 助手"));
+    }
 }
 
 void ConnectionManagerView::setConnectedProfileIds(const QSet<qint64> &ids)

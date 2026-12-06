@@ -5,12 +5,13 @@
 // 跑法：
 //   tools/build_against_app.sh tools/unit-tests/platform_ui.cpp /tmp/platform_ui
 //   QT_QPA_PLATFORM=offscreen /tmp/platform_ui
-#include <QCoreApplication>
+#include <QApplication>
 #include <QKeySequence>
 #include <QXmlStreamReader>
 #include <cstdio>
 
 #include "app/autostart.h"
+#include "app/platformmenu.h"
 #include "app/shortcutdisplay.h"
 
 namespace
@@ -27,7 +28,7 @@ void check(bool ok, const QString &what, const QString &detail = QString())
 
 int main(int argc, char **argv)
 {
-    QCoreApplication app(argc, argv);
+    QApplication app(argc, argv);
 
     const QString plist = autostart::macLaunchAgentContents(
         QStringLiteral("/Applications/Tato & Term.app/Contents/MacOS/tatoterm"));
@@ -52,6 +53,27 @@ int main(int argc, char **argv)
 #endif
     check(shortcutDisplayText(QKeySequence()) == QStringLiteral("未绑定"),
           QStringLiteral("空绑定显示未绑定"));
+
+    const QVector<platformmenu::Menu> menus = platformmenu::macMenus();
+    check(menus.size() == 4 && menus.first().title.isEmpty(), QStringLiteral("macOS 菜单结构"),
+          QString::number(menus.size()));
+    bool about = false;
+    bool prefs = false;
+    bool quit = false;
+    for (const platformmenu::Action &action : menus.first().actions) {
+        about = about || action.role == QStringLiteral("about");
+        prefs = prefs || action.role == QStringLiteral("preferences");
+        quit = quit || action.role == QStringLiteral("quit");
+    }
+    check(about && prefs && quit, QStringLiteral("应用菜单 About/Preferences/Quit 角色"));
+    QStringList ids;
+    for (const platformmenu::Menu &menu : menus) {
+        for (const platformmenu::Action &action : menu.actions)
+            ids.append(action.id);
+    }
+    check(ids.contains(QStringLiteral("file.newLocalTerminal"))
+              && ids.contains(QStringLiteral("view.commandPalette")),
+          QStringLiteral("菜单动作覆盖新建终端/命令面板"));
 
     std::printf("\n%s（失败 %d 项）\n", g_failures == 0 ? "全部通过" : "有失败", g_failures);
     return g_failures == 0 ? 0 : 1;

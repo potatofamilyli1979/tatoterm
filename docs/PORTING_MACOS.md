@@ -16,6 +16,11 @@ Intel/Apple Silicon 双架构）；签名、公证、菜单栏和自动更新仍
   映射为 Command）。
 - **Cmd 快捷键**：Qt 的 `Qt::CTRL` 在 macOS 就是 Command，现有 Ctrl+K /
   Ctrl+Shift+T 等绑定在 macOS 上自动变成 ⌘K / ⇧⌘T；设置页显示也跟着换。
+- **原生菜单栏**：`app/platformmenu.*` 定义应用菜单（About/Preferences/Quit）、
+  文件（新建本地终端/关闭当前标签页）、显示（命令面板/全屏）、窗口
+  （最小化/缩放）；`SessionWindow` 在 `Q_OS_MACOS` 下挂到 QMenuBar，应用
+  菜单用 QAction 的 About/Preferences/QuitRole。动作清单有单测；**实际菜单栏
+  仍需 macOS 实机确认**。
 
 ## 签名 + 公证（需要 GitHub Secrets）
 
@@ -39,7 +44,6 @@ Actions 日志，重点确认 `codesign --verify` 和 `stapler validate` 都通�
 
 ## 还没做
 
-- **原生菜单栏**：还没有 QMenuBar（About/Preferences/Quit/Window 菜单）。
 - **应用内自动更新**：`UpdateService::installKind()` 在 macOS 返回
   Unsupported，升级窗口只给 dmg 下载地址；没有挂载 dmg/替换 .app。
 - **Gatekeeper 首次启动**：依赖公证；未公证的包用户要右键打开。
@@ -51,6 +55,7 @@ Actions 日志，重点确认 `codesign --verify` 和 `stapler validate` 都通�
 1. `cmake --build` 无警告失败；`macdeployqt` 产物在未装 Qt 的机器上能启动。
 2. `codesign -dv --verbose=4 TatoTerm.app` 显示 Developer ID；`spctl -a -vv`
    通过；`stapler validate` 通过。
-3. ⌘K 打开命令面板、⇧⌘T 新建本地终端、⌘, 打开设置（菜单栏做好后）。
+3. ⌘K 打开命令面板、⇧⌘T 新建本地终端、⌘, 打开设置；菜单栏
+   About/Preferences/Quit 角色落在系统应用菜单里。
 4. 设置里打开"开机自动启动"，注销再登录：托盘出现、主窗口不弹。
 5. 升级窗口在 macOS 上给出 dmg 下载（自动安装尚未支持）。

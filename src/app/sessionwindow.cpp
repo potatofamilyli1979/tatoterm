@@ -9,6 +9,12 @@
 #include <QJsonObject>
 #include <QMessageBox>
 #include <QMouseEvent>
+#ifdef Q_OS_MACOS
+#include <QAction>
+#include <QCoreApplication>
+#include <QMenu>
+#include <QMenuBar>
+#endif
 #include <QPainter>
 #include <QSet>
 #include <QSettings>
@@ -34,6 +40,7 @@
 #include "connectionmanager/connectionmanagerview.h"
 #include "app/commandpalette.h"
 #include "app/sshparams.h"
+#include "app/platformmenu.h"
 #include "app/teamsnippetsdialog.h"
 #include "app/snippetdialog.h"
 #include "app/snippetprompt.h"
@@ -273,6 +280,57 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
     // 原来这里有个 Ctrl+Alt+Shift+T 打开"实验性终端"的临时快捷键。去掉了：
     // 实验性引擎(TermWidget)现在就是**唯一**的终端实现，普通的"新建本地终端"
     // 开出来的已经是它，不再需要一个并存的对照入口。
+
+#ifdef Q_OS_MACOS
+    // macOS 原生菜单栏：应用菜单 + 文件/显示/窗口。快捷键仍由 ShortcutRouter
+    // 的 QShortcut 处理（Qt::CTRL 在 macOS 映射 Command），这里只放菜单动作，
+    // 不重复绑 QShortcut，避免同一个键触发两次。
+    auto *menuBar = new QMenuBar(this);
+    menuBar->setNativeMenuBar(true);
+    m_outerLayout->setMenuBar(menuBar);
+    for (const platformmenu::Menu &menuDef : platformmenu::macMenus()) {
+        QMenu *menu = menuBar->addMenu(menuDef.title);
+        for (const platformmenu::Action &actionDef : menuDef.actions) {
+            QAction *action = menu->addAction(actionDef.text);
+            if (!actionDef.shortcut.isEmpty())
+                action->setShortcut(actionDef.shortcut);
+            if (actionDef.role == QLatin1String("about"))
+                action->setMenuRole(QAction::AboutRole);
+            else if (actionDef.role == QLatin1String("preferences"))
+                action->setMenuRole(QAction::PreferencesRole);
+            else if (actionDef.role == QLatin1String("quit"))
+                action->setMenuRole(QAction::QuitRole);
+            const QString id = actionDef.id;
+            connect(action, &QAction::triggered, this, [this, id]() {
+                if (id == QLatin1String("app.about")) {
+                    QMessageBox::about(this, tr("关于 TatoTerm"),
+                                       tr("TatoTerm %1\n终端与远程桌面客户端")
+                                           .arg(QCoreApplication::applicationVersion()));
+                } else if (id == QLatin1String("app.preferences")) {
+                    m_connectionManager->openSettingsDialog();
+                } else if (id == QLatin1String("app.quit")) {
+                    qApp->quit();
+                } else if (id == QLatin1String("file.newLocalTerminal")) {
+                    openLocalTerminal();
+                } else if (id == QLatin1String("file.closeTab")) {
+                    if (m_activeTabId != TabBar::kConnectionTabId)
+                        closeSessionTab(m_activeTabId);
+                } else if (id == QLatin1String("view.commandPalette")) {
+                    showQuickConnect();
+                } else if (id == QLatin1String("view.fullscreen")) {
+                    handleFullscreenToggleRequested();
+                } else if (id == QLatin1String("window.minimize")) {
+                    showMinimized();
+                } else if (id == QLatin1String("window.zoom")) {
+                    if (isMaximized())
+                        showNormal();
+                    else
+                        showMaximized();
+                }
+            });
+        }
+    }
+#endif
 
     // 边缘缩放靠全局事件过滤器拦截(见 eventFilter())，跟 cmcc-spice-poc
     // 的 MainWindow 同一个理由：0 margins 之后子 widget 铺满整个窗口，

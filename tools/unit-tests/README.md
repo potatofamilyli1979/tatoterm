@@ -207,7 +207,9 @@ P2-5 里能在 Linux 上验证的纯逻辑：
   转义（`&` → `&amp;`）、整段是合法 XML；
 - `shortcutDisplayText()`：Linux/Windows 显示 Ctrl，macOS 用
   `QKeySequence::NativeText` 显示 ⌘；空绑定显示"未绑定"；
-- `tabSwitchShortcutText()`：Ctrl+1…8 / macOS ⌘1…8。
+- `tabSwitchShortcutText()`：Ctrl+1…8 / macOS ⌘1…8；
+- macOS 菜单动作清单（`platformmenu::macMenus()`）：应用菜单
+  About/Preferences/Quit 角色、文件/显示菜单包含新建终端/命令面板。
 
 ```bash
 tools/build_against_app.sh tools/unit-tests/platform_ui.cpp /tmp/platform_ui

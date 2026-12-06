@@ -3609,6 +3609,19 @@ Make sure the command and description contain no passwords, tokens, or customer 
         <source>片段已共享到「%1」。团队其他成员同步知识库后可见；共享文档只读，别人可以复制到自己的片段再修改。</source>
         <translation>The snippet was shared with "%1". Other members will see it after syncing the knowledge base; shared documents are read-only, so they can copy it to their own snippets to edit.</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="305"/>
+        <source>关于 TatoTerm</source>
+        <translation>About TatoTerm</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="306"/>
+        <source>TatoTerm %1
+终端与远程桌面客户端</source>
+        <translation>TatoTerm %1
+Terminal and remote desktop client</translation>
+    </message>
 </context>
 <context>
     <name>SettingsAboutPage</name>
@@ -9992,6 +10005,69 @@ Continue?</translation>
         <location filename="../src/app/shortcutdisplay.cpp" line="7"/>
         <source>未绑定</source>
         <translation>Not bound</translation>
+    </message>
+</context>
+<context>
+    <name>platformmenu</name>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="20"/>
+        <source>关于 TatoTerm</source>
+        <translation>About TatoTerm</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="21"/>
+        <source>设置…</source>
+        <translation>Settings…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="23"/>
+        <source>退出 TatoTerm</source>
+        <translation>Quit TatoTerm</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="28"/>
+        <source>文件</source>
+        <translation>File</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="30"/>
+        <source>新建本地终端</source>
+        <translation>New local terminal</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="31"/>
+        <source>关闭当前标签页</source>
+        <translation>Close current tab</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="35"/>
+        <source>显示</source>
+        <translation>View</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="37"/>
+        <source>命令面板…</source>
+        <translation>Command palette…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="38"/>
+        <source>切换全屏</source>
+        <translation>Toggle fullscreen</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="42"/>
+        <source>窗口</source>
+        <translation>Window</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="44"/>
+        <source>最小化</source>
+        <translation>Minimize</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="45"/>
+        <source>缩放</source>
+        <translation>Zoom</translation>
     </message>
 </context>
 </TS>

@@ -3609,6 +3609,19 @@
         <source>片段已共享到「%1」。团队其他成员同步知识库后可见；共享文档只读，别人可以复制到自己的片段再修改。</source>
         <translation>片段已分享到「%1」。團隊其他成員同步知識庫後可見；共享文件唯讀，其他人可以複製到自己的片段再修改。</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="305"/>
+        <source>关于 TatoTerm</source>
+        <translation>關於 TatoTerm</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="306"/>
+        <source>TatoTerm %1
+终端与远程桌面客户端</source>
+        <translation>TatoTerm %1
+終端機與遠端桌面用戶端</translation>
+    </message>
 </context>
 <context>
     <name>SettingsAboutPage</name>
@@ -9992,6 +10005,69 @@
         <location filename="../src/app/shortcutdisplay.cpp" line="7"/>
         <source>未绑定</source>
         <translation>未綁定</translation>
+    </message>
+</context>
+<context>
+    <name>platformmenu</name>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="20"/>
+        <source>关于 TatoTerm</source>
+        <translation>關於 TatoTerm</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="21"/>
+        <source>设置…</source>
+        <translation>設定…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="23"/>
+        <source>退出 TatoTerm</source>
+        <translation>結束 TatoTerm</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="28"/>
+        <source>文件</source>
+        <translation>檔案</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="30"/>
+        <source>新建本地终端</source>
+        <translation>新增本機終端機</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="31"/>
+        <source>关闭当前标签页</source>
+        <translation>關閉目前分頁</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="35"/>
+        <source>显示</source>
+        <translation>顯示</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="37"/>
+        <source>命令面板…</source>
+        <translation>命令面板…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="38"/>
+        <source>切换全屏</source>
+        <translation>切換全螢幕</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="42"/>
+        <source>窗口</source>
+        <translation>視窗</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="44"/>
+        <source>最小化</source>
+        <translation>最小化</translation>
+    </message>
+    <message>
+        <location filename="../src/app/platformmenu.cpp" line="45"/>
+        <source>缩放</source>
+        <translation>縮放</translation>
     </message>
 </context>
 </TS>

@@ -93,6 +93,14 @@ QDoubleSpinBox:focus {
     border: 2px solid #ffd400;
 }
 
+/* 基础样式里的 spinbox 箭头是灰色，在纯黑底上对比度不够；这个主题换成白色箭头 */
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
+    image: url(:/icons/chevron-up-contrast.svg);
+}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
+    image: url(:/icons/chevron-down-contrast.svg);
+}
+
 QAbstractItemView,
 QListWidget,
 QListView,

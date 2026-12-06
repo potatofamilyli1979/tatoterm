@@ -245,6 +245,25 @@ QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QComboBox:focus {
 QLineEdit[readOnly="true"] { color: rgba(29, 31, 32, 0.62); }
 QComboBox::drop-down { border: none; width: 22px; }
 QComboBox::down-arrow { image: url(:/icons/chevron-down.svg); width: 10px; height: 10px; }
+/* QSpinBox 的上下箭头由原生样式绘制：输入区默认只让出 10px，Windows 风格的箭头
+   比这更宽，会直接压在 "90%" 上（Linux/Fusion 下箭头窄，看不出来）。这里只在
+   输入框右侧预留出箭头的位置，不动子控件的绘制，原生箭头照旧。 */
+/* QSpinBox 的上下按钮在 Windows 风格下默认是**横排**的两个按钮，比输入区的
+   右侧内边距宽得多，于是直接压在 "90%" 上（Linux 的 Fusion 风格下是竖排的窄
+   按钮，所以那边看不出来）。这里把两个按钮显式钉到右上/右下、定宽 20，箭头用
+   资源里的 chevron（样式表一旦接管按钮，原生箭头就不画了），输入区右侧留出
+   同样的宽度放它们。 */
+QSpinBox { padding-left: 6px; padding-right: 22px; }
+QSpinBox::up-button {
+  subcontrol-origin: border; subcontrol-position: top right;
+  width: 20px; border: none; background: transparent;
+}
+QSpinBox::down-button {
+  subcontrol-origin: border; subcontrol-position: bottom right;
+  width: 20px; border: none; background: transparent;
+}
+QSpinBox::up-arrow { image: url(:/icons/chevron-up.svg); width: 9px; height: 9px; }
+QSpinBox::down-arrow { image: url(:/icons/chevron-down.svg); width: 9px; height: 9px; }
 QComboBox QAbstractItemView {
   background: #f2f2f3;
   border: 1px solid rgba(29, 31, 32, 0.16);

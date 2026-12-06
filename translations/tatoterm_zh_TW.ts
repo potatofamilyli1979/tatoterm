@@ -3233,6 +3233,32 @@
         <source>打开设置…</source>
         <translation>開啟設定…</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1145"/>
+        <source>管理命令片段…</source>
+        <translation>管理指令片段…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1145"/>
+        <source>保存、参数化、插入终端</source>
+        <translation>儲存、參數化、插入終端機</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1172"/>
+        <source>命令片段</source>
+        <translation>指令片段</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1173"/>
+        <source>当前没有终端标签，命令已复制到剪贴板。</source>
+        <translation>目前沒有終端機分頁，指令已複製到剪貼簿。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1231"/>
+        <source>命令片段 · %1</source>
+        <translation>指令片段 · %1</translation>
+    </message>
 </context>
 <context>
     <name>SettingsAboutPage</name>
@@ -6567,6 +6593,27 @@
         <source>命令%1 · 耗时 %2 秒</source>
         <translation>指令%1 · 耗時 %2 秒</translation>
     </message>
+
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="526"/>
+        <source>命令片段</source>
+        <translation>指令片段</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="541"/>
+        <source>还没有片段</source>
+        <translation>還沒有片段</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="544"/>
+        <source>还有 %1 条…</source>
+        <translation>還有 %1 條…</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="548"/>
+        <source>管理命令片段…</source>
+        <translation>管理指令片段…</translation>
+    </message>
 </context>
 <context>
     <name>TopBar</name>
@@ -7414,6 +7461,12 @@
         <source>知识库</source>
         <translation>知識庫</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="26"/>
+        <source>片段</source>
+        <translation>片段</translation>
+    </message>
 </context>
 <context>
     <name>CommandPaletteDialog</name>
@@ -7426,6 +7479,188 @@
         <location filename="../src/app/commandpalette.cpp" line="54"/>
         <source>搜索连接 / 知识库 / 动作…（group:xxx proto:ssh）</source>
         <translation>搜尋連線、知識庫與動作…（group:xxx proto:ssh）</translation>
+    </message>
+
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="61"/>
+        <source>搜索连接 / 知识库 / 片段 / 动作…（group:xxx proto:ssh）</source>
+        <translation>搜尋連線、知識庫、片段與動作…（group:xxx proto:ssh）</translation>
+    </message>
+</context>
+<context>
+    <name>SnippetDialog</name>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="35"/>
+        <source>命令片段</source>
+        <translation>指令片段</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="42"/>
+        <source>命令里可以用 {{变量}} 或 {{变量:默认值}}；插入只写进终端输入行，不自动执行。片段存在本地，要共享给团队用「存到知识库」再设共享范围。</source>
+        <translation>指令裡可以用 {{變數}} 或 {{變數:預設值}}；插入只寫進終端機輸入行，不自動執行。片段存在本機，要分享給團隊請用「存到知識庫」再設分享範圍。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="58"/>
+        <source>过滤片段…</source>
+        <translation>過濾片段…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="63"/>
+        <source>新建</source>
+        <translation>新增</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="74"/>
+        <source>片段名称（必填）</source>
+        <translation>片段名稱（必填）</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="76"/>
+        <source>标签，空格分隔</source>
+        <translation>標籤，空格分隔</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="81"/>
+        <source>一句话说明（可选）</source>
+        <translation>一句話說明（選填）</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="99"/>
+        <source>保存</source>
+        <translation>儲存</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="102"/>
+        <source>删除</source>
+        <translation>刪除</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="106"/>
+        <source>插入终端</source>
+        <translation>插入終端機</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="109"/>
+        <source>复制命令</source>
+        <translation>複製指令</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="112"/>
+        <source>存到知识库…</source>
+        <translation>存到知識庫…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="115"/>
+        <source>关闭</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="236"/>
+        <source>名称和命令都不能为空。</source>
+        <translation>名稱和指令都不能為空。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="246"/>
+        <location filename="../src/app/snippetdialog.cpp" line="251"/>
+        <source>已保存。</source>
+        <translation>已儲存。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="263"/>
+        <source>删除片段</source>
+        <translation>刪除片段</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="264"/>
+        <source>要删除「%1」吗？本地删除，不影响已经存到知识库的内容。</source>
+        <translation>要刪除「%1」嗎？只刪本機片段，不影響已經存到知識庫的內容。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="272"/>
+        <source>已删除。</source>
+        <translation>已刪除。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="279"/>
+        <source>先保存这个片段（名称和命令都要填）。</source>
+        <translation>先儲存這個片段（名稱和指令都要填）。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="289"/>
+        <source>已插入到终端输入行。</source>
+        <translation>已插入到終端機輸入行。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="292"/>
+        <source>当前没有可插入的终端，先切到一个终端标签。</source>
+        <translation>目前沒有可插入的終端機，先切到一個終端機分頁。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="300"/>
+        <source>命令还是空的。</source>
+        <translation>指令還是空的。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="307"/>
+        <source>已复制到剪贴板。</source>
+        <translation>已複製到剪貼簿。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="316"/>
+        <source>没有接上知识库。</source>
+        <translation>沒有接上知識庫。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="320"/>
+        <source>已存到知识库；在知识库里设置共享范围就能给团队看。</source>
+        <translation>已存到知識庫；在知識庫裡設定分享範圍就能給團隊看。</translation>
+    </message>
+</context>
+<context>
+    <name>SnippetPrompt</name>
+    <message>
+        <location filename="../src/app/snippetprompt.cpp" line="25"/>
+        <source>填写片段参数 · %1</source>
+        <translation>填寫片段參數 · %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetprompt.cpp" line="32"/>
+        <source>插入到终端输入行，不会自动执行。</source>
+        <translation>插入到終端機輸入行，不會自動執行。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetprompt.cpp" line="56"/>
+        <source>取消</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetprompt.cpp" line="59"/>
+        <source>插入</source>
+        <translation>插入</translation>
+    </message>
+</context>
+<context>
+    <name>SnippetStore</name>
+    <message>
+        <location filename="../src/core/snippetstore.cpp" line="81"/>
+        <source>片段文件不是合法的 JSON</source>
+        <translation>片段檔案不是合法的 JSON</translation>
+    </message>
+    <message>
+        <location filename="../src/core/snippetstore.cpp" line="115"/>
+        <source>建不了片段目录 %1</source>
+        <translation>建不了片段目錄 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/snippetstore.cpp" line="161"/>
+        <location filename="../src/core/snippetstore.cpp" line="181"/>
+        <source>名称和命令都不能为空</source>
+        <translation>名稱和指令都不能為空</translation>
+    </message>
+    <message>
+        <location filename="../src/core/snippetstore.cpp" line="186"/>
+        <source>片段不存在</source>
+        <translation>片段不存在</translation>
     </message>
 </context>
 </TS>

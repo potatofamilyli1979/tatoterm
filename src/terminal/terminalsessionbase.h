@@ -12,6 +12,8 @@ class QTabWidget;
 class TermWidget;
 class AiPanel;
 class CredentialStore;
+class SnippetStore;
+struct Snippet;
 
 // LocalTerminalSession 和 SshSession 共用的部分。
 //
@@ -36,6 +38,17 @@ class CredentialStore;
 class TerminalSessionBase : public SessionView
 {
     Q_OBJECT
+
+public:
+    // 命令片段：由 SessionWindow 在会话创建时注入（全局共用一个 store）。
+    void setSnippetStore(SnippetStore *store) { m_snippetStore = store; }
+    bool supportsCommandInsertion() const override { return true; }
+    bool insertCommandText(const QString &text) override;
+
+signals:
+    // 右键「命令片段 ▸ 管理…」。由 SessionWindow 打开管理窗口（那里同时
+    // 知道知识库和新会话，终端自己不该去碰这些）。
+    void manageSnippetsRequested();
 
 public:
     // credentials 用来读 AI 服务的 API key；传 nullptr 的会话（比如远程协助
@@ -150,6 +163,8 @@ private:
     void ensureSideTabs();
     QString assistantContext() const;
     void insertAssistantCommand(const QString &command);
+    // 右键菜单里选中一条片段之后：填变量 → 渲染 → 只写进输入行。
+    void insertSnippet(const Snippet &snippet);
     // 创建一个 panel 并把它作为抽屉的唯一页面（ensureSideTabs 用）。
     void setSidePanel(QWidget *panel);
 
@@ -183,6 +198,7 @@ private:
     class QPushButton *m_reconnectButton = nullptr;
 
     TermWidget *m_term = nullptr;
+    SnippetStore *m_snippetStore = nullptr;
 
     // 终端内查找（Ctrl+F）的浮动条。
     QWidget *m_findBar = nullptr;

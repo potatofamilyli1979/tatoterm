@@ -1078,15 +1078,21 @@ void TermWidget::insertText(const QString &text)
 {
     if (!m_vterm || text.isEmpty())
         return;
-    const QString singleLine = text.section(QLatin1Char('\n'), 0, 0).trimmed();
-    if (singleLine.isEmpty())
+    // 片段/运行手册可能是多行的。整段走 **bracketed paste** 一次性送进去：
+    // 换行用 unichar 发 0x0A（paste 负载的一部分），不是 VTERM_KEY_ENTER——
+    // 后者会让 shell 每行立刻执行，而"插入片段"的约定是不自动执行。末尾的
+    // 换行裁掉，避免 readline 里多出一个空行。
+    QString content = text;
+    while (content.endsWith(QLatin1Char('\n')) || content.endsWith(QLatin1Char('\r')))
+        content.chop(1);
+    if (content.trimmed().isEmpty())
         return;
     if (m_scrollOffset != 0)
         scrollToBottom();
     // 跟粘贴一样走 bracketed paste：shell 会把这段当成"一次粘贴"，不会把
     // 里面的字符逐个当成键盘输入（避免 Tab 触发补全之类）。
     vterm_keyboard_start_paste(m_vterm);
-    for (uint cp : singleLine.toUcs4())
+    for (uint cp : content.toUcs4())
         vterm_keyboard_unichar(m_vterm, cp, VTERM_MOD_NONE);
     vterm_keyboard_end_paste(m_vterm);
     flushVtermOutput();

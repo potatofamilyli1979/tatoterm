@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "core/profilestore.h"
+#include "core/snippetstore.h"
 #include "knowledgebase/kbdocumentstore.h"
 #include "style/theme.h"
 
@@ -21,6 +22,8 @@ QString kindLabel(PaletteEntryKind kind)
     switch (kind) {
     case PaletteEntryKind::Action:
         return QCoreApplication::translate("CommandPalette", "动作");
+    case PaletteEntryKind::Snippet:
+        return QCoreApplication::translate("CommandPalette", "片段");
     case PaletteEntryKind::Connection:
         return QCoreApplication::translate("CommandPalette", "连接");
     case PaletteEntryKind::KnowledgeDocument:
@@ -31,8 +34,10 @@ QString kindLabel(PaletteEntryKind kind)
 } // namespace
 
 CommandPaletteDialog::CommandPaletteDialog(ProfileStore *store, KbDocumentStore *kbStore,
-                                           QVector<PaletteAction> actions, QWidget *parent)
-    : FramelessDialog(parent), m_store(store), m_kbStore(kbStore), m_actions(std::move(actions))
+                                           SnippetStore *snippetStore, QVector<PaletteAction> actions,
+                                           QWidget *parent)
+    : FramelessDialog(parent), m_store(store), m_kbStore(kbStore), m_snippetStore(snippetStore),
+      m_actions(std::move(actions))
 {
     setWindowTitle(tr("命令面板"));
     setFixedWidth(560);
@@ -45,13 +50,15 @@ CommandPaletteDialog::CommandPaletteDialog(ProfileStore *store, KbDocumentStore 
     }
     if (m_kbStore != nullptr)
         m_documents = m_kbStore->listDocuments();
+    if (m_snippetStore != nullptr)
+        m_snippets = m_snippetStore->snippets();
 
     auto *layout = bodyLayout();
     layout->setContentsMargins(theme::kSpace3(), theme::kSpace3(), theme::kSpace3(), theme::kSpace3());
     layout->setSpacing(theme::kSpace2());
 
     m_search = new QLineEdit(this);
-    m_search->setPlaceholderText(tr("搜索连接 / 知识库 / 动作…（group:xxx proto:ssh）"));
+    m_search->setPlaceholderText(tr("搜索连接 / 知识库 / 片段 / 动作…（group:xxx proto:ssh）"));
     // ↑/↓ 挪选中项、Enter 执行——都是在 QLineEdit 有焦点的情况下按的，装一个
     // 事件过滤器拦在它前面，而不是做成 QShortcut（QLineEdit 自己会先吃掉
     // 方向键用于光标移动，快捷键那一层根本收不到）。
@@ -104,7 +111,8 @@ void CommandPaletteDialog::rebuild()
     if (m_store == nullptr)
         return;
 
-    m_entries = buildPaletteEntries(m_search->text(), m_profiles, m_groupNames, m_documents, m_actions);
+    m_entries = buildPaletteEntries(m_search->text(), m_profiles, m_groupNames, m_documents, m_snippets,
+                                    m_actions);
     for (int i = 0; i < m_entries.size(); ++i) {
         const PaletteEntry &entry = m_entries.at(i);
         const QString text = entry.subtitle.isEmpty()
@@ -137,6 +145,10 @@ void CommandPaletteDialog::acceptCurrent()
     case PaletteEntryKind::Connection:
         m_selectedKind = ResultKind::Connection;
         m_selectedProfileId = entry.id.toLongLong();
+        break;
+    case PaletteEntryKind::Snippet:
+        m_selectedKind = ResultKind::Snippet;
+        m_selectedSnippetId = entry.id;
         break;
     case PaletteEntryKind::KnowledgeDocument:
         m_selectedKind = ResultKind::KnowledgeDocument;

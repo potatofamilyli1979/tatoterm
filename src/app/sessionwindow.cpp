@@ -1,6 +1,7 @@
 #include "app/sessionwindow.h"
 
 #include <QApplication>
+#include <QClipboard>
 #include <QCloseEvent>
 #include <QHash>
 #include <QJsonArray>
@@ -31,6 +32,8 @@
 #include "assist/assistviewersession.h"
 #include "connectionmanager/connectionmanagerview.h"
 #include "app/commandpalette.h"
+#include "app/snippetdialog.h"
+#include "app/snippetprompt.h"
 #include "core/connectionprofile.h"
 #include "core/connectionstate.h"
 #include "core/credentialstore.h"
@@ -55,6 +58,7 @@
 #include "style/theme.h"
 #include "terminal/localterminalsession.h"
 #include "terminal/sshsession.h"
+#include "terminal/terminalsessionbase.h"
 
 namespace
 {
@@ -430,6 +434,7 @@ QString SessionWindow::osIdForSession(SessionView *view, qint64 identityProfileI
 // 同一套。抽出来而不是在重连那边复制一份，避免以后加信号只改了一处。
 void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId, qint64 sourceProfileId)
 {
+    wireSnippets(view);
     connect(view, &SessionView::titleChanged, this,
             [this, tabId](const QString &title) { m_topBar->tabBar()->setTabTitle(tabId, title); });
     auto handleStateChange = [this, tabId, profileId, view](ConnectionState state) {
@@ -1137,9 +1142,10 @@ void SessionWindow::showQuickConnect()
     actions.append({QStringLiteral("local-terminal"), tr("新建本地终端"), tr("在当前机器开一个 shell")});
     actions.append({QStringLiteral("new-connection"), tr("新建连接…"), tr("主机、协议、认证方式")});
     actions.append({QStringLiteral("knowledge-base"), tr("打开知识库"), tr("浏览、编辑、搜索文档")});
+    actions.append({QStringLiteral("manage-snippets"), tr("管理命令片段…"), tr("保存、参数化、插入终端")});
     actions.append({QStringLiteral("settings"), tr("打开设置…"), QString()});
 
-    CommandPaletteDialog dialog(m_store, &m_kbStore, actions, this);
+    CommandPaletteDialog dialog(m_store, &m_kbStore, &m_snippetStore, actions, this);
     if (dialog.exec() != QDialog::Accepted)
         return;
 
@@ -1155,6 +1161,19 @@ void SessionWindow::showQuickConnect()
     case CommandPaletteDialog::ResultKind::Action:
         runPaletteAction(dialog.selectedActionId());
         break;
+    case CommandPaletteDialog::ResultKind::Snippet: {
+        const Snippet snippet = m_snippetStore.snippet(dialog.selectedSnippetId());
+        QHash<QString, QString> values;
+        if (snippet.id.isEmpty() || !promptSnippetValues(snippet, this, &values))
+            break;
+        const QString rendered = renderSnippet(snippet.command, values);
+        if (!insertIntoActiveTerminal(rendered)) {
+            QApplication::clipboard()->setText(rendered);
+            QMessageBox::information(this, tr("命令片段"),
+                                     tr("当前没有终端标签，命令已复制到剪贴板。"));
+        }
+        break;
+    }
     case CommandPaletteDialog::ResultKind::None:
         break;
     }
@@ -1170,9 +1189,46 @@ void SessionWindow::runPaletteAction(const QString &id)
     } else if (id == QLatin1String("knowledge-base")) {
         m_topBar->tabBar()->setActiveTab(TabBar::kConnectionTabId);
         m_connectionManager->openKnowledgeBase();
+    } else if (id == QLatin1String("manage-snippets")) {
+        showSnippetManager();
     } else if (id == QLatin1String("settings")) {
         m_connectionManager->openSettingsDialog();
     }
+}
+
+void SessionWindow::wireSnippets(SessionView *view)
+{
+    auto *terminal = qobject_cast<TerminalSessionBase *>(view);
+    if (terminal == nullptr)
+        return;
+    terminal->setSnippetStore(&m_snippetStore);
+    connect(terminal, &TerminalSessionBase::manageSnippetsRequested, this, &SessionWindow::showSnippetManager);
+}
+
+void SessionWindow::showSnippetManager()
+{
+    SnippetDialog dialog(&m_snippetStore, this);
+    dialog.setInsertHandler([this](const QString &command) { return insertIntoActiveTerminal(command); });
+    dialog.setKnowledgeBaseHandler([this](const Snippet &snippet) { exportSnippetToKnowledgeBase(snippet); });
+    dialog.exec();
+}
+
+bool SessionWindow::insertIntoActiveTerminal(const QString &command)
+{
+    SessionEntry *entry = findSession(m_activeTabId);
+    if (entry == nullptr || !entry->view->supportsCommandInsertion())
+        return false;
+    return entry->view->insertCommandText(command);
+}
+
+void SessionWindow::exportSnippetToKnowledgeBase(const Snippet &snippet)
+{
+    QString markdown = QStringLiteral("## %1\n\n%2\n\n```bash\n%3\n```\n")
+                           .arg(snippet.name, snippet.description, snippet.command);
+    if (!snippet.tags.isEmpty())
+        markdown += QStringLiteral("\n标签：%1\n").arg(snippet.tags.join(QStringLiteral(" ")));
+    markdown += QLatin1Char('\n');
+    m_connectionManager->openKnowledgeBaseWithContent(tr("命令片段 · %1").arg(snippet.name), markdown);
 }
 
 void SessionWindow::handleActiveTabChanged(int tabId)

@@ -790,3 +790,31 @@ Ctrl+K 从"只搜连接"扩成**连接 / 知识库文档 / 动作**三路。面�
   搜连接了。
 - 验证：`tools/unit-tests/command_palette.cpp`。命令片段（P1-3）落地后作为
   第四路来源接进来，`PaletteEntryKind` 加一个枚举值即可。
+
+## 12. 命令片段 / 运行手册（P1-3，2026-12-06）
+
+**一条片段就是一个可参数化的命令模板**：`df -h {{path:/}}`、`systemctl restart
+{{service}}`。管理窗口里可以增删改、按文字过滤；插入前把变量填完，渲染结果
+**只写进终端输入行，不自动执行**——回车由用户自己按，跟 AI 助手插入命令的约定
+一致。
+
+- **模型**：`core/snippet.*`。`{{name}}` / `{{name:默认值}}`，变量名限制成
+  `[A-Za-z0-9_.-]`，避免把 awk/模板里的 `{{...}}` 误当占位符。没有给值就退回
+  默认值，连默认值都没有则保留 `{{name}}` 原样——宁可让用户看见漏填，也不要
+  悄悄渲染成空串。
+- **存储**：`core/snippetstore.*`，`AppDataLocation/snippets.json`，QSaveFile
+  原子写，坏 JSON 当空。片段是"可执行模板"，不进知识库正文、也不进账号同步；
+  团队共享走"存到知识库"（`KbView::createDocumentWithContent()`），之后由知识库
+  自己的共享范围决定给谁看。独立片段的跨设备同步留到 P2。
+- **入口**：终端右键「命令片段 ▸」最多列 20 条 + 「管理命令片段…」；Ctrl+K
+  命令面板里片段是第四路来源（空查询时排在动作后面、连接前面；标题、说明、标签、
+  **命令正文**都参与匹配）；管理窗口底部还有「插入终端 / 复制命令 / 存到知识库」。
+- **多行插入**：`TermWidget::insertText()` 不再只取第一行。整段走 bracketed
+  paste，换行用 unichar 发 0x0A（paste 负载的一部分），不是 `VTERM_KEY_ENTER`
+  ——后者会让 shell 每行立刻执行，违背"插入片段不执行"。
+- **谁负责什么**：`TerminalSessionBase` 只负责插进自己的终端；管理窗口不知道
+  自己开在哪个会话上、也不碰知识库/团队，插入和导出由 `SessionWindow` 给回调。
+  这样片段 UI 可以单独打开（连接 tab / 命令面板），没有终端时插入按钮会如实
+  说明而不是静默失败。
+- 验证：`tools/unit-tests/snippets.cpp`（变量解析/渲染、CRUD、持久化、坏文件、
+  缺 id 补全）、`tools/unit-tests/command_palette.cpp`（片段作为第四路来源）。

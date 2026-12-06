@@ -167,6 +167,10 @@ add_executable(tatoterm
     src/core/proxyconfig.cpp
     src/core/tunnelrules.h
     src/core/tunnelrules.cpp
+    src/core/snippet.h
+    src/core/snippet.cpp
+    src/core/snippetstore.h
+    src/core/snippetstore.cpp
     src/core/proxydialer.h
     src/core/proxydialer.cpp
     src/core/syncclient.h
@@ -238,6 +242,10 @@ add_executable(tatoterm
     src/connectionmanager/sshtestdialog.cpp
     src/app/commandpalette.h
     src/app/commandpalette.cpp
+    src/app/snippetdialog.h
+    src/app/snippetdialog.cpp
+    src/app/snippetprompt.h
+    src/app/snippetprompt.cpp
     src/app/paletteentries.h
     src/app/paletteentries.cpp
     src/knowledgebase/kbdocument.h

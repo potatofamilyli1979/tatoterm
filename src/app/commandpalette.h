@@ -7,6 +7,7 @@
 
 class ProfileStore;
 class KbDocumentStore;
+class SnippetStore;
 class QLineEdit;
 class QListWidget;
 class QListWidgetItem;
@@ -22,14 +23,15 @@ class CommandPaletteDialog : public FramelessDialog
     Q_OBJECT
 
 public:
-    enum class ResultKind { None, Connection, KnowledgeDocument, Action };
+    enum class ResultKind { None, Connection, KnowledgeDocument, Snippet, Action };
 
-    CommandPaletteDialog(ProfileStore *store, KbDocumentStore *kbStore, QVector<PaletteAction> actions,
-                         QWidget *parent = nullptr);
+    CommandPaletteDialog(ProfileStore *store, KbDocumentStore *kbStore, SnippetStore *snippetStore,
+                         QVector<PaletteAction> actions, QWidget *parent = nullptr);
 
     ResultKind selectedKind() const { return m_selectedKind; }
     qint64 selectedProfileId() const { return m_selectedProfileId; }
     QString selectedDocumentId() const { return m_selectedDocumentId; }
+    QString selectedSnippetId() const { return m_selectedSnippetId; }
     QString selectedActionId() const { return m_selectedActionId; }
 
 protected:
@@ -41,12 +43,14 @@ private:
 
     ProfileStore *m_store = nullptr;
     KbDocumentStore *m_kbStore = nullptr;
+    SnippetStore *m_snippetStore = nullptr;
     QVector<PaletteAction> m_actions;
     QVector<PaletteEntry> m_entries;
     // 打开时各读一次，输入过程中不再扫：KbDocumentStore::listDocuments() 是
     // 目录扫描 + sidecar 解析，每敲一个字都扫一遍，文档一多输入就卡了。
     QVector<ConnectionProfile> m_profiles;
     QVector<KbDocument> m_documents;
+    QVector<Snippet> m_snippets;
     QHash<qint64, QString> m_groupNames;
 
     QLineEdit *m_search = nullptr;
@@ -55,5 +59,6 @@ private:
     ResultKind m_selectedKind = ResultKind::None;
     qint64 m_selectedProfileId = 0;
     QString m_selectedDocumentId;
+    QString m_selectedSnippetId;
     QString m_selectedActionId;
 };

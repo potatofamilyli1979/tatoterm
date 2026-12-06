@@ -21,9 +21,13 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
 #include "ai/aipanel.h"
+#include "app/snippetprompt.h"
 #include "app/trayicon.h"
 #include "app/shortcutregistry.h"
+#include "core/snippetstore.h"
 #include "style/theme.h"
 #include "terminal/experimental/termwidget.h"
 
@@ -369,6 +373,23 @@ void TerminalSessionBase::insertAssistantCommand(const QString &command)
     m_term->setFocus();
 }
 
+bool TerminalSessionBase::insertCommandText(const QString &text)
+{
+    if (m_term == nullptr || text.isEmpty())
+        return false;
+    m_term->insertText(text);
+    m_term->setFocus();
+    return true;
+}
+
+void TerminalSessionBase::insertSnippet(const Snippet &snippet)
+{
+    QHash<QString, QString> values;
+    if (!promptSnippetValues(snippet, this, &values))
+        return;
+    insertCommandText(renderSnippet(snippet.command, values));
+}
+
 void TerminalSessionBase::configureAndStart(const LaunchParams &params)
 {
     setTitleInternal(params.initialTitle);
@@ -496,6 +517,36 @@ void TerminalSessionBase::showContextMenu(const QPoint &pos)
                 m_aiPanel->prefillQuestion(tr("解释这段内容，如果是报错请给出修复命令。"));
             });
         }
+    }
+
+    // 命令片段：全局一份 store，右键就能插。列表只放前 20 条，再多就引导去
+    // 管理窗口——一个右键菜单里塞几百条片段没法用。
+    if (m_snippetStore != nullptr) {
+        menu.addSeparator();
+        QMenu *snippets = menu.addMenu(tr("命令片段"));
+        snippets->setToolTipsVisible(true);
+        QVector<Snippet> list = m_snippetStore->snippets();
+        std::sort(list.begin(), list.end(), [](const Snippet &a, const Snippet &b) {
+            return a.name.localeAwareCompare(b.name) < 0;
+        });
+        const int shown = qMin(list.size(), 20);
+        for (int i = 0; i < shown; ++i) {
+            const Snippet snippet = list.at(i);
+            QAction *action = snippets->addAction(snippet.name);
+            if (!snippet.description.isEmpty())
+                action->setToolTip(snippet.description);
+            connect(action, &QAction::triggered, this, [this, snippet]() { insertSnippet(snippet); });
+        }
+        if (list.isEmpty()) {
+            QAction *empty = snippets->addAction(tr("还没有片段"));
+            empty->setEnabled(false);
+        } else if (list.size() > shown) {
+            QAction *more = snippets->addAction(tr("还有 %1 条…").arg(list.size() - shown));
+            connect(more, &QAction::triggered, this, [this]() { emit manageSnippetsRequested(); });
+        }
+        snippets->addSeparator();
+        QAction *manage = snippets->addAction(tr("管理命令片段…"));
+        connect(manage, &QAction::triggered, this, [this]() { emit manageSnippetsRequested(); });
     }
 
     appendContextMenuActions(&menu);

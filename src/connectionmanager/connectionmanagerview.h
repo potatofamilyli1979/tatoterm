@@ -68,6 +68,8 @@ public:
     // 命令面板（Ctrl+K）的三个人口：直接打开某篇文档、打开知识库页、新建连接。
     void openKnowledgeDocument(const QString &documentId);
     void openKnowledgeBase();
+    // 用现成 markdown 新建一篇知识库文档（命令片段导出用）。
+    void openKnowledgeBaseWithContent(const QString &title, const QString &markdown);
     void newConnection();
 
     // 团队/成员数据的真源（团队页在那里读，远程协助的"邀请谁"也从这里取）。

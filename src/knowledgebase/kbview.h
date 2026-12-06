@@ -36,6 +36,10 @@ public slots:
     // 不这么做的话残留的筛选/搜索会把目标文档挡在模型外，selectDocument()
     // 等于什么都没发生。
     void openDocument(const QString &id);
+    // 用现成的正文新建一篇文档（命令片段导出到知识库用；跟
+    // createDocumentFromHost() 的区别是正文不套代码围栏，直接按 markdown
+    // 存——片段导出的是一小段结构化的笔记，不是终端原始选区）。
+    void createDocumentWithContent(const QString &title, const QString &markdown);
 
     // 终端右键"保存到知识库"：标题预填"来源主机 时间"，选中的文字直接写进
     // 正文(多行时套一层 ``` 围栏，避免被当成 markdown 语法误渲染)，新建、

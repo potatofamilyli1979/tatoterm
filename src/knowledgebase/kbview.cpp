@@ -175,3 +175,12 @@ void KbView::openDocument(const QString &id)
     m_docListPanel->reload();
     m_docListPanel->selectDocument(id);
 }
+
+void KbView::createDocumentWithContent(const QString &title, const QString &markdown)
+{
+    const QString id = m_store->createDocument(title);
+    m_store->saveBody(id, markdown);
+    refresh();
+    m_focusTitleOnNextOpen = true;
+    m_docListPanel->selectDocument(id);
+}

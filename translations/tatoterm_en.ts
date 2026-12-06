@@ -3233,6 +3233,32 @@ New fingerprint: %2</translation>
         <source>打开设置…</source>
         <translation>Open settings…</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1145"/>
+        <source>管理命令片段…</source>
+        <translation>Manage snippets…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1145"/>
+        <source>保存、参数化、插入终端</source>
+        <translation>Save, parameterize, and insert into the terminal</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1172"/>
+        <source>命令片段</source>
+        <translation>Command snippets</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1173"/>
+        <source>当前没有终端标签，命令已复制到剪贴板。</source>
+        <translation>No terminal tab is open; the command was copied to the clipboard.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1231"/>
+        <source>命令片段 · %1</source>
+        <translation>Command snippet · %1</translation>
+    </message>
 </context>
 <context>
     <name>SettingsAboutPage</name>
@@ -6567,6 +6593,27 @@ This may also be a man-in-the-middle. Continue?</translation>
         <source>命令%1 · 耗时 %2 秒</source>
         <translation>Command %1 · took %2 s</translation>
     </message>
+
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="526"/>
+        <source>命令片段</source>
+        <translation>Command snippets</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="541"/>
+        <source>还没有片段</source>
+        <translation>No snippets yet</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="544"/>
+        <source>还有 %1 条…</source>
+        <translation>%1 more…</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="548"/>
+        <source>管理命令片段…</source>
+        <translation>Manage snippets…</translation>
+    </message>
 </context>
 <context>
     <name>TopBar</name>
@@ -7414,6 +7461,12 @@ Download link: %1</translation>
         <source>知识库</source>
         <translation>Knowledge base</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="26"/>
+        <source>片段</source>
+        <translation>Snippets</translation>
+    </message>
 </context>
 <context>
     <name>CommandPaletteDialog</name>
@@ -7426,6 +7479,188 @@ Download link: %1</translation>
         <location filename="../src/app/commandpalette.cpp" line="54"/>
         <source>搜索连接 / 知识库 / 动作…（group:xxx proto:ssh）</source>
         <translation>Search connections, knowledge base, and actions… (group:xxx proto:ssh)</translation>
+    </message>
+
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="61"/>
+        <source>搜索连接 / 知识库 / 片段 / 动作…（group:xxx proto:ssh）</source>
+        <translation>Search connections, knowledge base, snippets, and actions… (group:xxx proto:ssh)</translation>
+    </message>
+</context>
+<context>
+    <name>SnippetDialog</name>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="35"/>
+        <source>命令片段</source>
+        <translation>Command snippets</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="42"/>
+        <source>命令里可以用 {{变量}} 或 {{变量:默认值}}；插入只写进终端输入行，不自动执行。片段存在本地，要共享给团队用「存到知识库」再设共享范围。</source>
+        <translation>Command templates can use {{variable}} or {{variable:default}}. Inserting only writes to the terminal input line; nothing runs automatically. Snippets are stored locally — to share one with your team, use Save to knowledge base and set its sharing scope there.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="58"/>
+        <source>过滤片段…</source>
+        <translation>Filter snippets…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="63"/>
+        <source>新建</source>
+        <translation>New</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="74"/>
+        <source>片段名称（必填）</source>
+        <translation>Snippet name (required)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="76"/>
+        <source>标签，空格分隔</source>
+        <translation>Tags, space-separated</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="81"/>
+        <source>一句话说明（可选）</source>
+        <translation>One-line description (optional)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="99"/>
+        <source>保存</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="102"/>
+        <source>删除</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="106"/>
+        <source>插入终端</source>
+        <translation>Insert into terminal</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="109"/>
+        <source>复制命令</source>
+        <translation>Copy command</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="112"/>
+        <source>存到知识库…</source>
+        <translation>Save to knowledge base…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="115"/>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="236"/>
+        <source>名称和命令都不能为空。</source>
+        <translation>Name and command cannot be empty.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="246"/>
+        <location filename="../src/app/snippetdialog.cpp" line="251"/>
+        <source>已保存。</source>
+        <translation>Saved.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="263"/>
+        <source>删除片段</source>
+        <translation>Delete snippet</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="264"/>
+        <source>要删除「%1」吗？本地删除，不影响已经存到知识库的内容。</source>
+        <translation>Delete "%1"? This only removes the local snippet; copies already in the knowledge base are unaffected.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="272"/>
+        <source>已删除。</source>
+        <translation>Deleted.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="279"/>
+        <source>先保存这个片段（名称和命令都要填）。</source>
+        <translation>Save this snippet first (both the name and the command are required).</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="289"/>
+        <source>已插入到终端输入行。</source>
+        <translation>Inserted into the terminal input line.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="292"/>
+        <source>当前没有可插入的终端，先切到一个终端标签。</source>
+        <translation>There is no terminal to insert into; switch to a terminal tab first.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="300"/>
+        <source>命令还是空的。</source>
+        <translation>The command is still empty.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="307"/>
+        <source>已复制到剪贴板。</source>
+        <translation>Copied to the clipboard.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="316"/>
+        <source>没有接上知识库。</source>
+        <translation>The knowledge base is not connected.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="320"/>
+        <source>已存到知识库；在知识库里设置共享范围就能给团队看。</source>
+        <translation>Saved to the knowledge base; set its sharing scope there to show it to your team.</translation>
+    </message>
+</context>
+<context>
+    <name>SnippetPrompt</name>
+    <message>
+        <location filename="../src/app/snippetprompt.cpp" line="25"/>
+        <source>填写片段参数 · %1</source>
+        <translation>Snippet parameters · %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetprompt.cpp" line="32"/>
+        <source>插入到终端输入行，不会自动执行。</source>
+        <translation>Inserts into the terminal input line; nothing runs automatically.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetprompt.cpp" line="56"/>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetprompt.cpp" line="59"/>
+        <source>插入</source>
+        <translation>Insert</translation>
+    </message>
+</context>
+<context>
+    <name>SnippetStore</name>
+    <message>
+        <location filename="../src/core/snippetstore.cpp" line="81"/>
+        <source>片段文件不是合法的 JSON</source>
+        <translation>The snippet file is not valid JSON</translation>
+    </message>
+    <message>
+        <location filename="../src/core/snippetstore.cpp" line="115"/>
+        <source>建不了片段目录 %1</source>
+        <translation>Could not create the snippet directory %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/snippetstore.cpp" line="161"/>
+        <location filename="../src/core/snippetstore.cpp" line="181"/>
+        <source>名称和命令都不能为空</source>
+        <translation>Name and command cannot be empty</translation>
+    </message>
+    <message>
+        <location filename="../src/core/snippetstore.cpp" line="186"/>
+        <source>片段不存在</source>
+        <translation>The snippet does not exist</translation>
     </message>
 </context>
 </TS>

@@ -23,10 +23,12 @@ int kindPriority(PaletteEntryKind kind)
     switch (kind) {
     case PaletteEntryKind::Action:
         return 0;
-    case PaletteEntryKind::Connection:
+    case PaletteEntryKind::Snippet:
         return 1;
-    case PaletteEntryKind::KnowledgeDocument:
+    case PaletteEntryKind::Connection:
         return 2;
+    case PaletteEntryKind::KnowledgeDocument:
+        return 3;
     }
     return 3;
 }
@@ -45,6 +47,7 @@ QString connectionEndpoint(const ConnectionProfile &profile)
 QVector<PaletteEntry> buildPaletteEntries(const QString &query, const QVector<ConnectionProfile> &profiles,
                                           const QHash<qint64, QString> &groupNames,
                                           const QVector<KbDocument> &documents,
+                                          const QVector<Snippet> &snippets,
                                           const QVector<PaletteAction> &actions)
 {
     const SearchQuery parsed = parseSearchQuery(query);
@@ -84,6 +87,48 @@ QVector<PaletteEntry> buildPaletteEntries(const QString &query, const QVector<Co
         else
             entry.score = 60;
         entries.append(entry);
+    }
+
+    // ── 命令片段 ──
+    // 空查询给最近改过的几段（片段比连接更"手上常用"）；有关键词时标题、
+    // 说明、标签、命令正文都参与匹配——"df" 这种词大概率只在命令里。
+    QVector<Snippet> snippetList = snippets;
+    std::sort(snippetList.begin(), snippetList.end(), [](const Snippet &a, const Snippet &b) {
+        return a.updatedAt > b.updatedAt;
+    });
+    constexpr int kRecentSnippetLimit = 8;
+    int snippetsAdded = 0;
+    for (const Snippet &snippet : snippetList) {
+        if (emptyQuery && snippetsAdded >= kRecentSnippetLimit)
+            break;
+        const QString haystack = snippet.name + QLatin1Char('\n') + snippet.description + QLatin1Char('\n')
+                                 + snippet.tags.join(QLatin1Char(' ')) + QLatin1Char('\n') + snippet.command;
+        if (!emptyQuery) {
+            if (terms.isEmpty() || !containsAll(terms, haystack.toCaseFolded()))
+                continue;
+        }
+        PaletteEntry entry;
+        entry.kind = PaletteEntryKind::Snippet;
+        entry.id = snippet.id;
+        entry.title = snippet.name;
+        // 行首已经有「片段」类别标签，这里只放标签。
+        entry.subtitle = snippet.tags.isEmpty()
+                             ? QString()
+                             : QStringLiteral("#%1").arg(snippet.tags.join(QStringLiteral(" #")));
+        if (emptyQuery) {
+            entry.score = 90 - snippetsAdded;
+        } else {
+            const QString foldedTitle = snippet.name.toCaseFolded();
+            const QString first = terms.value(0);
+            if (foldedTitle.startsWith(first))
+                entry.score = 88;
+            else if (foldedTitle.contains(first))
+                entry.score = 78;
+            else
+                entry.score = 50;
+        }
+        entries.append(entry);
+        ++snippetsAdded;
     }
 
     // ── 连接 ──

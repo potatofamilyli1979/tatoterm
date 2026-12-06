@@ -1,10 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有二十五个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有二十七个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
 `upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
 `kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
-`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
@@ -71,13 +71,42 @@ QT_QPA_PLATFORM=offscreen /tmp/tunnel_rules
 
 真的"连上自动启动并过通道回显"在 `tools/tunnel-tests/`，那个要一个能跑的 sshd。
 
+## `snippets.cpp` —— 命令片段模型与本地存储
+
+P1-3 的底层：`core/snippet.*` 解析/渲染 `{{变量}}` / `{{变量:默认值}}`，
+`core/snippetstore.*` 把片段存在一个 JSON 文件里（QSaveFile 原子写）。测试覆盖：
+没有占位符、变量按出现顺序去重、显式值覆盖默认值、缺值保留占位符、不像变量名
+的花括号不动；CRUD、创建时间保留、删除、持久化后重载、坏 JSON 当空且之后还能
+写、缺 id 的手工文件自动补一个。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/snippets.cpp /tmp/snippets
+QT_QPA_PLATFORM=offscreen /tmp/snippets
+```
+
+终端插入/右键菜单/管理窗口是界面链路，没放进单测；命令面板那一路在
+`command_palette.cpp` 里覆盖。
+
+## `terminal_snippet_insert.cpp` —— 片段插入不自动执行
+
+P1-3 的终端侧：`TermWidget::insertText()` 现在支持多行，整段包在 bracketed
+paste 里送进输入行，换行是 paste 负载的一部分，**没有回车（0x0D）**。测试不连
+shell：TermWidget 起外部字节流模式，先喂 `\x1b[?2004h` 打开 bracketed paste，
+再拦 `outgoingData` 检查——多行内容原样、200~/201~ 标记成对、无 `\r`、末尾
+换行被裁掉、单行同样不执行、纯空白不产生输出。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/terminal_snippet_insert.cpp /tmp/terminal_snippet_insert
+QT_QPA_PLATFORM=offscreen /tmp/terminal_snippet_insert
+```
+
 ## `command_palette.cpp` —— 全局命令面板的合并/排序
 
-P1-2 的底层：`app/paletteentries.*` 把连接、知识库文档、动作三路来源合并成
-一张带分数的结果表，面板只负责画。测试不构造 QWidget，直接喂数据，覆盖：
+P1-2 的底层（P1-3 把片段接成了第四路来源）：`app/paletteentries.*` 把连接、
+知识库文档、命令片段、动作合并成一张带分数的结果表，面板只负责画。测试不构造 QWidget，直接喂数据，覆盖：
 空查询的启动器顺序（动作→连接→按更新时间倒序的最近文档）、名字开头命中排在
 主机/标签命中前面、`group:`/`proto:` 结构化过滤只作用于连接、文档分类/标签/
-摘要也能命中、无匹配返回空、结果截断到 80 条。
+摘要也能命中、片段按命令正文命中、无匹配返回空、结果截断到 80 条。
 
 ```bash
 tools/build_against_app.sh tools/unit-tests/command_palette.cpp /tmp/command_palette

@@ -133,6 +133,12 @@ public:
     virtual int tunnelCount() const { return 0; }
     virtual void showTunnels() {}
 
+    // 命令片段插入：只有终端类会话能接。**只写进输入行，不自动执行**。
+    // 返回 false = 这个会话不支持（远程桌面/连接 tab），调用方自己决定
+    // 退回复制还是提示。
+    virtual bool supportsCommandInsertion() const { return false; }
+    virtual bool insertCommandText(const QString &) { return false; }
+
     // 会话内监控（无 agent）的状态栏摘要，只有 SSH 会话有内容：
     // "CPU 12% · 内存 38% · 磁盘 61% · ↑ 1.2 KB/s ↓ 3.4 KB/s"。
     // 空 = 不显示（没连上、服务器禁止 exec、或者还没采到第二个样本）。

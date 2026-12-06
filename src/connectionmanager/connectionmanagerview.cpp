@@ -347,6 +347,12 @@ void ConnectionManagerView::openKnowledgeBase()
     switchToKnowledgeBaseView();
 }
 
+void ConnectionManagerView::openKnowledgeBaseWithContent(const QString &title, const QString &markdown)
+{
+    switchToKnowledgeBaseView();
+    m_kbView->createDocumentWithContent(title, markdown);
+}
+
 void ConnectionManagerView::newConnection()
 {
     handleNewConnection();

@@ -9,6 +9,8 @@
 
 #include "app/sessionlayout.h"
 
+#include "core/snippet.h"
+#include "core/snippetstore.h"
 #include "knowledgebase/kbdocumentstore.h"
 #include "style/theme.h"
 
@@ -209,12 +211,19 @@ private:
     // Ctrl+K 里选中"动作"类结果之后执行。放在这里而不是把 lambda 塞进
     // showQuickConnect()：动作会越来越多，集中一处方便对照快捷键表。
     void runPaletteAction(const QString &id);
+    // 命令片段的全局管理窗口 / 往当前终端插入 / 导出到知识库。
+    void showSnippetManager();
+    bool insertIntoActiveTerminal(const QString &command);
+    void exportSnippetToKnowledgeBase(const Snippet &snippet);
+    // 给终端会话接上片段 store 和管理入口（wireSession() 里调）。
+    void wireSnippets(SessionView *view);
 
     ProfileStore *m_store = nullptr;
     CredentialStore *m_credentials = nullptr;
     TrustStore *m_trustStore = nullptr;
     SyncClient *m_syncClient = nullptr;
     KbDocumentStore m_kbStore; // 知识库本地存储，构造时 open()，见 .cpp
+    SnippetStore m_snippetStore; // 命令片段（默认路径，构造时加载）
     TopBar *m_topBar = nullptr;
     QTimer *m_layoutSaveTimer = nullptr;
     void scheduleLayoutSave();

@@ -22,6 +22,14 @@ Intel/Apple Silicon 双架构）；签名、公证、菜单栏和自动更新仍
   菜单用 QAction 的 About/Preferences/QuitRole。动作清单有单测；**实际菜单栏
   仍需 macOS 实机确认**。
 
+## 构建验证记录
+
+2026-12-06 通过 GitHub Actions（run `47636951004`，workflow_dispatch）在
+`macos-15` / `macos-15-intel` 两个 runner 上编译成功并产出 dmg，**未签名
+（ad-hoc）**；同一次修掉了 clang 下终端搜索选区的 `int` 窄化编译错误
+（`4a17d58`）。这证明 macOS 分支（包括菜单栏、LaunchAgent 代码）能编译、
+macdeployqt 能出包，但不等于已做运行时验收。
+
 ## 签名 + 公证（需要 GitHub Secrets）
 
 在仓库 Settings → Secrets and variables → Actions 配：

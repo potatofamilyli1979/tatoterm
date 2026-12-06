@@ -37,6 +37,8 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-06 · **P2-5 macOS 未签名构建通过**：GitHub Actions run `47636951004`（arm64/x86_64）编译 + macdeployqt 出 dmg 成功，修掉 clang 的 `termwidget.cpp` 搜索选区窄化错误（`4a17d58`）。未签名/未公证，只证明能编译出包，运行时和签名仍需 Mac/证书。
+
 - 2026-12-06 · **P2-5 平台补齐（三）**：新增 `packaging/windows/sign_authenticode.py`（signtool 命令构造/执行、证书指纹/PFX+环境变量密码、RFC3161 时间戳、密码脱敏、--dry-run）和 6 条 Python 单测；PORTING_WINDOWS 补签名顺序（Authenticode → Ed25519）和用法。**仍未实际签名**：需要 Windows + CA 证书；macOS/Windows 实机验收、dmg 自动更新、WSL 集成仍未完成。
 
 - 2026-12-06 · **P2-5 平台补齐（二）**：补 macOS 原生菜单栏（`app/platformmenu.*` + SessionWindow 的 Q_OS_MACOS 分支：应用菜单 About/Preferences/Quit、文件/显示/窗口），动作清单/角色有单测；PORTING_MACOS 更新。仍未在 macOS 实机验证菜单栏，dmg 自动安装、Windows 签名/WSL 仍未完成。验证：`platform_ui.cpp` 菜单结构/角色。

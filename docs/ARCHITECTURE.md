@@ -1194,3 +1194,59 @@ SSH 的 known_hosts 由 libssh 维护；这一轮补的是"变化时到底让用
 - `tools/host-key-tests/run_host_key_e2e.sh`：先记录 host key A，停掉 sshd
   换 host key B 在同一端口重启，known_hosts 仍是 A；`SshWorker` 报 Changed，
   取到非空旧指纹且与新指纹不同；拒绝后连接失败。
+
+## 19. 密钥口令管理与硬件密钥可见性（P2 安全，2026-12-06）
+
+### 口令统一管理
+
+- 加密私钥的口令本来就存在系统密钥链，key 是
+  `sshkeymanager::passphraseRef(privatePath)`；这一轮把它做成可见、可管理的：
+  - SSH 密钥页多一列「口令」：未加密 `—`，加密显示「已保存/未保存」；
+  - 「设置口令…」：输入后用 `sshkeymanager::inspect()` 验证，验证通过才写入
+    密钥链；不通过不覆盖旧值；
+  - 「忘记口令」：从密钥链删除，并说明下次连接要重新输入/导入；
+  - 保存口令后重新 `inspect()`，加密私钥也能显示真实类型/指纹。
+- 连接认证失败且配置了私钥但没有密码时，错误文案直接指向「设置 › 安全与
+  密钥链 › SSH 密钥」或 ssh-agent，避免只留一句 Access denied。
+
+### SSH agent / FIDO2 可见性
+
+`ssh/sshagent.*`：
+
+- `ssh-add -L` 列出 agent 公钥，解析 type/base64/comment；
+- 用 `ssh-keygen -lf -` 逐把算 SHA256 指纹（失败留空）；
+- `sk-ssh-*` / `sk-ecdsa-*` 标为硬件密钥；
+- agent 没起来/没密钥时返回空并给出原因，不弹错误。
+
+密钥页下方展示这些公钥，提示 FIDO2/SK 私钥在硬件里、需要先 `ssh-add`。
+
+### 已知限制：libssh 的 agent 认证
+
+实测 libssh 0.12.2（Debian）在本机：
+
+- 起一个临时 `ssh-agent`，加入一次性 ED25519 client key（authorized_keys
+  里同一把公钥），用 `SshWorker` 不配私钥路径连接私有 sshd；
+- `ssh_userauth_agent()` 返回 `SSH_AUTH_DENIED`，`ssh_userauth_publickey_auto()`
+  同样；sshd 日志里没有 agent key 的认证尝试；
+- 显式设置 `SSH_OPTIONS_IDENTITY_AGENT`、`ssh_set_agent_socket()`（阻塞/
+  非阻塞 Unix socket）、先 `ssh_userauth_none()` 都无改善；
+- 换成 RSA client key 仍然失败。
+
+因此**当前版本不能宣称 FIDO2/硬件密钥可以登录**：本轮只交付 agent 公钥
+可见性、密钥口令管理。要真正支持硬件密钥，需要在后端层面做决定，可选：
+
+1. 给 libssh 的 agent 路径提 issue/升级，确认 0.12.2 的 agent 认证为何
+   不发送 agent identity；
+2. 为硬件密钥 profile 增加 OpenSSH 子进程传输（会失去 libssh 的 SFTP/
+   监控/AI 工具同连接能力，需要单独设计）；
+3. 换用支持 SK 签名的 SSH 后端。
+
+在这些方案落地前，界面提示写的是"硬件密钥连接可能失败，请先用连接测试
+确认"，不误导用户。
+
+### 验证
+
+`tools/unit-tests/ssh_agent.cpp`：普通/sk-ssh/sk-ecdsa 公钥解析、硬件类型
+判断、完整公钥行保留；`listKeys()` 在没有 agent 时返回空/错误一致。
+密钥页的口令状态/设置/忘记是界面链路，靠手动/截图验证（会访问系统
+密钥链，未放进无头单测）。

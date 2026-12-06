@@ -215,6 +215,8 @@ add_executable(tatoterm
     src/ssh/sshjumpauth.h
     src/ssh/sshworker.cpp
     src/ssh/sshworker.h
+    src/ssh/sshagent.cpp
+    src/ssh/sshagent.h
     src/ssh/tunneldialog.h
     src/ssh/tunneldialog.cpp
     src/ssh/tunnelmanager.h

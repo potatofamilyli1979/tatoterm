@@ -5883,6 +5883,108 @@
         <source>安装命令已复制到剪贴板，在目标服务器的终端里粘贴执行即可。</source>
         <translation>安裝指令已複製，請在目標伺服器的終端機貼上執行。</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="38"/>
+        <source>口令</source>
+        <translation>口令</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="67"/>
+        <source>设置口令…</source>
+        <translation>設定口令…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="71"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="316"/>
+        <source>忘记口令</source>
+        <translation>忘記口令</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="83"/>
+        <source>SSH Agent / 硬件密钥（FIDO2）</source>
+        <translation>SSH Agent / 硬體金鑰（FIDO2）</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="94"/>
+        <source>注释</source>
+        <translation>註解</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="104"/>
+        <source>刷新 agent 列表</source>
+        <translation>重新整理 agent 清單</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="183"/>
+        <source>已保存</source>
+        <translation>已儲存</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="183"/>
+        <source>未保存</source>
+        <translation>未儲存</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="187"/>
+        <source>口令已存入系统密钥链，连接时自动使用</source>
+        <translation>口令已存入系統鑰匙圈，連線時自動使用。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="188"/>
+        <source>私钥有口令但没有保存；点「设置口令…」</source>
+        <translation>私鑰有口令但沒有儲存；點「設定口令…」。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="283"/>
+        <source>设置私钥口令</source>
+        <translation>設定私鑰口令</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="283"/>
+        <source>输入 %1 的口令：</source>
+        <translation>輸入 %1 的口令：</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="288"/>
+        <source>口令不能为空</source>
+        <translation>口令不能為空</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="289"/>
+        <source>要清除已保存的口令，请用「忘记口令」。</source>
+        <translation>要清除已儲存的口令，請用「忘記口令」。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="295"/>
+        <source>口令验证失败</source>
+        <translation>口令驗證失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="317"/>
+        <source>从系统密钥链删除 %1 的口令？下次连接需要重新输入/导入。</source>
+        <translation>從系統鑰匙圈刪除 %1 的口令？下次連線需要重新輸入/匯入。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="352"/>
+        <source>SSH agent 不可用：%1</source>
+        <translation>SSH agent 無法使用：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="354"/>
+        <source>SSH agent 里没有密钥。FIDO2/SK 密钥的私钥在硬件里，需要先加入 ssh-agent（例如 ssh-add ~/.ssh/id_ed25519_sk）。注意：当前 libssh 后端的 agent 认证在部分环境仍不可用，硬件密钥连接可能失败，请先用连接测试确认。</source>
+        <translation>SSH agent 裡沒有金鑰。FIDO2/SK 金鑰的私鑰在硬體裡，需要先加入 ssh-agent（例如 ssh-add ~/.ssh/id_ed25519_sk）。注意：目前 libssh 後端的 agent 認證在部分環境仍無法使用，硬體金鑰連線可能失敗，請先用連線測試確認。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="359"/>
+        <source>agent 里有 %1 把密钥%2。FIDO2/SK 的私钥在硬件里；当前 libssh 后端的 agent 认证仍有限制，硬件密钥连接可能失败。</source>
+        <translation>agent 裡有 %1 把金鑰%2。FIDO2/SK 的私鑰在硬體裡；目前 libssh 後端的 agent 認證仍有限制，硬體金鑰連線可能失敗。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sshkeysdialog.cpp" line="362"/>
+        <source>（含硬件密钥）</source>
+        <translation>（含硬體金鑰）</translation>
+    </message>
 </context>
 <context>
     <name>SshSession</name>
@@ -6398,6 +6500,12 @@
         <location filename="../src/ssh/sshworker.cpp" line="705"/>
         <source>读取命令输出失败：%1</source>
         <translation>讀取指令輸出失敗：%1</translation>
+    </message>
+
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="652"/>
+        <source>认证失败：%1。如果私钥有口令，请到 设置 › 安全与密钥链 › SSH 密钥 里设置口令，或把密钥加入 ssh-agent（FIDO2/SK 需要 agent）。</source>
+        <translation>認證失敗：%1。如果私鑰有口令，請到 設定 › 安全與鑰匙圈 › SSH 金鑰 裡設定口令，或把金鑰加入 ssh-agent（FIDO2/SK 需要 agent）。</translation>
     </message>
 </context>
 <context>
@@ -9252,6 +9360,19 @@
         <location filename="../src/app/hostkeydialog.cpp" line="103"/>
         <source>仍然继续</source>
         <translation>仍然繼續</translation>
+    </message>
+</context>
+<context>
+    <name>SshAgent</name>
+    <message>
+        <location filename="../src/ssh/sshagent.cpp" line="43"/>
+        <source>无法运行 ssh-add（系统没有 OpenSSH 客户端？）</source>
+        <translation>無法執行 ssh-add（系統沒有 OpenSSH 用戶端？）</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshagent.cpp" line="53"/>
+        <source>ssh-agent 不可用（SSH_AUTH_SOCK 没有设置？）</source>
+        <translation>ssh-agent 無法使用（SSH_AUTH_SOCK 沒有設定？）</translation>
     </message>
 </context>
 </TS>

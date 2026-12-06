@@ -37,6 +37,7 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-06 · **P2 安全 · 密钥口令统一管理 + 硬件密钥可见性**：SSH 密钥页新增「口令」列（已保存/未保存）、「设置口令…」「忘记口令」，口令仍存系统密钥链；加密私钥在保存口令后可正常列出指纹。新增 SSH agent 区，列出 `ssh-add -L` 的公钥、指纹、注释，`sk-` 前缀标为硬件密钥（FIDO2/SK），并说明通过 agent 使用。**FIDO2 认证目前受 libssh 后端限制**：实测 libssh 0.12.2 的 `ssh_userauth_agent()` 对临时 agent（ED25519 和 RSA 都试过）返回 DENIED，`ssh_userauth_publickey_auto()` 同样；当前无硬件设备可进一步验证，故本轮只交付 agent 密钥可见性/口令管理，不宣称硬件密钥已可登录。验证：`tools/unit-tests/ssh_agent.cpp`（agent 公钥解析/硬件类型）；密钥页手动/截图。
 - 2026-12-06 · **P2 安全 · 主机指纹变化强提示**：`HostKeyDialog` 在 SSH 指纹变化时并列展示本地旧指纹和服务器新指纹；默认「拒绝」，**必须勾选"已通过可信渠道核对"才能继续**；更新 known_hosts 还要单独勾选（默认不更新，避免把警告永久消掉）。首次连接仍可默认继续并记住。旧指纹从 known_hosts 逐行用 `ssh_known_hosts_parse_line()` 匹配（支持 `[host]:port`/通配符/哈希条目），修复了 `SSH_KNOWN_HOSTS_OK` 与 `SSH_OK` 常量混淆导致旧指纹永远为空的问题。决策（Changed/Other）通过 `SshSession::hostKeyDecision` 写入 TrustStore 的 `fingerprint_audit_log`，设置页审计日志可见。验证：`tools/unit-tests/host_key_dialog.cpp`、`fingerprint_audit.cpp`、`tools/host-key-tests/run_host_key_e2e.sh`（换 sshd host key 后真的报 Changed + 旧/新指纹）
 
 - 2026-12-06 · **修：关闭命令面板导致整个 app 退出**：焦点环把 overlay 挂到焦点控件所在窗口，焦点进命令面板时它成了弹窗子控件；弹窗关闭析构时焦点切回主窗口，`focusChanged` 在析构过程中调 `attachTo()` 踩到正在销毁的窗口 -> SIGSEGV。改为焦点环不往 QDialog 里挂，并补 QPointer 空保护、目标 destroyed 时 detach。验证：`tools/unit-tests/focus_ring_dialog.cpp`、真窗口里 Ctrl+K -> Esc 不再退出。

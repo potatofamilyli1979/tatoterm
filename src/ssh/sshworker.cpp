@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QtGlobal>
 #include <QDebug>
 #include <QDir>
 #include <QDirIterator>
@@ -376,6 +377,7 @@ bool SshWorker::doConnect(QString *error)
     // 拖死（ssh_connect() 是阻塞的，requestStop() 也打断不了它）。
     long connectTimeoutSec = 10;
     ssh_options_set(m_session, SSH_OPTIONS_TIMEOUT, &connectTimeoutSec);
+
     if (m_params.port != 0) {
         unsigned int port = m_params.port;
         ssh_options_set(m_session, SSH_OPTIONS_PORT, &port);
@@ -611,9 +613,17 @@ bool SshWorker::authenticate(QString *error)
         }
     }
 
+    // 先试 ssh-agent。FIDO2/SK 密钥的私钥在硬件里，只能由 agent 签名；
+    // 注意：libssh 0.12 在当前环境实测 agent 认证返回 DENIED（普通 key 也
+    // 一样），所以硬件密钥认证目前仍受后端限制，见 docs/ARCHITECTURE.md
+    // 的 P2 安全一节；这条调用保留给支持 agent 的 libssh/agent 组合。
+    int rc = ssh_userauth_agent(m_session, nullptr);
+    if (rc == SSH_AUTH_SUCCESS)
+        return true;
+
     // 顺序跟 OpenSSH 客户端一致：先公钥（agent 和 ~/.ssh 里的默认 key、以及
     // 上面 ADD_IDENTITY 加进去的那个），再密码。公钥能过就不会去问密码。
-    int rc = ssh_userauth_publickey_auto(m_session, nullptr, nullptr);
+    rc = ssh_userauth_publickey_auto(m_session, nullptr, nullptr);
     if (rc == SSH_AUTH_SUCCESS)
         return true;
 
@@ -636,7 +646,15 @@ bool SshWorker::authenticate(QString *error)
     if (rc == SSH_AUTH_SUCCESS)
         return true;
 
-    *error = tr("认证失败：%1").arg(sshError(m_session));
+    if (!m_params.privateKeyPath.isEmpty() && m_params.password.isEmpty()) {
+        // 加密私钥没保存口令时，所有认证方式都会失败；直接给出可操作的入口，
+        // 而不是只留一句 "Access denied"。
+        *error = tr("认证失败：%1。如果私钥有口令，请到 设置 › 安全与密钥链 › SSH 密钥 "
+                    "里设置口令，或把密钥加入 ssh-agent（FIDO2/SK 需要 agent）。")
+                     .arg(sshError(m_session));
+    } else {
+        *error = tr("认证失败：%1").arg(sshError(m_session));
+    }
     return false;
 }
 

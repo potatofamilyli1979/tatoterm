@@ -25,10 +25,19 @@ private:
     void copyPublicKey();
     void copyInstallCommand();
     void updateSelection();
-    void appendRow(const SshKeyInfo &info, bool encrypted);
+    void setPassphrase();
+    void forgetPassphrase();
+    void reloadAgentKeys();
+    void appendRow(const SshKeyInfo &info, bool encrypted, bool passphraseSaved);
 
     QTableWidget *m_table = nullptr;
     QVector<SshKeyInfo> m_infos;
+    QVector<bool> m_encrypted;
+    QVector<bool> m_passphraseSaved;
     QString m_selectedPrivateKey;
+    class QTableWidget *m_agentTable = nullptr;
+    class QLabel *m_agentHint = nullptr;
+    class QPushButton *m_setPassphrase = nullptr;
+    class QPushButton *m_forgetPassphrase = nullptr;
     CredentialStore *m_credentials = nullptr;
 };

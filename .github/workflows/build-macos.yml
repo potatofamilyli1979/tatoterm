@@ -103,7 +103,7 @@ jobs:
           DMG=$(ls TatoTerm-*-macos-*.dmg)
           mkdir -p /tmp/tatoterm-dmg
           hdiutil attach "$DMG" -nobrowse -readonly -mountpoint /tmp/tatoterm-dmg
-          APP=$(find /tmp/tatoterm-dmg -maxdepth 3 -name tatoterm -type f | head -1)
+          APP=$(find /tmp/tatoterm-dmg -maxdepth 5 -name tatoterm -type f | head -1)
           test -n "$APP"
           test -x "$APP"
           plutil -lint "$(dirname "$APP")/../Info.plist"

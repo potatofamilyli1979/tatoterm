@@ -3215,6 +3215,29 @@ New fingerprint: %2</translation>
         <source>点击查看监控曲线、挂载点和 Top 进程</source>
         <translation>Click for monitor charts, mount points, and top processes</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="61"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="197"/>
+        <source>录制</source>
+        <translation>Record</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="63"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="199"/>
+        <source>录制终端输出（asciinema .cast）</source>
+        <translation>Record terminal output (asciinema .cast)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="197"/>
+        <source>● 录制中</source>
+        <translation>● Recording</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="198"/>
+        <source>正在录制终端输出，点击停止并保存</source>
+        <translation>Recording terminal output; click to stop and save</translation>
+    </message>
 </context>
 <context>
     <name>SessionWindow</name>
@@ -3426,6 +3449,17 @@ New fingerprint: %2</translation>
         <location filename="../src/app/sessionwindow.cpp" line="1110"/>
         <source>多主机 plan / apply / rollback</source>
         <translation>多主机 plan / apply / rollback</translation>
+    </message>
+
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1135"/>
+        <source>会话录制…</source>
+        <translation>Session recordings…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1135"/>
+        <source>查看、导出或删除本机会话录制</source>
+        <translation>View, export, or delete local session recordings</translation>
     </message>
 </context>
 <context>
@@ -6934,6 +6968,41 @@ This may also be a man-in-the-middle. Continue?</translation>
         <source>当前会话不支持在目标机上执行工具；AI 工具调用只对 SSH 会话开放。</source>
         <translation>This session cannot run tools on the target; AI tool calls are only available in SSH sessions.</translation>
     </message>
+
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="737"/>
+        <source>开始录制会话</source>
+        <translation>Start recording session</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="738"/>
+        <source>录制会保存终端输出（包括命令回显），可能包含敏感信息。
+密码输入不会回显，但屏幕上出现的其他密钥/令牌会被录下来。
+
+文件存在本机，权限 0600。继续吗？</source>
+        <translation>Recording saves terminal output (including command echo), which may contain sensitive information. Password input is not echoed, but other keys/tokens visible on screen will be recorded.
+
+The file stays local with mode 0600. Continue?</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="766"/>
+        <source>录制失败</source>
+        <translation>Recording failed</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="781"/>
+        <source>录制已保存</source>
+        <translation>Recording saved</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="782"/>
+        <source>文件：%1
+
+这是 asciinema 兼容的 .cast 文件，可在录制列表里导出审计 JSON。</source>
+        <translation>File: %1
+
+This is an asciinema-compatible .cast file; export audit JSON from the recording list if needed.</translation>
+    </message>
 </context>
 <context>
     <name>TopBar</name>
@@ -9373,6 +9442,212 @@ Continue?</translation>
         <location filename="../src/ssh/sshagent.cpp" line="53"/>
         <source>ssh-agent 不可用（SSH_AUTH_SOCK 没有设置？）</source>
         <translation>ssh-agent is unavailable (is SSH_AUTH_SOCK set?)</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingStore</name>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="20"/>
+        <source>%1失败：%2%3</source>
+        <translation>%1 failed: %2%3</translation>
+    </message>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="111"/>
+        <source>创建导出目录</source>
+        <translation>Create export directory</translation>
+    </message>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="119"/>
+        <source>复制录制文件</source>
+        <translation>Copy recording file</translation>
+    </message>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="138"/>
+        <source>读取录制文件</source>
+        <translation>Read recording file</translation>
+    </message>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="145"/>
+        <source>录制文件 header 损坏：%1</source>
+        <translation>Recording header is corrupted: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="176"/>
+        <source>写入审计文件</source>
+        <translation>Write audit file</translation>
+    </message>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="182"/>
+        <source>提交审计文件</source>
+        <translation>Commit audit file</translation>
+    </message>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="200"/>
+        <source>删除录制文件失败：%1</source>
+        <translation>Failed to delete recording: %1</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingsDialog</name>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="38"/>
+        <source>会话录制</source>
+        <translation>Session recordings</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="52"/>
+        <source>开始时间</source>
+        <translation>Started</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="52"/>
+        <source>会话</source>
+        <translation>Session</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="52"/>
+        <source>用户</source>
+        <translation>User</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="52"/>
+        <source>目标</source>
+        <translation>Target</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="53"/>
+        <source>时长</source>
+        <translation>Duration</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="53"/>
+        <source>大小</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="53"/>
+        <source>状态</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="69"/>
+        <source>刷新</source>
+        <translation>Refresh</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="73"/>
+        <source>导出录制…</source>
+        <translation>Export recording…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="77"/>
+        <source>导出审计 JSON…</source>
+        <translation>Export audit JSON…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="81"/>
+        <source>打开目录</source>
+        <translation>Open folder</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="85"/>
+        <source>删除</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="90"/>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="114"/>
+        <source>已完成</source>
+        <translation>Finished</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="114"/>
+        <source>未完成/异常退出</source>
+        <translation>Unfinished/crashed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="119"/>
+        <source>读取录制目录失败：%1</source>
+        <translation>Failed to read recording directory: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="121"/>
+        <source>还没有录制。打开一个终端，点状态栏的「录制」开始。文件目录：%1</source>
+        <translation>No recordings yet. Open a terminal and click "Record" in the status bar. Folder: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="125"/>
+        <source>共 %1 条录制。录制只保存终端输出，不保存按键；密码输入不会回显。目录：%2</source>
+        <translation>%1 recording(s). Recordings store terminal output only, not keystrokes; password input is not echoed. Folder: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="147"/>
+        <source>导出到目录</source>
+        <translation>Export to folder</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="152"/>
+        <location filename="../src/app/recordingsdialog.cpp" line="173"/>
+        <source>导出失败</source>
+        <translation>Export failed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="155"/>
+        <location filename="../src/app/recordingsdialog.cpp" line="176"/>
+        <source>已导出</source>
+        <translation>Exported</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="155"/>
+        <source>录制文件已复制到：%1</source>
+        <translation>Recording copied to: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="167"/>
+        <source>导出审计 JSON</source>
+        <translation>Export audit JSON</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="168"/>
+        <source>JSON 文件 (*.json)</source>
+        <translation>JSON files (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="176"/>
+        <source>审计 JSON：%1</source>
+        <translation>Audit JSON: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="184"/>
+        <source>删除录制</source>
+        <translation>Delete recording</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="185"/>
+        <source>删除这条录制及其 metadata？此操作不可撤销。</source>
+        <translation>Delete this recording and its metadata? This cannot be undone.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="191"/>
+        <source>删除失败</source>
+        <translation>Delete failed</translation>
+    </message>
+</context>
+<context>
+    <name>SessionRecorder</name>
+    <message>
+        <location filename="../src/core/sessionrecorder.cpp" line="59"/>
+        <source>创建录制目录失败：%1</source>
+        <translation>Failed to create recording directory: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/sessionrecorder.cpp" line="84"/>
+        <source>无法创建录制文件：%1（%2）</source>
+        <translation>Cannot create recording file: %1 (%2)</translation>
     </message>
 </context>
 </TS>

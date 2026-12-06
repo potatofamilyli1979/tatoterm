@@ -30,6 +30,7 @@
 #include "update/updateservice.h"
 #include "app/batchrundialog.h"
 #include "app/deploydialog.h"
+#include "app/recordingsdialog.h"
 #include "connectionmanager/connectiondialog.h"
 #include "connectionmanager/detailpanel.h"
 #include "connectionmanager/grouppanel.h"
@@ -366,6 +367,12 @@ void ConnectionManagerView::newConnection()
 void ConnectionManagerView::showBatchRun()
 {
     BatchRunDialog dialog(m_store, m_credentials, this);
+    dialog.exec();
+}
+
+void ConnectionManagerView::showRecordings()
+{
+    RecordingsDialog dialog(this);
     dialog.exec();
 }
 

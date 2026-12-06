@@ -1,7 +1,11 @@
 #include "terminal/terminalsessionbase.h"
 
+#include "core/recordingstore.h"
+
 #include <QAction>
 #include <QClipboard>
+#include <QCoreApplication>
+#include <QDir>
 #include <QDesktopServices>
 #include <QEvent>
 #include <QGuiApplication>
@@ -16,6 +20,7 @@
 #include <QTabWidget>
 #include <QLabel>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QShortcut>
 #include <QToolButton>
@@ -67,6 +72,8 @@ TerminalSessionBase::TerminalSessionBase(CredentialStore *credentials, QWidget *
 TerminalSessionBase::~TerminalSessionBase()
 {
     m_finishHandled = true;
+    // 会话被关掉时把录像收尾（写 meta/结束标记），不弹提示。
+    m_recorder.stop();
 }
 
 void TerminalSessionBase::buildUi()
@@ -132,6 +139,9 @@ void TerminalSessionBase::buildUi()
     // TermWidget 自己读同一套 QSettings 处理，这里不再逐项转发——原来那一大段
     // setTerminalFont/setColorScheme/setHistorySize... 是 QTermWidget 时代
     // 必须的，因为那个控件不认识我们的设置键。
+    connect(m_term, &TermWidget::incomingData, this, [this](const QByteArray &data) {
+        m_recorder.record(data);
+    });
     connect(m_term, &TermWidget::titleChanged, this, &TerminalSessionBase::handleTitleChanged);
     // shell 集成（OSC 133）：命令结束的退出码原样上报，状态栏据此决定要不要
     // 显示"命令失败 · 问 AI"。没有注入脚本的 shell 不会发，界面就永远不会出现。
@@ -709,4 +719,67 @@ bool TerminalSessionBase::runAssistantTool(const QString &command, AssistantTool
              tr("当前会话不支持在目标机上执行工具；AI 工具调用只对 SSH 会话开放。"));
     }
     return false;
+}
+
+bool TerminalSessionBase::isRecording() const
+{
+    return m_recorder.isRecording();
+}
+
+void TerminalSessionBase::toggleRecording()
+{
+    if (m_recorder.isRecording()) {
+        stopRecording(true);
+        return;
+    }
+    if (!m_recordingWarningShown && !QSettings().value(QStringLiteral("recordings/warned"), false).toBool()) {
+        const auto reply = QMessageBox::warning(
+            this, tr("开始录制会话"),
+            tr("录制会保存终端输出（包括命令回显），可能包含敏感信息。\n"
+               "密码输入不会回显，但屏幕上出现的其他密钥/令牌会被录下来。\n\n"
+               "文件存在本机，权限 0600。继续吗？"),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        if (reply != QMessageBox::Yes)
+            return;
+        QSettings().setValue(QStringLiteral("recordings/warned"), true);
+    }
+    m_recordingWarningShown = true;
+    startRecording();
+}
+
+void TerminalSessionBase::startRecording()
+{
+    if (m_recorder.isRecording())
+        return;
+    RecordingMetadata metadata;
+    metadata.sessionTitle = tabTitle();
+    metadata.protocol = SessionView::protocolCode(protocol());
+    metadata.user = qEnvironmentVariable("USER");
+    if (metadata.user.isEmpty())
+        metadata.user = qEnvironmentVariable("USERNAME");
+    metadata.host = recordingTarget();
+    metadata.appVersion = QCoreApplication::applicationVersion();
+    QString error;
+    const int cols = m_term != nullptr ? m_term->gridColumns() : 80;
+    const int rows = m_term != nullptr ? m_term->gridRows() : 24;
+    if (!m_recorder.start(RecordingStore::defaultDirectory(), metadata, cols, rows, &error)) {
+        QMessageBox::warning(this, tr("录制失败"), error);
+        return;
+    }
+    emit recordingChanged(true, m_recorder.filePath());
+}
+
+void TerminalSessionBase::stopRecording(bool notify)
+{
+    if (!m_recorder.isRecording())
+        return;
+    const QString path = m_recorder.filePath();
+    m_recorder.stop();
+    emit recordingChanged(false, path);
+    if (notify) {
+        QMessageBox::information(
+            this, tr("录制已保存"),
+            tr("文件：%1\n\n这是 asciinema 兼容的 .cast 文件，可在录制列表里导出审计 JSON。")
+                .arg(QDir::toNativeSeparators(path)));
+    }
 }

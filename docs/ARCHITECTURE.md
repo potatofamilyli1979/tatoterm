@@ -1250,3 +1250,54 @@ SSH 的 known_hosts 由 libssh 维护；这一轮补的是"变化时到底让用
 判断、完整公钥行保留；`listKeys()` 在没有 agent 时返回空/错误一致。
 密钥页的口令状态/设置/忘记是界面链路，靠手动/截图验证（会访问系统
 密钥链，未放进无头单测）。
+
+## 20. 会话录制与审计导出（P2-2，2026-12-06）
+
+### 格式
+
+录制写 **asciinema cast v2**：
+
+- 第一行 header：`version=2`、`width/height`、`timestamp`、`env`，外加
+  `tatoterm` 扩展字段：`user`（本机登录用户）、`host`（会话目标，
+  SSH 是 user@host:port）、`session`、`protocol`、`appVersion`、`startedAtMs`；
+- 之后每行一个事件：`[time, "o", data]`，开头和结尾各有一条 `m` marker；
+- 旁车 `<file>.cast.meta.json`：`format=tatoterm-recording-v1`、时长、事件数、
+  `finished`、结束时间、尺寸。列表页只读旁车 + header，不解析整个 cast。
+
+**只录输出，不录按键**。命令回显会出现在输出里，足够回答"执行了什么"；
+密码输入不回显，不会被录成明文。若用户在 `stty -echo` 的交互程序里输入，
+或 shell 没开回显，则命令本身可能不在录像里——这是刻意的隐私/安全取舍，
+在界面提示和文档里写明。
+
+### 写入与安全
+
+- `core/sessionrecorder.*`：
+  - 目录 `AppDataLocation/recordings`，目录 0700、文件 0600；
+  - 文件名 `yyyyMMdd-HHmmss-<sanitized-title>-<uuid8>.cast`；
+  - 终端输出可能把 UTF-8 多字节拆成多个 chunk，用有状态的
+    `QStringDecoder` 拼完整再写，避免半个字符；
+  - `stop()` 写结束 marker、flush、写旁车；析构时自动 stop（崩溃时
+    `finished=false`，列表会标"未完成/异常退出"）。
+- `core/recordingstore.*`：
+  - 扫描 `*.cast`，读 header/旁车；坏文件跳过，不让一条坏录像拖垮列表；
+  - 按开始时间倒序；
+  - `exportEntry()` 复制 cast + meta；`exportAuditJson()` 生成
+    `tatoterm-audit-v1`（header + metadata + 事件数组）；`remove()`。
+- UI：
+  - 终端状态栏「录制 / ● 录制中」，只对支持录制的会话显示；
+  - 第一次开始弹安全提示（可保存终端输出、可能含敏感信息、文件 0600），
+    默认 No；
+  - 停止时提示文件路径；
+  - `RecordingsDialog`：时间/会话/用户/目标/时长/大小/状态，导出 cast、
+    导出审计 JSON、打开目录、删除；
+  - 入口：状态栏按钮；Ctrl+K「会话录制…」。
+- 未做：自动上传/集中审计服务器、录制回放器、按键级审计。cast 可交给
+  asciinema 播放；审计 JSON 用于外部归档。
+
+### 验证
+
+- `tools/unit-tests/session_recording.cpp`：cast v2 header、who/what 元数据、
+  事件时间单调、UTF-8 分块、旁车 finished、停止后写入忽略、列表字段、
+  导出 cast/审计 JSON、删除、坏 cast 跳过。
+- `tools/unit-tests/terminal_recording.cpp`：真实 `LocalTerminalSession` 开
+  录制、执行 `echo REC-E2E-OK`、停止后 cast 含输出且元数据 finished。

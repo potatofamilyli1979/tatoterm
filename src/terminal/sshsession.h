@@ -113,6 +113,9 @@ private slots:
     void confirmHostKey(SshWorker::HostKeyStatus status, const QString &newFingerprint,
                         const QString &oldFingerprint, const QString &host, quint16 port);
 
+protected:
+    QString recordingTarget() const override;
+
 private:
     // 连上之后把配置里的端口转发拉起来。失败不致命——终端上提示一句，
     // 原因记进日志；会话本身继续可用。

@@ -4,6 +4,7 @@
 #include <QPoint>
 #include <QStringList>
 
+#include "core/sessionrecorder.h"
 #include "core/sessionview.h"
 
 class QLabel;
@@ -72,6 +73,9 @@ public:
     bool sidePanelVisible() const override;
     void setSidePanelVisible(bool visible) override;
     bool supportsAssistant() const override { return m_aiPanel != nullptr; }
+    bool supportsRecording() const override { return true; }
+    bool isRecording() const override;
+    void toggleRecording() override;
     bool assistantVisible() const override;
     void setAssistantVisible(bool visible) override;
     int lastCommandExitCode() const override { return m_lastExitCode; }
@@ -86,6 +90,11 @@ protected:
     CredentialStore *credentialStore() const { return m_credentials; }
 
     bool eventFilter(QObject *watched, QEvent *event) override;
+
+    void startRecording();
+    void stopRecording(bool notify);
+    // 录制 metadata 里的"目标"：SSH 覆盖成 user@host:port，本地就是 tab 标题。
+    virtual QString recordingTarget() const { return tabTitle(); }
 
     // 派生类在构造末尾调用：给 AI 面板注入在目标机上执行只读工具的能力。
     // 只有真的支持（SSH）才调；本地终端不调，面板不会向模型展示工具协议。
@@ -193,6 +202,8 @@ private:
     QElapsedTimer m_commandTimer;
     bool m_commandRunning = false;
     CredentialStore *m_credentials = nullptr;
+    SessionRecorder m_recorder;
+    bool m_recordingWarningShown = false;
     bool m_sidePanelOnLeft = false;
     // 面板宽度。设计稿默认 340、可拖 260–560。存成员而不是每次去问
     // m_sidePanel->width()：setSidePanel() 是在构造函数里调的，那时候窗口还

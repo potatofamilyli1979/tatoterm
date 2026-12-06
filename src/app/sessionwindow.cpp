@@ -182,6 +182,10 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
         if (SessionEntry *entry = findSession(m_activeTabId))
             entry->view->showMonitor();
     });
+    connect(m_statusBar, &SessionStatusBar::recordingRequested, this, [this]() {
+        if (SessionEntry *entry = findSession(m_activeTabId))
+            entry->view->toggleRecording();
+    });
     layout->addWidget(m_statusBar);
     m_activeTabId = TabBar::kConnectionTabId;
 
@@ -564,6 +568,12 @@ void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId, 
             return;
         if (SessionEntry *entry = findSession(tabId))
             m_statusBar->setTunnelButton(entry->view->supportsTunnels(), entry->view->tunnelCount());
+    });
+    connect(view, &SessionView::recordingChanged, this, [this, tabId](bool recording, const QString &) {
+        if (tabId != m_activeTabId)
+            return;
+        if (SessionEntry *entry = findSession(tabId))
+            m_statusBar->setRecordingButton(entry->view->supportsRecording(), recording);
     });
 
     connect(view, &SessionView::closeRequested, this, [this, tabId]() { closeSessionTab(tabId); });
@@ -1122,6 +1132,7 @@ void SessionWindow::showQuickConnect()
     actions.append({QStringLiteral("manage-snippets"), tr("管理命令片段…"), tr("保存、参数化、插入终端")});
     actions.append({QStringLiteral("batch-run"), tr("批量执行…"), tr("在选中的多台主机上跑同一条命令")});
     actions.append({QStringLiteral("deploy"), tr("部署…"), tr("多主机 plan / apply / rollback")});
+    actions.append({QStringLiteral("recordings"), tr("会话录制…"), tr("查看、导出或删除本机会话录制")});
     actions.append({QStringLiteral("settings"), tr("打开设置…"), QString()});
 
     CommandPaletteDialog dialog(m_store, &m_kbStore, &m_snippetStore, actions, this);
@@ -1176,6 +1187,9 @@ void SessionWindow::runPaletteAction(const QString &id)
     } else if (id == QLatin1String("deploy")) {
         m_topBar->tabBar()->setActiveTab(TabBar::kConnectionTabId);
         m_connectionManager->showDeploy();
+    } else if (id == QLatin1String("recordings")) {
+        m_topBar->tabBar()->setActiveTab(TabBar::kConnectionTabId);
+        m_connectionManager->showRecordings();
     } else if (id == QLatin1String("settings")) {
         m_connectionManager->openSettingsDialog();
     }
@@ -1252,6 +1266,7 @@ void SessionWindow::handleActiveTabChanged(int tabId)
         m_statusBar->setSidePanelToggle(entry->view->hasFilePanel(), entry->view->sidePanelVisible());
         m_statusBar->setAssistantToggle(entry->view->supportsAssistant(), entry->view->assistantVisible());
         m_statusBar->setTunnelButton(entry->view->supportsTunnels(), entry->view->tunnelCount());
+        m_statusBar->setRecordingButton(entry->view->supportsRecording(), entry->view->isRecording());
         m_statusBar->setMonitorText(entry->view->monitorText());
         m_statusBar->setCommandFailure(entry->view->lastCommandExitCode());
         m_statusBar->setExtraStatus(entry->view->extraStatus());

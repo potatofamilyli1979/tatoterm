@@ -56,6 +56,15 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
     connect(m_tunnelButton, &QToolButton::clicked, this, &SessionStatusBar::tunnelsRequested);
     layout->addWidget(m_tunnelButton);
 
+    m_recordButton = new QToolButton(this);
+    m_recordButton->setObjectName(QStringLiteral("SftpToggle"));
+    m_recordButton->setText(tr("录制"));
+    m_recordButton->setCursor(Qt::PointingHandCursor);
+    m_recordButton->setToolTip(tr("录制终端输出（asciinema .cast）"));
+    m_recordButton->hide();
+    connect(m_recordButton, &QToolButton::clicked, this, &SessionStatusBar::recordingRequested);
+    layout->addWidget(m_recordButton);
+
     // 命令失败提示。shell 集成（OSC 133）报上来才出现，点一下打开 AI 面板。
     m_commandFailButton = new QToolButton(this);
     m_commandFailButton->setCursor(Qt::PointingHandCursor);
@@ -142,6 +151,8 @@ void SessionStatusBar::clear()
     m_extraLabel->clear();
     m_monitorLabel->hide();
     m_monitorLabel->clear();
+    if (m_recordButton != nullptr)
+        m_recordButton->hide();
     // 协助标记也一起清：切到连接 tab 之后状态栏整条隐藏，留着文字下次显示时
     // 会闪一下上一个会话的旧内容。
     m_assistLabel->hide();
@@ -178,6 +189,17 @@ void SessionStatusBar::setTunnelButton(bool available, int count)
 {
     m_tunnelButton->setVisible(available);
     m_tunnelButton->setText(count > 0 ? tr("隧道 %1").arg(count) : tr("隧道"));
+}
+
+void SessionStatusBar::setRecordingButton(bool available, bool recording)
+{
+    m_recordButton->setVisible(available);
+    m_recordButton->setText(recording ? tr("● 录制中") : tr("录制"));
+    m_recordButton->setToolTip(recording ? tr("正在录制终端输出，点击停止并保存")
+                                        : tr("录制终端输出（asciinema .cast）"));
+    m_recordButton->setStyleSheet(recording
+                                      ? QStringLiteral("QToolButton { color: #c0392b; font-weight: 600; }")
+                                      : QString());
 }
 
 void SessionStatusBar::setCommandFailure(int exitCode)

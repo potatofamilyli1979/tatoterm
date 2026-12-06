@@ -335,6 +335,16 @@ void SshSession::showMonitor()
     m_monitorPanel->activateWindow();
 }
 
+QString SshSession::recordingTarget() const
+{
+    QString target = m_toolParams.username.isEmpty()
+                         ? m_toolParams.host
+                         : QStringLiteral("%1@%2").arg(m_toolParams.username, m_toolParams.host);
+    if (m_toolParams.port != 0 && m_toolParams.port != 22)
+        target += QStringLiteral(":%1").arg(m_toolParams.port);
+    return target;
+}
+
 bool SshSession::runAssistantTool(const QString &command, AssistantToolDone done)
 {
     if (m_toolRunner != nullptr) {

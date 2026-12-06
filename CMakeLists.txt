@@ -155,6 +155,10 @@ add_executable(tatoterm
     src/core/deployai.cpp
     src/core/aitools.h
     src/core/aitools.cpp
+    src/core/sessionrecorder.h
+    src/core/sessionrecorder.cpp
+    src/core/recordingstore.h
+    src/core/recordingstore.cpp
     src/core/profilestore.h
     src/core/profilestore.cpp
     src/core/credentialstore.h
@@ -276,6 +280,8 @@ add_executable(tatoterm
     src/app/deployaidialog.cpp
     src/app/hostkeydialog.h
     src/app/hostkeydialog.cpp
+    src/app/recordingsdialog.h
+    src/app/recordingsdialog.cpp
     src/app/paletteentries.h
     src/app/paletteentries.cpp
     src/knowledgebase/kbdocument.h

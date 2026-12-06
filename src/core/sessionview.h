@@ -145,6 +145,10 @@ public:
     virtual QString monitorText() const { return {}; }
     // 状态栏监控摘要被点击。只有 SSH 会话有监控面板；默认无操作。
     virtual void showMonitor() {}
+    // 会话录制（P2-2）：终端类会话可以录 asciinema cast；远程桌面不支持。
+    virtual bool supportsRecording() const { return false; }
+    virtual bool isRecording() const { return false; }
+    virtual void toggleRecording() {}
 
     // 上一条命令的退出码（shell 集成 OSC 133 上报）。0 = 没有失败信息。
     // 状态栏"命令失败 · 问 AI"那条提示用；切 tab 回来时要能恢复。
@@ -210,6 +214,8 @@ signals:
     // 监控摘要更新（约每 2 秒一次）。SessionWindow 只给当前激活的 tab 更新
     // 状态栏，后台 tab 的数字等切过去时再查。
     void monitorChanged();
+    // 录制开始/停止（path 是 cast 文件；停止时用于提示）。
+    void recordingChanged(bool recording, const QString &path);
     // 远端标识有了更新（分辨率变了也算）。只有 RDP/SPICE/VNC 会 emit。
     // 不做"每次都发"——分屏/动态分辨率场景下会在同一秒里来好几次，所以
     // 各协议实现里都只在字段真的变了之后才发。

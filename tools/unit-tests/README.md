@@ -1,10 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有三十六个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有三十八个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
 `upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
 `kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
-`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`、`monitor_history.cpp`、`deploy_plan.cpp`、`deploy_ai.cpp`、`deploy_ai_stream.cpp`、`ai_tools.cpp`、`host_key_dialog.cpp`、`fingerprint_audit.cpp`、`ssh_agent.cpp`
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`、`monitor_history.cpp`、`deploy_plan.cpp`、`deploy_ai.cpp`、`deploy_ai_stream.cpp`、`ai_tools.cpp`、`host_key_dialog.cpp`、`fingerprint_audit.cpp`、`ssh_agent.cpp`、`session_recording.cpp`、`terminal_recording.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
@@ -198,6 +198,25 @@ QT_QPA_PLATFORM=offscreen /tmp/kb_delete_tombstone
 
 覆盖：删除后文件消失且留墓碑、墓碑文档不进待推送列表、云端版本落不回来、
 墓碑被顶到云端时间之后、冲突后删除意图仍在。
+
+## `session_recording.cpp` / `terminal_recording.cpp` —— 会话录制与审计
+
+P2-2：
+
+- `session_recording.cpp`：asciinema cast v2 header（尺寸/标题/who/what）、
+  事件时间单调、UTF-8 多字节被拆到两个 chunk 也能拼回、旁车 metadata
+  finished/事件数、停止后写入忽略、列表字段、导出 cast + 审计 JSON、
+  删除、损坏 cast 跳过。
+- `terminal_recording.cpp`：真实 `LocalTerminalSession` 开录制，发送
+  `echo REC-E2E-OK`，停止后 RecordingStore 能列到一条 finished 的录制，
+  cast 里含命令输出。停止时的信息框用定时器关掉，测试保持无头。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/session_recording.cpp /tmp/session_recording
+QT_QPA_PLATFORM=offscreen /tmp/session_recording
+tools/build_against_app.sh tools/unit-tests/terminal_recording.cpp /tmp/terminal_recording
+QT_QPA_PLATFORM=offscreen /tmp/terminal_recording
+```
 
 ## `ssh_agent.cpp` —— SSH agent / FIDO2 公钥解析
 

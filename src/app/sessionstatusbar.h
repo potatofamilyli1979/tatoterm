@@ -46,6 +46,8 @@ public:
     // 端口转发入口——只有 SSH tab 显示。count 是在监听的规则数，>0 时按钮
     // 上带数字，不打开弹窗也能看出"这条连接上有隧道在跑"。
     void setTunnelButton(bool available, int count);
+    // 会话录制（P2-2）：终端类会话显示；recording 时红点 + 「录制中」。
+    void setRecordingButton(bool available, bool recording);
     // 协议/目标之外的一段附加信息(SSH 的"SFTP 已连接")。空字符串 = 隐藏。
     void setExtraStatus(const QString &text);
     // 上一条命令失败（shell 集成 OSC 133 报的退出码）。0 = 隐藏。
@@ -76,6 +78,8 @@ signals:
     // 用户点了监控摘要那一段（只有 SSH 显示）。SessionWindow 转发给当前
     // tab 的会话（showMonitor()）。
     void monitorRequested();
+    // 用户点了「录制 / 录制中」。
+    void recordingRequested();
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -84,6 +88,7 @@ private:
     QToolButton *m_sidePanelButton = nullptr;
     QToolButton *m_aiButton = nullptr;
     QToolButton *m_tunnelButton = nullptr;
+    QToolButton *m_recordButton = nullptr;
     QToolButton *m_commandFailButton = nullptr;
     QLabel *m_extraLabel = nullptr;
     QLabel *m_monitorLabel = nullptr;

@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 #include <QLocale>
+#include <QSet>
 #include <QStringList>
 
 namespace
@@ -19,7 +20,41 @@ int percentOf(quint64 used, quint64 total)
         return 0;
     return int((used * 100 + total / 2) / total);
 }
+
+// 这些挂载点不是用户关心的"磁盘"。df 本身不告诉我们 fstype（BusyBox 的
+// df 也没有 -T），只能按 Filesystem 列 + 挂载点排掉：tmpfs/udev/none 是
+// 运行时或内核视图，efivarfs/squashfs 是只读系统镜像；/dev、/proc、/sys
+// 整个是内核接口。**不能按 /run/ 前缀一刀切**——/run/media/<user>/<disk>
+// 是真实的 U 盘/移动硬盘。
+bool isPseudoMount(const MountUsage &mount)
+{
+    static const QSet<QString> kPseudoFilesystems = {
+        QStringLiteral("tmpfs"),   QStringLiteral("devtmpfs"), QStringLiteral("udev"),
+        QStringLiteral("none"),    QStringLiteral("efivarfs"), QStringLiteral("squashfs"),
+        QStringLiteral("proc"),    QStringLiteral("sysfs"),    QStringLiteral("cgroup"),
+        QStringLiteral("cgroup2"), QStringLiteral("devpts"),   QStringLiteral("ramfs"),
+    };
+    if (kPseudoFilesystems.contains(mount.filesystem))
+        return true;
+    return mount.mountPoint == QLatin1String("/dev") || mount.mountPoint == QLatin1String("/proc")
+           || mount.mountPoint == QLatin1String("/sys") || mount.mountPoint == QLatin1String("/run");
+}
 } // namespace
+
+int MountUsage::percent() const
+{
+    return percentOf(usedKb, totalKb);
+}
+
+int MonitorStats::memPercent() const
+{
+    return percentOf(memUsedKb, memTotalKb);
+}
+
+int MonitorStats::diskPercent() const
+{
+    return percentOf(diskUsedKb, diskTotalKb);
+}
 
 QString MonitorStats::summary() const
 {
@@ -57,6 +92,9 @@ MonitorStats MonitorParser::update(const QString &block, qint64 nowMs)
     quint64 diskTotal = 0;
     quint64 diskUsed = 0;
     bool haveDisk = false;
+    QVector<MountUsage> mounts;
+    QVector<ProcessUsage> topCpu;
+    QVector<ProcessUsage> topMem;
 
     const QStringList lines = block.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
     for (const QString &rawLine : lines) {
@@ -93,6 +131,45 @@ MonitorStats MonitorParser::update(const QString &block, qint64 nowMs)
             continue;
         }
 
+        // df：脚本里每行加了 "DF " 前缀，避免跟 /proc/net/dev 的网卡行混淆。
+        // 字段：DF <Filesystem> <1K-blocks> <Used> <Available> <Capacity> <Mount>。
+        if (line.startsWith(QLatin1String("DF "))) {
+            const QStringList f = line.mid(3).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+            if (f.size() >= 6) {
+                MountUsage mount;
+                mount.filesystem = f.at(0);
+                mount.totalKb = f.at(1).toULongLong();
+                mount.usedKb = f.at(2).toULongLong();
+                // 挂载点里可能有空格，从第 6 个字段一直拼到最后。
+                mount.mountPoint = f.mid(5).join(QLatin1Char(' '));
+                bool duplicate = false;
+                for (const MountUsage &existing : mounts) {
+                    if (existing.mountPoint == mount.mountPoint)
+                        duplicate = true;
+                }
+                if (!duplicate && !isPseudoMount(mount) && mount.totalKb > 0)
+                    mounts.append(mount);
+            }
+            continue;
+        }
+
+        // ps：脚本里加了 "PS_CPU " / "PS_MEM " 前缀，字段是
+        // pid %cpu %mem comm（comm 里可能有空格，拼回名字）。
+        if (line.startsWith(QLatin1String("PS_CPU ")) || line.startsWith(QLatin1String("PS_MEM "))) {
+            const bool cpu = line.startsWith(QLatin1String("PS_CPU "));
+            const QStringList f = line.mid(7).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+            if (f.size() >= 4) {
+                ProcessUsage process;
+                process.pid = f.at(0).toInt();
+                process.cpuPercent = f.at(1).toDouble();
+                process.memPercent = f.at(2).toDouble();
+                process.name = f.mid(3).join(QLatin1Char(' '));
+                if (process.pid > 0)
+                    (cpu ? topCpu : topMem).append(process);
+            }
+            continue;
+        }
+
         // /proc/net/dev：两行表头之后每行 "  eth0: rx_bytes ... tx_bytes ..."
         // （冒号前是网卡名，冒号后 9 个以上字段，第 1 个是收、第 9 个是发）。
         const int colon = line.indexOf(QLatin1Char(':'));
@@ -124,7 +201,18 @@ MonitorStats MonitorParser::update(const QString &block, qint64 nowMs)
     }
 
     MonitorStats stats;
-    stats.valid = haveCpu || haveMem || haveNet || haveDisk;
+    for (const MountUsage &mount : mounts) {
+        if (mount.mountPoint == QLatin1String("/")) {
+            diskTotal = mount.totalKb;
+            diskUsed = mount.usedKb;
+            haveDisk = true;
+        }
+    }
+    stats.valid = haveCpu || haveMem || haveNet || haveDisk || !mounts.isEmpty() || !topCpu.isEmpty()
+                  || !topMem.isEmpty();
+    stats.mounts = mounts;
+    stats.topCpu = topCpu;
+    stats.topMem = topMem;
     if (haveMem) {
         stats.memTotalKb = memTotal;
         stats.memUsedKb = memAvailable <= memTotal ? memTotal - memAvailable : 0;

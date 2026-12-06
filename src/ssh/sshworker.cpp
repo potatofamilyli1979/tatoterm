@@ -58,7 +58,10 @@ const char kHostFactsProbeScript[] = R"SH(sh -c 'for f in /etc/os-release /usr/l
 //
 // 为什么走一条常驻通道而不是每 2 秒跑一次 exec：常驻循环只认证/开通道一次，
 // 每轮就是 cat 几个 /proc 文件，开销可以忽略；每 2 秒开一次通道反而更贵。
-const char kMonitorScript[] = R"SH(sh -c 'export LC_ALL=C; while :; do echo "@TT_MON_BEGIN@"; head -n 1 /proc/stat; grep -E "^(MemTotal|MemAvailable):" /proc/meminfo; cat /proc/net/dev; df -P -k / | tail -n 1; echo "@TT_MON_END@"; sleep 2; done')SH";
+// 每 2 秒一块。df/ps 行前面加标记：解析端不用猜"这一行是网卡还是挂载点"，
+// df 的全部真实挂载点和两份 Top 进程（CPU / 内存）也一并带回来。
+// ps 的 --sort 是 GNU 扩展，BusyBox 上没有；用 POSIX 的 sort 更稳。
+const char kMonitorScript[] = R"SH(sh -c 'export LC_ALL=C; while :; do echo "@TT_MON_BEGIN@"; head -n 1 /proc/stat; grep -E "^(MemTotal|MemAvailable):" /proc/meminfo; cat /proc/net/dev; df -P -k 2>/dev/null | sed -e "1d" -e "s/^/DF /"; ps -eo pid=,pcpu=,pmem=,comm= 2>/dev/null | sort -k2 -nr | head -n 6 | sed "s/^/PS_CPU /"; ps -eo pid=,pcpu=,pmem=,comm= 2>/dev/null | sort -k3 -nr | head -n 6 | sed "s/^/PS_MEM /"; echo "@TT_MON_END@"; sleep 2; done')SH";
 const QByteArray kMonitorBegin = QByteArrayLiteral("@TT_MON_BEGIN@");
 const QByteArray kMonitorEnd = QByteArrayLiteral("@TT_MON_END@");
 

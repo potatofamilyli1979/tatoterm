@@ -3069,6 +3069,12 @@
         <source>已抓取 · Ctrl+Alt+Enter 释放</source>
         <translation>已抓取 · Ctrl+Alt+Enter 釋放</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="108"/>
+        <source>点击查看监控曲线、挂载点和 Top 进程</source>
+        <translation>點擊查看監控曲線、掛載點與 Top 程序</translation>
+    </message>
 </context>
 <context>
     <name>SessionWindow</name>
@@ -5820,6 +5826,17 @@
         <translation>連接埠轉送沒有全部啟動：
 %1</translation>
     </message>
+
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="175"/>
+        <source>%1 已达到 %2%（告警阈值 %3%）。</source>
+        <translation>%1 已達到 %2%（警示閾值 %3%）。</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="177"/>
+        <source>%1 · 监控告警</source>
+        <translation>%1 · 監控警示</translation>
+    </message>
 </context>
 <context>
     <name>SshTestDialog</name>
@@ -7661,6 +7678,126 @@
         <location filename="../src/core/snippetstore.cpp" line="186"/>
         <source>片段不存在</source>
         <translation>片段不存在</translation>
+    </message>
+</context>
+<context>
+    <name>MonitorAlert</name>
+    <message>
+        <location filename="../src/core/monitoralerts.cpp" line="50"/>
+        <source>CPU</source>
+        <translation>CPU</translation>
+    </message>
+    <message>
+        <location filename="../src/core/monitoralerts.cpp" line="52"/>
+        <source>内存</source>
+        <translation>記憶體</translation>
+    </message>
+    <message>
+        <location filename="../src/core/monitoralerts.cpp" line="54"/>
+        <source>磁盘</source>
+        <translation>磁碟</translation>
+    </message>
+</context>
+<context>
+    <name>MonitorPanel</name>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="107"/>
+        <source>正在采样…</source>
+        <translation>正在取樣…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="136"/>
+        <source>会话监控 · %1</source>
+        <translation>工作階段監控 · %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="148"/>
+        <source>数据走这条 SSH 连接上的只读采样（/proc + df + ps），目标机不需要装任何东西；曲线保留最近约 10 分钟。</source>
+        <translation>透過這條 SSH 連線做唯讀取樣（/proc + df + ps），目標機不需要安裝任何東西；曲線保留最近約 10 分鐘。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="172"/>
+        <location filename="../src/app/monitorpanel.cpp" line="189"/>
+        <location filename="../src/app/monitorpanel.cpp" line="248"/>
+        <source>CPU</source>
+        <translation>CPU</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="173"/>
+        <location filename="../src/app/monitorpanel.cpp" line="190"/>
+        <location filename="../src/app/monitorpanel.cpp" line="249"/>
+        <source>内存</source>
+        <translation>記憶體</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="174"/>
+        <location filename="../src/app/monitorpanel.cpp" line="191"/>
+        <location filename="../src/app/monitorpanel.cpp" line="250"/>
+        <source>磁盘</source>
+        <translation>磁碟</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="175"/>
+        <source>网络</source>
+        <translation>網路</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="194"/>
+        <location filename="../src/app/monitorpanel.cpp" line="197"/>
+        <source>挂载点</source>
+        <translation>掛載點</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="197"/>
+        <source>已用 / 总量</source>
+        <translation>已用 / 總量</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="197"/>
+        <source>使用率</source>
+        <translation>使用率</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="209"/>
+        <source>Top CPU 进程</source>
+        <translation>Top CPU 程序</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="210"/>
+        <source>Top 内存进程</source>
+        <translation>Top 記憶體程序</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="216"/>
+        <location filename="../src/app/monitorpanel.cpp" line="225"/>
+        <source>PID</source>
+        <translation>PID</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="216"/>
+        <location filename="../src/app/monitorpanel.cpp" line="225"/>
+        <source>进程</source>
+        <translation>程序</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="238"/>
+        <source>告警阈值</source>
+        <translation>警示閾值</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="337"/>
+        <source>CPU %1% ≥ 阈值 %2%</source>
+        <translation>CPU %1% ≥ 閾值 %2%</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="340"/>
+        <source>内存 %1% ≥ 阈值 %2%</source>
+        <translation>記憶體 %1% ≥ 閾值 %2%</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="342"/>
+        <source>磁盘 %1% ≥ 阈值 %2%</source>
+        <translation>磁碟 %1% ≥ 閾值 %2%</translation>
     </message>
 </context>
 </TS>

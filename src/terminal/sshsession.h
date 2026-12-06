@@ -4,12 +4,15 @@
 #include <QString>
 
 #include "core/proxyconfig.h"
+#include "core/monitoralerts.h"
+#include "core/monitorhistory.h"
 #include "core/monitorstats.h"
 #include "core/tunnelrules.h"
 #include "ssh/sshworker.h"
 #include "terminal/terminalsessionbase.h"
 
 class SftpPanel;
+class MonitorPanel;
 class SshTunnelManager;
 class TunnelDialog;
 
@@ -85,6 +88,7 @@ public:
     bool supportsTunnels() const override { return true; }
     int tunnelCount() const override;
     void showTunnels() override;
+    void showMonitor() override;
     QString monitorText() const override { return m_monitorText; }
 
 signals:
@@ -116,6 +120,10 @@ private:
     QVector<TunnelRule> m_savedTunnels;
     bool m_savedTunnelsStarted = false;
     MonitorParser m_monitorParser;
+    MonitorHistory m_monitorHistory;
+    MonitorAlertTracker m_monitorAlerts;
+    MonitorStats m_lastMonitorStats;
+    QPointer<MonitorPanel> m_monitorPanel;
     QString m_monitorText;
     QString m_sftpStatus;
     QString m_transferText;

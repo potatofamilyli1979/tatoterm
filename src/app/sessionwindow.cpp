@@ -176,6 +176,10 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
         if (SessionEntry *entry = findSession(m_activeTabId))
             entry->view->showTunnels();
     });
+    connect(m_statusBar, &SessionStatusBar::monitorRequested, this, [this]() {
+        if (SessionEntry *entry = findSession(m_activeTabId))
+            entry->view->showMonitor();
+    });
     layout->addWidget(m_statusBar);
     m_activeTabId = TabBar::kConnectionTabId;
 

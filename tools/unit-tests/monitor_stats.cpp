@@ -39,7 +39,15 @@ static QString makeBlock(quint64 cpuUser, quint64 cpuIdle, quint64 memTotal, qui
                " face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets\n"
                "    lo: 999999 1 0 0 0 0 0 0 888888 1 0 0 0 0 0 0\n"
                "  eth0: %5 10 0 0 0 0 0 0 %6 10 0 0 0 0 0 0\n"
-               "/dev/sda1 %7 %8 %9 40% /\n")
+               "/dev/sda1 %7 %8 %9 40% /\n"
+               "DF /dev/sda1 %7 %8 %9 40% /\n"
+               "DF /dev/sdb1 200000 150000 50000 75% /home\n"
+               "DF /dev/sda1 1000 500 500 50% /run/media/david/USB\n"
+               "DF tmpfs 1000 10 990 1% /run\n"
+               "DF efivarfs 118 60 54 53% /sys/firmware/efi/efivars\n"
+               "PS_CPU 111 12.5 1.2 nginx\n"
+               "PS_CPU 222 3.0 0.5 sshd\n"
+               "PS_MEM 333 0.5 20.0 postgres\n")
         .arg(cpuUser)
         .arg(cpuIdle)
         .arg(memTotal)
@@ -67,6 +75,24 @@ int main(int argc, char **argv)
           QStringLiteral("%1/%2").arg(first.memUsedKb).arg(first.memTotalKb));
     check(first.diskTotalKb == 100000 && first.diskUsedKb == 40000, QStringLiteral("磁盘从 df 取"),
           QStringLiteral("%1/%2").arg(first.diskUsedKb).arg(first.diskTotalKb));
+    check(first.mounts.size() == 3, QStringLiteral("多个真实挂载点（tmpfs/efivarfs 被过滤）"),
+          QString::number(first.mounts.size()));
+    if (first.mounts.size() == 3) {
+        check(first.mounts.at(0).mountPoint == QStringLiteral("/")
+                  && first.mounts.at(0).percent() == 40,
+              QStringLiteral("根分区排第一、百分比正确"));
+        check(first.mounts.at(1).mountPoint == QStringLiteral("/home")
+                  && first.mounts.at(1).usedKb == 150000 && first.mounts.at(1).percent() == 75,
+              QStringLiteral("/home 用量正确"));
+        check(first.mounts.at(2).mountPoint == QStringLiteral("/run/media/david/USB"),
+              QStringLiteral("/run/media 下的真实磁盘不被误删"));
+    }
+    check(first.topCpu.size() == 2 && first.topCpu.at(0).pid == 111
+              && first.topCpu.at(0).name == QStringLiteral("nginx"),
+          QStringLiteral("Top CPU 进程"));
+    check(first.topMem.size() == 1 && first.topMem.at(0).name == QStringLiteral("postgres")
+              && first.topMem.at(0).memPercent == 20.0,
+          QStringLiteral("Top 内存进程"));
     check(first.rxBytesPerSec == 0 && first.txBytesPerSec == 0, QStringLiteral("第一次网速 0（没有基准）"));
     check(!first.ratesValid && !first.summary().contains(QStringLiteral("↑")),
           QStringLiteral("没有基准时摘要里不出现网速"));

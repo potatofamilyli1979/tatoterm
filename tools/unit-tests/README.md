@@ -1,10 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有二十八个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有二十九个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
 `upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
 `kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
-`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`、`monitor_history.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
@@ -101,7 +101,7 @@ tools/build_against_app.sh tools/unit-tests/focus_ring_dialog.cpp /tmp/focus_rin
 QT_QPA_PLATFORM=offscreen /tmp/focus_ring_dialog
 ```
 
-## `terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp` —— 片段插入不自动执行
+## `terminal_snippet_insert.cpp` —— 片段插入不自动执行
 
 P1-3 的终端侧：`TermWidget::insertText()` 现在支持多行，整段包在 bracketed
 paste 里送进输入行，换行是 paste 负载的一部分，**没有回车（0x0D）**。测试不连
@@ -199,12 +199,27 @@ QT_QPA_PLATFORM=offscreen /tmp/kb_delete_tombstone
 覆盖：删除后文件消失且留墓碑、墓碑文档不进待推送列表、云端版本落不回来、
 墓碑被顶到云端时间之后、冲突后删除意图仍在。
 
+## `monitor_history.cpp` —— 监控历史与阈值告警
+
+P1-4 的两个纯逻辑件：`MonitorHistory`（300 点环形、无效样本不进、超出丢最旧）
+和 `MonitorAlertTracker`（超限只报一次、掉到阈值 -5 才重新武装、5 分钟冷却）。
+覆盖容量/时间戳/网速保留、首次超限、持续超限不重复、回差内不武装、冷却内不
+再报、冷却结束再报、内存+磁盘同时超限、无总量数据不误报。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/monitor_history.cpp /tmp/monitor_history
+QT_QPA_PLATFORM=offscreen /tmp/monitor_history
+```
+
+监控面板本身是界面，靠截图 + `tunnel_e2e`（真 sshd 上摘要出现）验证。
+
 ## `monitor_stats.cpp` —— 会话内监控的采样解析
 
 SSH 连上之后会开一条常驻 exec 通道跑采样脚本（`src/ssh/sshworker.cpp` 的
 `kMonitorScript`），每 ~2 秒吐一个数据块：`/proc/stat` 第一行、MemTotal/
-MemAvailable、`/proc/net/dev`、`df -P -k /`。`core/monitorstats.cpp` 把相邻两次
-采样做差，算出 CPU 占用和网速，状态栏那一行摘要就来自它。
+MemAvailable、`/proc/net/dev`，以及带 `DF ` 前缀的全部挂载点、带 `PS_CPU ` /
+`PS_MEM ` 前缀的两份 Top 进程。`core/monitorstats.cpp` 把相邻两次采样做差，
+算出 CPU 占用和网速；状态栏摘要、监控面板的历史曲线/挂载点/Top 进程都来自它。
 
 钉住的是几个容易算错的地方：第一次采样算不出 CPU%（给 -1 而不是 0）、内存用
 Total−Available（不是 MemFree）、`lo` 不计入网速、计数器回绕给 0、垃圾块

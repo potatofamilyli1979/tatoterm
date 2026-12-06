@@ -143,6 +143,10 @@ add_executable(tatoterm
     src/core/hostfacts.cpp
     src/core/monitorstats.h
     src/core/monitorstats.cpp
+    src/core/monitorhistory.h
+    src/core/monitorhistory.cpp
+    src/core/monitoralerts.h
+    src/core/monitoralerts.cpp
     src/core/profilestore.h
     src/core/profilestore.cpp
     src/core/credentialstore.h
@@ -246,6 +250,8 @@ add_executable(tatoterm
     src/app/snippetdialog.cpp
     src/app/snippetprompt.h
     src/app/snippetprompt.cpp
+    src/app/monitorpanel.h
+    src/app/monitorpanel.cpp
     src/app/paletteentries.h
     src/app/paletteentries.cpp
     src/knowledgebase/kbdocument.h

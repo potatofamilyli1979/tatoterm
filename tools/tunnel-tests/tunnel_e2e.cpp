@@ -225,6 +225,15 @@ int main(int argc, char **argv)
     }
     check(true, QStringLiteral("SSH 连上测试 sshd"));
 
+    // 会话内监控的采样脚本也一起验一下：新脚本多了 df 全挂载点和 Top 进程，
+    // 解析端如果认不出来，状态栏那行会是空的。
+    check(waitUntil([&] { return !session.monitorText().isEmpty(); }, 10000,
+                    QStringLiteral("收到监控采样")),
+          QStringLiteral("监控摘要出现"));
+    check(session.monitorText().contains(QStringLiteral("CPU"))
+              || session.monitorText().contains(QStringLiteral("内存")),
+          QStringLiteral("监控摘要里有 CPU/内存"), session.monitorText());
+
     // 三条规则都是"连上自动启动"的；本地监听应该已经在了。远端转发要等服务端
     // 确认，SOCKS5 与本地一样是本地监听。
     check(echoThroughPort(localPort, QByteArrayLiteral("ping-local")),

@@ -73,6 +73,12 @@ signals:
     void tunnelsRequested();
     // 用户点了传输那一段旁边的取消。
     void transferCancelRequested();
+    // 用户点了监控摘要那一段（只有 SSH 显示）。SessionWindow 转发给当前
+    // tab 的会话（showMonitor()）。
+    void monitorRequested();
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     QToolButton *m_sidePanelButton = nullptr;

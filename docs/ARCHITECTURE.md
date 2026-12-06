@@ -818,3 +818,50 @@ Ctrl+K 从"只搜连接"扩成**连接 / 知识库文档 / 动作**三路。面�
   说明而不是静默失败。
 - 验证：`tools/unit-tests/snippets.cpp`（变量解析/渲染、CRUD、持久化、坏文件、
   缺 id 补全）、`tools/unit-tests/command_palette.cpp`（片段作为第四路来源）。
+
+## 13. 监控增强（P1-4，2026-12-06）
+
+原来的会话内监控只有状态栏一行当前值（CPU/内存/磁盘/网速），采样脚本只取
+`df -P -k /`。这一轮把它扩成"点开能看"的监控面板。
+
+### 采样脚本（`SshWorker::kMonitorScript`）
+
+仍然是一条常驻 exec 通道、每 2 秒一块，目标机不装任何东西。新增两类带标记的
+行，解析端不用猜字段：
+
+```
+DF <Filesystem> <1K-blocks> <Used> <Available> <Capacity> <Mount>
+PS_CPU <pid> <pcpu> <pmem> <comm>
+PS_MEM <pid> <pcpu> <pmem> <comm>
+```
+
+- `df -P -k` 的全部行（`sed '1d; s/^/DF /'`），解析端按 **Filesystem + 挂载点**
+  过滤：`tmpfs / devtmpfs / udev / none / efivarfs / squashfs / proc / sysfs /
+  cgroup* / devpts / ramfs` 以及 `/dev`、`/proc`、`/sys`、`/run` 整个跳过。
+  **不能按 `/run/` 前缀一刀切**——`/run/media/<user>/<disk>` 是真实的 U 盘。
+- Top 进程用 `ps -eo pid=,pcpu=,pmem=,comm=` + POSIX `sort -k2/-k3 -nr`，
+  取前 6。`--sort` 是 GNU 扩展，BusyBox 上没有，别用。
+- 已知口径：`ps` 的 `%CPU` 是**进程生命周期平均值**，不是 top 的瞬时值；面板
+  标题写的是"Top CPU 进程"，别把它当成精确的当前占用。
+
+### 数据与历史
+
+- `MonitorStats` 新增 `mounts` / `topCpu` / `topMem`，根分区仍填 `diskUsedKb/
+  diskTotalKb`，状态栏摘要不用改。
+- `MonitorHistory`：300 点环形（约 10 分钟 @2s），无效样本不进，超出丢最旧。
+- `MonitorAlertTracker`：每个指标一个"武装"状态，超限报一次；掉到阈值 -5 才
+  重新武装（防抖），另有 5 分钟冷却（真抖起来不每 2 秒弹通知）。阈值存
+  `QSettings` 的 `monitor/cpuThreshold` / `memoryThreshold` / `diskThreshold`，
+  默认 90，面板里的三个 spin 直接编辑同一份。
+
+### 界面
+
+- 状态栏那行监控摘要变成可点（`QLabel` + 事件过滤器，不为了可点换控件），
+  `SessionWindow` 转发给当前会话的 `showMonitor()`。
+- `MonitorPanel`（非模态、`WA_DeleteOnClose`）：三张自绘曲线（0-100，含阈值
+  虚线）、当前值、挂载点表（超阈值标红）、Top CPU / 内存两张表、阈值 spin。
+  面板本身不采样，`SshSession` 每收到一个样本就 `setData(stats, history)`。
+- 超限时：当前值标红 + 面板顶部告警条 + 系统托盘通知（没有托盘就只留在面板）。
+- 验证：`tools/unit-tests/monitor_stats.cpp`（多挂载点 / Top 进程 / 伪文件系统
+  过滤）、`monitor_history.cpp`（环形窗口 / 告警状态机 / 回差 / 冷却）、
+  `tools/tunnel-tests/run_tunnel_e2e.sh`（真 sshd 上状态栏监控摘要真的出现）。

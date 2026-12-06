@@ -1,5 +1,6 @@
 #include "app/sessionstatusbar.h"
 
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QProgressBar>
@@ -101,6 +102,11 @@ SessionStatusBar::SessionStatusBar(QWidget *parent) : QWidget(parent)
         m_monitorLabel->setStyleSheet(QStringLiteral("font: 11px 'IBM Plex Mono'; color: %1;")
                                           .arg(theme::cssRgba(theme::textAlpha(70))));
     });
+    // 监控摘要本身是个 QLabel，点它打开监控面板（历史曲线/挂载点/Top 进程）。
+    // QLabel 没有 clicked 信号，用事件过滤器接一下，不为了可点就换控件。
+    m_monitorLabel->setCursor(Qt::PointingHandCursor);
+    m_monitorLabel->setToolTip(tr("点击查看监控曲线、挂载点和 Top 进程"));
+    m_monitorLabel->installEventFilter(this);
     layout->addWidget(m_monitorLabel);
 
     m_extraLabel = new QLabel(this);
@@ -183,6 +189,15 @@ void SessionStatusBar::setCommandFailure(int exitCode)
     const QString text = exitCode > 0 ? tr("命令失败 (%1) · 问 AI").arg(exitCode) : tr("命令失败 · 问 AI");
     m_commandFailButton->setText(text);
     m_commandFailButton->show();
+}
+
+bool SessionStatusBar::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_monitorLabel && event->type() == QEvent::MouseButtonRelease) {
+        emit monitorRequested();
+        return true;
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void SessionStatusBar::setMonitorText(const QString &text)

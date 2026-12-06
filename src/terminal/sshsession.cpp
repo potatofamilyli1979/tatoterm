@@ -9,6 +9,8 @@
 #include <QMenu>
 #include <QMessageBox>
 
+#include "app/monitorpanel.h"
+#include "app/trayicon.h"
 #include "ssh/sftppanel.h"
 #include "ssh/shellintegration.h"
 #include "core/credentialstore.h"
@@ -143,7 +145,42 @@ SshSession::SshSession(const SshConnectParams &params, CredentialStore *credenti
     // core/monitorstats.cpp（纯函数，有单测）。摘要文字只在真的变了之后
     // 发信号，避免状态栏每 2 秒重排一次。
     connect(m_worker, &SshWorker::monitorSample, this, [this](const QString &block) {
-        const MonitorStats stats = m_monitorParser.update(block, QDateTime::currentMSecsSinceEpoch());
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        const MonitorStats stats = m_monitorParser.update(block, now);
+        m_monitorHistory.append(stats, now);
+        m_lastMonitorStats = stats;
+
+        // 阈值告警：一个超限事件只报一次（掉回阈值以下才重新武装），并且有
+        // 5 分钟冷却。通知是系统托盘的；没有托盘就只留在面板里。
+        const MonitorThresholds thresholds = monitorThresholdsFromSettings();
+        const QVector<MonitorMetric> alerts = m_monitorAlerts.update(stats, thresholds, now);
+        for (MonitorMetric metric : alerts) {
+            double value = 0.0;
+            int threshold = 0;
+            switch (metric) {
+            case MonitorMetric::Cpu:
+                value = stats.cpuPercent;
+                threshold = thresholds.cpu;
+                break;
+            case MonitorMetric::Memory:
+                value = stats.memPercent();
+                threshold = thresholds.memory;
+                break;
+            case MonitorMetric::Disk:
+                value = stats.diskPercent();
+                threshold = thresholds.disk;
+                break;
+            }
+            const QString body =
+                tr("%1 已达到 %2%（告警阈值 %3%）。").arg(monitorMetricLabel(metric)).arg(qRound(value)).arg(threshold);
+            if (TrayIcon *tray = TrayIcon::instance())
+                tray->notify(tr("%1 · 监控告警").arg(tabTitle()), body);
+            qWarning().noquote() << "[sshsession] 监控告警:" << body;
+        }
+
+        if (m_monitorPanel != nullptr)
+            m_monitorPanel->setData(stats, m_monitorHistory.samples());
+
         const QString text = stats.summary();
         if (text == m_monitorText)
             return;
@@ -323,6 +360,18 @@ void SshSession::startSavedTunnels(TermWidget *term)
                                .arg(tr("端口转发没有全部启动：\n%1").arg(failures.join(QLatin1Char('\n'))))
                                .toUtf8());
     }
+}
+
+void SshSession::showMonitor()
+{
+    if (m_monitorPanel == nullptr) {
+        m_monitorPanel = new MonitorPanel(tabTitle(), this);
+        m_monitorPanel->setAttribute(Qt::WA_DeleteOnClose);
+        m_monitorPanel->setData(m_lastMonitorStats, m_monitorHistory.samples());
+    }
+    m_monitorPanel->show();
+    m_monitorPanel->raise();
+    m_monitorPanel->activateWindow();
 }
 
 void SshSession::showTunnels()

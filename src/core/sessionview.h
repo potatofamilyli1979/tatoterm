@@ -143,6 +143,8 @@ public:
     // "CPU 12% · 内存 38% · 磁盘 61% · ↑ 1.2 KB/s ↓ 3.4 KB/s"。
     // 空 = 不显示（没连上、服务器禁止 exec、或者还没采到第二个样本）。
     virtual QString monitorText() const { return {}; }
+    // 状态栏监控摘要被点击。只有 SSH 会话有监控面板；默认无操作。
+    virtual void showMonitor() {}
 
     // 上一条命令的退出码（shell 集成 OSC 133 上报）。0 = 没有失败信息。
     // 状态栏"命令失败 · 问 AI"那条提示用；切 tab 回来时要能恢复。

@@ -3069,6 +3069,12 @@ New fingerprint: %2</translation>
         <source>已抓取 · Ctrl+Alt+Enter 释放</source>
         <translation>Grabbed · Ctrl+Alt+Enter releases</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/sessionstatusbar.cpp" line="108"/>
+        <source>点击查看监控曲线、挂载点和 Top 进程</source>
+        <translation>Click for monitor charts, mount points, and top processes</translation>
+    </message>
 </context>
 <context>
     <name>SessionWindow</name>
@@ -5820,6 +5826,17 @@ This may also be a man-in-the-middle. Continue?</translation>
         <translation>Some port forwards did not start:
 %1</translation>
     </message>
+
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="175"/>
+        <source>%1 已达到 %2%（告警阈值 %3%）。</source>
+        <translation>%1 reached %2% (alert threshold %3%).</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="177"/>
+        <source>%1 · 监控告警</source>
+        <translation>%1 · Monitor alert</translation>
+    </message>
 </context>
 <context>
     <name>SshTestDialog</name>
@@ -7661,6 +7678,126 @@ Download link: %1</translation>
         <location filename="../src/core/snippetstore.cpp" line="186"/>
         <source>片段不存在</source>
         <translation>The snippet does not exist</translation>
+    </message>
+</context>
+<context>
+    <name>MonitorAlert</name>
+    <message>
+        <location filename="../src/core/monitoralerts.cpp" line="50"/>
+        <source>CPU</source>
+        <translation>CPU</translation>
+    </message>
+    <message>
+        <location filename="../src/core/monitoralerts.cpp" line="52"/>
+        <source>内存</source>
+        <translation>Memory</translation>
+    </message>
+    <message>
+        <location filename="../src/core/monitoralerts.cpp" line="54"/>
+        <source>磁盘</source>
+        <translation>Disk</translation>
+    </message>
+</context>
+<context>
+    <name>MonitorPanel</name>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="107"/>
+        <source>正在采样…</source>
+        <translation>Sampling…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="136"/>
+        <source>会话监控 · %1</source>
+        <translation>Session monitor · %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="148"/>
+        <source>数据走这条 SSH 连接上的只读采样（/proc + df + ps），目标机不需要装任何东西；曲线保留最近约 10 分钟。</source>
+        <translation>Read-only sampling over this SSH connection (/proc + df + ps); nothing needs to be installed on the target. The charts keep about the last 10 minutes.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="172"/>
+        <location filename="../src/app/monitorpanel.cpp" line="189"/>
+        <location filename="../src/app/monitorpanel.cpp" line="248"/>
+        <source>CPU</source>
+        <translation>CPU</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="173"/>
+        <location filename="../src/app/monitorpanel.cpp" line="190"/>
+        <location filename="../src/app/monitorpanel.cpp" line="249"/>
+        <source>内存</source>
+        <translation>Memory</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="174"/>
+        <location filename="../src/app/monitorpanel.cpp" line="191"/>
+        <location filename="../src/app/monitorpanel.cpp" line="250"/>
+        <source>磁盘</source>
+        <translation>Disk</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="175"/>
+        <source>网络</source>
+        <translation>Network</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="194"/>
+        <location filename="../src/app/monitorpanel.cpp" line="197"/>
+        <source>挂载点</source>
+        <translation>Mount points</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="197"/>
+        <source>已用 / 总量</source>
+        <translation>Used / total</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="197"/>
+        <source>使用率</source>
+        <translation>Usage</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="209"/>
+        <source>Top CPU 进程</source>
+        <translation>Top CPU processes</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="210"/>
+        <source>Top 内存进程</source>
+        <translation>Top memory processes</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="216"/>
+        <location filename="../src/app/monitorpanel.cpp" line="225"/>
+        <source>PID</source>
+        <translation>PID</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="216"/>
+        <location filename="../src/app/monitorpanel.cpp" line="225"/>
+        <source>进程</source>
+        <translation>Process</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="238"/>
+        <source>告警阈值</source>
+        <translation>Alert thresholds</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="337"/>
+        <source>CPU %1% ≥ 阈值 %2%</source>
+        <translation>CPU %1% ≥ threshold %2%</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="340"/>
+        <source>内存 %1% ≥ 阈值 %2%</source>
+        <translation>Memory %1% ≥ threshold %2%</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="342"/>
+        <source>磁盘 %1% ≥ 阈值 %2%</source>
+        <translation>Disk %1% ≥ threshold %2%</translation>
     </message>
 </context>
 </TS>

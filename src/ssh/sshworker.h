@@ -193,7 +193,8 @@ signals:
     void hostFactsDetected(HostFacts facts);
     // 主机指纹需要用户确认（首次连接，或者指纹变了）。工作线程会阻塞等
     // answerHostKey()——不能自作主张接受，指纹变化可能是中间人。
-    void hostKeyConfirmationNeeded(SshWorker::HostKeyStatus status, QString fingerprint);
+    void hostKeyConfirmationNeeded(SshWorker::HostKeyStatus status, QString newFingerprint,
+                                   QString oldFingerprint, QString host, quint16 port);
 
     // SFTP 通道就绪（第一次用到时才建）。带上服务端协议版本，设计稿的面板
     // 底栏要显示 "SFTP v3" 这一格。

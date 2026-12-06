@@ -12,6 +12,7 @@
 #include "app/monitorpanel.h"
 #include "app/trayicon.h"
 #include "app/batchrunner.h"
+#include "app/hostkeydialog.h"
 #include "app/sshparams.h"
 #include "ssh/sftppanel.h"
 #include "ssh/shellintegration.h"
@@ -279,41 +280,18 @@ void SshSession::disconnectSession()
         m_worker->requestStop();
 }
 
-void SshSession::confirmHostKey(SshWorker::HostKeyStatus status, const QString &fingerprint)
+void SshSession::confirmHostKey(SshWorker::HostKeyStatus status, const QString &newFingerprint,
+                                const QString &oldFingerprint, const QString &host, quint16 port)
 {
-    // 指纹变化是**阻断性**的：交互规格"主机指纹变化"一条要求默认拒绝、接受要
-    // 再次确认并写审计日志。这一轮先做到"默认拒绝 + 明确说明风险"，审计日志
-    // 那半接 TrustStore 是后续工作（那个类已经有 listAuditLogEntries()）。
-    QString text;
-    QMessageBox::StandardButton defaultButton = QMessageBox::No;
-    switch (status) {
-    case SshWorker::HostKeyStatus::Unknown:
-        text = tr("第一次连接这台主机，无法验证它的身份。\n\n指纹：%1\n\n要信任并继续吗？")
-                   .arg(fingerprint);
-        defaultButton = QMessageBox::Yes; // 首次连接是常规操作，默认可以继续
-        break;
-    case SshWorker::HostKeyStatus::Changed:
-        text = tr("⚠ 这台主机的指纹**变了**。\n\n新指纹：%1\n\n"
-                  "这可能是服务器重装过，也可能是有人在中间冒充它。"
-                  "不确定的话请先跟管理员核对指纹，不要继续。")
-                   .arg(fingerprint);
-        break;
-    case SshWorker::HostKeyStatus::Other:
-        text = tr("这台主机换了一种密钥类型，本地记录的是另一种。\n\n指纹：%1\n\n"
-                  "同样可能是中间人。要继续吗？")
-                   .arg(fingerprint);
-        break;
-    default:
-        text = tr("无法校验主机指纹。要继续吗？");
-        break;
-    }
-
-    const auto reply = QMessageBox::question(this, tr("主机身份确认"), text,
-                                              QMessageBox::Yes | QMessageBox::No, defaultButton);
-    const bool accepted = reply == QMessageBox::Yes;
-    // 只有首次连接才写进 known_hosts。指纹**变化**的情况即使用户这次选择继续，
-    // 也不自动改写本地记录——那等于把警告永久消掉了，下次真出问题就没人提醒。
-    m_worker->answerHostKey(accepted, accepted && status == SshWorker::HostKeyStatus::Unknown);
+    // 指纹变化是**阻断性**的：交互规格"主机指纹变化"要求默认拒绝、接受要
+    // 再次确认并写审计日志。强提示对话框里旧/新指纹并列；Changed/Other
+    // 必须勾选"已核对"才能继续，更新 known_hosts 还要额外勾选。
+    HostKeyDialog dialog(status, host, port, newFingerprint, oldFingerprint, this);
+    const bool accepted = dialog.exec() == QDialog::Accepted;
+    // 首次连接默认记住；变化场景默认**不**改写 known_hosts，避免把警告
+    // 永久消掉，除非用户明确勾选"同时更新"。
+    m_worker->answerHostKey(accepted, accepted && dialog.remember());
+    emit hostKeyDecision(status, oldFingerprint, newFingerprint, accepted, host, port);
 }
 
 int SshSession::tunnelCount() const

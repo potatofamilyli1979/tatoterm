@@ -272,6 +272,8 @@ add_executable(tatoterm
     src/app/deploydialog.cpp
     src/app/deployaidialog.h
     src/app/deployaidialog.cpp
+    src/app/hostkeydialog.h
+    src/app/hostkeydialog.cpp
     src/app/paletteentries.h
     src/app/paletteentries.cpp
     src/knowledgebase/kbdocument.h

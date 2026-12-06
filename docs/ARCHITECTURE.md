@@ -1140,3 +1140,57 @@ apply（幂等执行）→ rollback（尽量撤销）** 的流程，目标机仍
 - `tools/ai-tool-tests/run_ai_tool_e2e.sh`：私有 sshd 上 SshSession 真的用
   第二条连接执行 `printf TOOL-E2E; id -un`，回传退出码 0 和输出；再跑一个
   不存在的命令，验证退出码 127 和 stderr 也回传。
+
+## 18. 主机指纹变化强提示（P2 安全，2026-12-06）
+
+SSH 的 known_hosts 由 libssh 维护；这一轮补的是"变化时到底让用户看到什么、
+怎么确认、怎么留痕"。
+
+### 旧指纹从哪来
+
+`SshWorker::verifyHostKey()` 在 `SSH_KNOWN_HOSTS_CHANGED/OTHER` 时：
+
+1. 用 `ssh_get_server_publickey()` 算服务器**新**指纹（SHA256，OpenSSH 格式）；
+2. 逐行读 known_hosts（默认 `~/.ssh/known_hosts`，测试可指到临时文件），
+   把 `[host]:port`（22 端口是 `host`）和每行交给
+   `ssh_known_hosts_parse_line()`；匹配成功后从 entry 的 publickey 算**旧**
+   指纹。这样通配符、`[host]:port`、`HashKnownHosts` 的哈希条目都能处理。
+3. 信号带回 `status / newFingerprint / oldFingerprint / host / port`。
+
+踩过的坑：`ssh_known_hosts_parse_line()` 成功返回的是 `SSH_OK(0)`，不是
+`enum ssh_known_hosts_e` 的 `SSH_KNOWN_HOSTS_OK(1)`；比错常量时 entry 其实
+已经解析出来，但代码永远走不到取指纹那一支，旧指纹一直是空。
+
+### 确认对话框
+
+`app/hostkeydialog.*`：
+
+- **Unknown（首次连接）**：说明"本地还没有记录"，展示指纹；默认可以继续，
+  "信任并记住这台主机"默认勾选。
+- **Changed / Other（变化/换密钥类型）**：
+  - 旧指纹、新指纹**并列**、可选中复制；
+  - 标题/警告用红色强调"可能是中间人"；
+  - 默认按钮是「拒绝」，焦点也在拒绝上，误按回车不会接受；
+  - 「仍然继续」初始禁用，**必须勾选"我已通过可信渠道核对新指纹"**才启用；
+  - 「同时更新本地 known_hosts」默认不勾选：即使这次继续，也不把警告
+    永久消掉；要更新必须再显式勾一次。
+- 返回 `accepted` 和 `remember`；`SshSession` 调 `answerHostKey(accepted,
+  remember)`，并发出 `hostKeyDecision` 信号。
+
+### 审计日志
+
+`SessionWindow` 收到 `hostKeyDecision` 后，对 Changed/Other 调
+`TrustStore::logFingerprintDecision(host, port, "ssh", old, new, accepted)`。
+记录落本地 SQLite 的 `fingerprint_audit_log`（跟 RDP 共用），设置页
+「安全与密钥链 · 打开审计日志」能看到时间、主机、旧/新指纹、接受还是拒绝。
+首次连接不写审计（不是"变化"事件）。
+
+### 验证
+
+- `tools/unit-tests/host_key_dialog.cpp`：Changed 默认拒绝/未勾选不可继续/
+  旧新指纹展示/勾选后可继续/remember 逻辑；Unknown 默认记住；Other 同
+  Changed。
+- `tools/unit-tests/fingerprint_audit.cpp`：审计记录字段、接受/拒绝、落盘。
+- `tools/host-key-tests/run_host_key_e2e.sh`：先记录 host key A，停掉 sshd
+  换 host key B 在同一端口重启，known_hosts 仍是 A；`SshWorker` 报 Changed，
+  取到非空旧指纹且与新指纹不同；拒绝后连接失败。

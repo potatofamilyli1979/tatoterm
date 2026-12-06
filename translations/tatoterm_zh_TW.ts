@@ -9161,4 +9161,97 @@
 …（輸出過長，已截斷）</translation>
     </message>
 </context>
+<context>
+    <name>HostKeyDialog</name>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="28"/>
+        <source>主机身份确认</source>
+        <translation>主機身分確認</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="39"/>
+        <source>第一次连接这台主机</source>
+        <translation>第一次連線這台主機</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="40"/>
+        <source>本地还没有这台主机的指纹记录。确认指纹和服务器管理员给的一致后，再信任并继续。</source>
+        <translation>本機還沒有這台主機的指紋記錄。確認指紋和伺服器管理員提供的一致後，再信任並繼續。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="44"/>
+        <source>⚠ 这台主机的指纹变了</source>
+        <translation>⚠ 這台主機的指紋變了</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="45"/>
+        <source>这可能是服务器重装/换了密钥，也可能是有人在中间冒充它。**默认拒绝**；只有在你已经通过另一个可信渠道核对过新指纹时，才勾选下面的确认框继续。</source>
+        <translation>這可能是伺服器重裝/換了金鑰，也可能是有人在中間冒充它。**預設拒絕**；只有在你已經透過另一個可信管道核對過新指紋時，才勾選下面的確認框繼續。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="50"/>
+        <source>这台主机换了一种密钥类型</source>
+        <translation>這台主機換了一種金鑰類型</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="51"/>
+        <source>本地记录的是另一种类型的密钥，无法直接比对。同样可能是中间人；核对新指纹之前不要继续。</source>
+        <translation>本機記錄的是另一種類型的金鑰，無法直接比對。同樣可能是中間人；核對新指紋之前不要繼續。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="55"/>
+        <source>无法校验主机指纹</source>
+        <translation>無法驗證主機指紋</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="56"/>
+        <source>无法完成指纹校验。不确定时请拒绝。</source>
+        <translation>無法完成指紋驗證。不確定時請拒絕。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="77"/>
+        <source>本地记录的旧指纹</source>
+        <translation>本機記錄的舊指紋</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="80"/>
+        <source>服务器指纹</source>
+        <translation>伺服器指紋</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="80"/>
+        <source>服务器当前的新指纹</source>
+        <translation>伺服器目前的新指紋</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="81"/>
+        <source>（读取不到）</source>
+        <translation>（讀取不到）</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="84"/>
+        <source>我已通过可信渠道核对新指纹，确认这不是中间人</source>
+        <translation>我已透過可信管道核對新指紋，確認這不是中間人</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="90"/>
+        <source>信任并记住这台主机（写入 known_hosts）</source>
+        <translation>信任並記住這台主機（寫入 known_hosts）</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="91"/>
+        <source>同时更新本地 known_hosts（以后不再提示这个新指纹）</source>
+        <translation>同時更新本機 known_hosts（以後不再提示這個新指紋）</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="99"/>
+        <source>拒绝</source>
+        <translation>拒絕</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="103"/>
+        <source>仍然继续</source>
+        <translation>仍然繼續</translation>
+    </message>
+</context>
 </TS>

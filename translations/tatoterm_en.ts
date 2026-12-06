@@ -9161,4 +9161,97 @@ Continue?</translation>
 …(output truncated)</translation>
     </message>
 </context>
+<context>
+    <name>HostKeyDialog</name>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="28"/>
+        <source>主机身份确认</source>
+        <translation>Confirm host identity</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="39"/>
+        <source>第一次连接这台主机</source>
+        <translation>First connection to this host</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="40"/>
+        <source>本地还没有这台主机的指纹记录。确认指纹和服务器管理员给的一致后，再信任并继续。</source>
+        <translation>There is no fingerprint on record for this host yet. Check that this fingerprint matches the one from the server administrator before trusting it.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="44"/>
+        <source>⚠ 这台主机的指纹变了</source>
+        <translation>⚠ This host's fingerprint has changed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="45"/>
+        <source>这可能是服务器重装/换了密钥，也可能是有人在中间冒充它。**默认拒绝**；只有在你已经通过另一个可信渠道核对过新指纹时，才勾选下面的确认框继续。</source>
+        <translation>The server may have been reinstalled or had its key replaced — or someone may be impersonating it. **The default is to reject.** Only check the box below after verifying the new fingerprint through another trusted channel.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="50"/>
+        <source>这台主机换了一种密钥类型</source>
+        <translation>This host switched key types</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="51"/>
+        <source>本地记录的是另一种类型的密钥，无法直接比对。同样可能是中间人；核对新指纹之前不要继续。</source>
+        <translation>The local record has a different key type, so it cannot be compared directly. This may also be a MITM; do not continue before verifying the new fingerprint.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="55"/>
+        <source>无法校验主机指纹</source>
+        <translation>Unable to verify the host key</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="56"/>
+        <source>无法完成指纹校验。不确定时请拒绝。</source>
+        <translation>The fingerprint check could not be completed. Reject if unsure.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="77"/>
+        <source>本地记录的旧指纹</source>
+        <translation>Previously recorded fingerprint</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="80"/>
+        <source>服务器指纹</source>
+        <translation>Server fingerprint</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="80"/>
+        <source>服务器当前的新指纹</source>
+        <translation>Server's current new fingerprint</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="81"/>
+        <source>（读取不到）</source>
+        <translation>(unavailable)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="84"/>
+        <source>我已通过可信渠道核对新指纹，确认这不是中间人</source>
+        <translation>I verified the new fingerprint through a trusted channel and confirm this is not a MITM</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="90"/>
+        <source>信任并记住这台主机（写入 known_hosts）</source>
+        <translation>Trust and remember this host (write to known_hosts)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="91"/>
+        <source>同时更新本地 known_hosts（以后不再提示这个新指纹）</source>
+        <translation>Also update the local known_hosts (don't warn about this new fingerprint again)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="99"/>
+        <source>拒绝</source>
+        <translation>Reject</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="103"/>
+        <source>仍然继续</source>
+        <translation>Continue anyway</translation>
+    </message>
+</context>
 </TS>

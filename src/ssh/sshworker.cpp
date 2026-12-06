@@ -474,6 +474,64 @@ int SshWorker::jumpVerifyKnownHost(ssh_session_struct *session, void *userdata)
     return sshJumpVerifyKnownHost(session);
 }
 
+namespace
+{
+QString fingerprintOfKey(ssh_key key);
+
+QString oldFingerprintFromKnownHosts(const QString &host, quint16 port, const QString &configuredPath)
+{
+    // libssh 的 ssh_session_get_known_hosts_entry() 在 CHANGED 状态下不保证
+    // 把旧条目带回来（实测 entry 为空）。这里直接读 known_hosts 逐行交给
+    // ssh_known_hosts_parse_line() 匹配：它处理 [host]:port、通配符和
+    // HashKnownHosts 的哈希条目，比我们自己拆字段可靠。
+    QString path = configuredPath;
+    if (path.isEmpty())
+        path = QDir::homePath() + QStringLiteral("/.ssh/known_hosts");
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+        return {};
+    const QString hostToken = port == 22 ? host : QStringLiteral("[%1]:%2").arg(host).arg(port);
+    const QByteArray hostBytes = hostToken.toUtf8();
+    while (!file.atEnd()) {
+        const QByteArray line = file.readLine().trimmed();
+        if (line.isEmpty() || line.startsWith('#'))
+            continue;
+        struct ssh_knownhosts_entry *entry = nullptr;
+        // 注意：ssh_known_hosts_parse_line() 返回的是 SSH_OK(0)，不是
+        // enum ssh_known_hosts_e 的 SSH_KNOWN_HOSTS_OK(1)。这里比错常量会
+        // 永远拿不到旧指纹（实测踩过）。
+        const int parseResult = ssh_known_hosts_parse_line(hostBytes.constData(), line.constData(), &entry);
+        if (parseResult == SSH_OK && entry != nullptr) {
+            const QString fingerprint = fingerprintOfKey(entry->publickey);
+            ssh_knownhosts_entry_free(entry);
+            if (!fingerprint.isEmpty())
+                return fingerprint;
+        }
+        if (entry != nullptr)
+            ssh_knownhosts_entry_free(entry);
+    }
+    return {};
+}
+
+QString fingerprintOfKey(ssh_key key)
+{
+    if (key == nullptr)
+        return {};
+    unsigned char *hash = nullptr;
+    size_t hashLen = 0;
+    QString fingerprint;
+    if (ssh_get_publickey_hash(key, SSH_PUBLICKEY_HASH_SHA256, &hash, &hashLen) == 0) {
+        char *text = ssh_get_fingerprint_hash(SSH_PUBLICKEY_HASH_SHA256, hash, hashLen);
+        if (text != nullptr) {
+            fingerprint = QString::fromUtf8(text);
+            ssh_string_free_char(text);
+        }
+        ssh_clean_pubkey_hash(&hash);
+    }
+    return fingerprint;
+}
+} // namespace
+
 bool SshWorker::verifyHostKey(QString *error)
 {
     HostKeyStatus status = HostKeyStatus::Error;
@@ -501,18 +559,15 @@ bool SshWorker::verifyHostKey(QString *error)
         *error = tr("无法读取服务器公钥：%1").arg(sshError(m_session));
         return false;
     }
-    unsigned char *hash = nullptr;
-    size_t hashLen = 0;
-    QString fingerprint;
-    if (ssh_get_publickey_hash(key, SSH_PUBLICKEY_HASH_SHA256, &hash, &hashLen) == 0) {
-        char *text = ssh_get_fingerprint_hash(SSH_PUBLICKEY_HASH_SHA256, hash, hashLen);
-        if (text != nullptr) {
-            fingerprint = QString::fromUtf8(text);
-            ssh_string_free_char(text);
-        }
-        ssh_clean_pubkey_hash(&hash);
-    }
+    const QString fingerprint = fingerprintOfKey(key);
     ssh_key_free(key);
+
+    // 指纹变化时把本地记录里的旧指纹也取出来，让用户能真正"并列核对"，
+    // 而不是只看到一行新指纹、无从比对。libssh 的 known_hosts 条目里带
+    // 旧公钥；拿不到就留空，对话框仍然显示新指纹和警告。
+    QString oldFingerprint;
+    if (status == HostKeyStatus::Changed || status == HostKeyStatus::Other)
+        oldFingerprint = oldFingerprintFromKnownHosts(m_params.host, m_params.port, m_params.knownHostsPath);
 
     // 批量执行：未知/变更的指纹直接失败，不弹窗。批量为每台机器弹一个
     // "是否信任"没法用，而自动接受未知指纹等于把 TOFU 保护关掉。让用户先用
@@ -525,7 +580,7 @@ bool SshWorker::verifyHostKey(QString *error)
 
     // 交给 GUI 线程决定。**不能自作主张接受**——指纹变化可能是中间人。
     m_hostKeyAnswered = false;
-    emit hostKeyConfirmationNeeded(status, fingerprint);
+    emit hostKeyConfirmationNeeded(status, fingerprint, oldFingerprint, m_params.host, m_params.port);
     while (!m_hostKeyAnswered.load())
         QThread::msleep(50);
 

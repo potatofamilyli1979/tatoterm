@@ -93,6 +93,10 @@ public:
     QString monitorText() const override { return m_monitorText; }
 
 signals:
+    // 主机指纹决策（只有 Changed/Other 值得审计）。SessionWindow 用
+    // TrustStore 写本地审计日志；SSH 的 known_hosts 仍然由 worker 维护。
+    void hostKeyDecision(SshWorker::HostKeyStatus status, const QString &oldFingerprint,
+                         const QString &newFingerprint, bool accepted, const QString &host, quint16 port);
     // 从 SshWorker 转上来的目标系统探测结果——只发一次，连上之后异步到达。
     // 由 SessionWindow 落进 ProfileStore，驱动连接列表的发行版图标和详情
     // 面板的「系统」一节（见 app/sessionwindow.cpp 的 wireSession()）。
@@ -106,7 +110,8 @@ protected:
     void appendContextMenuActions(QMenu *menu) override;
 
 private slots:
-    void confirmHostKey(SshWorker::HostKeyStatus status, const QString &fingerprint);
+    void confirmHostKey(SshWorker::HostKeyStatus status, const QString &newFingerprint,
+                        const QString &oldFingerprint, const QString &host, quint16 port);
 
 private:
     // 连上之后把配置里的端口转发拉起来。失败不致命——终端上提示一句，

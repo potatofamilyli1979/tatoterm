@@ -1,10 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有三十三个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有三十五个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
 `upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
 `kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
-`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`、`monitor_history.cpp`、`deploy_plan.cpp`、`deploy_ai.cpp`、`deploy_ai_stream.cpp`、`ai_tools.cpp`
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`、`monitor_history.cpp`、`deploy_plan.cpp`、`deploy_ai.cpp`、`deploy_ai_stream.cpp`、`ai_tools.cpp`、`host_key_dialog.cpp`、`fingerprint_audit.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
@@ -198,6 +198,25 @@ QT_QPA_PLATFORM=offscreen /tmp/kb_delete_tombstone
 
 覆盖：删除后文件消失且留墓碑、墓碑文档不进待推送列表、云端版本落不回来、
 墓碑被顶到云端时间之后、冲突后删除意图仍在。
+
+## `host_key_dialog.cpp` / `fingerprint_audit.cpp` —— 主机指纹强提示
+
+P2 安全的一部分：
+
+- `host_key_dialog.cpp`：Changed 默认「拒绝」，未勾选"已核对"前「仍然继续」
+  禁用；旧/新指纹都展示；remember 默认 false，勾选后才 true。Unknown 首次
+  连接默认可以继续并记住。Other 同 Changed。
+- `fingerprint_audit.cpp`：TrustStore 的 `fingerprint_audit_log` 写入接受/
+  拒绝记录，字段完整，重新打开数据库后仍在。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/host_key_dialog.cpp /tmp/host_key_dialog
+QT_QPA_PLATFORM=offscreen /tmp/host_key_dialog
+tools/build_against_app.sh tools/unit-tests/fingerprint_audit.cpp /tmp/fingerprint_audit
+QT_QPA_PLATFORM=offscreen /tmp/fingerprint_audit
+```
+
+真实换 host key 的链路在 `tools/host-key-tests/`。
 
 ## `ai_tools.cpp` —— AI 工具协议与只读安全门
 

@@ -43,6 +43,7 @@
 #include "core/tunnelrules.h"
 #include "core/sessionview.h"
 #include "core/syncclient.h"
+#include "core/truststore.h"
 // 三个远程桌面协议可以在构建时单独关掉（cmake/Dependencies.cmake 里的
 // TATOTERM_WITH_SPICE/VNC/RDP）。移植 Windows 期间各协议的依赖获取进度不
 // 一样，主程序这条线不该被它们卡住；关掉之后下面的会话工厂对应分支返回
@@ -511,6 +512,19 @@ void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId, 
             if (m_store->saveHostFacts(factsProfileId, facts))
                 m_connectionManager->refreshHostFacts();
         });
+        // SSH 的 known_hosts 由 worker 维护；指纹变化/换密钥类型的决策写进
+        // TrustStore 的审计表，设置页「打开审计日志」能看到"谁在何时接受了
+        // 一个新指纹"。首次连接（Unknown）不算审计事件。
+        connect(ssh, &SshSession::hostKeyDecision, this,
+                [this](SshWorker::HostKeyStatus status, const QString &oldFingerprint,
+                       const QString &newFingerprint, bool accepted, const QString &host, quint16 port) {
+                    if (m_trustStore == nullptr)
+                        return;
+                    if (status == SshWorker::HostKeyStatus::Changed
+                        || status == SshWorker::HostKeyStatus::Other)
+                        m_trustStore->logFingerprintDecision(host, port, QStringLiteral("ssh"),
+                                                             oldFingerprint, newFingerprint, accepted);
+                });
     }
 
     // 远程桌面（RDP/VNC/SPICE）能拿到的远端标识——证书 CN / VNC desktop

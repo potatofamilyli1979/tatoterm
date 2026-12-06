@@ -89,6 +89,7 @@ public:
     int tunnelCount() const override;
     void showTunnels() override;
     void showMonitor() override;
+    bool runAssistantTool(const QString &command, AssistantToolDone done) override;
     QString monitorText() const override { return m_monitorText; }
 
 signals:
@@ -124,6 +125,9 @@ private:
     MonitorAlertTracker m_monitorAlerts;
     MonitorStats m_lastMonitorStats;
     QPointer<MonitorPanel> m_monitorPanel;
+    // AI 工具调用复用的连接参数；工具走一条新的短连接，不占用终端 channel。
+    SshWorker::ConnectParams m_toolParams;
+    class BatchRunner *m_toolRunner = nullptr;
     QString m_monitorText;
     QString m_sftpStatus;
     QString m_transferText;

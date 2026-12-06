@@ -1065,3 +1065,78 @@ apply（幂等执行）→ rollback（尽量撤销）** 的流程，目标机仍
 默认 mode 正常。`tools/unit-tests/deploy_ai_stream.cpp` 用本地假 SSE 服务端
 验证 `AiClient` 的流式拼接 → 解析校验（不联网、不需要 key）。真实模型调用不放进单测（需要用户自己的 key），由
 `DeployAiDialog` 的手动流程覆盖。
+
+## 17. AI 工具调用 + 审批（P1-8，2026-12-06）
+
+目标：AI 不再只能"凭空回答"——它可以请求读取目标机上的真实信息（文件、
+服务状态、诊断命令），但**每一次执行都要用户逐条批准**，而且工具被限制成
+只读。
+
+### 协议：受限 JSON，而不是原生 function calling
+
+为了兼容所有 OpenAI 兼容服务（不假设厂商支持 `tools` / `tool_calls`），
+工具请求走一个显式文本协议：
+
+```tool
+{"tool":"read_file","args":{"path":"/etc/os-release"},"reason":"确认发行版"}
+```
+
+- system prompt（`core/aitools.cpp` 的 `aiToolSystemPrompt()`）定义工具和
+  约束：一次最多一个、只读、不要声称已执行、工具结果会以用户消息返回；
+- 模型正常回答里也可以带代码块；`parseAiToolRequest()` 按 ```tool/```json
+  围栏或裸 JSON 抽取，未知工具直接忽略；
+- 只有 SSH 会话注入 tool runner 时 system prompt 才包含工具段，本地终端
+  不会被诱导发一个必然失败的请求。
+
+### 工具与只读门
+
+| 工具 | 参数 | 生成的命令 |
+|---|---|---|
+| `read_file` | 绝对路径 | `head -c 65536 '<path>'` |
+| `check_service` | systemd 服务名 | `is-active` + `is-enabled` + `status \| head -n 24` |
+| `run_diagnostic` | 单条命令 | 原样执行，但必须先过 `isReadOnlyDiagnostic()` |
+
+`isReadOnlyDiagnostic()` 是**代码级硬门**，不依赖模型自觉：
+
+- 拒绝 `; & | > < \` $() () {} [] \\` 等串联/管道/重定向/替换；
+- 首命令必须在只读白名单（uptime/df/free/ps/ss/ip/systemctl/journalctl/
+  cat/head/tail/grep/ls/stat/lsof/dmesg…）；
+- `systemctl` 只允许 status/show/is-active/is-enabled/cat/list-*；
+  `journalctl` 拒绝 --vacuum/--rotate/--flush 等；`ip link` 只允许 show；
+  `mount` / `dmesg -C` 等写操作拒绝；
+- 参数长度、路径绝对性和服务名都有格式约束，生成的命令统一 shell quote。
+
+因此模型即使输出 `rm -rf /`、`systemctl restart nginx`、`df | tee /tmp/x`，
+也会在到达审批框之前被拒绝；用户批准时看到的是**真正要执行的命令**。
+
+### 审批与执行
+
+- `AiPanel` 收到工具请求后：把 assistant 气泡替换成"请求执行只读工具：X"，
+  弹 `QMessageBox`：工具名、原因、将执行的命令，默认按钮是「拒绝」。
+- 批准后调用会话注入的 `ToolRunner`；`SshSession::runAssistantTool()` 用
+  `BatchRunner` 开**一条新的短 SSH exec 连接**（复用代理/跳板机/密钥/known_hosts
+  参数，`rejectUnknownHostKey=true`），60 秒超时；终端/监控/SFTP 那条连接
+  的 channel 完全不受影响。
+- 输出（stdout+stderr）截断到 8KB，连同退出码作为"工具结果"回填给模型，
+  再发起一轮请求；最多 4 轮，防止模型无限调工具。
+- 用户拒绝 / 参数不合法也会回填给模型（"不要再次请求同一个工具"），让它
+  在已知信息下给出回答或说明缺什么。
+- 本地终端：基类 `TerminalSessionBase::runAssistantTool()` 直接返回
+  "当前会话不支持"，AI 面板也不展示工具协议。
+
+### 边界
+
+- "只读"是保守白名单，不是沙箱；目标机本身被攻陷时，读到的内容也不可信，
+  最终判断仍在用户。工具结果会作为不可信数据回填模型。
+- 没有写工具（改文件/重启服务/装包）——这些走 P1-6 部署引擎和人工确认，
+  不在对话里直接执行。
+- 工具执行是第二条 SSH 连接，首次认证/跳板机可能多花几百毫秒；可接受。
+
+### 验证
+
+- `tools/unit-tests/ai_tools.cpp`：围栏/裸 JSON/未知工具；read_file 绝对路径
+  与引号转义；check_service 注入拒绝；诊断白名单的正反例（restart/rm/管道/
+  串联/命令替换/清日志/改网络/清 dmesg/装包全部拒绝）；结果截断。
+- `tools/ai-tool-tests/run_ai_tool_e2e.sh`：私有 sshd 上 SshSession 真的用
+  第二条连接执行 `printf TOOL-E2E; id -un`，回传退出码 0 和输出；再跑一个
+  不存在的命令，验证退出码 127 和 stderr 也回传。

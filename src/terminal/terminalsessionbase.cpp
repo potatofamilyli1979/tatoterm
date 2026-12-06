@@ -691,3 +691,22 @@ void TerminalSessionBase::notifyCommandFinished(int exitCode, qint64 elapsedMs)
     const QString state = exitCode == 0 ? tr("成功") : tr("失败（退出码 %1）").arg(exitCode);
     TrayIcon::instance()->notify(tabTitle(), tr("命令%1 · 耗时 %2 秒").arg(state).arg(elapsedMs / 1000.0, 0, 'f', 1));
 }
+
+void TerminalSessionBase::enableAssistantTools()
+{
+    if (m_aiPanel == nullptr)
+        return;
+    m_aiPanel->setToolRunner([this](const QString &command, AiPanel::ToolDone done) {
+        return runAssistantTool(command, std::move(done));
+    });
+}
+
+bool TerminalSessionBase::runAssistantTool(const QString &command, AssistantToolDone done)
+{
+    Q_UNUSED(command)
+    if (done) {
+        done(false, -1,
+             tr("当前会话不支持在目标机上执行工具；AI 工具调用只对 SSH 会话开放。"));
+    }
+    return false;
+}

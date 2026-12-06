@@ -6,6 +6,7 @@
 #include <QWidget>
 
 class AiClient;
+struct AiToolRequest;
 class CredentialStore;
 class QCheckBox;
 class QLabel;
@@ -27,6 +28,11 @@ class AiPanel : public QWidget
 
 public:
     explicit AiPanel(CredentialStore *credentials, QWidget *parent = nullptr);
+
+    using ToolDone = std::function<void(bool ok, int exitCode, const QString &output)>;
+    using ToolRunner = std::function<bool(const QString &command, ToolDone done)>;
+    // 由会话注入：SSH 会为本会话新开一条 exec 连接执行工具；本地终端不支持。
+    void setToolRunner(ToolRunner runner);
 
     // 返回"目标环境 + 最近输出 + 选中内容"的上下文文本；由会话层提供
     // （SSH 会带上探测到的发行版信息）。
@@ -54,6 +60,10 @@ private:
     void send();
     void stop();
     void updateConfigurationBanner();
+    void startRequest(const QString &content);
+    void handleToolRequest(const AiToolRequest &request);
+    void sendToolContinuation(const QString &toolResult);
+    QString systemPrompt() const;
     enum class Role { User, Assistant, System, Error };
     struct Message
     {
@@ -96,6 +106,10 @@ private:
     // 正在流式写入的那条 assistant 消息在 m_messages 里的下标；-1 = 没有。
     int m_streamingIndex = -1;
     bool m_streaming = false;
+    ToolRunner m_toolRunner;
+    QString m_currentQuestion;
+    int m_toolRound = 0;
+    bool m_toolBusy = false;
     bool m_configured = false;
     bool m_windowFilterInstalled = false;
 };

@@ -153,6 +153,8 @@ add_executable(tatoterm
     src/core/deployscript.cpp
     src/core/deployai.h
     src/core/deployai.cpp
+    src/core/aitools.h
+    src/core/aitools.cpp
     src/core/profilestore.h
     src/core/profilestore.cpp
     src/core/credentialstore.h

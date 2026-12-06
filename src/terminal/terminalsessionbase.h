@@ -77,10 +77,19 @@ public:
     int lastCommandExitCode() const override { return m_lastExitCode; }
     void askAssistant(const QString &prefill) override;
 
+    // AI 工具调用（P1-8）：在目标机上执行一条只读命令。SSH 会话用一条新
+    // exec 连接；本地/远程桌面默认不支持。done 一定会在 GUI 线程回调。
+    using AssistantToolDone = std::function<void(bool ok, int exitCode, const QString &output)>;
+    virtual bool runAssistantTool(const QString &command, AssistantToolDone done);
+
 protected:
     CredentialStore *credentialStore() const { return m_credentials; }
 
     bool eventFilter(QObject *watched, QEvent *event) override;
+
+    // 派生类在构造末尾调用：给 AI 面板注入在目标机上执行只读工具的能力。
+    // 只有真的支持（SSH）才调；本地终端不调，面板不会向模型展示工具协议。
+    void enableAssistantTools();
 
     // 本地会话注入 shell 集成脚本需要往终端写字节；SSH 走自己的 worker，不用这个。
     TermWidget *terminalWidget() const { return m_term; }

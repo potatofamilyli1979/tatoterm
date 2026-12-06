@@ -17,7 +17,7 @@
 
 - [x] **部署引擎**：声明式 `ensure_package / ensure_service / ensure_file`，先 plan 再 apply，幂等、可回滚、有执行日志。
 - [x] **AI 生成部署计划**：AI 只产出 schema 约束的结构化计划，引擎校验并展示 diff，人确认后执行。
-- [ ] **AI 工具调用 + 审批**：AI 可提议读文件/查服务/跑诊断命令，执行前逐条确认。
+- [x] **AI 工具调用 + 审批**：AI 可提议读文件/查服务/跑诊断命令，执行前逐条确认。
 - [x] **多主机批量执行**：选 N 台跑同一命令，二次确认、并发上限、结果汇总。
 - [x] **端口转发规则持久化**：规则存进连接配置，连上自动启动。
 - [x] **监控增强**：历史曲线、阈值告警、多挂载点磁盘、Top 进程。
@@ -38,6 +38,7 @@
 （完成一项后在这里追加日期、提交号、验证方式。）
 
 - 2026-12-06 · **修：关闭命令面板导致整个 app 退出**：焦点环把 overlay 挂到焦点控件所在窗口，焦点进命令面板时它成了弹窗子控件；弹窗关闭析构时焦点切回主窗口，`focusChanged` 在析构过程中调 `attachTo()` 踩到正在销毁的窗口 -> SIGSEGV。改为焦点环不往 QDialog 里挂，并补 QPointer 空保护、目标 destroyed 时 detach。验证：`tools/unit-tests/focus_ring_dialog.cpp`、真窗口里 Ctrl+K -> Esc 不再退出。
+- 2026-12-06 · **P1-8 AI 工具调用 + 审批**：采用受限 JSON 工具协议（不依赖模型原生 function calling）：AI 需要目标机信息时只输出一个 ```tool 块（read_file / check_service / run_diagnostic），TatoTerm 解析参数、用白名单把诊断命令限制成**单条只读**（拒绝管道/重定向/串联/命令替换、systemctl restart/stop、包管理、rm、清日志等），再弹审批框展示原因和将执行的命令，默认「拒绝」；批准后经 `SshSession::runAssistantTool()` 用一条新的短 SSH exec 连接执行（不占用终端/监控/SFTP 的 channel，60 秒超时），结果截断 8KB 回填给模型继续分析，最多 4 轮。本地终端不提供工具；AI 永远不会自动执行，拒绝/参数不合法也会回填给模型。验证：`tools/unit-tests/ai_tools.cpp`（协议/命令生成/白名单）、`tools/ai-tool-tests/run_ai_tool_e2e.sh`（私有 sshd 上第二条连接真的执行并回传退出码/输出）
 - 2026-12-06 · **P1-7 AI 生成部署计划**：`core/deployai.*` 提供 system prompt（只输出 JSON、schema、幂等/回滚/安全约束、禁止 sudo/reboot/交互/删数据）和 user prompt（自然语言需求 + 选中主机的 HostFacts：发行版/架构/包管理器/init/容器）；`parseAiDeployPlan()` 容错剥离 ```json 围栏/前后说明，再交给 `DeployPlan::fromJson()` 严格校验，结构不合法直接拒绝。界面 `DeployAiDialog`：需求输入、facts 预览、流式原始输出、停止/重新生成；未配置 AI 时提示去设置；只有校验通过才允许「使用这个计划」，填回部署面板后仍需用户 review → 生成计划 → 二次确认 → apply，AI 不执行任何命令。入口：部署面板「AI 生成…」。验证：`tools/unit-tests/deploy_ai.cpp`（提示词、围栏/前后文、非法 JSON、schema 拒绝）、`deploy_ai_stream.cpp`（本地假 SSE 服务端跑通流式拼接→校验）
 - 2026-12-06 · **P1-6 部署引擎**：JSON 部署计划（package / file / service / command 四类步骤），生成一段每台执行的 shell：plan 只读检查、apply 先检查再改、rollback 按反向顺序撤销 apply 中 CHANGED 的步骤。文件步骤带时间戳备份，新建文件回滚删除；服务记录原 active/enabled；包步骤 apply 时才安装、回滚卸载；命令步骤靠 check 幂等、undo 回滚。非 root 时用 `sudo -n`（需要免密），否则明确失败。`DeployRunner` 复用 BatchRunner 并发/超时/取消，回滚按各台 apply 元数据生成不同脚本（`BatchTarget::commandOverride`）。界面 `DeployDialog`：JSON 编辑器/示例/打开/保存、主机多选、并发/超时、树状结果 + 原始输出；**必须先对当前计划和主机成功生成计划才能执行**，执行/回滚二次确认，关窗先取消。入口：连接列表「部署」、Ctrl+K「部署…」。验证：`tools/unit-tests/deploy_plan.cpp`（JSON/协议/本机真跑 apply 幂等 + 回滚）、`tools/deploy-tests/run_deploy_e2e.sh`（私有 sshd 上 plan/apply/apply/rollback + 覆盖恢复）
 - 2026-12-06 · **P1-5 多主机批量执行**：`SshWorker` 加一次性 exec 模式（`execCommand` 非空时连上→认证→执行→收 stdout/stderr/退出码→断开，不开 shell/监控；`rejectUnknownHostKey` 让未知/变更指纹直接失败而不是弹 N 个确认框；连接超时 10 秒、输出上限 2 MB）。`BatchRunner` 按并发上限排队、支持超时和取消，每台一个独立 worker，结果含状态/退出码/耗时/输出。界面 `BatchRunDialog`：勾选 SSH 主机、过滤/全选、命令、并发（1-8）、单台超时、二次确认、结果表 + 输出详情；跑着时关窗口会先确认再取消。入口：连接列表工具栏「批量执行」、Ctrl+K 动作。参数拼装抽到 `app/sshparams.*`，新建会话/批量执行/SshSession 共用一份（代理、跳板机、密钥口令）。验证：`tools/batch-tests/run_batch_e2e.sh`（私有 sshd：3 台成功、一台连不上、超时、取消）

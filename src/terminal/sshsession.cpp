@@ -11,6 +11,7 @@
 
 #include "app/monitorpanel.h"
 #include "app/trayicon.h"
+#include "app/batchrunner.h"
 #include "app/sshparams.h"
 #include "ssh/sftppanel.h"
 #include "ssh/shellintegration.h"
@@ -72,6 +73,9 @@ SshSession::SshSession(const SshConnectParams &params, CredentialStore *credenti
     // 参数拼装跟 SessionWindow 的新建会话、批量执行共用一份（app/sshparams），
     // 避免代理/跳板机/密钥口令这套逻辑三处各写一遍。
     SshWorker::ConnectParams wp = sshWorkerParamsFromSessionParams(params, credentialStore());
+    m_toolParams = wp;
+    m_toolParams.execCommand.clear();
+    enableAssistantTools();
 
     TermWidget *term = termWidget();
     m_worker = new SshWorker(wp, this);
@@ -351,6 +355,50 @@ void SshSession::showMonitor()
     m_monitorPanel->show();
     m_monitorPanel->raise();
     m_monitorPanel->activateWindow();
+}
+
+bool SshSession::runAssistantTool(const QString &command, AssistantToolDone done)
+{
+    if (m_toolRunner != nullptr) {
+        if (done)
+            done(false, -1, tr("已有一个 AI 工具在执行，等它结束再试。"));
+        return false;
+    }
+    // 工具走一条新的短连接：终端/监控/SFTP 都在原来那条连接上，不能为了
+    // 跑一条 cat/df 去抢它们的 channel。BatchRunner 已经处理好一次性
+    // exec、超时（60 秒）和清理。
+    m_toolRunner = new BatchRunner(this);
+    BatchRunner *runner = m_toolRunner;
+    connect(runner, &BatchRunner::finished, this, [this, runner, done]() {
+        const QVector<BatchResult> results = runner->results();
+        m_toolRunner = nullptr;
+        runner->deleteLater();
+        if (results.isEmpty()) {
+            if (done)
+                done(false, -1, tr("工具没有返回结果。"));
+            return;
+        }
+        const BatchResult &result = results.first();
+        QString output = result.stdoutText;
+        if (!result.stderrText.isEmpty()) {
+            if (!output.isEmpty())
+                output += QStringLiteral("\n");
+            output += result.stderrText;
+        }
+        if (!result.error.isEmpty()) {
+            if (!output.isEmpty())
+                output += QStringLiteral("\n");
+            output = result.error + (output.isEmpty() ? QString() : QStringLiteral("\n") + output);
+        }
+        const bool ok = result.state == BatchResult::State::Success;
+        if (done)
+            done(ok, result.exitCode, output.trimmed());
+    });
+    BatchTarget target;
+    target.name = tabTitle();
+    target.params = m_toolParams;
+    runner->start({target}, command, 1, 60);
+    return true;
 }
 
 void SshSession::showTunnels()

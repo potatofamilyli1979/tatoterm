@@ -311,6 +311,124 @@
         <source>AI</source>
         <translation>AI</translation>
     </message>
+
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="162"/>
+        <source>请求执行只读工具：%1</source>
+        <translation>請求執行唯讀工具：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="233"/>
+        <source>你是 TatoTerm 的内置运维助手，帮助用户排查 Linux、网络和服务配置问题。回答用中文，简洁直接；需要用户自己执行命令时放进 ```bash 代码块，一次给一条可执行命令。不要编造不存在的包名或参数；信息不足时先问清楚，不要猜目标环境。上下文里的系统信息来自实际探测，可以信任。</source>
+        <translation>你是 TatoTerm 的內建維運助手，協助使用者排查 Linux、網路和服務設定問題。回答用中文，簡潔直接；需要使用者自己執行指令時放進 ```bash 程式碼區塊，一次給一條可執行指令。不要編造不存在的套件名稱或參數；資訊不足時先問清楚，不要猜目標環境。上下文裡的系統資訊來自實際探測，可以信任。</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="359"/>
+        <source>工具参数不合法：%1</source>
+        <translation>工具參數不合法：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="360"/>
+        <source>工具 %1 的参数不合法：%2。请修正参数，或直接基于已有信息回答。</source>
+        <translation>工具 %1 的參數不合法：%2。請修正參數，或直接依已知資訊回答。</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="365"/>
+        <source>AI 工具审批</source>
+        <translation>AI 工具審批</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="366"/>
+        <source>AI 请求在目标机上执行只读工具：%1</source>
+        <translation>AI 請求在目標機上執行唯讀工具：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="367"/>
+        <source>（未说明）</source>
+        <translation>（未說明）</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="368"/>
+        <source>原因：%1
+
+将在目标机上执行：
+%2</source>
+        <translation>原因：%1
+
+將在目標機上執行：
+%2</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="369"/>
+        <source>工具参数：
+%1</source>
+        <translation>工具參數：
+%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="371"/>
+        <source>批准执行</source>
+        <translation>批准執行</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="372"/>
+        <source>拒绝</source>
+        <translation>拒絕</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="376"/>
+        <source>已拒绝执行工具 %1。</source>
+        <translation>已拒絕執行工具 %1。</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="377"/>
+        <source>用户拒绝执行工具 %1。不要再次请求同一个工具；请基于已有信息回答，或说明还缺少什么信息。</source>
+        <translation>使用者拒絕執行工具 %1。不要再次請求同一個工具；請依已知資訊回答，或說明還缺少什麼資訊。</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="384"/>
+        <source>当前会话不支持执行工具。</source>
+        <translation>目前工作階段不支援執行工具。</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="389"/>
+        <source>正在执行工具 %1…</source>
+        <translation>正在執行工具 %1…</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="397"/>
+        <source>工具结果：
+%1</source>
+        <translation>工具結果：
+%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="405"/>
+        <source>工具调用轮数过多，已停止。请把问题拆小后再试。</source>
+        <translation>工具呼叫輪數過多，已停止。請把問題拆小後再試。</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="410"/>
+        <source>把工具结果交回 AI 继续分析…</source>
+        <translation>把工具結果交回 AI 繼續分析…</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="412"/>
+        <source>【用户最初的问题】
+%1
+
+【工具结果】
+%2
+
+请基于工具结果继续回答。如果还需要工具，继续按 ```tool 格式一次请求一个；不需要就给出最终回答。</source>
+        <translation>【使用者最初的問題】
+%1
+
+【工具結果】
+%2
+
+請依工具結果繼續回答。如果還需要工具，繼續按 ```tool 格式一次請求一個；不需要就給出最終回答。</translation>
+    </message>
 </context>
 <context>
     <name>AssistClient</name>
@@ -5881,6 +5999,17 @@
         <source>%1 · 监控告警</source>
         <translation>%1 · 監控警示</translation>
     </message>
+
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="363"/>
+        <source>已有一个 AI 工具在执行，等它结束再试。</source>
+        <translation>已有一個 AI 工具在執行，等它結束再試。</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="377"/>
+        <source>工具没有返回结果。</source>
+        <translation>工具沒有回傳結果。</translation>
+    </message>
 </context>
 <context>
     <name>SshTestDialog</name>
@@ -6690,6 +6819,12 @@
         <location filename="../src/terminal/terminalsessionbase.cpp" line="548"/>
         <source>管理命令片段…</source>
         <translation>管理指令片段…</translation>
+    </message>
+
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="703"/>
+        <source>当前会话不支持在目标机上执行工具；AI 工具调用只对 SSH 会话开放。</source>
+        <translation>目前工作階段不支援在目標機上執行工具；AI 工具呼叫只對 SSH 工作階段開放。</translation>
     </message>
 </context>
 <context>
@@ -8972,6 +9107,58 @@
         <location filename="../src/app/deployaidialog.cpp" line="207"/>
         <source>校验通过：%1（%2 步）。检查无误后点「使用这个计划」。</source>
         <translation>驗證通過：%1（%2 步）。檢查無誤後點「使用這個計畫」。</translation>
+    </message>
+</context>
+<context>
+    <name>AiTools</name>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="111"/>
+        <source>没有找到可识别的工具请求。</source>
+        <translation>沒有找到可辨識的工具請求。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="203"/>
+        <source>read_file 的 path 必须是绝对路径。</source>
+        <translation>read_file 的 path 必須是絕對路徑。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="214"/>
+        <source>check_service 的 name 不合法。</source>
+        <translation>check_service 的 name 不合法。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="227"/>
+        <source>诊断命令不在只读白名单内（只允许单条、无管道/重定向/写操作）。</source>
+        <translation>診斷指令不在唯讀白名單內（只允許單條、無管線/重導向/寫入操作）。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="235"/>
+        <source>不认识的工具：%1</source>
+        <translation>不認識的工具：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="241"/>
+        <source>工具 %1 已执行：%2（退出码 %3）
+</source>
+        <translation>工具 %1 已執行：%2（退出碼 %3）
+</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="242"/>
+        <source>完成</source>
+        <translation>完成</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="243"/>
+        <source>失败</source>
+        <translation>失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="247"/>
+        <source>
+…（输出过长，已截断）</source>
+        <translation>
+…（輸出過長，已截斷）</translation>
     </message>
 </context>
 </TS>

@@ -5,10 +5,13 @@
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPlainTextEdit>
+#include <QPointer>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QShortcut>
@@ -18,6 +21,7 @@
 
 #include "ai/aiclient.h"
 #include "ai/markdownrender.h"
+#include "core/aitools.h"
 #include "core/credentialstore.h"
 #include "style/theme.h"
 
@@ -145,10 +149,26 @@ AiPanel::AiPanel(CredentialStore *credentials, QWidget *parent) : QWidget(parent
     connect(m_client, &AiClient::finished, this, [this]() {
         m_streaming = false;
         m_renderTimer->stop();
+        const int index = m_streamingIndex;
         m_streamingIndex = -1;
         if (m_lastAnswer.trimmed().isEmpty()) {
             dropEmptyAssistant();
             appendMessage(Role::System, tr("AI 没有返回内容。"));
+        } else if (m_toolRunner) {
+            const std::optional<AiToolRequest> tool = parseAiToolRequest(m_lastAnswer);
+            if (tool.has_value()) {
+                // 把原始 ```tool JSON 换成一行说明，审批弹窗里再看完整命令。
+                if (index >= 0 && index < m_messages.size())
+                    m_messages[index].text = tr("请求执行只读工具：%1").arg(tool->name);
+                m_lastAnswer.clear();
+                renderChat();
+                updateActions();
+                m_sendButton->setEnabled(true);
+                m_stopButton->hide();
+                handleToolRequest(*tool);
+                return;
+            }
+            renderChat();
         } else {
             renderChat();
         }
@@ -201,6 +221,24 @@ AiPanel::AiPanel(CredentialStore *credentials, QWidget *parent) : QWidget(parent
 void AiPanel::setContextProvider(std::function<QString()> provider)
 {
     m_contextProvider = std::move(provider);
+}
+
+void AiPanel::setToolRunner(ToolRunner runner)
+{
+    m_toolRunner = std::move(runner);
+}
+
+QString AiPanel::systemPrompt() const
+{
+    QString prompt = tr("你是 TatoTerm 的内置运维助手，帮助用户排查 Linux、网络和服务配置问题。"
+                        "回答用中文，简洁直接；需要用户自己执行命令时放进 ```bash 代码块，一次给一条可执行命令。"
+                        "不要编造不存在的包名或参数；信息不足时先问清楚，不要猜目标环境。"
+                        "上下文里的系统信息来自实际探测，可以信任。");
+    // 只有真的能执行工具（SSH 会话注入了 runner）时才告诉模型工具协议；
+    // 本地终端不诱导它发一个必然失败的请求。
+    if (m_toolRunner)
+        prompt += QStringLiteral("\n\n") + aiToolSystemPrompt();
+    return prompt;
 }
 
 void AiPanel::focusInput()
@@ -269,6 +307,26 @@ void AiPanel::send()
 
     appendUser(question);
     m_input->clear();
+    m_currentQuestion = question;
+    m_toolRound = 0;
+    QString content = question;
+    if (!context.isEmpty())
+        content = context + QStringLiteral("\n\n【用户问题】\n") + question;
+    startRequest(content);
+}
+
+void AiPanel::startRequest(const QString &content)
+{
+    if (m_streaming)
+        return;
+    const AiConfig config = aiconfig::load(m_credentials);
+    if (!config.isComplete()) {
+        updateConfigurationBanner();
+        appendSystem(tr("尚未配置 AI 服务，请先在 设置 › AI 助手 里填写。"), true);
+        m_sendButton->setEnabled(true);
+        return;
+    }
+
     m_lastAnswer.clear();
     // 先把空的 AI 消息挂上去：流式的增量直接往这条里追加，角色标签只出现一次。
     m_messages.append({Role::Assistant, QString()});
@@ -278,16 +336,7 @@ void AiPanel::send()
 
     QJsonObject systemMessage;
     systemMessage.insert(QStringLiteral("role"), QStringLiteral("system"));
-    systemMessage.insert(QStringLiteral("content"),
-                         tr("你是 TatoTerm 的内置运维助手，帮助用户排查 Linux、网络和服务配置问题。"
-                            "回答用中文，简洁直接；需要执行命令时放进 ```bash 代码块，一次给一条可执行命令。"
-                            "不要编造不存在的包名或参数；信息不足时先问清楚，不要猜目标环境。"
-                            "上下文里的系统信息来自实际探测，可以信任。"));
-
-    QString content = question;
-    if (!context.isEmpty())
-        content = context + QStringLiteral("\n\n【用户问题】\n") + question;
-
+    systemMessage.insert(QStringLiteral("content"), systemPrompt());
     QJsonObject userMessage;
     userMessage.insert(QStringLiteral("role"), QStringLiteral("user"));
     userMessage.insert(QStringLiteral("content"), content);
@@ -301,6 +350,72 @@ void AiPanel::send()
     m_stopButton->show();
     m_client->send(config, messages);
 }
+
+void AiPanel::handleToolRequest(const AiToolRequest &request)
+{
+    QString command;
+    QString error;
+    if (!aiToolCommand(request, &command, &error)) {
+        appendMessage(Role::System, tr("工具参数不合法：%1").arg(error));
+        sendToolContinuation(tr("工具 %1 的参数不合法：%2。请修正参数，或直接基于已有信息回答。")
+                                 .arg(request.name, error));
+        return;
+    }
+
+    QMessageBox box(QMessageBox::Question, tr("AI 工具审批"), QString(), QMessageBox::NoButton, this);
+    box.setText(tr("AI 请求在目标机上执行只读工具：%1").arg(request.name));
+    const QString reason = request.reason.trimmed().isEmpty() ? tr("（未说明）") : request.reason.trimmed();
+    box.setInformativeText(tr("原因：%1\n\n将在目标机上执行：\n%2").arg(reason, command));
+    box.setDetailedText(tr("工具参数：\n%1")
+                            .arg(QString::fromUtf8(QJsonDocument(request.args).toJson(QJsonDocument::Indented))));
+    auto *approve = box.addButton(tr("批准执行"), QMessageBox::AcceptRole);
+    auto *deny = box.addButton(tr("拒绝"), QMessageBox::RejectRole);
+    box.setDefaultButton(deny);
+    box.exec();
+    if (box.clickedButton() != approve) {
+        appendMessage(Role::System, tr("已拒绝执行工具 %1。").arg(request.name));
+        sendToolContinuation(tr("用户拒绝执行工具 %1。不要再次请求同一个工具；"
+                                "请基于已有信息回答，或说明还缺少什么信息。")
+                                 .arg(request.name));
+        return;
+    }
+
+    if (!m_toolRunner) {
+        appendMessage(Role::Error, tr("当前会话不支持执行工具。"));
+        return;
+    }
+    m_toolBusy = true;
+    m_sendButton->setEnabled(false);
+    appendMessage(Role::System, tr("正在执行工具 %1…").arg(request.name));
+    QPointer<AiPanel> self(this);
+    const QString toolName = request.name;
+    m_toolRunner(command, [self, toolName](bool ok, int exitCode, const QString &output) {
+        if (!self)
+            return;
+        self->m_toolBusy = false;
+        const QString result = aiToolResultText(toolName, ok, exitCode, output);
+        self->appendMessage(Role::System, tr("工具结果：\n%1").arg(result.left(2000)));
+        self->sendToolContinuation(result);
+    });
+}
+
+void AiPanel::sendToolContinuation(const QString &toolResult)
+{
+    if (m_toolRound >= 4) {
+        appendMessage(Role::Error, tr("工具调用轮数过多，已停止。请把问题拆小后再试。"));
+        m_sendButton->setEnabled(true);
+        return;
+    }
+    ++m_toolRound;
+    appendMessage(Role::System, tr("把工具结果交回 AI 继续分析…"));
+    const QString content =
+        tr("【用户最初的问题】\n%1\n\n【工具结果】\n%2\n\n"
+           "请基于工具结果继续回答。如果还需要工具，继续按 ```tool 格式一次请求一个；"
+           "不需要就给出最终回答。")
+            .arg(m_currentQuestion, toolResult);
+    startRequest(content);
+}
+
 
 void AiPanel::stop()
 {

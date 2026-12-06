@@ -311,6 +311,124 @@
         <source>AI</source>
         <translation>AI</translation>
     </message>
+
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="162"/>
+        <source>请求执行只读工具：%1</source>
+        <translation>Requesting read-only tool: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="233"/>
+        <source>你是 TatoTerm 的内置运维助手，帮助用户排查 Linux、网络和服务配置问题。回答用中文，简洁直接；需要用户自己执行命令时放进 ```bash 代码块，一次给一条可执行命令。不要编造不存在的包名或参数；信息不足时先问清楚，不要猜目标环境。上下文里的系统信息来自实际探测，可以信任。</source>
+        <translation>You are TatoTerm's built-in operations assistant, helping users troubleshoot Linux, network, and service configuration issues. Answer in Chinese, concise and direct; when the user needs to run a command themselves, put it in a ```bash code block, one executable command at a time. Do not invent package names or parameters; ask when information is insufficient, and do not guess the target environment. System information in the context comes from real probes and can be trusted.</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="359"/>
+        <source>工具参数不合法：%1</source>
+        <translation>Invalid tool parameters: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="360"/>
+        <source>工具 %1 的参数不合法：%2。请修正参数，或直接基于已有信息回答。</source>
+        <translation>Invalid parameters for tool %1: %2. Fix them, or answer from the information you have.</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="365"/>
+        <source>AI 工具审批</source>
+        <translation>AI tool approval</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="366"/>
+        <source>AI 请求在目标机上执行只读工具：%1</source>
+        <translation>The AI requests a read-only tool on the target: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="367"/>
+        <source>（未说明）</source>
+        <translation>(not specified)</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="368"/>
+        <source>原因：%1
+
+将在目标机上执行：
+%2</source>
+        <translation>Reason: %1
+
+Will run on the target:
+%2</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="369"/>
+        <source>工具参数：
+%1</source>
+        <translation>Tool arguments:
+%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="371"/>
+        <source>批准执行</source>
+        <translation>Approve and run</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="372"/>
+        <source>拒绝</source>
+        <translation>Deny</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="376"/>
+        <source>已拒绝执行工具 %1。</source>
+        <translation>Denied running tool %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="377"/>
+        <source>用户拒绝执行工具 %1。不要再次请求同一个工具；请基于已有信息回答，或说明还缺少什么信息。</source>
+        <translation>The user denied running tool %1. Do not request the same tool again; answer from the information you have or say what is missing.</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="384"/>
+        <source>当前会话不支持执行工具。</source>
+        <translation>This session does not support running tools.</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="389"/>
+        <source>正在执行工具 %1…</source>
+        <translation>Running tool %1…</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="397"/>
+        <source>工具结果：
+%1</source>
+        <translation>Tool result:
+%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="405"/>
+        <source>工具调用轮数过多，已停止。请把问题拆小后再试。</source>
+        <translation>Too many tool rounds; stopped. Split the question into smaller parts and try again.</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="410"/>
+        <source>把工具结果交回 AI 继续分析…</source>
+        <translation>Sending the tool result back to the AI…</translation>
+    </message>
+    <message>
+        <location filename="../src/ai/aipanel.cpp" line="412"/>
+        <source>【用户最初的问题】
+%1
+
+【工具结果】
+%2
+
+请基于工具结果继续回答。如果还需要工具，继续按 ```tool 格式一次请求一个；不需要就给出最终回答。</source>
+        <translation>[The user's original question]
+%1
+
+[Tool result]
+%2
+
+Continue answering based on the tool result. If you still need a tool, request one at a time in the ```tool format; otherwise give the final answer.</translation>
+    </message>
 </context>
 <context>
     <name>AssistClient</name>
@@ -5881,6 +5999,17 @@ This may also be a man-in-the-middle. Continue?</translation>
         <source>%1 · 监控告警</source>
         <translation>%1 · Monitor alert</translation>
     </message>
+
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="363"/>
+        <source>已有一个 AI 工具在执行，等它结束再试。</source>
+        <translation>Another AI tool is already running; wait for it to finish.</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="377"/>
+        <source>工具没有返回结果。</source>
+        <translation>The tool returned no result.</translation>
+    </message>
 </context>
 <context>
     <name>SshTestDialog</name>
@@ -6690,6 +6819,12 @@ This may also be a man-in-the-middle. Continue?</translation>
         <location filename="../src/terminal/terminalsessionbase.cpp" line="548"/>
         <source>管理命令片段…</source>
         <translation>Manage snippets…</translation>
+    </message>
+
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="703"/>
+        <source>当前会话不支持在目标机上执行工具；AI 工具调用只对 SSH 会话开放。</source>
+        <translation>This session cannot run tools on the target; AI tool calls are only available in SSH sessions.</translation>
     </message>
 </context>
 <context>
@@ -8972,6 +9107,58 @@ Continue?</translation>
         <location filename="../src/app/deployaidialog.cpp" line="207"/>
         <source>校验通过：%1（%2 步）。检查无误后点「使用这个计划」。</source>
         <translation>Validation passed: %1 (%2 steps). Review it, then click "Use this plan".</translation>
+    </message>
+</context>
+<context>
+    <name>AiTools</name>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="111"/>
+        <source>没有找到可识别的工具请求。</source>
+        <translation>No recognizable tool request found.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="203"/>
+        <source>read_file 的 path 必须是绝对路径。</source>
+        <translation>read_file path must be absolute.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="214"/>
+        <source>check_service 的 name 不合法。</source>
+        <translation>check_service name is invalid.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="227"/>
+        <source>诊断命令不在只读白名单内（只允许单条、无管道/重定向/写操作）。</source>
+        <translation>The diagnostic command is not on the read-only allowlist (single command only; no pipes, redirects, or writes).</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="235"/>
+        <source>不认识的工具：%1</source>
+        <translation>Unknown tool: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="241"/>
+        <source>工具 %1 已执行：%2（退出码 %3）
+</source>
+        <translation>Tool %1 finished: %2 (exit code %3)
+</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="242"/>
+        <source>完成</source>
+        <translation>done</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="243"/>
+        <source>失败</source>
+        <translation>failed</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="247"/>
+        <source>
+…（输出过长，已截断）</source>
+        <translation>
+…(output truncated)</translation>
     </message>
 </context>
 </TS>

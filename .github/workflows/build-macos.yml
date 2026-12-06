@@ -79,6 +79,10 @@ jobs:
       - name: 编译
         run: cmake --build build -j 3
 
+      - name: 冒烟测试（不建窗口）
+        run: |
+          QT_QPA_PLATFORM=offscreen ./build/tatoterm.app/Contents/MacOS/tatoterm --self-test
+
       - name: 打包 dmg + 签名
         env:
           SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
@@ -93,6 +97,18 @@ jobs:
           fi
           mv build/tatoterm.dmg "TatoTerm-${VERSION}-macos-${{ matrix.arch }}.dmg"
           ls -lh TatoTerm-*.dmg
+
+      - name: 验证 dmg 内容
+        run: |
+          DMG=$(ls TatoTerm-*-macos-*.dmg)
+          mkdir -p /tmp/tatoterm-dmg
+          hdiutil attach "$DMG" -nobrowse -readonly -mountpoint /tmp/tatoterm-dmg
+          APP=$(find /tmp/tatoterm-dmg -maxdepth 3 -name tatoterm -type f | head -1)
+          test -n "$APP"
+          test -x "$APP"
+          plutil -lint "$(dirname "$APP")/../Info.plist"
+          codesign -dv --verbose=2 "$APP" 2>&1 || true
+          hdiutil detach /tmp/tatoterm-dmg
 
       - name: 公证 dmg（可选）
         env:

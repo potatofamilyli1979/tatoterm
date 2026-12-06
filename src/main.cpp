@@ -4,6 +4,8 @@
 #include <QSettings>
 #include <QTimer>
 
+#include <cstdio>
+
 #include <QProcess>
 
 #include "app/sessionlayout.h"
@@ -119,6 +121,16 @@ int main(int argc, char *argv[])
     new FocusRingController(&app);
     theme::applyBasePalette(app);
     theme::applyStyleSheet(app);
+
+    // CI/打包冒烟：只初始化 QApplication + 主题/翻译，不建窗口、不连托盘、
+    // 不碰数据库，打印版本和平台后退出。macOS runner 用它验证 .app 真的能
+    // 启动；正常用户启动不受影响。
+    if (QCoreApplication::arguments().contains(QStringLiteral("--self-test"))) {
+        std::printf("TatoTerm %s\nQt %s\nplatform %s\nhigh-contrast %s\n",
+                    qPrintable(QCoreApplication::applicationVersion()), qVersion(),
+                    qPrintable(QSysInfo::productType()), theme::highContrast() ? "on" : "off");
+        return 0;
+    }
 
     ProfileStore store;
     if (!store.open())

@@ -1,10 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有二十九个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有三十个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
 `upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
 `kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
-`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`、`monitor_history.cpp`
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`、`monitor_history.cpp`、`deploy_plan.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
@@ -198,6 +198,28 @@ QT_QPA_PLATFORM=offscreen /tmp/kb_delete_tombstone
 
 覆盖：删除后文件消失且留墓碑、墓碑文档不进待推送列表、云端版本落不回来、
 墓碑被顶到云端时间之后、冲突后删除意图仍在。
+
+## `deploy_plan.cpp` —— 部署计划模型与 plan/apply/rollback 脚本
+
+P1-6 的底层：`core/deployplan.*` 校验 JSON 计划；`core/deployscript.*` 生成
+每台执行的 shell，并按 `@@TT_STEP` / `@@TT_FILE` / `@@TT_SERVICE` 标记
+解析结果。测试覆盖：
+
+- JSON：示例往返、缺 name / 空 steps / 重复 id / 非法 mode / 未知 type；
+- 协议：base64 detail 含换行、文件备份元数据、服务原状态；
+- **本机真的执行生成的 shell**（临时目录路径带空格）：首次 plan CHANGE、
+  apply CHANGED、第二次 apply 全部 SKIPPED、再次 plan OK；回滚恢复原文件、
+  删除本次新建文件、执行命令 undo；失败命令退出非 0 且后续不执行；
+- package/service 只检查生成脚本里包含安装/启动/卸载/停止命令（真实安装
+  需要 root，不放进单测）。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/deploy_plan.cpp /tmp/deploy_plan
+QT_QPA_PLATFORM=offscreen /tmp/deploy_plan
+```
+
+SSH 链路（DeployRunner → BatchRunner → 真 sshd）在
+`tools/deploy-tests/`。
 
 ## `monitor_history.cpp` —— 监控历史与阈值告警
 

@@ -147,6 +147,10 @@ add_executable(tatoterm
     src/core/monitorhistory.cpp
     src/core/monitoralerts.h
     src/core/monitoralerts.cpp
+    src/core/deployplan.h
+    src/core/deployplan.cpp
+    src/core/deployscript.h
+    src/core/deployscript.cpp
     src/core/profilestore.h
     src/core/profilestore.cpp
     src/core/credentialstore.h
@@ -258,6 +262,10 @@ add_executable(tatoterm
     src/app/batchrunner.cpp
     src/app/batchrundialog.h
     src/app/batchrundialog.cpp
+    src/app/deployrunner.h
+    src/app/deployrunner.cpp
+    src/app/deploydialog.h
+    src/app/deploydialog.cpp
     src/app/paletteentries.h
     src/app/paletteentries.cpp
     src/knowledgebase/kbdocument.h

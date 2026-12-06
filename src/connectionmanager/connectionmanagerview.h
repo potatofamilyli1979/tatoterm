@@ -73,6 +73,8 @@ public:
     void newConnection();
     // 批量执行（工具栏 / Ctrl+K 动作）。
     void showBatchRun();
+    // 部署面板（工具栏 / Ctrl+K 动作）。
+    void showDeploy();
 
     // 团队/成员数据的真源（团队页在那里读，远程协助的"邀请谁"也从这里取）。
     // 公开出来是因为 SessionWindow 要拿它填协助邀请对话框，而团队数据实际在

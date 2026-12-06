@@ -121,7 +121,8 @@ void BatchRunner::schedule()
         auto *job = new Job;
         job->index = index;
         SshWorker::ConnectParams params = m_targets.at(index).params;
-        params.execCommand = m_command;
+        const BatchTarget &target = m_targets.at(index);
+        params.execCommand = target.commandOverride.isEmpty() ? m_command : target.commandOverride;
         // 批量场景不弹指纹确认；未知/变更的指纹直接失败（见 SshWorker）。
         params.rejectUnknownHostKey = true;
         params.loginCommand.clear();

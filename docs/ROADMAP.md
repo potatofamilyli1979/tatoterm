@@ -15,7 +15,7 @@
 
 ## P1：运维效率与差异化
 
-- [ ] **部署引擎**：声明式 `ensure_package / ensure_service / ensure_file`，先 plan 再 apply，幂等、可回滚、有执行日志。
+- [x] **部署引擎**：声明式 `ensure_package / ensure_service / ensure_file`，先 plan 再 apply，幂等、可回滚、有执行日志。
 - [ ] **AI 生成部署计划**：AI 只产出 schema 约束的结构化计划，引擎校验并展示 diff，人确认后执行。
 - [ ] **AI 工具调用 + 审批**：AI 可提议读文件/查服务/跑诊断命令，执行前逐条确认。
 - [x] **多主机批量执行**：选 N 台跑同一命令，二次确认、并发上限、结果汇总。
@@ -38,6 +38,7 @@
 （完成一项后在这里追加日期、提交号、验证方式。）
 
 - 2026-12-06 · **修：关闭命令面板导致整个 app 退出**：焦点环把 overlay 挂到焦点控件所在窗口，焦点进命令面板时它成了弹窗子控件；弹窗关闭析构时焦点切回主窗口，`focusChanged` 在析构过程中调 `attachTo()` 踩到正在销毁的窗口 -> SIGSEGV。改为焦点环不往 QDialog 里挂，并补 QPointer 空保护、目标 destroyed 时 detach。验证：`tools/unit-tests/focus_ring_dialog.cpp`、真窗口里 Ctrl+K -> Esc 不再退出。
+- 2026-12-06 · **P1-6 部署引擎**：JSON 部署计划（package / file / service / command 四类步骤），生成一段每台执行的 shell：plan 只读检查、apply 先检查再改、rollback 按反向顺序撤销 apply 中 CHANGED 的步骤。文件步骤带时间戳备份，新建文件回滚删除；服务记录原 active/enabled；包步骤 apply 时才安装、回滚卸载；命令步骤靠 check 幂等、undo 回滚。非 root 时用 `sudo -n`（需要免密），否则明确失败。`DeployRunner` 复用 BatchRunner 并发/超时/取消，回滚按各台 apply 元数据生成不同脚本（`BatchTarget::commandOverride`）。界面 `DeployDialog`：JSON 编辑器/示例/打开/保存、主机多选、并发/超时、树状结果 + 原始输出；**必须先对当前计划和主机成功生成计划才能执行**，执行/回滚二次确认，关窗先取消。入口：连接列表「部署」、Ctrl+K「部署…」。验证：`tools/unit-tests/deploy_plan.cpp`（JSON/协议/本机真跑 apply 幂等 + 回滚）、`tools/deploy-tests/run_deploy_e2e.sh`（私有 sshd 上 plan/apply/apply/rollback + 覆盖恢复）
 - 2026-12-06 · **P1-5 多主机批量执行**：`SshWorker` 加一次性 exec 模式（`execCommand` 非空时连上→认证→执行→收 stdout/stderr/退出码→断开，不开 shell/监控；`rejectUnknownHostKey` 让未知/变更指纹直接失败而不是弹 N 个确认框；连接超时 10 秒、输出上限 2 MB）。`BatchRunner` 按并发上限排队、支持超时和取消，每台一个独立 worker，结果含状态/退出码/耗时/输出。界面 `BatchRunDialog`：勾选 SSH 主机、过滤/全选、命令、并发（1-8）、单台超时、二次确认、结果表 + 输出详情；跑着时关窗口会先确认再取消。入口：连接列表工具栏「批量执行」、Ctrl+K 动作。参数拼装抽到 `app/sshparams.*`，新建会话/批量执行/SshSession 共用一份（代理、跳板机、密钥口令）。验证：`tools/batch-tests/run_batch_e2e.sh`（私有 sshd：3 台成功、一台连不上、超时、取消）
 - 2026-12-06 · **P1-4 监控增强**：采样脚本加 `DF ` / `PS_CPU ` / `PS_MEM ` 标记，带回全部真实挂载点（按 Filesystem + 挂载点过滤 tmpfs/udev/efivarfs 等，保留 /run/media 下的真实磁盘）和两份 Top 进程；解析端扩展 `MonitorStats`（mounts/topCpu/topMem，根分区仍驱动状态栏摘要）。新增 `MonitorHistory`（300 点 ≈10 分钟环形）和 `MonitorAlertTracker`（超限只报一次、5 点回差、5 分钟冷却）。状态栏监控摘要可点击，打开 `MonitorPanel`：三张自绘曲线、当前值、挂载点表、Top CPU/内存表、三项阈值 spin（QSettings `monitor/*Threshold`，默认 90）；超限值标红 + 面板告警条 + 托盘通知。验证：`tools/unit-tests/monitor_stats.cpp`、`monitor_history.cpp`、`tools/tunnel-tests/run_tunnel_e2e.sh`（真 sshd 上监控摘要真的出现）
 - 2026-12-06 · **P1-3 命令片段 / 运行手册**：`core/snippet.*` 定义 `{{变量}}` / `{{变量:默认值}}` 模板与渲染，`core/snippetstore.*` 本地 JSON 存储（QSaveFile 原子写、坏数据当空）；终端右键「命令片段 ▸」直接列片段，插入前填变量，只写进输入行不执行（多行整段走 bracketed paste）；「管理命令片段…」窗口支持增删改、过滤、复制、插入终端、存到知识库（markdown 直接存，不带代码围栏）。命令面板新增第四路来源「片段」（空查询进启动器，命令正文也能搜）。团队共享走知识库：导出后在知识库设共享范围，独立片段同步留 P2。验证：`tools/unit-tests/snippets.cpp`、`tools/unit-tests/command_palette.cpp`

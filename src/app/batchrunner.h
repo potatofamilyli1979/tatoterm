@@ -12,6 +12,9 @@ struct BatchTarget
 {
     QString name;
     SshWorker::ConnectParams params;
+    // 每台机器用不同的脚本（部署回滚要按各台的备份/原状态生成）；空 = 用
+    // BatchRunner::start() 传的公共 command。
+    QString commandOverride;
 };
 
 struct BatchResult

@@ -153,6 +153,12 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     connect(batchButton, &QPushButton::clicked, this, &HostListView::batchRunRequested);
     searchRow->addWidget(batchButton);
 
+    auto *deployButton = new QPushButton(tr("部署"), toolbar);
+    theme::styleButton(deployButton, theme::ButtonVariant::Ghost);
+    deployButton->setToolTip(tr("多主机部署：先看计划，再执行，可回滚"));
+    connect(deployButton, &QPushButton::clicked, this, &HostListView::deployRequested);
+    searchRow->addWidget(deployButton);
+
     toolbarLayout->addLayout(searchRow);
 
     auto *hitRow = new QHBoxLayout();

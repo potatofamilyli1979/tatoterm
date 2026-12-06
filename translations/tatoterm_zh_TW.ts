@@ -1840,6 +1840,17 @@
         <source>勾选多台 SSH 主机，执行同一条命令</source>
         <translation>勾選多台 SSH 主機，執行同一條指令</translation>
     </message>
+
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="156"/>
+        <source>部署</source>
+        <translation>部署</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="158"/>
+        <source>多主机部署：先看计划，再执行，可回滚</source>
+        <translation>多主机部署：先看计划，再执行，可回滚</translation>
+    </message>
 </context>
 <context>
     <name>InviteMembersDialog</name>
@@ -3286,6 +3297,17 @@
         <location filename="../src/app/sessionwindow.cpp" line="1109"/>
         <source>在选中的多台主机上跑同一条命令</source>
         <translation>在選取的多台主機上跑同一條指令</translation>
+    </message>
+
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1110"/>
+        <source>部署…</source>
+        <translation>部署…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1110"/>
+        <source>多主机 plan / apply / rollback</source>
+        <translation>多主机 plan / apply / rollback</translation>
     </message>
 </context>
 <context>
@@ -8073,6 +8095,716 @@
         <location filename="../src/app/batchrunner.cpp" line="171"/>
         <source>超过 %1 秒没有结束</source>
         <translation>超過 %1 秒沒有結束</translation>
+    </message>
+</context>
+<context>
+    <name>DeployDialog</name>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="45"/>
+        <source>等待中</source>
+        <translation>等待中</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="47"/>
+        <source>已满足</source>
+        <translation>已符合</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="49"/>
+        <source>待变更</source>
+        <translation>待變更</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="51"/>
+        <source>已变更</source>
+        <translation>已變更</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="53"/>
+        <source>已跳过</source>
+        <translation>已跳過</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="55"/>
+        <source>失败</source>
+        <translation>失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="57"/>
+        <source>未执行</source>
+        <translation>未執行</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="59"/>
+        <source>已恢复</source>
+        <translation>已還原</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="61"/>
+        <source>已删除</source>
+        <translation>已刪除</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="63"/>
+        <source>已停止</source>
+        <translation>已停止</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="83"/>
+        <source>运行中…</source>
+        <translation>執行中…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="85"/>
+        <source>成功</source>
+        <translation>成功</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="86"/>
+        <source>有失败</source>
+        <translation>有失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="93"/>
+        <location filename="../src/app/deploydialog.cpp" line="322"/>
+        <location filename="../src/app/deploydialog.cpp" line="337"/>
+        <location filename="../src/app/deploydialog.cpp" line="412"/>
+        <location filename="../src/app/deploydialog.cpp" line="462"/>
+        <location filename="../src/app/deploydialog.cpp" line="488"/>
+        <location filename="../src/app/deploydialog.cpp" line="493"/>
+        <location filename="../src/app/deploydialog.cpp" line="659"/>
+        <source>部署</source>
+        <translation>部署</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="102"/>
+        <location filename="../src/app/deploydialog.cpp" line="471"/>
+        <source>正在生成计划…</source>
+        <translation>正在產生計畫…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="103"/>
+        <location filename="../src/app/deploydialog.cpp" line="516"/>
+        <source>正在执行…</source>
+        <translation>正在執行…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="104"/>
+        <location filename="../src/app/deploydialog.cpp" line="535"/>
+        <source>正在回滚…</source>
+        <translation>正在復原…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="113"/>
+        <source>进行中：%1 / %2</source>
+        <translation>進行中：%1 / %2</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="124"/>
+        <source>写一份部署计划（JSON），生成计划看差异，再执行。apply 是幂等的：已经满足的步骤会跳过；回滚按 apply 的反向顺序恢复文件和服务的原状态。</source>
+        <translation>寫一份部署計畫（JSON），產生計畫看差異，再執行。apply 是冪等的：已符合的步驟會跳過；復原會依 apply 的反向順序還原檔案與服務的原狀態。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="143"/>
+        <source>部署计划 JSON</source>
+        <translation>部署計畫 JSON</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="145"/>
+        <source>示例</source>
+        <translation>範例</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="147"/>
+        <source>打开…</source>
+        <translation>開啟…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="149"/>
+        <source>保存…</source>
+        <translation>儲存…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="168"/>
+        <source>目标主机（仅 SSH）</source>
+        <translation>目標主機（僅 SSH）</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="170"/>
+        <source>过滤主机…</source>
+        <translation>過濾主機…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="184"/>
+        <source>全选</source>
+        <translation>全選</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="186"/>
+        <source>全不选</source>
+        <translation>全不選</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="188"/>
+        <source>并发</source>
+        <translation>並行</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="193"/>
+        <source>超时</source>
+        <translation>逾時</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="197"/>
+        <source> 秒</source>
+        <translation> 秒</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="231"/>
+        <source>还没有生成计划</source>
+        <translation>還沒有產生計畫</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="236"/>
+        <source>主机</source>
+        <translation>主機</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="236"/>
+        <source>步骤</source>
+        <translation>步驟</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="236"/>
+        <source>状态</source>
+        <translation>狀態</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="236"/>
+        <source>详情</source>
+        <translation>詳情</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="253"/>
+        <source>选中一台主机看远端原始输出</source>
+        <translation>選取一台主機看遠端原始輸出</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="262"/>
+        <source>生成计划</source>
+        <translation>產生計畫</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="264"/>
+        <location filename="../src/app/deploydialog.cpp" line="406"/>
+        <source>执行</source>
+        <translation>執行</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="266"/>
+        <location filename="../src/app/deploydialog.cpp" line="408"/>
+        <source>回滚</source>
+        <translation>復原</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="268"/>
+        <source>取消</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="270"/>
+        <source>关闭</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="310"/>
+        <source>示例只写 /tmp，不会装包或动服务。</source>
+        <translation>範例只寫 /tmp，不會安裝套件或動服務。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="316"/>
+        <source>打开部署计划</source>
+        <translation>開啟部署計畫</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="317"/>
+        <source>JSON 文件 (*.json);;所有文件 (*)</source>
+        <translation>JSON 文件 (*.json);;所有文件 (*)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="322"/>
+        <source>打不开 %1</source>
+        <translation>打不開 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="331"/>
+        <source>保存部署计划</source>
+        <translation>儲存部署計畫</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="332"/>
+        <source>JSON 文件 (*.json)</source>
+        <translation>JSON 文件 (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="337"/>
+        <source>写不了 %1</source>
+        <translation>寫不了 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="348"/>
+        <source>JSON 解析失败（第 %1 字节）：%2</source>
+        <translation>JSON 解析失敗（第 %1 位元組）：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="352"/>
+        <source>部署计划必须是一个 JSON 对象。</source>
+        <translation>部署計畫必須是一個 JSON 物件。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="396"/>
+        <source>至少勾选一台 SSH 主机。</source>
+        <translation>至少勾選一台 SSH 主機。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="404"/>
+        <source>计划</source>
+        <translation>計畫</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="444"/>
+        <source>计划已生成；执行前如果改了计划或主机，需要重新生成。</source>
+        <translation>計畫已產生；執行前如果改了計畫或主機，需要重新產生。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="445"/>
+        <source>先对当前计划和主机生成一次只读计划。</source>
+        <translation>先對目前計畫和主機產生一次唯讀計畫。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="457"/>
+        <location filename="../src/app/deploydialog.cpp" line="483"/>
+        <source>部署计划有误</source>
+        <translation>部署計畫有誤</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="493"/>
+        <source>先对当前这份计划和这批主机生成一次计划，再执行。</source>
+        <translation>先對目前這份計畫和這批主機產生一次計畫，再執行。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="498"/>
+        <source>确认执行部署</source>
+        <translation>確認執行部署</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="499"/>
+        <source>将在 %1 台主机上执行「%2」。
+计划里有 %3 项待变更；已经满足的步骤会跳过。
+
+继续吗？</source>
+        <translation>將在 %1 台主機上執行「%2」。
+計畫裡有 %3 項待變更；已符合的步驟會跳過。
+
+繼續嗎？</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="525"/>
+        <source>确认回滚</source>
+        <translation>確認復原</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="526"/>
+        <source>按反向顺序撤销上次执行里真正改过的步骤：文件从备份恢复、新建文件删除、包卸载、服务恢复原来的启动状态。
+
+继续吗？</source>
+        <translation>依反向順序復原上次執行裡真正改過的步驟：檔案從備份還原、新建檔案刪除、套件解除安裝、服務還原原本的啟動狀態。
+
+繼續嗎？</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="544"/>
+        <source>已取消</source>
+        <translation>已取消</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="559"/>
+        <source>计划完成：%1 台，%2 项待变更。</source>
+        <translation>計畫完成：%1 台，%2 項待變更。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="565"/>
+        <source>计划里有主机失败，修好后重新生成计划。</source>
+        <translation>計畫裡有主機失敗，修正後重新產生計畫。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="575"/>
+        <source>执行完成：%1 / %2 台成功。</source>
+        <translation>執行完成：%1 / %2 台成功。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="582"/>
+        <source>回滚完成：%1 / %2 台成功。</source>
+        <translation>復原完成：%1 / %2 台成功。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="649"/>
+        <source>[错误] %1
+
+</source>
+        <translation>[錯誤] %1
+
+</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="650"/>
+        <source>--- 远端输出 ---
+</source>
+        <translation>--- 遠端輸出 ---
+</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="652"/>
+        <source>
+--- 远端 stderr ---
+</source>
+        <translation>
+--- 遠端 stderr ---
+</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="659"/>
+        <source>部署任务还在进行，关闭会取消。继续吗？</source>
+        <translation>部署任務還在進行，關閉會取消。繼續嗎？</translation>
+    </message>
+</context>
+<context>
+    <name>DeployPlan</name>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="18"/>
+        <location filename="../src/core/deployplan.cpp" line="201"/>
+        <source>第 %1 步（package）缺少 name。</source>
+        <translation>第 %1 步（package）缺少 name。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="27"/>
+        <location filename="../src/core/deployplan.cpp" line="207"/>
+        <source>第 %1 步（file）缺少 path。</source>
+        <translation>第 %1 步（file）缺少 path。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="32"/>
+        <source>第 %1 步（file）的 mode 必须是 0644 这样的三位/四位八进制。</source>
+        <translation>第 %1 步（file）的 mode 必須是 0644 這樣的三位/四位八進位。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="40"/>
+        <location filename="../src/core/deployplan.cpp" line="217"/>
+        <source>第 %1 步（service）缺少 name。</source>
+        <translation>第 %1 步（service）缺少 name。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="49"/>
+        <location filename="../src/core/deployplan.cpp" line="223"/>
+        <source>第 %1 步（command）缺少 command。</source>
+        <translation>第 %1 步（command）缺少 command。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="53"/>
+        <source>第 %1 步的 type 不认识：%2（只支持 package / file / service / command）。</source>
+        <translation>第 %1 步的 type 不認識：%2（只支援 package / file / service / command）。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="127"/>
+        <source>不支持的部署计划版本 %1（当前只支持 1）。</source>
+        <translation>不支援的部署計畫版本 %1（目前只支援 1）。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="131"/>
+        <location filename="../src/core/deployplan.cpp" line="177"/>
+        <source>部署计划缺少 name。</source>
+        <translation>部署計畫缺少 name。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="136"/>
+        <source>部署计划至少要有一个 steps。</source>
+        <translation>部署計畫至少要有一個 steps。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="143"/>
+        <source>第 %1 步不是 JSON 对象。</source>
+        <translation>第 %1 步不是 JSON 物件。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="155"/>
+        <source>第 %1 步的 id 只能用字母、数字、下划线、点和短横线：%2</source>
+        <translation>第 %1 步的 id 只能用字母、數字、底線、點和短橫線：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="159"/>
+        <location filename="../src/core/deployplan.cpp" line="194"/>
+        <source>步骤 id 重复：%1</source>
+        <translation>步驟 id 重複：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="173"/>
+        <source>不支持的部署计划版本 %1。</source>
+        <translation>不支援的部署計畫版本 %1。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="181"/>
+        <source>部署计划没有步骤。</source>
+        <translation>部署計畫沒有步驟。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="190"/>
+        <source>第 %1 步的 id 不合法：%2</source>
+        <translation>第 %1 步的 id 不合法：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="211"/>
+        <source>第 %1 步（file）的 mode 不合法：%2</source>
+        <translation>第 %1 步（file）的 mode 不合法：%2</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="228"/>
+        <source>第 %1 步的 type 不合法。</source>
+        <translation>第 %1 步的 type 不合法。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="238"/>
+        <source>示例：写一个文件</source>
+        <translation>範例：寫一個檔案</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="242"/>
+        <source>写 /tmp/tatoterm-deploy-demo.txt</source>
+        <translation>寫 /tmp/tatoterm-deploy-demo.txt</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="251"/>
+        <source>文件在就跳过，回滚时删掉</source>
+        <translation>檔案在就跳過，復原時刪掉</translation>
+    </message>
+</context>
+<context>
+    <name>DeployRunner</name>
+    <message>
+        <location filename="../src/app/deployrunner.cpp" line="168"/>
+        <source>没有返回结果</source>
+        <translation>沒有回傳結果</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployrunner.cpp" line="168"/>
+        <source>前一步失败或连接中断，未执行</source>
+        <translation>前一步失敗或連線中斷，未執行</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployrunner.cpp" line="175"/>
+        <source>连接失败</source>
+        <translation>連線失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployrunner.cpp" line="177"/>
+        <source>脚本退出码 %1</source>
+        <translation>腳本退出碼 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployrunner.cpp" line="179"/>
+        <source>输出过长被截断</source>
+        <translation>輸出過長被截斷</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployrunner.cpp" line="191"/>
+        <source>步骤 %1 返回了意外状态 %2</source>
+        <translation>步驟 %1 回傳了意外狀態 %2</translation>
+    </message>
+</context>
+<context>
+    <name>DeployScript</name>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="97"/>
+        <source>目标机没有 systemctl</source>
+        <translation>目標機沒有 systemctl</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="106"/>
+        <location filename="../src/core/deployscript.cpp" line="113"/>
+        <source>服务已经是目标状态</source>
+        <translation>服務已經是目標狀態</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="107"/>
+        <source>服务未运行或未开机自启</source>
+        <translation>服務未執行或未開機自啟</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="116"/>
+        <source>启动服务失败（需要 root 或免密 sudo）</source>
+        <translation>啟動服務失敗（需要 root 或免密 sudo）</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="119"/>
+        <source>设置开机自启失败（需要 root 或免密 sudo）</source>
+        <translation>設定開機自啟失敗（需要 root 或免密 sudo）</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="122"/>
+        <source>服务已按目标启动/启用</source>
+        <translation>服務已依目標啟動/啟用</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="132"/>
+        <location filename="../src/core/deployscript.cpp" line="147"/>
+        <source>文件与目标一致</source>
+        <translation>檔案與目標一致</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="133"/>
+        <source>文件不存在、内容或权限不一致</source>
+        <translation>檔案不存在、內容或權限不一致</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="149"/>
+        <source>创建目录失败（需要 root 或免密 sudo）</source>
+        <translation>建立目錄失敗（需要 root 或免密 sudo）</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="154"/>
+        <source>备份原文件失败（需要 root 或免密 sudo）</source>
+        <translation>備份原檔案失敗（需要 root 或免密 sudo）</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="158"/>
+        <source>创建临时文件失败</source>
+        <translation>建立暫存檔失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="160"/>
+        <source>解码文件内容失败</source>
+        <translation>解碼檔案內容失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="162"/>
+        <source>写入文件失败（需要 root 或免密 sudo）</source>
+        <translation>寫入檔案失敗（需要 root 或免密 sudo）</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="164"/>
+        <source>文件已更新</source>
+        <translation>檔案已更新</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="171"/>
+        <location filename="../src/core/deployscript.cpp" line="179"/>
+        <location filename="../src/core/deployscript.cpp" line="182"/>
+        <source>已安装</source>
+        <translation>已安裝</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="172"/>
+        <source>未安装</source>
+        <translation>未安裝</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="190"/>
+        <source>没有 check，每次执行都会跑</source>
+        <translation>沒有 check，每次執行都會跑</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="195"/>
+        <source>检查通过</source>
+        <translation>檢查通過</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="196"/>
+        <source>检查未通过</source>
+        <translation>檢查未通過</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="210"/>
+        <source>检查通过，已跳过</source>
+        <translation>檢查通過，已跳過</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="214"/>
+        <source>命令已执行</source>
+        <translation>指令已執行</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="255"/>
+        <source>已卸载（如果它本来就是这次安装的）</source>
+        <translation>已解除安裝（如果它本來就是這次安裝的）</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="261"/>
+        <source>没有备份信息，跳过</source>
+        <translation>沒有備份資訊，跳過</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="268"/>
+        <source>已删除这次新建的文件</source>
+        <translation>已刪除這次新建的檔案</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="269"/>
+        <source>删除新文件失败</source>
+        <translation>刪除新檔案失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="273"/>
+        <source>没有备份路径，跳过</source>
+        <translation>沒有備份路徑，跳過</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="281"/>
+        <source>已从备份恢复</source>
+        <translation>已從備份還原</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="281"/>
+        <source>从备份恢复失败</source>
+        <translation>從備份還原失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="282"/>
+        <source>备份文件不在了</source>
+        <translation>備份檔案不在了</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="287"/>
+        <source>没有服务原状态，跳过</source>
+        <translation>沒有服務原狀態，跳過</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="298"/>
+        <source>服务本来就是目标状态</source>
+        <translation>服務本來就是目標狀態</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="301"/>
+        <source>恢复服务状态失败（需要 root 或免密 sudo）</source>
+        <translation>還原服務狀態失敗（需要 root 或免密 sudo）</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="302"/>
+        <source>已恢复服务状态</source>
+        <translation>已還原服務狀態</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="308"/>
+        <source>没有定义 undo，无法自动回滚</source>
+        <translation>沒有定義 undo，無法自動復原</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="313"/>
+        <source>undo 已执行</source>
+        <translation>undo 已執行</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="314"/>
+        <source>undo 执行失败</source>
+        <translation>undo 執行失敗</translation>
     </message>
 </context>
 </TS>

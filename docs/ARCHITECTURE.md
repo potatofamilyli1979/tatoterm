@@ -918,3 +918,82 @@ PS_MEM <pid> <pcpu> <pmem> <comm>
 （名字不同），覆盖 3 台成功 + 输出/退出码、一个连不上的目标失败、`sleep`
 超时、取消。`tools/build_against_app.sh tools/batch-tests/batch_e2e.cpp
 /tmp/batch_e2e` 之后跑脚本。
+
+## 15. 部署引擎（P1-6，2026-12-06）
+
+目标：把一份"目标机应该是什么样"的 JSON 计划，变成 **plan（只读差异）→
+apply（幂等执行）→ rollback（尽量撤销）** 的流程，目标机仍然不需要装 agent，
+复用 SSH exec 通道。
+
+### 计划格式
+
+```json
+{
+  "version": 1,
+  "name": "nginx 基线",
+  "steps": [
+    {"id": "install", "type": "package", "name": "nginx"},
+    {"id": "conf", "type": "file", "path": "/etc/nginx/conf.d/app.conf",
+     "content": "server { ... }\n", "mode": "0644"},
+    {"id": "svc", "type": "service", "name": "nginx", "enabled": true},
+    {"id": "reload", "type": "command", "command": "nginx -t && systemctl reload nginx",
+     "check": "nginx -t >/dev/null 2>&1", "undo": "systemctl reload nginx"}
+  ]
+}
+```
+
+- `package`：目前只支持"已安装"（state=present 语义）。
+- `file`：写内容 + 权限；会备份原文件。
+- `service`：保证在跑；`enabled` 默认 true，同时保证开机自启。
+- `command`：`check` 退出 0 = 目标状态；没有 check 就每次执行（不幂等）；
+  `undo` 可选，没写就回滚时跳过并如实说"无法自动回滚"。
+- `id` 只能 `[A-Za-z0-9_.-]`，缺省自动生成 `step-N`；重复 id 直接拒绝。
+- 校验放在 `core/deployplan.*`，纯 JSON、可单测。
+
+### 每台一段 shell，输出带标记
+
+`core/deployscript.*` 生成 POSIX shell，步骤详情/路径都 base64，避免换行和
+标记注入。协议：
+
+```
+@@TT_STEP <id> <status> <detail_b64>@@
+@@TT_FILE <id> <backup_b64|-> <created 0|1>@@
+@@TT_SERVICE <id> <wasActive 0|1> <wasEnabled 0|1>@@
+@@TT_ABORT <message_b64>@@
+```
+
+- plan 只读，状态 `OK` / `CHANGE` / `ERROR`；
+- apply 先检查，状态 `CHANGED` / `SKIPPED` / `FAILED`，任何一步失败立即
+  `tt_fail` → 输出 FAILED + ABORT + 退出 1，后续步骤不再执行；
+- rollback 只针对 apply 中 `CHANGED` 的步骤，反向执行；单步失败不中断其余
+  步骤，最后统一退出非 0。
+- 文件：计划阶段比较 `sha256sum` + `stat -c %a`；执行前把原文件复制成
+  `<path>.tatoterm-backup.<时间戳>.<pid>`，新建文件记 `created=1`；回滚时
+  有备份就恢复，没有就删除。
+- 服务：执行前记录 `systemctl is-active` / `is-enabled`，回滚时只恢复之前
+  不是 active/enabled 的那部分。
+- 包：apply 才安装，回滚卸载（前提是 apply 时它确实不在）。
+- 权限：非 root 时探测 `sudo -n true`，能用才加 `sudo -n`；需要写 `/etc`
+  或装包但拿不到免密 sudo 时**明确失败**，不假装成功。
+- 已知边界：失败步骤可能已经产生部分副作用（例如写文件前备份成功、写入
+  失败），回滚只覆盖已标 CHANGED 的步骤；包不锁版本，卸载是粗粒度撤销。
+  这些在文档里说清楚，不宣称"事务级回滚"。
+
+### 调度与界面
+
+- `DeployRunner` 复用 `BatchRunner`（一次性 exec、并发、单台超时、取消）。
+  plan/apply 所有主机共用同一段脚本；rollback 因为每台的备份路径/服务原
+  状态不同，用 `BatchTarget::commandOverride` 给每台传各自的回滚脚本。
+- apply 的元数据（备份、created、服务原状态）留在内存里，**不会**跨应用
+  重启保存；重启后想回滚需要重新 apply/手工处理。P1 范围如此。
+- `DeployDialog`：计划 JSON 编辑器（示例/打开/保存）、主机多选（仅 SSH）、
+  并发/超时、树状结果（主机 → 步骤）+ 原始输出。安全约束：
+  - **必须先对当前这份计划 + 当前这批主机成功生成计划才能执行**；
+  - 改计划或改主机后需要重新生成计划；
+  - 执行/回滚二次确认，默认 No；
+  - 关闭正在跑的任务先确认，会取消。
+- 入口：连接列表工具栏「部署」、Ctrl+K「部署…」。
+- 验证：`tools/unit-tests/deploy_plan.cpp`（JSON 校验、标记解析、本机真跑
+  apply 幂等/回滚/失败中止/路径带空格/内容带引号换行）、
+  `tools/deploy-tests/run_deploy_e2e.sh`（私有 sshd 上 plan/apply/apply/
+  rollback，以及覆盖已有文件后回滚恢复原内容）。

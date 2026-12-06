@@ -1107,6 +1107,7 @@ void SessionWindow::showQuickConnect()
     actions.append({QStringLiteral("knowledge-base"), tr("打开知识库"), tr("浏览、编辑、搜索文档")});
     actions.append({QStringLiteral("manage-snippets"), tr("管理命令片段…"), tr("保存、参数化、插入终端")});
     actions.append({QStringLiteral("batch-run"), tr("批量执行…"), tr("在选中的多台主机上跑同一条命令")});
+    actions.append({QStringLiteral("deploy"), tr("部署…"), tr("多主机 plan / apply / rollback")});
     actions.append({QStringLiteral("settings"), tr("打开设置…"), QString()});
 
     CommandPaletteDialog dialog(m_store, &m_kbStore, &m_snippetStore, actions, this);
@@ -1158,6 +1159,9 @@ void SessionWindow::runPaletteAction(const QString &id)
     } else if (id == QLatin1String("batch-run")) {
         m_topBar->tabBar()->setActiveTab(TabBar::kConnectionTabId);
         m_connectionManager->showBatchRun();
+    } else if (id == QLatin1String("deploy")) {
+        m_topBar->tabBar()->setActiveTab(TabBar::kConnectionTabId);
+        m_connectionManager->showDeploy();
     } else if (id == QLatin1String("settings")) {
         m_connectionManager->openSettingsDialog();
     }

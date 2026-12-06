@@ -27,7 +27,7 @@ const QVector<ShortcutRegistry::ActionDef> &staticActionDefs()
         {QStringLiteral("window.closeCurrentTab"), QCoreApplication::translate("ShortcutRegistry", "关闭当前 tab"), QCoreApplication::translate("ShortcutRegistry", "窗口"),
          QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), true},
         {QStringLiteral("window.quickConnect"),
-         QCoreApplication::translate("ShortcutRegistry", "命令面板 / 快速连接"),
+         QCoreApplication::translate("ShortcutRegistry", "命令面板"),
          QCoreApplication::translate("ShortcutRegistry", "窗口"),
          QKeySequence(Qt::CTRL | Qt::Key_K), true},
         {QStringLiteral("window.fullscreenToggle"), QCoreApplication::translate("ShortcutRegistry", "切换全屏"), QCoreApplication::translate("ShortcutRegistry", "窗口"),

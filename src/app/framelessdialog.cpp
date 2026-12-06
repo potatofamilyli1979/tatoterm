@@ -115,7 +115,7 @@ FramelessDialog::FramelessDialog(QWidget *parent) : QDialog(parent)
     m_bodyLayout = new QVBoxLayout(body);
     // 0 边距/0 间距是最中性的默认值——大多数子类会在这上面再搭一层自己的
     // 内边距(比如 ConnectionDialog 的 body/footer 各自管自己的 padding)；
-    // 需要直接在这层加边距的子类(QuickConnectDialog 等)自己调
+    // 需要直接在这层加边距的子类(CommandPaletteDialog 等)自己调
     // bodyLayout()->setContentsMargins(...)覆盖，跟以前"自己新建根布局时
     // 顺手设一遍"是同一个写法，只是布局对象换成了问基类要。
     m_bodyLayout->setContentsMargins(0, 0, 0, 0);

@@ -65,6 +65,10 @@ public:
     // 给 SessionWindow 接终端右键菜单的知识库入口用(见 core/sessionview.h
     // 的 kbSaveNewRequested 信号)。
     void openKnowledgeBaseWithNewDocument(const QString &sourceHost, const QString &content);
+    // 命令面板（Ctrl+K）的三个人口：直接打开某篇文档、打开知识库页、新建连接。
+    void openKnowledgeDocument(const QString &documentId);
+    void openKnowledgeBase();
+    void newConnection();
 
     // 团队/成员数据的真源（团队页在那里读，远程协助的"邀请谁"也从这里取）。
     // 公开出来是因为 SessionWindow 要拿它填协助邀请对话框，而团队数据实际在

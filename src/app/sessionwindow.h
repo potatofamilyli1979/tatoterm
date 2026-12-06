@@ -206,6 +206,9 @@ private:
     void connectAgain(qint64 profileId);
     SessionView *createSessionForProfile(const ConnectionProfile &profile);
     void showQuickConnect();
+    // Ctrl+K 里选中"动作"类结果之后执行。放在这里而不是把 lambda 塞进
+    // showQuickConnect()：动作会越来越多，集中一处方便对照快捷键表。
+    void runPaletteAction(const QString &id);
 
     ProfileStore *m_store = nullptr;
     CredentialStore *m_credentials = nullptr;

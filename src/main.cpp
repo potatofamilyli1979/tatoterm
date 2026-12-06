@@ -54,7 +54,7 @@ int main(int argc, char *argv[])
     // 新建窗口"这条,意味着窗口是可以被完全关闭再重新建出来的。
     QApplication::setQuitOnLastWindowClosed(false);
     // 设在 QApplication 级别：不用给每个新弹出的对话框(ConnectionDialog、
-    // QuickConnectDialog……)各自 setWindowIcon()，全部继承这一份默认值。
+    // CommandPaletteDialog……)各自 setWindowIcon()，全部继承这一份默认值。
     QApplication::setWindowIcon(theme::appIcon());
 
     // 界面语言。**必须排在构造任何界面元素之前**：tr() 是在构造那一刻查表的，

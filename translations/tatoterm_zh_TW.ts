@@ -3197,6 +3197,42 @@
         <source>这份构建没有编入 %1 协议的支持。</source>
         <translation>這份建置沒有編入 %1 協定的支援。</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1137"/>
+        <source>新建本地终端</source>
+        <translation>新增本機終端</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1137"/>
+        <source>在当前机器开一个 shell</source>
+        <translation>在目前這台機器開一個 shell</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1138"/>
+        <source>新建连接…</source>
+        <translation>新增連線…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1138"/>
+        <source>主机、协议、认证方式</source>
+        <translation>主機、協定、認證方式</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1139"/>
+        <source>打开知识库</source>
+        <translation>開啟知識庫</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1139"/>
+        <source>浏览、编辑、搜索文档</source>
+        <translation>瀏覽、編輯、搜尋文件</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1140"/>
+        <source>打开设置…</source>
+        <translation>開啟設定…</translation>
+    </message>
 </context>
 <context>
     <name>SettingsAboutPage</name>
@@ -4786,6 +4822,14 @@
         <translation>放開以上傳到
 %1</translation>
     </message>
+
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="379"/>
+        <source>松开上传到
+%1</source>
+        <translation>松开上传到
+%1</translation>
+    </message>
 </context>
 <context>
     <name>ShareDialog</name>
@@ -5194,6 +5238,12 @@
         <location filename="../src/app/shortcutregistry.cpp" line="53"/>
         <source>下划线</source>
         <translation>底線</translation>
+    </message>
+
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="30"/>
+        <source>命令面板</source>
+        <translation>命令面板</translation>
     </message>
 </context>
 <context>
@@ -7345,6 +7395,37 @@
         <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="232"/>
         <source>已经有一条规则在监听 %1 端口 %2</source>
         <translation>已經有一條規則在監聽 %1 連接埠 %2</translation>
+    </message>
+</context>
+<context>
+    <name>CommandPalette</name>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="23"/>
+        <source>动作</source>
+        <translation>動作</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="25"/>
+        <source>连接</source>
+        <translation>連線</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="27"/>
+        <source>知识库</source>
+        <translation>知識庫</translation>
+    </message>
+</context>
+<context>
+    <name>CommandPaletteDialog</name>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="37"/>
+        <source>命令面板</source>
+        <translation>命令面板</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="54"/>
+        <source>搜索连接 / 知识库 / 动作…（group:xxx proto:ssh）</source>
+        <translation>搜尋連線、知識庫與動作…（group:xxx proto:ssh）</translation>
     </message>
 </context>
 </TS>

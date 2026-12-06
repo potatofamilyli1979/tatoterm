@@ -7,7 +7,7 @@
 
 // 解析形如 `group:k8s-node proto:ssh web-0` 的搜索输入——`group:`/`proto:`
 // 是结构化过滤器，其余空格分隔的词按子串匹配到名称/地址/标签(词之间是
-// "与"，同一个词命中任意字段就算数)。HostListView 和 QuickConnectDialog
+// "与"，同一个词命中任意字段就算数)。HostListView 和 CommandPaletteDialog
 // 共用这一份解析/匹配逻辑，不各自实现一遍子串匹配。
 struct SearchQuery
 {

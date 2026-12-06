@@ -30,7 +30,7 @@
 #include "assist/assistprotocol.h"
 #include "assist/assistviewersession.h"
 #include "connectionmanager/connectionmanagerview.h"
-#include "connectionmanager/quickconnectdialog.h"
+#include "app/commandpalette.h"
 #include "core/connectionprofile.h"
 #include "core/connectionstate.h"
 #include "core/credentialstore.h"
@@ -1131,9 +1131,48 @@ void SessionWindow::connectAgain(qint64 profileId)
 
 void SessionWindow::showQuickConnect()
 {
-    QuickConnectDialog dialog(m_store, this);
-    if (dialog.exec() == QDialog::Accepted)
+    // 动作是"面板能做的事"，连接和文档从 store 里现查。顺序就是空查询时的
+    // 展示顺序（动作在前，命令面板首先是个启动器）。
+    QVector<PaletteAction> actions;
+    actions.append({QStringLiteral("local-terminal"), tr("新建本地终端"), tr("在当前机器开一个 shell")});
+    actions.append({QStringLiteral("new-connection"), tr("新建连接…"), tr("主机、协议、认证方式")});
+    actions.append({QStringLiteral("knowledge-base"), tr("打开知识库"), tr("浏览、编辑、搜索文档")});
+    actions.append({QStringLiteral("settings"), tr("打开设置…"), QString()});
+
+    CommandPaletteDialog dialog(m_store, &m_kbStore, actions, this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+
+    switch (dialog.selectedKind()) {
+    case CommandPaletteDialog::ResultKind::Connection:
         connectToProfile(dialog.selectedProfileId());
+        break;
+    case CommandPaletteDialog::ResultKind::KnowledgeDocument:
+        // 知识库页在连接 tab 里，先切过去再定位文档。
+        m_topBar->tabBar()->setActiveTab(TabBar::kConnectionTabId);
+        m_connectionManager->openKnowledgeDocument(dialog.selectedDocumentId());
+        break;
+    case CommandPaletteDialog::ResultKind::Action:
+        runPaletteAction(dialog.selectedActionId());
+        break;
+    case CommandPaletteDialog::ResultKind::None:
+        break;
+    }
+}
+
+void SessionWindow::runPaletteAction(const QString &id)
+{
+    if (id == QLatin1String("local-terminal")) {
+        openLocalTerminal();
+    } else if (id == QLatin1String("new-connection")) {
+        m_topBar->tabBar()->setActiveTab(TabBar::kConnectionTabId);
+        m_connectionManager->newConnection();
+    } else if (id == QLatin1String("knowledge-base")) {
+        m_topBar->tabBar()->setActiveTab(TabBar::kConnectionTabId);
+        m_connectionManager->openKnowledgeBase();
+    } else if (id == QLatin1String("settings")) {
+        m_connectionManager->openSettingsDialog();
+    }
 }
 
 void SessionWindow::handleActiveTabChanged(int tabId)

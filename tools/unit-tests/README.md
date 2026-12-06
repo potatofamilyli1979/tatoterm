@@ -1,10 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有二十四个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有二十五个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
 `upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
 `kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
-`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
@@ -70,6 +70,19 @@ QT_QPA_PLATFORM=offscreen /tmp/tunnel_rules
 ```
 
 真的"连上自动启动并过通道回显"在 `tools/tunnel-tests/`，那个要一个能跑的 sshd。
+
+## `command_palette.cpp` —— 全局命令面板的合并/排序
+
+P1-2 的底层：`app/paletteentries.*` 把连接、知识库文档、动作三路来源合并成
+一张带分数的结果表，面板只负责画。测试不构造 QWidget，直接喂数据，覆盖：
+空查询的启动器顺序（动作→连接→按更新时间倒序的最近文档）、名字开头命中排在
+主机/标签命中前面、`group:`/`proto:` 结构化过滤只作用于连接、文档分类/标签/
+摘要也能命中、无匹配返回空、结果截断到 80 条。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/command_palette.cpp /tmp/command_palette
+QT_QPA_PLATFORM=offscreen /tmp/command_palette
+```
 
 ## `terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp` —— 终端可点击链接
 

@@ -32,6 +32,10 @@ signals:
 
 public slots:
     void refresh();
+    // 从命令面板直接打开一篇文档：切回"全部"分类、清掉搜索词，再选中它。
+    // 不这么做的话残留的筛选/搜索会把目标文档挡在模型外，selectDocument()
+    // 等于什么都没发生。
+    void openDocument(const QString &id);
 
     // 终端右键"保存到知识库"：标题预填"来源主机 时间"，选中的文字直接写进
     // 正文(多行时套一层 ``` 围栏，避免被当成 markdown 语法误渲染)，新建、

@@ -764,3 +764,29 @@ session channel 确认服务器允许开会话。**不启 pty、不跑 shell、�
 - 验证：`tools/unit-tests/tunnel_rules.cpp`（JSON 往返 / 合法性 / 坏数据退化）、
   `tools/tunnel-tests/run_tunnel_e2e.sh`（真 `SshSession` + 私有 sshd：保存在
   配置里的本地 / 远程 / SOCKS5 三条规则自动启动，并且真的能过通道回显）。
+
+## 11. 全局命令面板（P1-2，2026-12-06）
+
+Ctrl+K 从"只搜连接"扩成**连接 / 知识库文档 / 动作**三路。面板本体只负责画，
+合并/过滤/打分在 `src/app/paletteentries.*` 的纯函数里——"谁排前面"最容易写成
+一坨没法测的界面 if，抽出来之后可以直接喂数据做单测。
+
+- **来源**：连接（沿用 `connectionmanager/searchquery` 的 `group:` / `proto:` +
+  自由词语义）、知识库文档（标题/分类/标签/摘要，不读正文——每敲一个字扫一遍
+  所有 `.md` 太贵）、动作（调用方给的 `PaletteAction` 列表：新建本地终端 /
+  新建连接 / 打开知识库 / 设置）。
+- **空查询是启动器**：动作在前（按调用方顺序），然后全部连接，再是最近改过的
+  8 篇文档；有关键词时按"标题开头 > 标题包含 > 主机/分类/标签"打分，总分
+  相同再按类别和标题。结果封顶 80 条，几万条连接也不会灌进 QListWidget。
+- **结构化过滤只作用于连接**：输入 `group:prod` 时没有自由词，动作/文档不
+  参与——不然会冒出一堆"看起来没过滤"的结果。
+- **缓存**：打开面板时读一次 profiles/groups/documents，输入过程中不再调
+  `KbDocumentStore::listDocuments()`（目录扫描 + sidecar 解析，文档一多输入
+  就会卡）。
+- **打开文档**：`ConnectionManagerView::openKnowledgeDocument()` 先切到知识库
+  页，`KbView::openDocument()` 再切回"全部"分类、清掉顶部搜索词（残留筛选会
+  把目标文档挡在 proxy model 外，`selectDocument()` 就静默失败），最后选中。
+- 快捷键表里那条文案从"命令面板 / 快速连接"改成"命令面板"——它现在确实不只
+  搜连接了。
+- 验证：`tools/unit-tests/command_palette.cpp`。命令片段（P1-3）落地后作为
+  第四路来源接进来，`PaletteEntryKind` 加一个枚举值即可。

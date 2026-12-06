@@ -236,8 +236,10 @@ add_executable(tatoterm
     src/connectionmanager/sshconfigimportdialog.cpp
     src/connectionmanager/sshtestdialog.h
     src/connectionmanager/sshtestdialog.cpp
-    src/connectionmanager/quickconnectdialog.h
-    src/connectionmanager/quickconnectdialog.cpp
+    src/app/commandpalette.h
+    src/app/commandpalette.cpp
+    src/app/paletteentries.h
+    src/app/paletteentries.cpp
     src/knowledgebase/kbdocument.h
     src/knowledgebase/kbdocument.cpp
     src/knowledgebase/kbdocumentstore.h

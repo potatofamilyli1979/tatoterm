@@ -49,6 +49,7 @@ KbCategoryPanel::KbCategoryPanel(KbDocumentStore *store, QWidget *parent) : QWid
     auto *searchLayout = new QVBoxLayout(searchWrap);
     searchLayout->setContentsMargins(theme::kSpace3(), theme::kSpace3(), theme::kSpace3(), theme::kSpace3());
     auto *search = new QLineEdit(searchWrap);
+    m_searchEdit = search;
     search->setPlaceholderText(tr("全文搜索"));
     search->setClearButtonEnabled(true);
     connect(search, &QLineEdit::textChanged, this, &KbCategoryPanel::searchTextChanged);
@@ -213,6 +214,12 @@ void KbCategoryPanel::selectFilter(const KbFilter &filter)
     for (RowEntry &entry : m_rows)
         entry.row->setSelected(entry.filter == filter);
     emit filterChanged(filter);
+}
+
+void KbCategoryPanel::clearSearch()
+{
+    if (m_searchEdit != nullptr && !m_searchEdit->text().isEmpty())
+        m_searchEdit->clear(); // textChanged 会把空串转发给 KbDocListPanel
 }
 
 // 这里以前照抄 GroupPanel::applySearchText()，筛的是这个面板自己的分类/标签

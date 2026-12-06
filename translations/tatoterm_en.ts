@@ -3197,6 +3197,42 @@ New fingerprint: %2</translation>
         <source>这份构建没有编入 %1 协议的支持。</source>
         <translation>This build does not include support for the %1 protocol.</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1137"/>
+        <source>新建本地终端</source>
+        <translation>New local terminal</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1137"/>
+        <source>在当前机器开一个 shell</source>
+        <translation>Open a shell on this machine</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1138"/>
+        <source>新建连接…</source>
+        <translation>New connection…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1138"/>
+        <source>主机、协议、认证方式</source>
+        <translation>Host, protocol, authentication</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1139"/>
+        <source>打开知识库</source>
+        <translation>Open knowledge base</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1139"/>
+        <source>浏览、编辑、搜索文档</source>
+        <translation>Browse, edit, and search documents</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1140"/>
+        <source>打开设置…</source>
+        <translation>Open settings…</translation>
+    </message>
 </context>
 <context>
     <name>SettingsAboutPage</name>
@@ -4786,6 +4822,14 @@ This cannot be undone; the remote side has no recycle bin.</translation>
         <translation>Drop to upload into
 %1</translation>
     </message>
+
+    <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="379"/>
+        <source>松开上传到
+%1</source>
+        <translation>松开上传到
+%1</translation>
+    </message>
 </context>
 <context>
     <name>ShareDialog</name>
@@ -5194,6 +5238,12 @@ After you change the shared folder, a network drive that is already mounted in t
         <location filename="../src/app/shortcutregistry.cpp" line="53"/>
         <source>下划线</source>
         <translation>Underline</translation>
+    </message>
+
+    <message>
+        <location filename="../src/app/shortcutregistry.cpp" line="30"/>
+        <source>命令面板</source>
+        <translation>Command palette</translation>
     </message>
 </context>
 <context>
@@ -7345,6 +7395,37 @@ Download link: %1</translation>
         <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="232"/>
         <source>已经有一条规则在监听 %1 端口 %2</source>
         <translation>A %1 rule is already listening on port %2</translation>
+    </message>
+</context>
+<context>
+    <name>CommandPalette</name>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="23"/>
+        <source>动作</source>
+        <translation>Actions</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="25"/>
+        <source>连接</source>
+        <translation>Connections</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="27"/>
+        <source>知识库</source>
+        <translation>Knowledge base</translation>
+    </message>
+</context>
+<context>
+    <name>CommandPaletteDialog</name>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="37"/>
+        <source>命令面板</source>
+        <translation>Command palette</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="54"/>
+        <source>搜索连接 / 知识库 / 动作…（group:xxx proto:ssh）</source>
+        <translation>Search connections, knowledge base, and actions… (group:xxx proto:ssh)</translation>
     </message>
 </context>
 </TS>

@@ -167,3 +167,11 @@ void KbView::handleDocumentSelected(const QString &id)
     m_editorView->openDocument(id, m_focusTitleOnNextOpen);
     m_focusTitleOnNextOpen = false;
 }
+
+void KbView::openDocument(const QString &id)
+{
+    m_categoryPanel->selectFilter(KbFilter{});
+    m_categoryPanel->clearSearch();
+    m_docListPanel->reload();
+    m_docListPanel->selectDocument(id);
+}

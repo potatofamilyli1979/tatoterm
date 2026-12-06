@@ -7,6 +7,7 @@
 
 class KbDocumentStore;
 class FilterRow;
+class QLineEdit;
 class QVBoxLayout;
 
 // 知识库版的筛选条件——跟 connectionmanager/grouppanel.h 的 HostFilter 同一个
@@ -49,6 +50,9 @@ public:
 
     void reload();
     void selectFilter(const KbFilter &filter);
+    // 清掉顶部搜索框（会发一次 searchTextChanged("")）。命令面板直接打开某篇
+    // 文档时用：残留的搜索词会把那篇文档过滤掉，选中就落空了。
+    void clearSearch();
 
 signals:
     void filterChanged(const KbFilter &filter);
@@ -73,4 +77,5 @@ private:
     QVector<RowEntry> m_rows;
     KbFilter m_currentFilter;
     QSet<QString> m_collapsedCategories;
+    QLineEdit *m_searchEdit = nullptr;
 };

@@ -336,6 +336,22 @@ void ConnectionManagerView::openKnowledgeBaseWithNewDocument(const QString &sour
     m_kbView->createDocumentFromHost(sourceHost, content);
 }
 
+void ConnectionManagerView::openKnowledgeDocument(const QString &documentId)
+{
+    switchToKnowledgeBaseView();
+    m_kbView->openDocument(documentId);
+}
+
+void ConnectionManagerView::openKnowledgeBase()
+{
+    switchToKnowledgeBaseView();
+}
+
+void ConnectionManagerView::newConnection()
+{
+    handleNewConnection();
+}
+
 void ConnectionManagerView::setConnectedProfileIds(const QSet<qint64> &ids)
 {
     m_connectedIds = ids;

@@ -122,7 +122,7 @@ void ConnectionDialog::buildUi()
         // 选中态文字颜色是固定的浅色(#f2f2f3)，不是 theme::bg()——选中底是
         // accent 蓝(两套主题同一个值)，要的是"跟这个蓝色形成对比的浅色
         // 文字"，不是"当前主题背景色"，深色模式下 theme::bg() 会变深，
-        // 反而对比度不够，跟 quickconnectdialog.cpp 里同款修复是一个道理。
+        // 反而对比度不够，跟 commandpalette.cpp 里同款修复是一个道理。
         theme::styleDynamic(btn, [btn]() {
             btn->setStyleSheet(
                 QStringLiteral("QPushButton { background: transparent; color: %1; border: 1px solid %2; "

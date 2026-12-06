@@ -13,6 +13,10 @@
 #include <QStandardPaths>
 #include <QTextStream>
 #endif
+#ifdef Q_OS_MACOS
+#include <QCoreApplication>
+#include <QDir>
+#endif
 
 namespace
 {
@@ -129,6 +133,43 @@ bool upgradeLegacyEntry()
     run.sync();
     return run.status() == QSettings::NoError;
 }
+#elif defined(Q_OS_MACOS)
+// macOS：~/Library/LaunchAgents/com.tatoterm.app.plist，登录时由 launchd
+// 以 --tray 启动。不是 .desktop（macOS 不认），也不写全局 LaunchDaemon。
+QString filePath()
+{
+    return QDir::homePath() + QStringLiteral("/Library/LaunchAgents/com.tatoterm.app.plist");
+}
+
+bool exists()
+{
+    return QFile::exists(filePath());
+}
+
+bool writeFile()
+{
+    const QString path = filePath();
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
+        return false;
+    QTextStream out(&file);
+    out << autostart::macLaunchAgentContents(QCoreApplication::applicationFilePath());
+    out.flush();
+    return file.commit();
+}
+
+bool removeFile()
+{
+    QFile file(filePath());
+    return !file.exists() || file.remove();
+}
+
+bool upgradeLegacyEntry()
+{
+    // macOS 之前没有写过自启动条目，不存在需要原地升级的旧格式。
+    return false;
+}
 #else
 QString filePath()
 {
@@ -185,6 +226,33 @@ bool upgradeLegacyEntry()
     return saveLines(lines);
 }
 #endif
+
+QString macLaunchAgentContents(const QString &programPath)
+{
+    QString escaped = programPath;
+    escaped.replace(QLatin1Char('&'), QLatin1String("&amp;"));
+    escaped.replace(QLatin1Char('<'), QLatin1String("&lt;"));
+    escaped.replace(QLatin1Char('>'), QLatin1String("&gt;"));
+    escaped.replace(QLatin1Char('"'), QLatin1String("&quot;"));
+    escaped.replace(QLatin1Char('\''), QLatin1String("&apos;"));
+    return QStringLiteral(
+               "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+               "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" "
+               "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+               "<plist version=\"1.0\">\n"
+               "<dict>\n"
+               "  <key>Label</key><string>com.tatoterm.app</string>\n"
+               "  <key>ProgramArguments</key>\n"
+               "  <array>\n"
+               "    <string>%1</string>\n"
+               "    <string>%2</string>\n"
+               "  </array>\n"
+               "  <key>RunAtLoad</key><true/>\n"
+               "  <key>KeepAlive</key><false/>\n"
+               "</dict>\n"
+               "</plist>\n")
+        .arg(escaped, QString::fromLatin1(kTrayFlag));
+}
 
 bool setEnabled(bool enabled)
 {

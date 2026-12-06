@@ -9986,4 +9986,12 @@
         <translation>已複製到「我的片段」，可在指令片段視窗裡修改。</translation>
     </message>
 </context>
+<context>
+    <name>ShortcutDisplay</name>
+    <message>
+        <location filename="../src/app/shortcutdisplay.cpp" line="7"/>
+        <source>未绑定</source>
+        <translation>未綁定</translation>
+    </message>
+</context>
 </TS>

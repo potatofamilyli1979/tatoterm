@@ -37,6 +37,8 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-06 · **P2-5 平台补齐（进行中）**：macOS 侧补了 LaunchAgent 开机自启（`~/Library/LaunchAgents/com.tatoterm.app.plist`，`--tray`，plist 生成/转义有单测）、快捷键按平台显示（macOS 用 `QKeySequence::NativeText`，⌘）、macOS 工作流增加可选证书导入/Authenticode+公证（notarytool/stapler）步骤（需 Secrets，尚未在真实 runner 验证）；新增 `docs/PORTING_MACOS.md` 和 Windows 实机验收清单。**未完成**：macOS 原生菜单栏、macOS dmg 自动安装、Windows Authenticode 实际签名、WSL/Terminal 集成、干净 Windows 升级链路实测——这些需要 macOS/Windows 机器和证书。验证：`tools/unit-tests/platform_ui.cpp`、macOS workflow YAML 解析。
+
 - 2026-12-06 · **P2-4 无障碍**：新增「高对比度」主题（设置 › 外观第四张卡片，`appearance/colorScheme=high-contrast`）：黑底白字、黄色强调，QSS 覆盖按钮/输入/列表/表格/tab/菜单/滚动条/图标栏，自绘控件通过 `theme::highContrast()`/`bg()`/`text()`/`accent()` 同步；正文对比度 21:1、强调色 14.7:1。给状态栏（AI/隧道/录制/命令失败/监控/传输取消）、图标栏（连接/知识库/团队/消息/私信/升级/账号/设置）、命令面板搜索/结果、连接列表、设置分类、终端控件补了 accessibleName/Description。验证：`tools/unit-tests/accessibility.cpp`（对比度 + 关键控件 accessibleName + QAccessible 接口）、高对比度主窗口截图。
 
 - 2026-12-06 · **P2-3 团队共享运行手册/片段**：复用知识库的团队共享范围做载体——片段以「KB 文档 + tags 带 `tatoterm-snippet` + 正文 ```snippet JSON」存储，服务端不需要新表/新接口；`core/teamsnippet.*` 负责片段 ↔ 文档正文转换。片段管理窗口新增「团队片段…」和「共享到团队…」：分享时选团队、确认敏感信息、创建/更新共享 KB 文档并触发同步；团队片段窗口合并「我共享的（本地 KB）」和「别人共享的（/api/kb/shared?scope=team）」，按需拉全文，支持插入终端、复制到我的片段；共享文档只读。验证：`tools/unit-tests/team_snippet.cpp`（body/解析/兜底/非法输入）、界面截图；依赖现有共享知识库 API。

@@ -19,6 +19,7 @@
 #include <functional>
 
 #include "app/shortcutcapturedialog.h"
+#include "app/shortcutdisplay.h"
 #include "app/shortcutregistry.h"
 #include "app/settingswidgets.h"
 #include "style/theme.h"
@@ -183,7 +184,7 @@ void SettingsShortcutsPage::rebuildTable()
             tag->setProperty("tag", QStringLiteral("neutral"));
             tag->setProperty("mono", true);
             tag->setAlignment(Qt::AlignCenter);
-            tag->setText(keys.isEmpty() ? tr("未绑定") : keys.toString());
+            tag->setText(shortcutDisplayText(keys));
             const QString actionId = row.id;
             tag->onClick = [this, actionId]() { beginCapture(actionId); };
             m_table->setCellWidget(i, 1, tag);
@@ -192,7 +193,7 @@ void SettingsShortcutsPage::rebuildTable()
             // registry，直接展示 registry 里登记的 defaultSeq 即可——见
             // buildDisplayRows()，非固定的 Ctrl+1..8 那一行才会用到
             // row.fixedKeys 字面量)。
-            const QString text = isFixedRow ? QStringLiteral("Ctrl+1…8") : keys.toString();
+            const QString text = isFixedRow ? tabSwitchShortcutText() : shortcutDisplayText(keys);
             m_table->setCellWidget(i, 1, makeKeyTag(m_table, text));
         }
 

@@ -1,10 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有四十个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有四十一个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
 `upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
 `kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
-`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`、`monitor_history.cpp`、`deploy_plan.cpp`、`deploy_ai.cpp`、`deploy_ai_stream.cpp`、`ai_tools.cpp`、`host_key_dialog.cpp`、`fingerprint_audit.cpp`、`ssh_agent.cpp`、`session_recording.cpp`、`terminal_recording.cpp`、`team_snippet.cpp`、`accessibility.cpp`
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`、`monitor_history.cpp`、`deploy_plan.cpp`、`deploy_ai.cpp`、`deploy_ai_stream.cpp`、`ai_tools.cpp`、`host_key_dialog.cpp`、`fingerprint_audit.cpp`、`ssh_agent.cpp`、`session_recording.cpp`、`terminal_recording.cpp`、`team_snippet.cpp`、`accessibility.cpp`、`platform_ui.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
@@ -198,6 +198,24 @@ QT_QPA_PLATFORM=offscreen /tmp/kb_delete_tombstone
 
 覆盖：删除后文件消失且留墓碑、墓碑文档不进待推送列表、云端版本落不回来、
 墓碑被顶到云端时间之后、冲突后删除意图仍在。
+
+## `platform_ui.cpp` —— macOS 自启 plist 与平台快捷键展示
+
+P2-5 里能在 Linux 上验证的纯逻辑：
+
+- `autostart::macLaunchAgentContents()`：Label/RunAtLoad/`--tray`、路径 XML
+  转义（`&` → `&amp;`）、整段是合法 XML；
+- `shortcutDisplayText()`：Linux/Windows 显示 Ctrl，macOS 用
+  `QKeySequence::NativeText` 显示 ⌘；空绑定显示"未绑定"；
+- `tabSwitchShortcutText()`：Ctrl+1…8 / macOS ⌘1…8。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/platform_ui.cpp /tmp/platform_ui
+QT_QPA_PLATFORM=offscreen /tmp/platform_ui
+```
+
+真实 macOS/Windows 上的签名、公证、安装器升级按
+`docs/PORTING_MACOS.md`、`docs/PORTING_WINDOWS.md` 的清单验收。
 
 ## `accessibility.cpp` —— 高对比度与屏幕阅读器标签
 

@@ -343,3 +343,21 @@ vcpkg 装出来的目录是 `share/freerdp`、`share/freerdp-client3`、`share/w
   是否要在等宽链后面也接上内置中文字体、以及只在 Windows 上接还是两个平台都接，待定。
 - **日志里有一条 `QFont::setPointSize: Point size <= 0 (-1)`**：每次启动约 10 秒后出现。已排除
   终端字体（`terminal/fontSize` 默认 11），出处未查。
+
+
+## 发布前验收清单（Windows 实机）
+
+当前仓库里已有 Inno Setup 安装器、在线升级/Ed25519 验签和便携版打包；下面几项
+**没有在干净的 Windows 实机上由本轮验证**，发布前必须逐项过：
+
+1. 干净 Windows 10/11（无 VS/Qt/vcpkg）用 `setup.exe` 安装，开始菜单/桌面
+   快捷方式、卸载项正常；覆盖升级后旧 DLL/插件不残留（`InstallDelete`）。
+2. 安装器升级：从上一版安装 → 程序内检查更新 → 下载 → Ed25519 验签 →
+   `/SILENT /CLOSEAPPLICATIONS /RELAUNCH=1` 安装 → 重新启动，版本号更新。
+3. Authenticode：用 CA 证书 `signtool sign /fd SHA256 /tr <RFC3161>` 签
+   `tatoterm.exe` 和 `setup.exe`，再跑 `sign-release.py sign`（顺序不能反）；
+   SmartScreen/UAC 发布者名正确。
+4. 开机自启：设置里开启 → 注销/登录 → 托盘启动且不弹主窗口；卸载后
+   `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `TatoTerm`
+   值被清理。
+5. WSL / Windows Terminal 集成尚未实现（P2 范围里列为待做，不在本轮）。

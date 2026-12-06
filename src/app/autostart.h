@@ -28,6 +28,10 @@ inline constexpr const char *kTrayFlag = "--tray";
 QString filePath();
 bool exists();
 
+// macOS LaunchAgent plist 内容（纯函数，单测用）。Linux/Windows 构建也能调，
+// 只是文件里不会用到。programPath 是 .app 里的可执行文件路径。
+QString macLaunchAgentContents(const QString &programPath);
+
 // 写/删条目，返回是否成功。内容照抄 assets/tatoterm.desktop(那是应用菜单
 // 里的条目，Exec 不带任何参数)再加一行 X-GNOME-Autostart-enabled=true——
 // 后者不是 XDG autostart 规范要求的字段，但 GNOME/大多数桌面环境认这个键

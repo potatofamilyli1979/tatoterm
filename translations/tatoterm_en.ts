@@ -9986,4 +9986,12 @@ Continue?</translation>
         <translation>Copied to "My snippets"; edit it from the command snippets window.</translation>
     </message>
 </context>
+<context>
+    <name>ShortcutDisplay</name>
+    <message>
+        <location filename="../src/app/shortcutdisplay.cpp" line="7"/>
+        <source>未绑定</source>
+        <translation>Not bound</translation>
+    </message>
+</context>
 </TS>

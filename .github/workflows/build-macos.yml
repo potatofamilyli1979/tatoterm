@@ -47,6 +47,22 @@ jobs:
           cmake --build qtkeychain-build -j 3
           cmake --install qtkeychain-build
 
+      - name: 导入签名证书（可选）
+        env:
+          CERT_P12: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          if [ -z "$CERT_P12" ]; then
+            echo "没有 MACOS_CERT_P12_BASE64，按 ad-hoc 签名打包（不可公证）"
+            exit 0
+          fi
+          echo "$CERT_P12" | python3 -c 'import base64,sys; sys.stdout.buffer.write(base64.b64decode(sys.stdin.read()))' > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p actions build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p actions build.keychain
+          security import "$RUNNER_TEMP/cert.p12" -k build.keychain -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k actions build.keychain
+
       - name: 配置
         run: |
           cmake -S . -B build \
@@ -63,12 +79,36 @@ jobs:
       - name: 编译
         run: cmake --build build -j 3
 
-      - name: 打包 dmg
+      - name: 打包 dmg + 签名
+        env:
+          SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
         run: |
           VERSION=$(sed -n 's/^project(tatoterm VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
-          macdeployqt build/tatoterm.app -dmg -always-overwrite -codesign=-
+          if [ -n "$SIGN_IDENTITY" ]; then
+            macdeployqt build/tatoterm.app -dmg -always-overwrite -codesign="$SIGN_IDENTITY"
+            codesign --verify --deep --strict build/tatoterm.app
+          else
+            echo "没有 MACOS_SIGN_IDENTITY，使用 ad-hoc 签名"
+            macdeployqt build/tatoterm.app -dmg -always-overwrite -codesign=-
+          fi
           mv build/tatoterm.dmg "TatoTerm-${VERSION}-macos-${{ matrix.arch }}.dmg"
           ls -lh TatoTerm-*.dmg
+
+      - name: 公证 dmg（可选）
+        env:
+          APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+          TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+        run: |
+          if [ -z "$APPLE_ID" ] || [ -z "$APPLE_PASSWORD" ] || [ -z "$TEAM_ID" ]; then
+            echo "没有公证凭据，跳过 notarytool（本地打开会有 Gatekeeper 提示）"
+            exit 0
+          fi
+          DMG=$(ls TatoTerm-*-macos-*.dmg)
+          xcrun notarytool submit "$DMG" --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" \
+            --team-id "$TEAM_ID" --wait
+          xcrun stapler staple "$DMG"
+          xcrun stapler validate "$DMG"
 
       - name: 上传 artifact
         uses: actions/upload-artifact@v4

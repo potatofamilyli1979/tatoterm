@@ -418,6 +418,8 @@ add_executable(tatoterm
     src/app/sessionwindow.cpp
     src/app/autostart.h
     src/app/autostart.cpp
+    src/app/shortcutdisplay.h
+    src/app/shortcutdisplay.cpp
     src/app/trayicon.h
     src/app/trayicon.cpp
 )

@@ -27,6 +27,7 @@
 #include "app/settingsdialog.h"
 #include "app/upgradedialog.h"
 #include "update/updateservice.h"
+#include "app/batchrundialog.h"
 #include "connectionmanager/connectiondialog.h"
 #include "connectionmanager/detailpanel.h"
 #include "connectionmanager/grouppanel.h"
@@ -267,6 +268,7 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
             &ConnectionManagerView::newLocalTerminalRequested);
     connect(m_hostList, &HostListView::importSshConfigRequested, this,
             &ConnectionManagerView::importSshConfig);
+    connect(m_hostList, &HostListView::batchRunRequested, this, &ConnectionManagerView::showBatchRun);
     connect(m_hostList, &HostListView::selectionChanged, this, &ConnectionManagerView::handleSelectionChanged);
     // 星标列点了一下：列表自己已经重建过了，这里只把左侧"收藏"那一行的
     // 计数重新算一遍（GroupPanel::reload() 不重置当前筛选项）。
@@ -356,6 +358,12 @@ void ConnectionManagerView::openKnowledgeBaseWithContent(const QString &title, c
 void ConnectionManagerView::newConnection()
 {
     handleNewConnection();
+}
+
+void ConnectionManagerView::showBatchRun()
+{
+    BatchRunDialog dialog(m_store, m_credentials, this);
+    dialog.exec();
 }
 
 void ConnectionManagerView::setConnectedProfileIds(const QSet<qint64> &ids)

@@ -71,6 +71,8 @@ public:
     // 用现成 markdown 新建一篇知识库文档（命令片段导出用）。
     void openKnowledgeBaseWithContent(const QString &title, const QString &markdown);
     void newConnection();
+    // 批量执行（工具栏 / Ctrl+K 动作）。
+    void showBatchRun();
 
     // 团队/成员数据的真源（团队页在那里读，远程协助的"邀请谁"也从这里取）。
     // 公开出来是因为 SessionWindow 要拿它填协助邀请对话框，而团队数据实际在

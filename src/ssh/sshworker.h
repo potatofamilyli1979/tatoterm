@@ -80,6 +80,13 @@ public:
         // `ssh -t "cmd; exec $SHELL -l"` 的语义一致，见 sshsession.cpp 里
         // 那段注释解释为什么必须再 exec 一个 shell）。
         QString loginCommand;
+        // 非空 = **一次性命令模式**：连上、认证之后 exec 这条命令，收完
+        // stdout/stderr 和退出码就断开；不开 shell、不做系统探测/监控/SFTP。
+        // 多主机批量执行用它，不为了跑一条命令给每台机器开一个完整会话 tab。
+        QString execCommand;
+        // 批量执行：主机指纹未知/变化时**不弹窗**，直接失败并提示先用普通
+        // 连接确认。批量场景下每台机器弹一个"是否信任"对话框没法用。
+        bool rejectUnknownHostKey = false;
         int cols = 80;
         int rows = 24;
     };
@@ -234,6 +241,12 @@ signals:
     // 起止标记切好块；解析与百分比计算在 core/monitorstats.cpp。
     void monitorSample(QString block);
 
+    // 一次性命令模式（execCommand 非空）结束。ok=false 时 error 说明原因
+    // （连接/认证/exec 失败、取消）；exitCode 是远端 shell 的退出码，
+    // 拿不到时 -1。输出按 UTF-8 解码，超过上限会截断并置 truncated。
+    void commandFinished(bool ok, int exitCode, QString stdoutText, QString stderrText, QString error,
+                         bool truncated, qint64 durationMs);
+
 protected:
     void run() override;
 
@@ -245,6 +258,8 @@ private:
     bool verifyHostKey(QString *error);
     bool authenticate(QString *error);
     bool openShell(QString *error);
+    // execCommand 模式：开一条 exec 通道、收输出、等退出码。只在工作线程里跑。
+    bool runExecCommand();
     void pumpLoop();
     // 一笔 SFTP 任务。见上面 requestSftpRemove() 那段关于"递归 = 队列展开"
     // 的说明。

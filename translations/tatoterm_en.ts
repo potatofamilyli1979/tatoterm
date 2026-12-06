@@ -1829,6 +1829,17 @@ This cannot be undone.</translation>
         <source>已连接</source>
         <translation>Connected</translation>
     </message>
+
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="150"/>
+        <source>批量执行</source>
+        <translation>Batch run</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="152"/>
+        <source>勾选多台 SSH 主机，执行同一条命令</source>
+        <translation>Select multiple SSH hosts and run the same command</translation>
+    </message>
 </context>
 <context>
     <name>InviteMembersDialog</name>
@@ -3264,6 +3275,17 @@ New fingerprint: %2</translation>
         <location filename="../src/app/sessionwindow.cpp" line="1231"/>
         <source>命令片段 · %1</source>
         <translation>Command snippet · %1</translation>
+    </message>
+
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1109"/>
+        <source>批量执行…</source>
+        <translation>Batch run…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1109"/>
+        <source>在选中的多台主机上跑同一条命令</source>
+        <translation>Run the same command on multiple hosts</translation>
     </message>
 </context>
 <context>
@@ -6210,6 +6232,22 @@ This may also be a man-in-the-middle. Continue?</translation>
         <source>服务端没有返回实际监听端口，请给这条规则填一个固定的远端端口。</source>
         <translation>The server did not report the actual listen port; give this rule a fixed remote port.</translation>
     </message>
+
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="521"/>
+        <source>主机指纹未确认（%1）。批量执行不会自动接受，请先用普通连接确认这台主机。</source>
+        <translation>The host key is unconfirmed (%1). A batch run will not accept it automatically; confirm this host with a normal connection first.</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="636"/>
+        <source>执行命令失败：%1</source>
+        <translation>Failed to run the command: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="705"/>
+        <source>读取命令输出失败：%1</source>
+        <translation>Failed to read command output: %1</translation>
+    </message>
 </context>
 <context>
     <name>SyncClient</name>
@@ -7798,6 +7836,243 @@ Download link: %1</translation>
         <location filename="../src/app/monitorpanel.cpp" line="342"/>
         <source>磁盘 %1% ≥ 阈值 %2%</source>
         <translation>Disk %1% ≥ threshold %2%</translation>
+    </message>
+</context>
+<context>
+    <name>BatchRunDialog</name>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="45"/>
+        <source>排队中</source>
+        <translation>Queued</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="47"/>
+        <source>运行中</source>
+        <translation>Running</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="49"/>
+        <source>成功</source>
+        <translation>Success</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="51"/>
+        <source>失败</source>
+        <translation>Failed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="53"/>
+        <source>超时</source>
+        <translation>Timed out</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="55"/>
+        <location filename="../src/app/batchrundialog.cpp" line="352"/>
+        <source>已取消</source>
+        <translation>Cancelled</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="73"/>
+        <location filename="../src/app/batchrundialog.cpp" line="284"/>
+        <location filename="../src/app/batchrundialog.cpp" line="289"/>
+        <location filename="../src/app/batchrundialog.cpp" line="317"/>
+        <location filename="../src/app/batchrundialog.cpp" line="427"/>
+        <source>批量执行</source>
+        <translation>Batch run</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="80"/>
+        <source>执行中…</source>
+        <translation>Running…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="84"/>
+        <location filename="../src/app/batchrundialog.cpp" line="389"/>
+        <source>已完成 %1 / %2</source>
+        <translation>%1 / %2 done</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="94"/>
+        <source>再次执行</source>
+        <translation>Run again</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="106"/>
+        <source>选主机、写同一条命令，按并发数一起跑。每台的退出码和输出会收在下面，主机指纹未确认的会直接失败（先用普通连接确认一次）。</source>
+        <translation>Pick hosts and one command; they run concurrently. Exit codes and output are collected below. Hosts whose key fingerprint is unconfirmed fail immediately — confirm them with a normal connection first.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="123"/>
+        <source>目标主机（仅 SSH）</source>
+        <translation>Targets (SSH only)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="125"/>
+        <source>过滤主机…</source>
+        <translation>Filter hosts…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="139"/>
+        <source>全选</source>
+        <translation>Select all</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="141"/>
+        <source>全不选</source>
+        <translation>Select none</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="156"/>
+        <source>命令（在每台机器上通过登录 shell 执行）</source>
+        <translation>Command (run through the login shell on each host)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="163"/>
+        <source>并发</source>
+        <translation>Concurrency</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="169"/>
+        <source>单台超时</source>
+        <translation>Timeout per host</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="172"/>
+        <source> 秒</source>
+        <translation> s</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="176"/>
+        <source>开始执行</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="179"/>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="195"/>
+        <source>还没有执行</source>
+        <translation>Not run yet</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="200"/>
+        <source>主机</source>
+        <translation>Host</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="200"/>
+        <source>状态</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="200"/>
+        <source>退出码</source>
+        <translation>Exit code</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="200"/>
+        <source>耗时</source>
+        <translation>Duration</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="200"/>
+        <source>输出</source>
+        <translation>Output</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="221"/>
+        <source>选中一行看完整输出</source>
+        <translation>Select a row to see the full output</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="231"/>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="251"/>
+        <source>分组：%1</source>
+        <translation>Group: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="284"/>
+        <source>先勾选至少一台主机。</source>
+        <translation>Select at least one host first.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="289"/>
+        <source>命令不能为空。</source>
+        <translation>The command cannot be empty.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="296"/>
+        <source>确认批量执行</source>
+        <translation>Confirm batch run</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="297"/>
+        <source>将在 %1 台主机上执行：
+
+%2
+
+每台的退出码和输出会收集到下面的表里。继续吗？</source>
+        <translation>Run this on %1 hosts:
+
+%2
+
+Exit codes and output will be collected below. Continue?</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="317"/>
+        <source>选中的连接都不在了。</source>
+        <translation>None of the selected connections exist anymore.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="343"/>
+        <source>准备执行…</source>
+        <translation>Preparing…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="365"/>
+        <source>%1 秒</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="418"/>
+        <source>
+（输出过长，已截断）</source>
+        <translation>
+(output truncated)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="420"/>
+        <source>这一台还没有结果。</source>
+        <translation>No result for this host yet.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="428"/>
+        <source>批量执行还在进行，关闭窗口会取消所有任务。继续吗？</source>
+        <translation>The batch run is still in progress; closing the window cancels every task. Continue?</translation>
+    </message>
+</context>
+<context>
+    <name>BatchRunner</name>
+    <message>
+        <location filename="../src/app/batchrunner.cpp" line="87"/>
+        <source>已取消</source>
+        <translation>Cancelled</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrunner.cpp" line="149"/>
+        <source>连接已断开</source>
+        <translation>Connection closed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrunner.cpp" line="171"/>
+        <source>超过 %1 秒没有结束</source>
+        <translation>did not finish within %1 seconds</translation>
     </message>
 </context>
 </TS>

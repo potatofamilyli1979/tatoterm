@@ -11,11 +11,10 @@
 
 #include "app/monitorpanel.h"
 #include "app/trayicon.h"
+#include "app/sshparams.h"
 #include "ssh/sftppanel.h"
 #include "ssh/shellintegration.h"
 #include "core/credentialstore.h"
-#include "ssh/sshkeymanager.h"
-#include "ssh/sshjumpauth.h"
 #include "ssh/sshworker.h"
 #include "ssh/tunneldialog.h"
 #include "ssh/tunnelmanager.h"
@@ -70,31 +69,11 @@ SshSession::SshSession(const SshConnectParams &params, CredentialStore *credenti
     const QString title = params.displayName.isEmpty() ? logTarget : params.displayName;
     startExternalStream(title);
 
-    SshWorker::ConnectParams wp;
-    wp.host = params.host;
-    wp.port = params.port != 0 ? params.port : 22;
-    wp.username = params.username;
-    wp.privateKeyPath = params.privateKeyPath;
-    wp.knownHostsPath = params.knownHostsPath;
-    if (!params.privateKeyPath.isEmpty() && credentialStore() != nullptr)
-        wp.keyPassphrase = credentialStore()->loadSync(sshkeymanager::passphraseRef(params.privateKeyPath));
-    wp.password = params.password;
-    wp.loginCommand = params.loginCommand;
-    wp.proxy = params.proxy;
-    wp.proxyPassword = params.proxyPassword;
-    if (params.hasJumpHost) {
-        wp.jumpHost = sshJumpTarget(params.jumpUsername, params.jumpHost, params.jumpPort);
-        wp.jumpPrivateKeyPath = params.jumpPrivateKeyPath;
-        wp.jumpPassword = params.jumpPassword;
-    }
+    // 参数拼装跟 SessionWindow 的新建会话、批量执行共用一份（app/sshparams），
+    // 避免代理/跳板机/密钥口令这套逻辑三处各写一遍。
+    SshWorker::ConnectParams wp = sshWorkerParamsFromSessionParams(params, credentialStore());
 
     TermWidget *term = termWidget();
-    // 终端已经按控件尺寸算好了网格，把这个尺寸带给远端 pty——不带的话远端按
-    // 默认 80x24 开，第一屏的换行位置就是错的。startExternalStream() 里
-    // TermWidget::startExternal() 会立刻发一次 resizeRequested，下面接住它。
-    wp.cols = 80;
-    wp.rows = 24;
-
     m_worker = new SshWorker(wp, this);
     // 端口转发：GUI 侧的本地监听/SOCKS/本机连接由它管，通道那一半在 worker。
     // 规则不持久化——关掉这个 tab，manager 跟着 SshSession 一起销毁，worker

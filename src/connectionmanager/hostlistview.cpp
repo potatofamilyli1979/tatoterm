@@ -147,6 +147,12 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     connect(importButton, &QPushButton::clicked, this, &HostListView::importSshConfigRequested);
     searchRow->addWidget(importButton);
 
+    auto *batchButton = new QPushButton(tr("批量执行"), toolbar);
+    theme::styleButton(batchButton, theme::ButtonVariant::Ghost);
+    batchButton->setToolTip(tr("勾选多台 SSH 主机，执行同一条命令"));
+    connect(batchButton, &QPushButton::clicked, this, &HostListView::batchRunRequested);
+    searchRow->addWidget(batchButton);
+
     toolbarLayout->addLayout(searchRow);
 
     auto *hitRow = new QHBoxLayout();

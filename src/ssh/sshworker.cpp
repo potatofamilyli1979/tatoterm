@@ -316,7 +316,24 @@ void SshWorker::answerHostKey(bool accepted, bool remember)
 void SshWorker::run()
 {
     QString error;
-    if (!doConnect(&error) || !verifyHostKey(&error) || !authenticate(&error) || !openShell(&error)) {
+    if (!doConnect(&error) || !verifyHostKey(&error) || !authenticate(&error)) {
+        closeSession();
+        if (!m_stopRequested)
+            emit errorOccurred(error);
+        emit disconnected();
+        return;
+    }
+
+    // 一次性命令模式：批量执行不打开终端，也不做系统探测/监控——给每台
+    // 机器开一条完整会话只为跑一条命令，代价太大，而且那些通道对结果没意义。
+    if (!m_params.execCommand.isEmpty()) {
+        runExecCommand();
+        closeSession();
+        emit disconnected();
+        return;
+    }
+
+    if (!openShell(&error)) {
         closeSession();
         if (!m_stopRequested)
             emit errorOccurred(error);
@@ -355,6 +372,10 @@ bool SshWorker::doConnect(QString *error)
 
     const QByteArray host = m_params.host.toUtf8();
     ssh_options_set(m_session, SSH_OPTIONS_HOST, host.constData());
+    // 连接超时：没有上限的话，一个不可达的地址在批量执行里会把整个队列
+    // 拖死（ssh_connect() 是阻塞的，requestStop() 也打断不了它）。
+    long connectTimeoutSec = 10;
+    ssh_options_set(m_session, SSH_OPTIONS_TIMEOUT, &connectTimeoutSec);
     if (m_params.port != 0) {
         unsigned int port = m_params.port;
         ssh_options_set(m_session, SSH_OPTIONS_PORT, &port);
@@ -493,6 +514,15 @@ bool SshWorker::verifyHostKey(QString *error)
     }
     ssh_key_free(key);
 
+    // 批量执行：未知/变更的指纹直接失败，不弹窗。批量为每台机器弹一个
+    // "是否信任"没法用，而自动接受未知指纹等于把 TOFU 保护关掉。让用户先用
+    // 普通连接确认这台主机，是唯一安全的做法。
+    if (m_params.rejectUnknownHostKey) {
+        *error = tr("主机指纹未确认（%1）。批量执行不会自动接受，请先用普通连接确认这台主机。")
+                     .arg(fingerprint);
+        return false;
+    }
+
     // 交给 GUI 线程决定。**不能自作主张接受**——指纹变化可能是中间人。
     m_hostKeyAnswered = false;
     emit hostKeyConfirmationNeeded(status, fingerprint);
@@ -579,6 +609,103 @@ bool SshWorker::openShell(QString *error)
         const QByteArray line = QStringLiteral("%1; exec $SHELL -l\n").arg(m_params.loginCommand).toUtf8();
         ssh_channel_write(m_channel, line.constData(), static_cast<uint32_t>(line.size()));
     }
+    return true;
+}
+
+bool SshWorker::runExecCommand()
+{
+    const qint64 startedMs = QDateTime::currentMSecsSinceEpoch();
+    auto finish = [this, startedMs](bool ok, int exitCode, const QByteArray &out, const QByteArray &err,
+                                    const QString &error, bool truncated) {
+        emit commandFinished(ok, exitCode, QString::fromUtf8(out), QString::fromUtf8(err), error, truncated,
+                             QDateTime::currentMSecsSinceEpoch() - startedMs);
+    };
+
+    m_channel = ssh_channel_new(m_session);
+    if (m_channel == nullptr || ssh_channel_open_session(m_channel) != SSH_OK) {
+        const QString message = tr("打开会话通道失败：%1").arg(sshError(m_session));
+        if (m_channel != nullptr) {
+            ssh_channel_free(m_channel);
+            m_channel = nullptr;
+        }
+        finish(false, -1, {}, {}, message, false);
+        return false;
+    }
+    const QByteArray command = m_params.execCommand.toUtf8();
+    if (ssh_channel_request_exec(m_channel, command.constData()) != SSH_OK) {
+        const QString message = tr("执行命令失败：%1").arg(sshError(m_session));
+        ssh_channel_free(m_channel);
+        m_channel = nullptr;
+        finish(false, -1, {}, {}, message, false);
+        return false;
+    }
+
+    // 输出上限：一次批量执行可能是几十台机器，某条命令狂刷日志时不能把
+    // 内存吃光；超了继续读（把通道读空）但不再保留。
+    constexpr int kMaxOutputBytes = 2 * 1024 * 1024;
+    QByteArray out;
+    QByteArray err;
+    bool truncated = false;
+    auto append = [&](QByteArray &target, const char *data, int size) {
+        if (target.size() >= kMaxOutputBytes) {
+            truncated = true;
+            return;
+        }
+        const int take = qMin(size, kMaxOutputBytes - int(target.size()));
+        target.append(data, take);
+        if (take < size)
+            truncated = true;
+    };
+
+    char buffer[16 * 1024];
+    bool readFailed = false;
+    while (!m_stopRequested.load()) {
+        bool readAny = false;
+        const int outN = ssh_channel_read_nonblocking(m_channel, buffer, sizeof(buffer), 0);
+        if (outN > 0) {
+            append(out, buffer, outN);
+            readAny = true;
+        } else if (outN == SSH_ERROR) {
+            readFailed = true;
+            break;
+        }
+        const int errN = ssh_channel_read_nonblocking(m_channel, buffer, sizeof(buffer), 1);
+        if (errN > 0) {
+            append(err, buffer, errN);
+            readAny = true;
+        } else if (errN == SSH_ERROR) {
+            readFailed = true;
+            break;
+        }
+        if (ssh_channel_is_eof(m_channel))
+            break;
+        // 非阻塞轮询：既要收输出，也要能定期看停止标志。
+        if (!readAny)
+            QThread::msleep(10);
+    }
+
+    if (m_stopRequested.load()) {
+        if (m_channel != nullptr) {
+            ssh_channel_free(m_channel);
+            m_channel = nullptr;
+        }
+        finish(false, -1, out, err, tr("已取消"), truncated);
+        return false;
+    }
+
+    int exitCode = -1;
+    if (m_channel != nullptr) {
+        exitCode = ssh_channel_get_exit_status(m_channel);
+        if (ssh_channel_is_open(m_channel))
+            ssh_channel_close(m_channel);
+        ssh_channel_free(m_channel);
+        m_channel = nullptr;
+    }
+    if (readFailed) {
+        finish(false, exitCode, out, err, tr("读取命令输出失败：%1").arg(sshError(m_session)), truncated);
+        return false;
+    }
+    finish(true, exitCode, out, err, QString(), truncated);
     return true;
 }
 

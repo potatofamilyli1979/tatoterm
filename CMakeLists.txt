@@ -252,6 +252,12 @@ add_executable(tatoterm
     src/app/snippetprompt.cpp
     src/app/monitorpanel.h
     src/app/monitorpanel.cpp
+    src/app/sshparams.h
+    src/app/sshparams.cpp
+    src/app/batchrunner.h
+    src/app/batchrunner.cpp
+    src/app/batchrundialog.h
+    src/app/batchrundialog.cpp
     src/app/paletteentries.h
     src/app/paletteentries.cpp
     src/knowledgebase/kbdocument.h

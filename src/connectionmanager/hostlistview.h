@@ -54,6 +54,8 @@ signals:
     void newConnectionRequested();
     void newLocalTerminalRequested();
     void importSshConfigRequested();
+    // 工具栏「批量执行…」：多主机跑同一条命令。
+    void batchRunRequested();
     void selectionChanged(); // 调用方用 selectedProfile() 取当前选中的是哪条
     void connectRequested(qint64 profileId);
     void editRequested(qint64 profileId);

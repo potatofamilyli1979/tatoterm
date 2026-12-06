@@ -865,3 +865,56 @@ PS_MEM <pid> <pcpu> <pmem> <comm>
 - 验证：`tools/unit-tests/monitor_stats.cpp`（多挂载点 / Top 进程 / 伪文件系统
   过滤）、`monitor_history.cpp`（环形窗口 / 告警状态机 / 回差 / 冷却）、
   `tools/tunnel-tests/run_tunnel_e2e.sh`（真 sshd 上状态栏监控摘要真的出现）。
+
+## 14. 多主机批量执行（P1-5，2026-12-06）
+
+目标：连接列表里选 N 台 SSH 主机，跑同一条命令，逐台收退出码和输出；并发
+上限、单台超时、可取消，危险操作前二次确认。
+
+### 不给每台机器开一个完整会话
+
+批量执行复用 `SshWorker`，但不走终端那条路：`ConnectParams::execCommand`
+非空时，worker 连上、认证后直接开一条 exec 通道跑命令，收完 stdout/stderr
+和退出码就断开，**不开 shell、不做系统探测、不开监控、不建 SFTP**。好处是
+代理/跳板机/主机指纹/认证这套逻辑跟普通连接完全同一份实现，不用再写一个
+精简版 SSH 客户端。
+
+- `rejectUnknownHostKey = true`：指纹未知/变化时直接失败，不弹确认框。
+  批量场景给每台机器弹一个"是否信任"没法用，自动接受又等于关掉 TOFU；
+  提示用户先用普通连接确认，是唯一安全做法。
+- 连接超时 `SSH_OPTIONS_TIMEOUT = 10s`：`ssh_connect()` 是阻塞的，
+  `requestStop()` 打断不了它；没有超时的话一个不可达地址会拖死队列。
+- 输出上限 2 MB，超了继续把通道读空但不再保留，结果标 truncated。
+- 新信号 `commandFinished(ok, exitCode, stdout, stderr, error, truncated,
+  durationMs)`；取消时 ok=false、error="已取消"。
+
+### 参数拼装只有一份
+
+`app/sshparams.*`：
+- `sshSessionParamsFromProfile()`：`ConnectionProfile` → `SshConnectParams`
+  （密码/密钥/代理/跳板机/端口转发规则），原来写在 SessionWindow 里；
+- `sshWorkerParamsFromSessionParams()`：`SshConnectParams` → `SshWorker::
+  ConnectParams`（含加密私钥口令），原来写在 SshSession 构造函数里。
+新建会话、SshSession、批量执行三条路共用，避免代理/跳板机逻辑慢慢分叉。
+
+### 调度与界面
+
+- `app/batchrunner.*`：`BatchTarget { name, params }` → `BatchResult
+  { state, exitCode, stdout, stderr, error, truncated, durationMs }`。
+  按 `concurrency`（1-8）排队，每台一个独立 `SshWorker`；单台 `QTimer`
+  超时；`cancel()` 把排队中的标已取消、运行中的 requestStop。线程真正
+  `finished` 之后才回收，避免删还在跑的 QThread。
+- `app/batchrundialog.*`：左列 SSH 主机（可过滤/全选，带分组 tooltip）、
+  右侧命令 + 并发 + 单台超时、下方结果表 + 输出详情。开始前用
+  `QMessageBox` 二次确认（默认 No）；跑着时点关闭也会先问"会取消所有任务"。
+  成功后按钮变"再次执行"。
+- 入口：连接列表工具栏「批量执行」、Ctrl+K 动作「批量执行…」。
+- 只列 SSH 连接：本地终端没有"主机"概念，RDP/VNC 的批量执行语义不同，
+  这一轮不做。
+
+### 验证
+
+`tools/batch-tests/run_batch_e2e.sh`：起私有 sshd，3 个目标指向同一台
+（名字不同），覆盖 3 台成功 + 输出/退出码、一个连不上的目标失败、`sleep`
+超时、取消。`tools/build_against_app.sh tools/batch-tests/batch_e2e.cpp
+/tmp/batch_e2e` 之后跑脚本。

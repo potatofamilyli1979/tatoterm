@@ -32,6 +32,7 @@
 #include "assist/assistviewersession.h"
 #include "connectionmanager/connectionmanagerview.h"
 #include "app/commandpalette.h"
+#include "app/sshparams.h"
 #include "app/snippetdialog.h"
 #include "app/snippetprompt.h"
 #include "core/connectionprofile.h"
@@ -1001,49 +1002,7 @@ SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &pro
     case ConnectionProtocol::Local:
         return new LocalTerminalSession(m_credentials, this);
     case ConnectionProtocol::Ssh: {
-        SshConnectParams params;
-        params.host = profile.host;
-        params.port = profile.port != 0 ? profile.port : 22;
-        params.username = profile.username;
-        if (profile.authMethod == SshAuthMethod::PrivateKey) {
-            params.privateKeyPath = profile.privateKeyPath;
-        } else if (profile.authMethod == SshAuthMethod::Password && !profile.credentialRef.isEmpty()) {
-            // 密码认证 + 这条 profile 勾过"保存密码"——取出来传给
-            // SshSession，能不能真正自动登录(还要看系统有没有装 sshpass)
-            // 由 SshSession 自己判断，见 sshsession.cpp 的注释。
-            params.password = m_credentials->loadSync(profile.credentialRef);
-        }
-        params.loginCommand = profile.loginCommand;
-        params.displayName = profile.name;
-        // 代理（SOCKS5 / HTTP CONNECT）——配置存在 protocol_options 里（见
-        // core/proxyconfig.h），密码单独进系统密钥链、不跟着账号同步走。
-        params.proxy = proxyConfigFromOptions(profile.protocolOptions);
-        if (params.proxy.isEnabled() && !params.proxy.credentialRef.isEmpty())
-            params.proxyPassword = m_credentials->loadSync(params.proxy.credentialRef);
-        // 保存下来的端口转发规则：连上之后由 SshSession 自动启动。规则里
-        // 没有凭据，不需要经过密钥链。
-        params.tunnelRules = tunnelRulesFromOptions(profile.protocolOptions);
-        // **代理与跳板机二选一**：libssh 的 SSH_OPTIONS_FD 只能替掉"连目标
-        // 那一跳"的 socket，它内部的 ProxyJump 是自己另开连接、不经过我们的
-        // 代理。两条都配着时以代理为准（sshworker.cpp 里还有一层兜底日志），
-        // 这里就不把跳板机参数传下去。
-        if (!params.proxy.isEnabled() && profile.jumpHostId != 0) {
-            if (const auto jump = m_store->findProfile(profile.jumpHostId)) {
-                params.hasJumpHost = true;
-                params.jumpHost = jump->host;
-                params.jumpPort = jump->port != 0 ? jump->port : 22;
-                params.jumpUsername = jump->username;
-                // 跳板机的凭据也要带上——libssh 为它另开一个 session，不继承
-                // 主连接的 identity/password（见 ssh/sshworker.h）。不带的话
-                // 跳板机认证失败，报出来的却是 "Socket error: 连接被对方重置"
-                // 这种看着像网络问题的错。
-                if (jump->authMethod == SshAuthMethod::PrivateKey) {
-                    params.jumpPrivateKeyPath = jump->privateKeyPath;
-                } else if (jump->authMethod == SshAuthMethod::Password && !jump->credentialRef.isEmpty()) {
-                    params.jumpPassword = m_credentials->loadSync(jump->credentialRef);
-                }
-            }
-        }
+        SshConnectParams params = sshSessionParamsFromProfile(profile, m_store, m_credentials);
         return new SshSession(params, m_credentials, this);
     }
     case ConnectionProtocol::Spice: {
@@ -1147,6 +1106,7 @@ void SessionWindow::showQuickConnect()
     actions.append({QStringLiteral("new-connection"), tr("新建连接…"), tr("主机、协议、认证方式")});
     actions.append({QStringLiteral("knowledge-base"), tr("打开知识库"), tr("浏览、编辑、搜索文档")});
     actions.append({QStringLiteral("manage-snippets"), tr("管理命令片段…"), tr("保存、参数化、插入终端")});
+    actions.append({QStringLiteral("batch-run"), tr("批量执行…"), tr("在选中的多台主机上跑同一条命令")});
     actions.append({QStringLiteral("settings"), tr("打开设置…"), QString()});
 
     CommandPaletteDialog dialog(m_store, &m_kbStore, &m_snippetStore, actions, this);
@@ -1195,6 +1155,9 @@ void SessionWindow::runPaletteAction(const QString &id)
         m_connectionManager->openKnowledgeBase();
     } else if (id == QLatin1String("manage-snippets")) {
         showSnippetManager();
+    } else if (id == QLatin1String("batch-run")) {
+        m_topBar->tabBar()->setActiveTab(TabBar::kConnectionTabId);
+        m_connectionManager->showBatchRun();
     } else if (id == QLatin1String("settings")) {
         m_connectionManager->openSettingsDialog();
     }

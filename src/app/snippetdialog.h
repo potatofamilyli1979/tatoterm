@@ -24,11 +24,18 @@ public:
     // 返回 false 表示当前没有可插入的终端（比如用户停在连接 tab）。
     using InsertHandler = std::function<bool(const QString &command)>;
     using KnowledgeBaseHandler = std::function<void(const Snippet &snippet)>;
+    using TeamViewHandler = std::function<void()>;
+    using TeamShareHandler = std::function<void(const Snippet &snippet)>;
 
     explicit SnippetDialog(SnippetStore *store, QWidget *parent = nullptr);
 
     void setInsertHandler(InsertHandler handler) { m_insertHandler = std::move(handler); }
     void setKnowledgeBaseHandler(KnowledgeBaseHandler handler) { m_knowledgeBaseHandler = std::move(handler); }
+    void setTeamHandlers(TeamViewHandler viewHandler, TeamShareHandler shareHandler)
+    {
+        m_teamViewHandler = std::move(viewHandler);
+        m_teamShareHandler = std::move(shareHandler);
+    }
 
 private:
     void reloadList();
@@ -41,10 +48,13 @@ private:
     void exportCurrent();
     Snippet currentSnippet() const;
     void setStatus(const QString &text);
+    void updateTeamButtons();
 
     SnippetStore *m_store = nullptr;
     InsertHandler m_insertHandler;
     KnowledgeBaseHandler m_knowledgeBaseHandler;
+    TeamViewHandler m_teamViewHandler;
+    TeamShareHandler m_teamShareHandler;
     QString m_currentId;
 
     QLineEdit *m_search = nullptr;
@@ -57,4 +67,5 @@ private:
     QPushButton *m_delete = nullptr;
     QPushButton *m_insert = nullptr;
     QPushButton *m_export = nullptr;
+    QPushButton *m_shareTeam = nullptr;
 };

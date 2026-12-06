@@ -3461,6 +3461,81 @@
         <source>查看、导出或删除本机会话录制</source>
         <translation>檢視、匯出或刪除本機會話錄製</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1140"/>
+        <source>团队片段…</source>
+        <translation>團隊片段…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1140"/>
+        <source>插入或复制团队共享的命令片段</source>
+        <translation>插入或複製團隊共享的指令片段</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1235"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1240"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1246"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1258"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1268"/>
+        <source>共享到团队</source>
+        <translation>分享到團隊</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1236"/>
+        <source>先登录账号（设置 › 账号与同步），团队片段才能同步给其他人。</source>
+        <translation>先登入帳號（設定 › 帳號與同步），團隊片段才能同步給其他人。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1240"/>
+        <source>先保存这个片段再共享。</source>
+        <translation>先儲存這個片段再分享。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1247"/>
+        <source>你还没有加入任何团队，先到「团队」页加入或创建一个。</source>
+        <translation>你還沒有加入任何團隊，先到「團隊」頁加入或建立一個。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1258"/>
+        <source>选择团队：</source>
+        <translation>選擇團隊：</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1269"/>
+        <source>共享到「%1」后，团队成员可见且只读。
+
+确认命令和说明里没有密码、token、客户信息等敏感内容？</source>
+        <translation>分享到「%1」後，團隊成員可見且唯讀。
+
+確認指令和說明裡沒有密碼、token、客戶資訊等敏感內容？</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1297"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1308"/>
+        <source>共享失败</source>
+        <translation>分享失敗</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1297"/>
+        <source>写入知识库文档失败。</source>
+        <translation>寫入知識庫文件失敗。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1308"/>
+        <source>保存知识库元数据失败。</source>
+        <translation>儲存知識庫 metadata 失敗。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1312"/>
+        <source>已共享</source>
+        <translation>已分享</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1313"/>
+        <source>片段已共享到「%1」。团队其他成员同步知识库后可见；共享文档只读，别人可以复制到自己的片段再修改。</source>
+        <translation>片段已分享到「%1」。團隊其他成員同步知識庫後可見；共享文件唯讀，其他人可以複製到自己的片段再修改。</translation>
+    </message>
 </context>
 <context>
     <name>SettingsAboutPage</name>
@@ -8004,6 +8079,27 @@
         <source>已存到知识库；在知识库里设置共享范围就能给团队看。</source>
         <translation>已存到知識庫；在知識庫裡設定分享範圍就能給團隊看。</translation>
     </message>
+
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="99"/>
+        <source>团队片段…</source>
+        <translation>團隊片段…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="42"/>
+        <source>命令里可以用 {{变量}} 或 {{变量:默认值}}；插入只写进终端输入行，不自动执行。片段存在本地，可用「共享到团队…」发布到团队，或「存到知识库」作为文档保存。</source>
+        <translation>指令裡可以用 {{變數}} 或 {{變數:預設值}}；插入只寫進終端機輸入行，不自動執行。片段存在本機，可用「分享到團隊…」發布到團隊，或「存到知識庫」作為文件保存。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="102"/>
+        <source>共享到团队…</source>
+        <translation>分享到團隊…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="114"/>
+        <source>先保存这个片段，再共享到团队。</source>
+        <translation>先儲存這個片段，再分享到團隊。</translation>
+    </message>
 </context>
 <context>
     <name>SnippetPrompt</name>
@@ -9648,6 +9744,129 @@
         <location filename="../src/core/sessionrecorder.cpp" line="84"/>
         <source>无法创建录制文件：%1（%2）</source>
         <translation>無法建立錄製檔案：%1（%2）</translation>
+    </message>
+</context>
+<context>
+    <name>TeamSnippet</name>
+    <message>
+        <location filename="../src/core/teamsnippet.cpp" line="47"/>
+        <source>正文里没有 ```snippet JSON 块。</source>
+        <translation>正文裡沒有 ```snippet JSON 區塊。</translation>
+    </message>
+    <message>
+        <location filename="../src/core/teamsnippet.cpp" line="54"/>
+        <source>snippet JSON 解析失败：%1</source>
+        <translation>snippet JSON 解析失敗：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/teamsnippet.cpp" line="80"/>
+        <source>片段名称或命令为空。</source>
+        <translation>片段名稱或指令為空。</translation>
+    </message>
+</context>
+<context>
+    <name>TeamSnippetsDialog</name>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="31"/>
+        <source>团队片段</source>
+        <translation>團隊片段</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="38"/>
+        <source>团队片段存在共享知识库文档里（tags 带 tatoterm-snippet）。自己的共享片段直接读本地，别人的按需从服务端拉；团队共享文档一律只读。</source>
+        <translation>團隊片段存在共享知識庫文件裡（tags 帶 tatoterm-snippet）。自己的共享片段直接讀本機，別人的按需從伺服器拉；團隊共享文件一律唯讀。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="48"/>
+        <source>搜索团队片段…</source>
+        <translation>搜尋團隊片段…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="51"/>
+        <source>刷新</source>
+        <translation>重新整理</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="93"/>
+        <source>插入终端</source>
+        <translation>插入終端機</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="97"/>
+        <source>复制到我的片段</source>
+        <translation>複製到我的片段</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="102"/>
+        <source>关闭</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="123"/>
+        <source>正在拉取团队共享片段…</source>
+        <translation>正在取得團隊共享片段…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="148"/>
+        <source>我</source>
+        <translation>我</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="154"/>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="223"/>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="291"/>
+        <source>团队</source>
+        <translation>團隊</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="167"/>
+        <source>本地有 %1 条自己共享的片段。</source>
+        <translation>本機有 %1 條自己分享的片段。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="174"/>
+        <source>未登录账号，只显示自己共享到团队的片段。</source>
+        <translation>未登入帳號，只顯示自己分享到團隊的片段。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="232"/>
+        <source>团队共享片段：本页 %1 条（共 %2 条；搜索可用关键词缩小范围）。</source>
+        <translation>團隊共享片段：本頁 %1 條（共 %2 條；搜尋可用關鍵字縮小範圍）。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="269"/>
+        <source>加载中…</source>
+        <translation>載入中…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="314"/>
+        <source>选择一条团队片段</source>
+        <translation>選擇一條團隊片段</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="323"/>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="342"/>
+        <source>当前没有可插入的终端，先切到一个终端标签。</source>
+        <translation>目前沒有可插入的終端機，先切到一個終端機分頁。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="345"/>
+        <source>已插入到终端输入行。</source>
+        <translation>已插入到終端機輸入行。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="357"/>
+        <source>复制到我的片段失败。</source>
+        <translation>複製到我的片段失敗。</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="360"/>
+        <source>已复制到「我的片段」，可在命令片段窗口里修改。</source>
+        <translation>已複製到「我的片段」，可在指令片段視窗裡修改。</translation>
     </message>
 </context>
 </TS>

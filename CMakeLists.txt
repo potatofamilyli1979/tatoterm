@@ -157,6 +157,8 @@ add_executable(tatoterm
     src/core/aitools.cpp
     src/core/sessionrecorder.h
     src/core/sessionrecorder.cpp
+    src/core/teamsnippet.h
+    src/core/teamsnippet.cpp
     src/core/recordingstore.h
     src/core/recordingstore.cpp
     src/core/profilestore.h
@@ -282,6 +284,8 @@ add_executable(tatoterm
     src/app/hostkeydialog.cpp
     src/app/recordingsdialog.h
     src/app/recordingsdialog.cpp
+    src/app/teamsnippetsdialog.h
+    src/app/teamsnippetsdialog.cpp
     src/app/paletteentries.h
     src/app/paletteentries.cpp
     src/knowledgebase/kbdocument.h

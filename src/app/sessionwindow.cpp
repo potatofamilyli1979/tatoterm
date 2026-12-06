@@ -4,6 +4,7 @@
 #include <QClipboard>
 #include <QCloseEvent>
 #include <QHash>
+#include <QInputDialog>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QMessageBox>
@@ -33,6 +34,7 @@
 #include "connectionmanager/connectionmanagerview.h"
 #include "app/commandpalette.h"
 #include "app/sshparams.h"
+#include "app/teamsnippetsdialog.h"
 #include "app/snippetdialog.h"
 #include "app/snippetprompt.h"
 #include "core/connectionprofile.h"
@@ -40,10 +42,12 @@
 #include "core/credentialstore.h"
 #include "core/profilestore.h"
 #include "core/proxyconfig.h"
+#include "core/teamsnippet.h"
 #include "core/tunnelrules.h"
 #include "core/sessionview.h"
 #include "core/syncclient.h"
 #include "core/truststore.h"
+#include "team/teamstore.h"
 // 三个远程桌面协议可以在构建时单独关掉（cmake/Dependencies.cmake 里的
 // TATOTERM_WITH_SPICE/VNC/RDP）。移植 Windows 期间各协议的依赖获取进度不
 // 一样，主程序这条线不该被它们卡住；关掉之后下面的会话工厂对应分支返回
@@ -1133,6 +1137,7 @@ void SessionWindow::showQuickConnect()
     actions.append({QStringLiteral("batch-run"), tr("批量执行…"), tr("在选中的多台主机上跑同一条命令")});
     actions.append({QStringLiteral("deploy"), tr("部署…"), tr("多主机 plan / apply / rollback")});
     actions.append({QStringLiteral("recordings"), tr("会话录制…"), tr("查看、导出或删除本机会话录制")});
+    actions.append({QStringLiteral("team-snippets"), tr("团队片段…"), tr("插入或复制团队共享的命令片段")});
     actions.append({QStringLiteral("settings"), tr("打开设置…"), QString()});
 
     CommandPaletteDialog dialog(m_store, &m_kbStore, &m_snippetStore, actions, this);
@@ -1190,6 +1195,8 @@ void SessionWindow::runPaletteAction(const QString &id)
     } else if (id == QLatin1String("recordings")) {
         m_topBar->tabBar()->setActiveTab(TabBar::kConnectionTabId);
         m_connectionManager->showRecordings();
+    } else if (id == QLatin1String("team-snippets")) {
+        showTeamSnippets();
     } else if (id == QLatin1String("settings")) {
         m_connectionManager->openSettingsDialog();
     }
@@ -1209,7 +1216,103 @@ void SessionWindow::showSnippetManager()
     SnippetDialog dialog(&m_snippetStore, this);
     dialog.setInsertHandler([this](const QString &command) { return insertIntoActiveTerminal(command); });
     dialog.setKnowledgeBaseHandler([this](const Snippet &snippet) { exportSnippetToKnowledgeBase(snippet); });
+    dialog.setTeamHandlers([this]() { showTeamSnippets(); },
+                           [this](const Snippet &snippet) { shareSnippetToTeam(snippet); });
     dialog.exec();
+}
+
+void SessionWindow::showTeamSnippets()
+{
+    TeamSnippetsDialog teamDialog(
+        m_syncClient, &m_kbStore, &m_snippetStore, m_connectionManager->teamStore(),
+        [this](const QString &command) { return insertIntoActiveTerminal(command); }, this);
+    teamDialog.exec();
+}
+
+void SessionWindow::shareSnippetToTeam(const Snippet &snippet)
+{
+    if (m_syncClient == nullptr || !m_syncClient->isLoggedIn()) {
+        QMessageBox::warning(this, tr("共享到团队"),
+                             tr("先登录账号（设置 › 账号与同步），团队片段才能同步给其他人。"));
+        return;
+    }
+    if (!snippet.isValid() || snippet.id.isEmpty()) {
+        QMessageBox::warning(this, tr("共享到团队"), tr("先保存这个片段再共享。"));
+        return;
+    }
+    TeamStore *teamStore = m_connectionManager->teamStore();
+    const QVector<Team> teams = teamStore != nullptr ? teamStore->myTeams() : QVector<Team>();
+    if (teams.isEmpty()) {
+        QMessageBox::warning(this, tr("共享到团队"),
+                             tr("你还没有加入任何团队，先到「团队」页加入或创建一个。"));
+        return;
+    }
+    QString teamId = teams.first().id;
+    QString teamName = teams.first().name;
+    if (teams.size() > 1) {
+        QStringList names;
+        for (const Team &team : teams)
+            names.append(team.name);
+        bool ok = false;
+        const QString chosen =
+            QInputDialog::getItem(this, tr("共享到团队"), tr("选择团队："), names, 0, false, &ok);
+        if (!ok)
+            return;
+        const int index = names.indexOf(chosen);
+        if (index < 0)
+            return;
+        teamId = teams.at(index).id;
+        teamName = teams.at(index).name;
+    }
+
+    if (QMessageBox::question(this, tr("共享到团队"),
+                              tr("共享到「%1」后，团队成员可见且只读。\n\n"
+                                 "确认命令和说明里没有密码、token、客户信息等敏感内容？")
+                                  .arg(teamName),
+                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+        != QMessageBox::Yes)
+        return;
+
+    QStringList tags = snippet.tags;
+    if (!tags.contains(teamsnippet::markerTag()))
+        tags.append(teamsnippet::markerTag());
+
+    QString documentId;
+    for (const KbDocument &document : m_kbStore.listDocuments()) {
+        if (!document.tags.contains(teamsnippet::markerTag())
+            || document.shareScope != KbShareScope::Team || document.sharedTeamId != teamId)
+            continue;
+        Snippet existing;
+        QString error;
+        if (teamsnippet::parseBody(m_kbStore.loadBody(document.id), document.title, document.tags, &existing,
+                                    &error)
+            && existing.id == snippet.id) {
+            documentId = document.id;
+            break;
+        }
+    }
+    if (documentId.isEmpty())
+        documentId = m_kbStore.createDocument(snippet.name);
+    if (documentId.isEmpty() || !m_kbStore.saveBody(documentId, teamsnippet::bodyFor(snippet))) {
+        QMessageBox::warning(this, tr("共享失败"), tr("写入知识库文档失败。"));
+        return;
+    }
+    KbDocument meta;
+    meta.id = documentId;
+    meta.title = snippet.name;
+    meta.tags = tags;
+    meta.shareScope = KbShareScope::Team;
+    meta.sharedTeamId = teamId;
+    meta.sharedEditable = false;
+    if (!m_kbStore.updateMetadata(documentId, meta)) {
+        QMessageBox::warning(this, tr("共享失败"), tr("保存知识库元数据失败。"));
+        return;
+    }
+    m_syncClient->syncNow();
+    QMessageBox::information(this, tr("已共享"),
+                             tr("片段已共享到「%1」。团队其他成员同步知识库后可见；"
+                                "共享文档只读，别人可以复制到自己的片段再修改。")
+                                 .arg(teamName));
 }
 
 bool SessionWindow::insertIntoActiveTerminal(const QString &command)

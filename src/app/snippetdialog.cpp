@@ -33,14 +33,14 @@ QString snippetLabel(const Snippet &snippet)
 SnippetDialog::SnippetDialog(SnippetStore *store, QWidget *parent) : FramelessDialog(parent), m_store(store)
 {
     setWindowTitle(tr("命令片段"));
-    setFixedSize(760, 560);
+    setFixedSize(780, 600);
 
     auto *layout = bodyLayout();
     layout->setContentsMargins(theme::kSpace4(), theme::kSpace4(), theme::kSpace4(), theme::kSpace4());
     layout->setSpacing(theme::kSpace3());
 
     auto *hint = new QLabel(tr("命令里可以用 {{变量}} 或 {{变量:默认值}}；插入只写进终端输入行，不自动执行。"
-                               "片段存在本地，要共享给团队用「存到知识库」再设共享范围。"),
+                               "片段存在本地，可用「共享到团队…」发布到团队，或「存到知识库」作为文档保存。"),
                             this);
     hint->setWordWrap(true);
     theme::styleDynamic(hint, [hint]() {
@@ -95,6 +95,29 @@ SnippetDialog::SnippetDialog(SnippetStore *store, QWidget *parent) : FramelessDi
     m_status->setStyleSheet(QStringLiteral("color: %1; font-size: 12px;").arg(theme::accent700().name()));
     layout->addWidget(m_status);
 
+    auto *teamRow = new QHBoxLayout;
+    auto *teamView = new QPushButton(tr("团队片段…"), this);
+    theme::styleButton(teamView, theme::ButtonVariant::Ghost);
+    teamRow->addWidget(teamView);
+    m_shareTeam = new QPushButton(tr("共享到团队…"), this);
+    theme::styleButton(m_shareTeam, theme::ButtonVariant::Ghost);
+    teamRow->addWidget(m_shareTeam);
+    teamRow->addStretch(1);
+    layout->addLayout(teamRow);
+    connect(teamView, &QPushButton::clicked, this, [this]() {
+        if (m_teamViewHandler)
+            m_teamViewHandler();
+    });
+    connect(m_shareTeam, &QPushButton::clicked, this, [this]() {
+        const Snippet snippet = currentSnippet();
+        if (m_currentId.isEmpty() || !snippet.isValid()) {
+            setStatus(tr("先保存这个片段，再共享到团队。"));
+            return;
+        }
+        if (m_teamShareHandler)
+            m_teamShareHandler(snippet);
+    });
+
     auto *buttons = new QHBoxLayout;
     auto *save = new QPushButton(tr("保存"), this);
     theme::styleButton(save, theme::ButtonVariant::Primary);
@@ -148,6 +171,12 @@ SnippetDialog::SnippetDialog(SnippetStore *store, QWidget *parent) : FramelessDi
     setStatus(QString());
 }
 
+void SnippetDialog::updateTeamButtons()
+{
+    if (m_shareTeam != nullptr)
+        m_shareTeam->setEnabled(!m_currentId.isEmpty() && currentSnippet().isValid());
+}
+
 void SnippetDialog::setStatus(const QString &text)
 {
     m_status->setText(text);
@@ -196,6 +225,7 @@ void SnippetDialog::loadSnippet(const QString &id)
     m_delete->setEnabled(true);
     m_insert->setEnabled(true);
     m_export->setEnabled(true);
+    updateTeamButtons();
 }
 
 void SnippetDialog::newSnippet()
@@ -211,6 +241,7 @@ void SnippetDialog::newSnippet()
     m_delete->setEnabled(false);
     m_insert->setEnabled(false);
     m_export->setEnabled(false);
+    updateTeamButtons();
     m_name->setFocus();
 }
 

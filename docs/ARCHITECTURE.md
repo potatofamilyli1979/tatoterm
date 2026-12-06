@@ -1301,3 +1301,83 @@ SSH 的 known_hosts 由 libssh 维护；这一轮补的是"变化时到底让用
   导出 cast/审计 JSON、删除、坏 cast 跳过。
 - `tools/unit-tests/terminal_recording.cpp`：真实 `LocalTerminalSession` 开
   录制、执行 `echo REC-E2E-OK`、停止后 cast 含输出且元数据 finished。
+
+## 21. 团队共享运行手册/片段（P2-3，2026-12-06）
+
+### 为什么复用知识库
+
+P2 开始时片段只能"存到知识库"再靠知识库共享范围间接共享。这一轮把它做成
+**原生的团队片段入口**，但仍然复用知识库作为载体：
+
+- 知识库已经有团队共享范围、服务端权限现算、同步/LWW/墓碑/冲突这一整套，
+  再新开一套 snippet 服务端表等于把安全与同步再实现一遍；
+- 片段正文是一段命令，做成 markdown 文档天然可读、可搜索、可讨论；
+- 服务端不需要升级，团队里暂时没升级的客户端至少还能当普通文档看。
+
+**没有新增服务端接口或表**，用的是现有的 `/api/kb/shared/`。
+
+### 载体格式
+
+一篇共享到团队的 KB 文档：
+
+- `tags` 包含 `tatoterm-snippet`（`teamsnippet::markerTag()`）；
+- `share_scope=team`、`shared_team` 是团队 id、只读；
+- 正文：
+
+  ```
+  <description>
+
+  ```snippet
+  {"id":"...","name":"...","description":"...","command":"...","tags":["..."]}
+  ```
+  ```
+
+`core/teamsnippet.*` 的 `bodyFor()`/`parseBody()` 负责转换：
+
+- 读取端只认带 marker 的文档，普通知识库文档不会被误当片段；
+- JSON 坏、没有 snippet 块、命令为空都拒绝；
+- name 缺省用文档标题，tags 缺省用 KB tags（去掉 marker）；command 必须
+  显式存在。
+
+### 共享流程（SnippetDialog → SessionWindow）
+
+1. 片段管理窗口新增「团队片段…」和「共享到团队…」；
+2. 分享要求已保存片段、已登录、已加入至少一个团队；
+3. 选团队（多个时下拉），确认"命令/说明不含密码、token、客户信息"；
+4. 按 `snippet.id + teamId` 查找已有共享 KB 文档，找到就更新，找不到就
+   `createDocument`；
+5. 写正文 + metadata（tags、team scope、只读）、`syncNow()`；
+6. 团队成员下次知识库同步/搜索时看到；服务端只允许共享到自己 active 的
+   团队（`server/knowledgebase/api.py` 已有校验）。
+
+### 团队片段窗口
+
+`TeamSnippetsDialog`：
+
+- **自己的共享片段**：直接读本地 `KbDocumentStore`（服务端共享列表刻意
+  排除 owner 自己），显示"我 · 团队"；
+- **别人共享的**：`SyncClient::fetchSharedDocuments("team", query, 1)` 拉列表，
+  只保留 tags 带 marker 的；选中时再 `fetchSharedDocument(id)` 拉全文并解析；
+  不落本地，退出团队后自然消失；
+- 搜索框：本地按标题/说明/命令/tags 过滤，远端用 `q` 查询；
+- 操作：插入终端输入行（不执行）、复制到「我的片段」；共享文档只读；
+- 未登录时只显示自己的共享片段，并明确提示。
+
+### 已知边界
+
+- 共享列表服务端默认一页 20 条；窗口显示本页和 total，用搜索缩小范围。
+  要"加载更多"需要给 `fetchSharedDocuments` 加分页参数，P2 先不做。
+- 取消共享没有专用按钮：到知识库把对应文档的共享范围改回"仅自己"或删除，
+  等价于取消；文档里写明。
+- 团队片段不能直接编辑（服务端共享文档一律只读）；要改先复制到我的片段，
+  改完再共享（会按 snippet id 更新自己那条）。
+- 团队片段是 KB 文档，会出现在知识库列表里；这是复用载体的代价，换来的是
+  现成的权限/同步/讨论。
+
+### 验证
+
+- `tools/unit-tests/team_snippet.cpp`：body 生成、roundtrip、标题/标签兜底、
+  无 snippet 块/坏 JSON/空命令拒绝。
+- `TeamSnippetsDialog` 截图/手动：自己的共享片段、未登录提示、插入/复制。
+- 共享 API 的服务端行为（团队可见性、owner 排除、只读）已有
+  `server/knowledgebase/tests.py` 覆盖，本项未改服务端。

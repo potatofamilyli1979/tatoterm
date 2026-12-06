@@ -213,6 +213,8 @@ private:
     void runPaletteAction(const QString &id);
     // 命令片段的全局管理窗口 / 往当前终端插入 / 导出到知识库。
     void showSnippetManager();
+    void showTeamSnippets();
+    void shareSnippetToTeam(const Snippet &snippet);
     bool insertIntoActiveTerminal(const QString &command);
     void exportSnippetToKnowledgeBase(const Snippet &snippet);
     // 给终端会话接上片段 store 和管理入口（wireSession() 里调）。

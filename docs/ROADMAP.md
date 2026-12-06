@@ -27,7 +27,7 @@
 ## P2：协作、安全与平台
 
 - [x] **会话录制与审计导出**：asciinema 式录制，记录谁在何时执行了什么。
-- [ ] **团队共享运行手册/片段**：操作类资产的共享入口（现在只有文档与终端协助）。
+- [x] **团队共享运行手册/片段**：操作类资产的共享入口（现在只有文档与终端协助）。
 - [ ] **硬件密钥 / FIDO2**、密钥口令统一管理、主机指纹变更强提示。
 - [ ] **macOS 补齐**：签名 + 公证、应用内自动更新、Cmd 快捷键/菜单栏/开机自启。
 - [ ] **Windows 补齐**：代码签名、WSL/Terminal 集成、安装器升级链路验证。
@@ -36,6 +36,8 @@
 ## 进展
 
 （完成一项后在这里追加日期、提交号、验证方式。）
+
+- 2026-12-06 · **P2-3 团队共享运行手册/片段**：复用知识库的团队共享范围做载体——片段以「KB 文档 + tags 带 `tatoterm-snippet` + 正文 ```snippet JSON」存储，服务端不需要新表/新接口；`core/teamsnippet.*` 负责片段 ↔ 文档正文转换。片段管理窗口新增「团队片段…」和「共享到团队…」：分享时选团队、确认敏感信息、创建/更新共享 KB 文档并触发同步；团队片段窗口合并「我共享的（本地 KB）」和「别人共享的（/api/kb/shared?scope=team）」，按需拉全文，支持插入终端、复制到我的片段；共享文档只读。验证：`tools/unit-tests/team_snippet.cpp`（body/解析/兜底/非法输入）、界面截图；依赖现有共享知识库 API。
 
 - 2026-12-06 · **P2-2 会话录制与审计导出**：终端状态栏「录制」开关，输出写成 asciinema cast v2（header 带本地用户/会话/目标/协议/开始时间），旁车 `.cast.meta.json` 记录时长/事件数/finished；只录输出不录按键（命令回显仍可审计，密码不回显），目录 0700/文件 0600，UTF-8 分块用 QStringDecoder 拼。`RecordingStore` 扫描目录、按时间倒序列出，支持导出 cast+meta、导出审计 JSON、删除；`RecordingsDialog` 表格展示并可操作；Ctrl+K「会话录制…」入口。验证：`tools/unit-tests/session_recording.cpp`（cast v2/UTF-8 分块/列表/导出/审计 JSON/删除/坏文件）、`terminal_recording.cpp`（真实本地终端录到命令输出）、`tools/unit-tests/README.md`
 

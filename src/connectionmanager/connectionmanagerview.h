@@ -104,6 +104,10 @@ signals:
     // 还开着的 tab（包括"再开一个"那种 sourceProfileId 指向它的）一并关掉
     // ——不关的话重连按钮会指向一条不存在的 profile，点了没反应。
     void profileDeleted(qint64 profileId);
+    // 左侧栏「工具」菜单：片段/团队片段由 SessionWindow 打开（它才拿得到当前会话
+    // 和命令片段 store）；会话录制直接在本类 showRecordings() 里打开。
+    void commandSnippetsRequested();
+    void teamSnippetsRequested();
 
 private:
     void importSshConfig();
@@ -153,6 +157,7 @@ private:
     QToolButton *m_connectionsButton = nullptr;
     QToolButton *m_teamButton = nullptr;
     BadgedToolButton *m_kbButton = nullptr;
+    QToolButton *m_toolsButton = nullptr;
     BadgedToolButton *m_messageButton = nullptr;
     BadgedToolButton *m_dmButton = nullptr;
     QPointer<DirectMessageDialog> m_dmDialog;

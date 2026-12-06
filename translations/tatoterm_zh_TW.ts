@@ -1376,6 +1376,27 @@
         <source>账号与同步</source>
         <translation>帳號與同步</translation>
     </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="174"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="175"/>
+        <source>工具</source>
+        <translation>工具</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="178"/>
+        <source>命令片段…</source>
+        <translation>指令片段…</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="180"/>
+        <source>团队片段…</source>
+        <translation>團隊片段…</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="183"/>
+        <source>会话录制…</source>
+        <translation>工作階段錄製…</translation>
+    </message>
 </context>
 <context>
     <name>ConnectionState</name>

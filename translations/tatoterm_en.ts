@@ -1376,6 +1376,27 @@ This cannot be undone.</translation>
         <source>账号与同步</source>
         <translation>Account &amp; sync</translation>
     </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="174"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="175"/>
+        <source>工具</source>
+        <translation>Tools</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="178"/>
+        <source>命令片段…</source>
+        <translation>Command snippets…</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="180"/>
+        <source>团队片段…</source>
+        <translation>Team snippets…</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="183"/>
+        <source>会话录制…</source>
+        <translation>Session recordings…</translation>
+    </message>
 </context>
 <context>
     <name>ConnectionState</name>

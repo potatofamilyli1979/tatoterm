@@ -205,6 +205,10 @@ SessionWindow::SessionWindow(ProfileStore *store, CredentialStore *credentials, 
     m_stack->addWidget(m_connectionManager);
     connect(m_connectionManager, &ConnectionManagerView::newLocalTerminalRequested, this,
             &SessionWindow::openLocalTerminal);
+    connect(m_connectionManager, &ConnectionManagerView::commandSnippetsRequested, this,
+            &SessionWindow::showSnippetManager);
+    connect(m_connectionManager, &ConnectionManagerView::teamSnippetsRequested, this,
+            &SessionWindow::showTeamSnippets);
     connect(m_connectionManager, &ConnectionManagerView::connectProfileRequested, this,
             &SessionWindow::connectToProfile);
     connect(m_connectionManager, &ConnectionManagerView::switchToTabRequested, this,

@@ -35,6 +35,7 @@
         <file alias="upgrade.svg">icons/ui/upgrade.svg</file>
         <file alias="account.svg">icons/ui/account.svg</file>
         <file alias="settings.svg">icons/ui/settings.svg</file>
+        <file alias="tools.svg">icons/ui/tools.svg</file>
 
         <!-- 目标发行版图标（主机列表名称列前面的 16px 图标）。来源 simple-icons，
              CC0 1.0，见 assets/icons/os/README.md。这些文件只当**蒙版**用，颜色

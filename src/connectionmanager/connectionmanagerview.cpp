@@ -17,6 +17,7 @@
 #include <QPointer>
 #include <QButtonGroup>
 #include <QHBoxLayout>
+#include <QMenu>
 #include <QMessageBox>
 #include <QStackedWidget>
 #include <QToolButton>
@@ -166,7 +167,25 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
             [this](QAbstractButton *, bool) { refreshRailIcons(); });
     refreshRailIcons();
 
-    // ---- 消息/升级/账号/设置(下半部分，弹窗入口) ----
+    // ---- 工具/消息/升级/账号/设置(下半部分，弹窗入口) ----
+    // 片段和录制不是顶层视图，不各占一个图标；合并成一个「工具」菜单，
+    // 避免图标栏从 8 个膨胀到 11 个、把导航层级搞混。
+    m_toolsButton = new QToolButton(iconRail);
+    m_toolsButton->setToolTip(tr("工具"));
+    m_toolsButton->setAccessibleName(tr("工具"));
+    m_toolsButton->setCursor(Qt::PointingHandCursor);
+    auto *toolsMenu = new QMenu(m_toolsButton);
+    QAction *snippetsAction = toolsMenu->addAction(tr("命令片段…"));
+    connect(snippetsAction, &QAction::triggered, this, &ConnectionManagerView::commandSnippetsRequested);
+    QAction *teamSnippetsAction = toolsMenu->addAction(tr("团队片段…"));
+    connect(teamSnippetsAction, &QAction::triggered, this, &ConnectionManagerView::teamSnippetsRequested);
+    toolsMenu->addSeparator();
+    QAction *recordingsAction = toolsMenu->addAction(tr("会话录制…"));
+    connect(recordingsAction, &QAction::triggered, this, &ConnectionManagerView::showRecordings);
+    m_toolsButton->setMenu(toolsMenu);
+    m_toolsButton->setPopupMode(QToolButton::InstantPopup);
+    railLayout->addWidget(m_toolsButton, 0, Qt::AlignHCenter);
+
     m_messageButton = new BadgedToolButton(iconRail);
     m_messageButton->setToolTip(tr("消息"));
     m_messageButton->setAccessibleName(tr("消息"));
@@ -428,6 +447,7 @@ void ConnectionManagerView::refreshRailIcons()
     apply(m_connectionsButton, QStringLiteral(":/icons/link.svg"));
     apply(m_kbButton, QStringLiteral(":/icons/graduation-cap.svg"));
     apply(m_teamButton, QStringLiteral(":/icons/users.svg"));
+    apply(m_toolsButton, QStringLiteral(":/icons/tools.svg"));
     // 下半部分这几个不是 checkable（都是弹窗入口），所以 isChecked() 恒为 false、
     // 永远用未选中色——这正是想要的。
     apply(m_messageButton, QStringLiteral(":/icons/message.svg"));

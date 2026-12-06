@@ -37,6 +37,8 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-06 · **左侧栏「工具」菜单**：连接管理器图标栏新增一个「工具」按钮（不把片段/团队片段/录制各做成独立图标，避免 8 个图标膨胀到 11 个），菜单含命令片段、团队片段、会话录制；录制列表仍保留状态栏/命令面板入口。验证：主窗口与弹出菜单截图、`command_palette` 回归、译文。
+
 - 2026-12-06 · **P2-5 macOS 未签名构建通过**：GitHub Actions run `47636951004`（arm64/x86_64）编译 + macdeployqt 出 dmg 成功，修掉 clang 的 `termwidget.cpp` 搜索选区窄化错误（`4a17d58`）。未签名/未公证，只证明能编译出包，运行时和签名仍需 Mac/证书。
 
 - 2026-12-06 · **P2-5 平台补齐（三）**：新增 `packaging/windows/sign_authenticode.py`（signtool 命令构造/执行、证书指纹/PFX+环境变量密码、RFC3161 时间戳、密码脱敏、--dry-run）和 6 条 Python 单测；PORTING_WINDOWS 补签名顺序（Authenticode → Ed25519）和用法。**仍未实际签名**：需要 Windows + CA 证书；macOS/Windows 实机验收、dmg 自动更新、WSL 集成仍未完成。

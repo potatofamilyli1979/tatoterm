@@ -69,6 +69,19 @@ QIcon tintedRailIcon(const QString &resourcePath, const QColor &color)
     }
     return icon;
 }
+
+// QMenu 的 QAction 图标：普通态跟正文色一致，选中态需要压在选择背景上。
+// 浅/深色的选择背景都是 accent 蓝，用浅色图标；高对比度选择背景是黄，用黑。
+QIcon menuIcon(const QString &resourcePath)
+{
+    const QColor normal = theme::highContrast() ? QColor(0xff, 0xff, 0xff) : theme::textAlpha(75);
+    const QColor selected = theme::highContrast() ? QColor(0x00, 0x00, 0x00) : QColor(0xf2, 0xf2, 0xf3);
+    QIcon icon;
+    icon.addPixmap(tintedRailIcon(resourcePath, normal).pixmap(20), QIcon::Normal);
+    icon.addPixmap(tintedRailIcon(resourcePath, selected).pixmap(20), QIcon::Selected);
+    icon.addPixmap(tintedRailIcon(resourcePath, selected).pixmap(20), QIcon::Active);
+    return icon;
+}
 } // namespace
 
 ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStore *credentials,
@@ -176,15 +189,19 @@ ConnectionManagerView::ConnectionManagerView(ProfileStore *store, CredentialStor
     m_toolsButton->setCursor(Qt::PointingHandCursor);
     auto *toolsMenu = new QMenu(m_toolsButton);
     QAction *snippetsAction = toolsMenu->addAction(tr("命令片段…"));
+    snippetsAction->setData(QStringLiteral(":/icons/snippet.svg"));
     connect(snippetsAction, &QAction::triggered, this, &ConnectionManagerView::commandSnippetsRequested);
     QAction *teamSnippetsAction = toolsMenu->addAction(tr("团队片段…"));
+    teamSnippetsAction->setData(QStringLiteral(":/icons/users.svg"));
     connect(teamSnippetsAction, &QAction::triggered, this, &ConnectionManagerView::teamSnippetsRequested);
     toolsMenu->addSeparator();
     QAction *recordingsAction = toolsMenu->addAction(tr("会话录制…"));
+    recordingsAction->setData(QStringLiteral(":/icons/record.svg"));
     connect(recordingsAction, &QAction::triggered, this, &ConnectionManagerView::showRecordings);
     m_toolsButton->setMenu(toolsMenu);
     m_toolsButton->setPopupMode(QToolButton::InstantPopup);
     railLayout->addWidget(m_toolsButton, 0, Qt::AlignHCenter);
+    refreshToolsMenuIcons();
 
     m_messageButton = new BadgedToolButton(iconRail);
     m_messageButton->setToolTip(tr("消息"));
@@ -456,11 +473,23 @@ void ConnectionManagerView::refreshRailIcons()
     apply(m_settingsButton, QStringLiteral(":/icons/settings.svg"));
 }
 
+void ConnectionManagerView::refreshToolsMenuIcons()
+{
+    if (m_toolsButton == nullptr || m_toolsButton->menu() == nullptr)
+        return;
+    for (QAction *action : m_toolsButton->menu()->actions()) {
+        const QString path = action->data().toString();
+        if (!path.isEmpty())
+            action->setIcon(menuIcon(path));
+    }
+}
+
 void ConnectionManagerView::changeEvent(QEvent *event)
 {
     QWidget::changeEvent(event);
     if (event->type() == QEvent::StyleChange || event->type() == QEvent::PaletteChange) {
         refreshRailIcons();
+        refreshToolsMenuIcons();
         // 账号图标不归 refreshRailIcons() 管（它跟着登录状态/头像走），
         // 但未登录时用的也是蒙版 SVG，深浅色切换同样要重刷。
         refreshAccountIcon();

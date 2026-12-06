@@ -122,6 +122,9 @@ private:
     // 颜色在这里填：未选中跟主题的文字色(深浅色不同)，选中压在蓝底上要白色。
     // 选中态变化、深浅色切换(全局 QSS 重载)都要重刷，所以集中到这一个函数里。
     void refreshRailIcons();
+    // 工具菜单里的 QAction 图标不能走 rail 的 QToolButton 着色，单独按当前主题
+    // 生成 Normal/Selected 两套 pixmap（选中态是蓝底/高对比黄底，颜色不同）。
+    void refreshToolsMenuIcons();
 
     // "连接"/"知识库"/"团队"三个 IconRail 按钮 + m_mainStack 的切换逻辑只写
     // 这一处，点击处理函数和 openKnowledgeBase*() 都调它，不用各自重复一遍

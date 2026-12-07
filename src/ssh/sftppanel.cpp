@@ -1026,10 +1026,9 @@ void SftpPanel::showContextMenu(const QPoint &pos)
     // 空白处就是当前目录。
     const QString targetDir = isDir ? path : parentOf(path);
 
-    // 菜单项按设计稿 9a "04 文件右键菜单" 那一节：
-    //   刷新 / 上传▸ / 新建▸ / 下载 / 复制路径 / 其他▸ / 删除
-    // 设计稿里去掉了「终端」这一项，但保留了"在终端中进入"这个动作（挪进
-    // "其他"）——树里双击目录明确约定**不**往终端敲 cd，需要一个显式入口。
+    // 菜单项按设计稿 9a "04 文件右键菜单" 那一节，但把原来的「其他▸」子菜单
+    // 拍平了：编辑/重命名/在终端中进入都是常用动作，藏在二级菜单里反而难找。
+    //   刷新 / 上传▸ / 新建▸ / 下载 / 复制路径 / [编辑或目录动作] / 重命名 / 删除
     QMenu menu(this);
     connect(menu.addAction(tr("刷新")), &QAction::triggered, this,
             [this, path, isDir]() { refreshPath(isDir ? path : parentOf(path)); });
@@ -1056,19 +1055,17 @@ void SftpPanel::showContextMenu(const QPoint &pos)
     connect(menu.addAction(tr("复制路径")), &QAction::triggered, this,
             [path]() { QApplication::clipboard()->setText(path); });
 
-    QMenu *otherMenu = menu.addMenu(tr("其他"));
     if (isDir) {
-        connect(otherMenu->addAction(tr("在此打开")), &QAction::triggered, this,
+        connect(menu.addAction(tr("在此打开")), &QAction::triggered, this,
                 [this, path]() { navigateTo(path); });
-        connect(otherMenu->addAction(tr("在终端中进入")), &QAction::triggered, this,
+        connect(menu.addAction(tr("在终端中进入")), &QAction::triggered, this,
                 [this, path]() { emit terminalCdRequested(path); });
     } else if (item != nullptr) {
-        // 下载到临时副本、用系统默认程序打开、保存就回传。放在"其他"里，
-        // 跟"重命名"这类不常用的动作一起，不挤占右键菜单的主路径。
-        connect(otherMenu->addAction(tr("编辑…")), &QAction::triggered, this,
+        // 下载到临时副本、用系统默认程序打开、保存就回传。
+        connect(menu.addAction(tr("编辑…")), &QAction::triggered, this,
                 [this, path]() { editRemoteFile(path); });
     }
-    QAction *renameAction = otherMenu->addAction(tr("重命名…"));
+    QAction *renameAction = menu.addAction(tr("重命名…"));
     renameAction->setEnabled(item != nullptr);
     connect(renameAction, &QAction::triggered, this, [this, path]() { promptRename(path); });
 

@@ -1,5 +1,7 @@
 #include "ssh/sftppanel.h"
 
+#include "app/menuicons.h"
+
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
@@ -1030,48 +1032,71 @@ void SftpPanel::showContextMenu(const QPoint &pos)
     // 拍平了：编辑/重命名/在终端中进入都是常用动作，藏在二级菜单里反而难找。
     //   刷新 / 上传▸ / 新建▸ / 下载 / 复制路径 / [编辑或目录动作] / 重命名 / 删除
     QMenu menu(this);
-    connect(menu.addAction(tr("刷新")), &QAction::triggered, this,
+    QAction *refreshAction = menu.addAction(tr("刷新"));
+    menuicons::setActionIcon(refreshAction, QStringLiteral(":/icons/refresh.svg"));
+    connect(refreshAction, &QAction::triggered, this,
             [this, path, isDir]() { refreshPath(isDir ? path : parentOf(path)); });
 
     menu.addSeparator();
     QMenu *uploadMenu = menu.addMenu(tr("上传"));
-    connect(uploadMenu->addAction(tr("上传文件…")), &QAction::triggered, this,
+    menuicons::setMenuIcon(uploadMenu, QStringLiteral(":/icons/upload.svg"));
+    QAction *uploadFileAction = uploadMenu->addAction(tr("上传文件…"));
+    menuicons::setActionIcon(uploadFileAction, QStringLiteral(":/icons/file-plus.svg"));
+    connect(uploadFileAction, &QAction::triggered, this,
             [this, targetDir]() { promptUpload(targetDir, false); });
-    connect(uploadMenu->addAction(tr("上传文件夹…")), &QAction::triggered, this,
+    QAction *uploadFolderAction = uploadMenu->addAction(tr("上传文件夹…"));
+    menuicons::setActionIcon(uploadFolderAction, QStringLiteral(":/icons/folder-plus.svg"));
+    connect(uploadFolderAction, &QAction::triggered, this,
             [this, targetDir]() { promptUpload(targetDir, true); });
 
     QMenu *createMenu = menu.addMenu(tr("新建"));
-    connect(createMenu->addAction(tr("新建文件…")), &QAction::triggered, this,
+    menuicons::setMenuIcon(createMenu, QStringLiteral(":/icons/plus.svg"));
+    QAction *newFileAction = createMenu->addAction(tr("新建文件…"));
+    menuicons::setActionIcon(newFileAction, QStringLiteral(":/icons/file-plus.svg"));
+    connect(newFileAction, &QAction::triggered, this,
             [this, targetDir]() { promptCreate(targetDir, false); });
-    connect(createMenu->addAction(tr("新建文件夹…")), &QAction::triggered, this,
+    QAction *newFolderAction = createMenu->addAction(tr("新建文件夹…"));
+    menuicons::setActionIcon(newFolderAction, QStringLiteral(":/icons/folder-plus.svg"));
+    connect(newFolderAction, &QAction::triggered, this,
             [this, targetDir]() { promptCreate(targetDir, true); });
 
     if (item != nullptr) {
-        connect(menu.addAction(tr("下载…")), &QAction::triggered, this,
+        QAction *downloadAction = menu.addAction(tr("下载…"));
+        menuicons::setActionIcon(downloadAction, QStringLiteral(":/icons/download.svg"));
+        connect(downloadAction, &QAction::triggered, this,
                 [this, path, isDir]() { promptDownload(path, isDir); });
     }
 
     menu.addSeparator();
-    connect(menu.addAction(tr("复制路径")), &QAction::triggered, this,
+    QAction *copyPathAction = menu.addAction(tr("复制路径"));
+    menuicons::setActionIcon(copyPathAction, QStringLiteral(":/icons/copy.svg"));
+    connect(copyPathAction, &QAction::triggered, this,
             [path]() { QApplication::clipboard()->setText(path); });
 
     if (isDir) {
-        connect(menu.addAction(tr("在此打开")), &QAction::triggered, this,
-                [this, path]() { navigateTo(path); });
-        connect(menu.addAction(tr("在终端中进入")), &QAction::triggered, this,
+        QAction *openHereAction = menu.addAction(tr("在此打开"));
+        menuicons::setActionIcon(openHereAction, QStringLiteral(":/icons/open.svg"));
+        connect(openHereAction, &QAction::triggered, this, [this, path]() { navigateTo(path); });
+        QAction *cdAction = menu.addAction(tr("在终端中进入"));
+        menuicons::setActionIcon(cdAction, QStringLiteral(":/icons/terminal.svg"));
+        connect(cdAction, &QAction::triggered, this,
                 [this, path]() { emit terminalCdRequested(path); });
     } else if (item != nullptr) {
         // 下载到临时副本、用系统默认程序打开、保存就回传。
-        connect(menu.addAction(tr("编辑…")), &QAction::triggered, this,
-                [this, path]() { editRemoteFile(path); });
+        QAction *editAction = menu.addAction(tr("编辑…"));
+        menuicons::setActionIcon(editAction, QStringLiteral(":/icons/pencil.svg"));
+        connect(editAction, &QAction::triggered, this, [this, path]() { editRemoteFile(path); });
     }
     QAction *renameAction = menu.addAction(tr("重命名…"));
+    menuicons::setActionIcon(renameAction, QStringLiteral(":/icons/rename.svg"));
     renameAction->setEnabled(item != nullptr);
     connect(renameAction, &QAction::triggered, this, [this, path]() { promptRename(path); });
 
     if (item != nullptr) {
         menu.addSeparator();
-        connect(menu.addAction(tr("删除")), &QAction::triggered, this,
+        QAction *deleteAction = menu.addAction(tr("删除"));
+        menuicons::setActionIcon(deleteAction, QStringLiteral(":/icons/trash.svg"));
+        connect(deleteAction, &QAction::triggered, this,
                 [this, path, isDir]() { promptDelete(path, isDir); });
     }
 

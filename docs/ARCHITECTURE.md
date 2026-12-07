@@ -1432,3 +1432,19 @@ QMenu/QAction 使用文字标签，Qt 会自动生成可访问名称；不是每
 - 恢复 system 主题，避免污染后续测试。
 
 另外用真实主窗口在高对比度下截图检查图标栏/按钮/表格/搜索框的实际观感。
+
+## 23. 菜单图标约定（2026-12-07）
+
+所有 `QMenu` 的动作都要带图标，包括右键菜单、工具菜单、托盘菜单和
+`QMenuBar`。统一走 `app/menuicons.*`：
+
+- `menuicons::icon(path)`：把 SVG 当蒙版，按主题生成 Normal/Selected 两套
+  pixmap（浅/深色普通态正文色、选中态浅色；高对比度普通态白色、选中态
+  黑色）；
+- `menuicons::setActionIcon(action, path)` / `setMenuIcon(menu, path)`；
+- 菜单是每次打开现建的，调用方不用监听主题变化；常驻菜单（左侧栏「工具」）
+  在主题变化时重建图标。
+
+新加菜单项时不要只写 `menu.addAction(text)`：先建 `QAction`，再用
+`menuicons::setActionIcon()` 设图标。没有合适图标就先补一个 24×24 线框 SVG
+到 `assets/icons/ui/` 并登记到 `assets/icons.qrc`，不要留空图标。

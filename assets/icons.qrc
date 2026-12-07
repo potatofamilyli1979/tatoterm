@@ -36,6 +36,15 @@
         <file alias="account.svg">icons/ui/account.svg</file>
         <file alias="settings.svg">icons/ui/settings.svg</file>
         <file alias="tools.svg">icons/ui/tools.svg</file>
+        <file alias="plus.svg">icons/ui/plus.svg</file>
+        <file alias="rename.svg">icons/ui/rename.svg</file>
+        <file alias="folder-plus.svg">icons/ui/folder-plus.svg</file>
+        <file alias="file-plus.svg">icons/ui/file-plus.svg</file>
+        <file alias="open.svg">icons/ui/open.svg</file>
+        <file alias="copy.svg">icons/ui/copy.svg</file>
+        <file alias="download.svg">icons/ui/download.svg</file>
+        <file alias="upload.svg">icons/ui/upload.svg</file>
+        <file alias="refresh.svg">icons/ui/refresh.svg</file>
         <file alias="snippet.svg">icons/ui/snippet.svg</file>
         <file alias="record.svg">icons/ui/record.svg</file>
 

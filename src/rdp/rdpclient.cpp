@@ -2,6 +2,7 @@
 #include "rdp/rdpworker.h"
 
 #include <QClipboard>
+#include <QDebug>
 #include <QGuiApplication>
 
 #include "remotedisplay/clipboardpolicy.h"
@@ -93,7 +94,9 @@ void RdpClient::handleLocalClipboardChanged()
 {
     if (d->applyingRemoteClipboard || d->worker == nullptr || !clipboardpolicy::allowLocalToRemote())
         return;
-    d->worker->queueClipboardText(QGuiApplication::clipboard()->text());
+    const QString text = QGuiApplication::clipboard()->text();
+    qInfo() << "[rdpclient] 本机剪贴板变化，交给 worker: chars" << text.size();
+    d->worker->queueClipboardText(text);
 }
 
 void RdpClient::handleRemoteClipboardText(const QString &text)

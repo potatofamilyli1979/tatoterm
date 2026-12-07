@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QEvent>
 #include <QFile>
+#include <QFileDialog>
 #include <QHash>
 #include <QDialog>
 #include <QIcon>
@@ -18,6 +19,7 @@
 #include <QButtonGroup>
 #include <QHBoxLayout>
 #include <QMenu>
+#include <QPushButton>
 #include <QMessageBox>
 #include <QStackedWidget>
 #include <QToolButton>
@@ -762,9 +764,31 @@ void ConnectionManagerView::focusSearch()
 
 void ConnectionManagerView::importSshConfig()
 {
-    const QString path = sshconfigparser::defaultConfigPath();
+    QString path = sshconfigparser::defaultConfigPath();
     QVector<SshConfigHost> hosts;
     QFile file(path);
+    if (!file.exists()) {
+        // macOS 默认不会创建 ~/.ssh/config，第一次用的用户看到"没有可导入的
+        // Host"会以为程序坏了。这里直接说清楚，并允许选一份别的配置文件
+        // （比如从旧机器拷过来的、或者 ~/.ssh/config.d/ 里的）。
+        QMessageBox box(QMessageBox::Information, tr("没有 SSH 配置"),
+                        tr("没有找到 %1。\n\n"
+                           "macOS 默认不会创建这个文件；你可以在终端执行 "
+                           "`mkdir -p ~/.ssh && touch ~/.ssh/config`，在文件里加上 Host 后再导入，"
+                           "或者选择另一份 SSH 配置文件。")
+                            .arg(path),
+                        QMessageBox::NoButton, this);
+        QPushButton *choose = box.addButton(tr("选择配置文件…"), QMessageBox::AcceptRole);
+        box.addButton(tr("取消"), QMessageBox::RejectRole);
+        box.exec();
+        if (box.clickedButton() != static_cast<QAbstractButton *>(choose))
+            return;
+        path = QFileDialog::getOpenFileName(this, tr("选择 SSH 配置文件"), QDir::homePath(),
+                                            tr("SSH config (config*);;所有文件 (*)"));
+        if (path.isEmpty())
+            return;
+        file.setFileName(path);
+    }
     if (file.open(QIODevice::ReadOnly | QIODevice::Text))
         hosts = sshconfigparser::parse(QString::fromUtf8(file.readAll()), QDir::homePath());
 

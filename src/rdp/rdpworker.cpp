@@ -325,13 +325,18 @@ void RdpWorker::sendLocalClipboardFormats()
         qInfo() << "[rdpworker] cliprdr 发送能力声明: result" << capResult;
     }
 
-    CLIPRDR_FORMAT format = {};
-    format.formatId = CF_UNICODETEXT;
-    format.formatName = const_cast<char *>("CF_UNICODETEXT");
+    // 同时发布 Unicode 和旧式 ANSI 文本。Windows Server 2008 这类老服务端
+    // 在只看到 CF_UNICODETEXT 时可能 ACK 了格式列表却始终不来请求；多给一个
+    // CF_TEXT 让它至少有一条能走通的路（中文按 GBK 转，纯 ASCII 不受影响）。
+    CLIPRDR_FORMAT formats[2] = {};
+    formats[0].formatId = CF_UNICODETEXT;
+    formats[0].formatName = const_cast<char *>("CF_UNICODETEXT");
+    formats[1].formatId = CF_TEXT;
+    formats[1].formatName = const_cast<char *>("CF_TEXT");
     CLIPRDR_FORMAT_LIST list = {};
     list.common.msgType = CB_FORMAT_LIST;
-    list.numFormats = 1;
-    list.formats = &format;
+    list.numFormats = 2;
+    list.formats = formats;
     if (clip->ClientFormatList != nullptr) {
         const UINT listResult = clip->ClientFormatList(clip, &list);
         qInfo() << "[rdpworker] cliprdr 发布本机格式: result" << listResult << "formats" << list.numFormats;
@@ -412,8 +417,10 @@ UINT RdpWorker::handleClipboardServerFormatDataRequest(CliprdrClientContext *con
     qInfo() << "[rdpworker] cliprdr 远端请求本机文本: format" << request->requestedFormatId
             << "chars" << text.size();
     QByteArray encoded;
-    if (!text.isEmpty()) {
-        encoded = rdpclipboard::encodeUnicodeText(text);
+    const bool unicode = request->requestedFormatId == CF_UNICODETEXT;
+    const bool ansi = request->requestedFormatId == CF_TEXT;
+    if (!text.isEmpty() && (unicode || ansi)) {
+        encoded = unicode ? rdpclipboard::encodeUnicodeText(text) : rdpclipboard::encodeAnsiText(text);
         response.common.msgFlags = CB_RESPONSE_OK;
         response.common.dataLen = static_cast<UINT32>(encoded.size());
         response.requestedFormatData = reinterpret_cast<const BYTE *>(encoded.constData());

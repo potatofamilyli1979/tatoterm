@@ -40,6 +40,13 @@ int main(int argc, char **argv)
 
     check(rdpclipboard::decodeUnicodeText(QByteArray("\x41", 1)).isEmpty(), QStringLiteral("奇数长度不越界"));
 
+    const QByteArray ascii = rdpclipboard::encodeAnsiText(QStringLiteral("abc"));
+    check(ascii == QByteArray("abc\0", 4), QStringLiteral("CF_TEXT ASCII 编码"), ascii.toHex());
+#ifndef Q_OS_WIN
+    const QByteArray gbk = rdpclipboard::encodeAnsiText(QStringLiteral("中文"));
+    check(gbk == QByteArray::fromHex("d6d0cec400"), QStringLiteral("CF_TEXT GBK 编码"), gbk.toHex());
+#endif
+
     std::printf("\n%s（失败 %d 项）\n", failures == 0 ? "全部通过" : "有失败", failures);
     return failures == 0 ? 0 : 1;
 }

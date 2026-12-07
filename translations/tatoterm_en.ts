@@ -1397,6 +1397,40 @@ This cannot be undone.</translation>
         <source>会话录制…</source>
         <translation>Session recordings…</translation>
     </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="774"/>
+        <source>没有 SSH 配置</source>
+        <translation>No SSH config</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="775"/>
+        <source>没有找到 %1。
+
+macOS 默认不会创建这个文件；你可以在终端执行 `mkdir -p ~/.ssh &amp;&amp; touch ~/.ssh/config`，在文件里加上 Host 后再导入，或者选择另一份 SSH 配置文件。</source>
+        <translation>No %1 found.
+
+macOS does not create this file by default. Run `mkdir -p ~/.ssh &amp;&amp; touch ~/.ssh/config` in a terminal, add Host entries, then import again, or choose another SSH config file.</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="781"/>
+        <source>选择配置文件…</source>
+        <translation>Choose config file…</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="782"/>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="786"/>
+        <source>选择 SSH 配置文件</source>
+        <translation>Choose SSH config file</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="787"/>
+        <source>SSH config (config*);;所有文件 (*)</source>
+        <translation>SSH config (config*);;All files (*)</translation>
+    </message>
 </context>
 <context>
     <name>ConnectionState</name>

@@ -33,7 +33,9 @@ SshConfigImportDialog::SshConfigImportDialog(const QVector<SshConfigHost> &hosts
     layout->addWidget(info);
 
     m_table = new QTableWidget(hosts.size(), 6, body);
-    m_table->setHorizontalHeaderLabels({tr("导入"), tr("别名"), tr("主机"), tr("端口"), tr("用户"), tr("跳板机")});
+    m_table->setHorizontalHeaderLabels({tr("选"), tr("别名"), tr("主机"), tr("端口"), tr("用户"), tr("跳板机")});
+    // 「选」就是勾选框那一列；不要让它按默认宽度拉出一大块空白，按内容收缩。
+    m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -46,6 +48,7 @@ SshConfigImportDialog::SshConfigImportDialog(const QVector<SshConfigHost> &hosts
         check->setFlags(check->flags() | Qt::ItemIsUserCheckable);
         check->setCheckState(Qt::Checked);
         check->setTextAlignment(Qt::AlignCenter);
+        check->setToolTip(tr("勾选后导入这条 Host"));
         m_table->setItem(row, 0, check);
         const QStringList cells = {host.alias, host.hostName,
                                    host.port > 0 ? QString::number(host.port) : tr("默认"),

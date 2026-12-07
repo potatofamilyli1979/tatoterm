@@ -5857,6 +5857,16 @@ After you change the shared folder, a network drive that is already mounted in t
         <source>取消</source>
         <translation>Cancel</translation>
     </message>
+    <message>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="36"/>
+        <source>选</source>
+        <translation>Select</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="51"/>
+        <source>勾选后导入这条 Host</source>
+        <translation>Check to import this host</translation>
+    </message>
 </context>
 <context>
     <name>SshConnectionTester</name>

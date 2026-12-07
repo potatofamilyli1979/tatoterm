@@ -5857,6 +5857,16 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
         <source>取消</source>
         <translation>取消</translation>
     </message>
+    <message>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="36"/>
+        <source>选</source>
+        <translation>選</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="51"/>
+        <source>勾选后导入这条 Host</source>
+        <translation>勾選後匯入這條 Host</translation>
+    </message>
 </context>
 <context>
     <name>SshConnectionTester</name>

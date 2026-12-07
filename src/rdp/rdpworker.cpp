@@ -268,7 +268,10 @@ void RdpWorker::configureClipboard(CliprdrClientContext *clip)
     clip->ServerFormatListResponse = &RdpWorker::handleClipboardServerFormatListResponse;
     clip->ServerFormatDataRequest = &RdpWorker::handleClipboardServerFormatDataRequest;
     clip->ServerFormatDataResponse = &RdpWorker::handleClipboardServerFormatDataResponse;
-    qInfo() << "[rdpworker] cliprdr 通道已挂载（RDP 剪贴板可用）";
+    qInfo() << "[rdpworker] cliprdr 通道已挂载（RDP 剪贴板可用）"
+            << "caps=" << (clip->ClientCapabilities != nullptr)
+            << "list=" << (clip->ClientFormatList != nullptr)
+            << "resp=" << (clip->ClientFormatDataResponse != nullptr);
 }
 
 void RdpWorker::handleChannelConnected(void *context, const ChannelConnectedEventArgs *e)
@@ -318,7 +321,8 @@ void RdpWorker::sendLocalClipboardFormats()
         capabilities.common.msgType = CB_CLIP_CAPS;
         capabilities.cCapabilitiesSets = 1;
         capabilities.capabilitySets = reinterpret_cast<CLIPRDR_CAPABILITY_SET *>(&general);
-        clip->ClientCapabilities(clip, &capabilities);
+        const UINT capResult = clip->ClientCapabilities(clip, &capabilities);
+        qInfo() << "[rdpworker] cliprdr 发送能力声明: result" << capResult;
     }
 
     CLIPRDR_FORMAT format = {};
@@ -328,8 +332,10 @@ void RdpWorker::sendLocalClipboardFormats()
     list.common.msgType = CB_FORMAT_LIST;
     list.numFormats = 1;
     list.formats = &format;
-    if (clip->ClientFormatList != nullptr)
-        clip->ClientFormatList(clip, &list);
+    if (clip->ClientFormatList != nullptr) {
+        const UINT listResult = clip->ClientFormatList(clip, &list);
+        qInfo() << "[rdpworker] cliprdr 发布本机格式: result" << listResult << "formats" << list.numFormats;
+    }
 }
 
 void RdpWorker::flushClipboardFormats()
@@ -356,9 +362,10 @@ UINT RdpWorker::handleClipboardServerCapabilities(CliprdrClientContext *context,
 }
 
 UINT RdpWorker::handleClipboardServerFormatListResponse(CliprdrClientContext *context,
-                                                         const CLIPRDR_FORMAT_LIST_RESPONSE * /*response*/)
+                                                         const CLIPRDR_FORMAT_LIST_RESPONSE *response)
 {
     Q_UNUSED(context);
+    qInfo() << "[rdpworker] cliprdr 对端已响应本机格式列表: flags" << response->common.msgFlags;
     return CHANNEL_RC_OK;
 }
 
@@ -367,6 +374,15 @@ UINT RdpWorker::handleClipboardServerFormatList(CliprdrClientContext *context,
 {
     if (context == nullptr || formatList == nullptr)
         return CHANNEL_RC_OK;
+    qInfo() << "[rdpworker] cliprdr 收到远端格式列表:" << formatList->numFormats;
+    // 收到对端的格式列表必须先 ACK；Windows Server 2008 会等这个响应，
+    // 不回的话后面的格式/数据请求可能被它忽略。
+    if (context->ClientFormatListResponse != nullptr) {
+        CLIPRDR_FORMAT_LIST_RESPONSE ack = {};
+        ack.common.msgType = CB_FORMAT_LIST_RESPONSE;
+        ack.common.msgFlags = CB_RESPONSE_OK;
+        context->ClientFormatListResponse(context, &ack);
+    }
     if (!clipboardpolicy::allowRemoteToLocal())
         return CHANNEL_RC_OK;
     // 只处理 Unicode 文本；远端可能同时给出 CF_TEXT/HTML/文件列表，先不做。

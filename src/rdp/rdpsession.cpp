@@ -52,6 +52,12 @@ RdpSession::RdpSession(const RdpConnectParams &params, CredentialStore *credenti
     cadButton->setToolTip(tr("发送 Ctrl+Alt+Del（快捷键 Ctrl+Alt+End）"));
     connect(cadButton, &QPushButton::clicked, m_view, &RdpView::requestCtrlAltDelete);
 
+    // Wayland 下读不到其他应用的剪贴板、或老服务端不请求本机剪贴板时，
+    // 用户点这个按钮，把本机文本作为 Unicode 键盘输入直接打进远端。
+    auto *pasteButton = m_toolbar->addAction(tr("粘贴本机文本"));
+    pasteButton->setToolTip(tr("把本机剪贴板文本作为键盘输入发送到远端（Wayland 下用这个）"));
+    connect(pasteButton, &QPushButton::clicked, m_client, &RdpClient::sendLocalClipboardText);
+
     // 会话内"已断开/连接失败"提示条上的两个按钮，见 RemoteDisplayView::showEndedBar()。
     connect(m_view, &RemoteDisplayView::reconnectRequested, this, &SessionView::reconnectRequested);
     connect(m_view, &RemoteDisplayView::closeRequested, this, &SessionView::closeRequested);

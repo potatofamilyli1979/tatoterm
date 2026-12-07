@@ -95,6 +95,19 @@ void *RdpClient::debugSettingsHandle() const
     return d->worker != nullptr ? d->worker->debugSettingsHandle() : nullptr;
 }
 
+void RdpClient::sendLocalClipboardText()
+{
+    if (d->worker == nullptr)
+        return;
+    const QString text = QGuiApplication::clipboard()->text();
+    if (text.isEmpty()) {
+        qInfo() << "[rdpclient] 手动发送剪贴板：本机剪贴板为空";
+        return;
+    }
+    qInfo() << "[rdpclient] 手动发送剪贴板到远端，字符数" << text.size();
+    d->worker->queueUnicodeText(text);
+}
+
 void RdpClient::sendKeyEvent(quint32 rdpScancode, bool down)
 {
     if (d->worker != nullptr)

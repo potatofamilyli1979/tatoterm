@@ -37,6 +37,8 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-07 · **RDP 剪贴板手动兜底**：Wayland 下 QClipboard 读不到其他应用剪贴板、或 Windows Server 2008 不请求本机数据时，RDP 悬浮工具栏「粘贴本机文本」把本机文本作为 Unicode 键盘事件直接打进远端（换行/Tab 转扫描码），不依赖 cliprdr。仍保留 cliprdr 双向通道。验证：编译/单测；真实 RDP 手动动作待用户验收。
+
 - 2026-12-07 · **RDP 文本剪贴板**：挂 `cliprdr` 静态通道，注册 MonitorReady/ServerFormatList/ServerFormatDataRequest/ServerFormatDataResponse，只处理 CF_UNICODETEXT；RdpClient 在 GUI 线程桥接 QClipboard，双向都受 `clipboardpolicy` 三态控制，回写有防回声标志。验证：`tools/unit-tests/rdp_clipboard.cpp`（UTF-16LE/BE/BOM/emoji）；真实 RDP 服务端未验证。
 
 - 2026-12-07 · **国产发行版系统图标**：主机列表新增银河麒麟（kylin/neokylin）、统信 UOS（uos/uniontech）、openEuler、龙蜥 Anolis、OpenCloudOS 的自绘 16px 单色标记；未知 ID 仍回落 Tux。验证：`tools/unit-tests/os_icons.cpp`、图标条渲染截图。

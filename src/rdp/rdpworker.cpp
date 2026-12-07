@@ -296,6 +296,42 @@ void RdpWorker::queueClipboardText(const QString &text)
     m_clipboardDirty.store(true);
 }
 
+void RdpWorker::queueUnicodeText(const QString &text)
+{
+    if (text.isEmpty())
+        return;
+    QMutexLocker locker(&m_unicodeMutex);
+    m_pendingUnicodeText += text;
+}
+
+void RdpWorker::drainPendingUnicodeText(rdpContext *context)
+{
+    QString text;
+    {
+        QMutexLocker locker(&m_unicodeMutex);
+        if (m_pendingUnicodeText.isEmpty())
+            return;
+        text = m_pendingUnicodeText;
+        m_pendingUnicodeText.clear();
+    }
+    if (context == nullptr || context->input == nullptr)
+        return;
+    rdpInput *input = context->input;
+    for (QChar ch : text) {
+        if (ch == QLatin1Char('\r'))
+            continue; // CRLF 只发一个 Enter
+        if (ch == QLatin1Char('\n') || ch == QLatin1Char('\t')) {
+            const UINT8 scancode = ch == QLatin1Char('\n') ? 0x1C : 0x0F;
+            freerdp_input_send_keyboard_event(input, KBD_FLAGS_DOWN, scancode);
+            freerdp_input_send_keyboard_event(input, KBD_FLAGS_RELEASE, scancode);
+            continue;
+        }
+        freerdp_input_send_unicode_keyboard_event(input, 0, ch.unicode());
+        freerdp_input_send_unicode_keyboard_event(input, KBD_FLAGS_RELEASE, ch.unicode());
+    }
+    qInfo() << "[rdpworker] 手动发送本机文本，字符数" << text.size();
+}
+
 QString RdpWorker::localClipboardText() const
 {
     QMutexLocker locker(&m_clipboardMutex);
@@ -806,6 +842,7 @@ void RdpWorker::run()
 
         drainPendingInput(context);
         flushClipboardFormats();
+        drainPendingUnicodeText(context);
     }
 
     // 见 gdi.h 里 rdp_context::gdi 字段的文档注释："必须在释放 rdpContext

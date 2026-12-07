@@ -1469,3 +1469,12 @@ RDP 之前只挂了 GDI/输入通道，没有 cliprdr；这一轮补上**文本�
 **验证边界**：编解码单测通过；RDP cliprdr 的真实协议回调需要真实 RDP
 服务端（Windows 或 freerdp-shadow-x11）验证，本轮没有跑真实服务端，不宣称
 “RDP 剪贴板已验收”。
+
+### 手动兜底：把本机文本当键盘输入
+
+Wayland 下 QClipboard 可能读不到其他应用拥有的剪贴板；老服务端（如
+Windows Server 2008）也可能收了格式列表却不来请求数据。RDP 悬浮工具栏新增
+「粘贴本机文本」按钮：读取本机剪贴板后，通过
+`freerdp_input_send_unicode_keyboard_event()` 逐字符发送（换行/Tab 转成对应
+扫描码），完全不依赖 cliprdr。它是显式动作，不做自动轮询；日志会打
+`[rdpclient] 手动发送剪贴板到远端` 和 `[rdpworker] 手动发送本机文本`。

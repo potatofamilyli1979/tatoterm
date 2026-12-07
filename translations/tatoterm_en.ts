@@ -3176,6 +3176,16 @@ New fingerprint: %2</translation>
         <source>确定要信任这个新指纹并继续连接吗？这次决定会被记录到本地审计日志。</source>
         <translation>Trust this new fingerprint and continue connecting? This decision will be recorded in the local audit log.</translation>
     </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="57"/>
+        <source>粘贴本机文本</source>
+        <translation>Paste local text</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="58"/>
+        <source>把本机剪贴板文本作为键盘输入发送到远端（Wayland 下用这个）</source>
+        <translation>Send local clipboard text as keyboard input to the remote (use this on Wayland)</translation>
+    </message>
 </context>
 <context>
     <name>RdpWorker</name>

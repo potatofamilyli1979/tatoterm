@@ -3176,6 +3176,16 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
         <source>确定要信任这个新指纹并继续连接吗？这次决定会被记录到本地审计日志。</source>
         <translation>確定要信任這個新指紋並繼續連線嗎？這次決定會被記錄到本機稽核日誌。</translation>
     </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="57"/>
+        <source>粘贴本机文本</source>
+        <translation>貼上本機文字</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="58"/>
+        <source>把本机剪贴板文本作为键盘输入发送到远端（Wayland 下用这个）</source>
+        <translation>把本機剪貼簿文字作為鍵盤輸入傳送到遠端（Wayland 下用這個）</translation>
+    </message>
 </context>
 <context>
     <name>RdpWorker</name>

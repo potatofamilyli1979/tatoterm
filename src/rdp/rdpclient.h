@@ -40,6 +40,9 @@ public:
 
     void sendMouseEvent(quint16 flags, quint16 x, quint16 y);
     void sendKeyEvent(quint32 rdpScancode, bool down);
+    // Wayland/老服务端剪贴板兜底：把本机剪贴板文本作为 Unicode 键盘输入
+    // 直接送到远端。必须由用户显式触发（工具栏按钮），不做自动轮询。
+    void sendLocalClipboardText();
     // 仅供自动化测试，见 RdpWorker::debugSettingsHandle()。
     void *debugSettingsHandle() const;
 

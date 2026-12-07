@@ -81,6 +81,10 @@ public:
     // GUI 线程调用：把本机剪贴板文本交给 worker。真正的 cliprdr 协议发送在
     // worker 线程的 flushClipboardFormats() 里做，不能在这里碰 FreeRDP。
     void queueClipboardText(const QString &text);
+    // 手动动作：把本机剪贴板文本当成 RDP Unicode 键盘输入直接打进远端，
+    // 不经过 cliprdr。Wayland 下 QClipboard 可能读不到别的应用的剪贴板，
+    // 或老服务端不请求本机剪贴板时，这条路径仍然可用。
+    void queueUnicodeText(const QString &text);
 
 signals:
     void connected(int width, int height);
@@ -150,6 +154,7 @@ private:
                                                          const CLIPRDR_FORMAT_DATA_RESPONSE *response);
     void sendLocalClipboardFormats();
     void flushClipboardFormats();
+    void drainPendingUnicodeText(rdpContext *context);
     QString localClipboardText() const;
     static BOOL handleEndPaint(rdpContext *context);
     static BOOL handleDesktopResize(rdpContext *context);
@@ -207,6 +212,8 @@ private:
     QList<PendingInputEvent> m_pendingInput;
 
     std::atomic<CliprdrClientContext *> m_cliprdr{nullptr};
+    QMutex m_unicodeMutex;
+    QString m_pendingUnicodeText;
     std::atomic<bool> m_clipboardDirty{false};
     mutable QMutex m_clipboardMutex;
     QString m_localClipboardText;

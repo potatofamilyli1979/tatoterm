@@ -3,6 +3,7 @@
 
 #include <QClipboard>
 #include <QDebug>
+#include <QTimer>
 #include <QGuiApplication>
 
 #include "remotedisplay/clipboardpolicy.h"
@@ -13,12 +14,20 @@ struct RdpClient::Impl
     // 远端 → 本机写剪贴板时置位，防止 QClipboard::dataChanged 再把同一段
     // 文本发回远端，形成来回循环。
     bool applyingRemoteClipboard = false;
+    // 某些 X11/桌面组合下 QClipboard::dataChanged 在本进程收不到别的应用
+    // 复制事件；定时轮询兜底，文本变化才入队。500ms 对剪贴板足够，开销可忽略。
+    QTimer *clipboardPoll = nullptr;
+    QString lastLocalClipboard;
 };
 
 RdpClient::RdpClient(QObject *parent) : QObject(parent), d(std::make_unique<Impl>())
 {
     connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this,
             &RdpClient::handleLocalClipboardChanged);
+    d->clipboardPoll = new QTimer(this);
+    d->clipboardPoll->setInterval(500);
+    connect(d->clipboardPoll, &QTimer::timeout, this, &RdpClient::handleLocalClipboardChanged);
+    d->clipboardPoll->start();
 }
 
 RdpClient::~RdpClient()
@@ -58,8 +67,10 @@ void RdpClient::connectToHost(const ConnectParams &params)
     connect(d->worker, &RdpWorker::certificateVerificationRequested, this,
             &RdpClient::handleWorkerCertificateVerificationRequested, Qt::BlockingQueuedConnection);
     // 连上之前本机已有的剪贴板内容也先交给 worker，连上后服务端来要就能拿到。
-    if (clipboardpolicy::allowLocalToRemote())
-        d->worker->queueClipboardText(QGuiApplication::clipboard()->text());
+    if (clipboardpolicy::allowLocalToRemote()) {
+        d->lastLocalClipboard = QGuiApplication::clipboard()->text();
+        d->worker->queueClipboardText(d->lastLocalClipboard);
+    }
     d->worker->start();
 }
 
@@ -95,6 +106,9 @@ void RdpClient::handleLocalClipboardChanged()
     if (d->applyingRemoteClipboard || d->worker == nullptr || !clipboardpolicy::allowLocalToRemote())
         return;
     const QString text = QGuiApplication::clipboard()->text();
+    if (text == d->lastLocalClipboard)
+        return;
+    d->lastLocalClipboard = text;
     qInfo() << "[rdpclient] 本机剪贴板变化，交给 worker: chars" << text.size();
     d->worker->queueClipboardText(text);
 }
@@ -105,6 +119,7 @@ void RdpClient::handleRemoteClipboardText(const QString &text)
         return;
     if (QGuiApplication::clipboard()->text() == text)
         return;
+    d->lastLocalClipboard = text;
     d->applyingRemoteClipboard = true;
     QGuiApplication::clipboard()->setText(text);
     d->applyingRemoteClipboard = false;

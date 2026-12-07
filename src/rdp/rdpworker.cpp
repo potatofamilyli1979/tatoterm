@@ -1,5 +1,12 @@
 #include "rdp/rdpworker.h"
 
+#include "rdp/rdpclipboard.h"
+#include "remotedisplay/clipboardpolicy.h"
+
+#include <freerdp/channels/channels.h>
+#include <freerdp/channels/cliprdr.h>
+#include <QGuiApplication>
+
 #include <QDir>
 
 #include <QMutexLocker>
@@ -214,6 +221,17 @@ void RdpWorker::applyUserSettings(freerdp *instance, rdpSettings *settings)
             qWarning() << "[rdpworker] audin 通道挂载失败，本地音频不会生效";
     }
 
+    // ── 剪贴板 ──
+    // FreeRDP 的 cliprdr 是协议通道，本机剪贴板读写由下面的回调桥接；
+    // 两个方向都关时干脆不挂通道，避免让远端看到一个空剪贴板。
+    const bool clipboard = clipboardpolicy::allowLocalToRemote() || clipboardpolicy::allowRemoteToLocal();
+    freerdp_settings_set_bool(settings, FreeRDP_RedirectClipboard, clipboard);
+    if (clipboard) {
+        const char *params[] = {"cliprdr"};
+        if (!freerdp_client_add_static_channel(settings, 1, params))
+            qWarning() << "[rdpworker] cliprdr 通道挂载失败，RDP 剪贴板不会生效";
+    }
+
     // ── 驱动器重定向 ──
     // 共享哪个目录由用户在设置页选，**不默认共享家目录**——把整个家目录暴露
     // 给一台远程 Windows 是个有后果的默认值，必须是用户自己点过的。没选目录
@@ -236,6 +254,118 @@ void RdpWorker::applyUserSettings(freerdp *instance, rdpSettings *settings)
         if (!freerdp_client_add_device_channel(settings, 3, params))
             qWarning() << "[rdpworker] drive 通道挂载失败，驱动器重定向不会生效";
     }
+}
+
+void RdpWorker::queueClipboardText(const QString &text)
+{
+    {
+        QMutexLocker locker(&m_clipboardMutex);
+        if (m_localClipboardText == text)
+            return;
+        m_localClipboardText = text;
+    }
+    m_clipboardDirty.store(true);
+}
+
+QString RdpWorker::localClipboardText() const
+{
+    QMutexLocker locker(&m_clipboardMutex);
+    return m_localClipboardText;
+}
+
+void RdpWorker::sendLocalClipboardFormats()
+{
+    auto *clip = m_cliprdr.load();
+    if (clip == nullptr || !clipboardpolicy::allowLocalToRemote())
+        return;
+    CLIPRDR_FORMAT format = {};
+    format.formatId = CF_UNICODETEXT;
+    format.formatName = const_cast<char *>("CF_UNICODETEXT");
+    CLIPRDR_FORMAT_LIST list = {};
+    list.common.msgType = CB_FORMAT_LIST;
+    list.numFormats = 1;
+    list.formats = &format;
+    if (clip->ClientFormatList != nullptr)
+        clip->ClientFormatList(clip, &list);
+}
+
+void RdpWorker::flushClipboardFormats()
+{
+    if (!m_clipboardDirty.exchange(false))
+        return;
+    sendLocalClipboardFormats();
+}
+
+UINT RdpWorker::handleClipboardMonitorReady(CliprdrClientContext *context,
+                                             const CLIPRDR_MONITOR_READY * /*monitorReady*/)
+{
+    auto *worker = static_cast<RdpWorker *>(context != nullptr ? context->custom : nullptr);
+    if (worker != nullptr)
+        worker->sendLocalClipboardFormats();
+    return CHANNEL_RC_OK;
+}
+
+UINT RdpWorker::handleClipboardServerFormatList(CliprdrClientContext *context,
+                                                 const CLIPRDR_FORMAT_LIST *formatList)
+{
+    if (context == nullptr || formatList == nullptr)
+        return CHANNEL_RC_OK;
+    if (!clipboardpolicy::allowRemoteToLocal())
+        return CHANNEL_RC_OK;
+    // 只处理 Unicode 文本；远端可能同时给出 CF_TEXT/HTML/文件列表，先不做。
+    for (UINT32 i = 0; i < formatList->numFormats; ++i) {
+        if (formatList->formats[i].formatId != CF_UNICODETEXT)
+            continue;
+        CLIPRDR_FORMAT_DATA_REQUEST request = {};
+        request.common.msgType = CB_FORMAT_DATA_REQUEST;
+        request.requestedFormatId = CF_UNICODETEXT;
+        if (context->ClientFormatDataRequest != nullptr)
+            return context->ClientFormatDataRequest(context, &request);
+        break;
+    }
+    return CHANNEL_RC_OK;
+}
+
+UINT RdpWorker::handleClipboardServerFormatDataRequest(CliprdrClientContext *context,
+                                                        const CLIPRDR_FORMAT_DATA_REQUEST *request)
+{
+    if (context == nullptr || request == nullptr || context->ClientFormatDataResponse == nullptr)
+        return CHANNEL_RC_OK;
+    auto *worker = static_cast<RdpWorker *>(context->custom);
+    CLIPRDR_FORMAT_DATA_RESPONSE response = {};
+    response.common.msgType = CB_FORMAT_DATA_RESPONSE;
+    const bool allowed = clipboardpolicy::allowLocalToRemote();
+    const QString text = allowed && worker != nullptr ? worker->localClipboardText() : QString();
+    QByteArray encoded;
+    if (!text.isEmpty()) {
+        encoded = rdpclipboard::encodeUnicodeText(text);
+        response.common.msgFlags = CB_RESPONSE_OK;
+        response.common.dataLen = static_cast<UINT32>(encoded.size());
+        response.requestedFormatData = reinterpret_cast<const BYTE *>(encoded.constData());
+    } else {
+        response.common.msgFlags = CB_RESPONSE_FAIL;
+        response.common.dataLen = 0;
+        response.requestedFormatData = nullptr;
+    }
+    return context->ClientFormatDataResponse(context, &response);
+}
+
+UINT RdpWorker::handleClipboardServerFormatDataResponse(CliprdrClientContext *context,
+                                                         const CLIPRDR_FORMAT_DATA_RESPONSE *response)
+{
+    if (context == nullptr || response == nullptr || (response->common.msgFlags & CB_RESPONSE_FAIL))
+        return CHANNEL_RC_OK;
+    if (!clipboardpolicy::allowRemoteToLocal())
+        return CHANNEL_RC_OK;
+    auto *worker = static_cast<RdpWorker *>(context->custom);
+    if (worker == nullptr || response->requestedFormatData == nullptr || response->common.dataLen == 0)
+        return CHANNEL_RC_OK;
+    const QByteArray data(reinterpret_cast<const char *>(response->requestedFormatData),
+                          static_cast<int>(response->common.dataLen));
+    const QString text = rdpclipboard::decodeUnicodeText(data);
+    if (!text.isEmpty())
+        emit worker->clipboardTextReceived(text);
+    return CHANNEL_RC_OK;
 }
 
 // 代理（SOCKS5 / HTTP CONNECT）——**每条连接单独配**，跟上面那些从设置页读
@@ -313,7 +443,23 @@ BOOL RdpWorker::handlePreConnect(freerdp *instance)
     // 报的是 "A configuration error prevented a connection"，根本看不出跟那个
     // 勾选框有关。少一个可选通道就降级掉那个功能，不要连累主功能。
     if (!freerdp_client_load_addins(instance->context->channels, instance->context->settings))
-        qWarning() << "[rdpworker] 部分通道加载失败，相关功能(音频/驱动器重定向)不会生效，连接继续";
+        qWarning() << "[rdpworker] 部分通道加载失败，相关功能(音频/驱动器重定向/剪贴板)不会生效，连接继续";
+
+    // 静态 cliprdr 通道的接口在 load_addins 之后才注册。把 worker 挂到
+    // custom 上，协议回调里再转回 RdpWorker；回调全部在 worker 线程执行。
+    if (auto *clip = static_cast<CliprdrClientContext *>(
+            freerdp_channels_get_static_channel_interface(instance->context->channels, "cliprdr"))) {
+        if (RdpWorker *worker = workerFromContext(instance->context)) {
+            worker->m_cliprdr.store(clip);
+            clip->custom = worker;
+            clip->MonitorReady = &RdpWorker::handleClipboardMonitorReady;
+            clip->ServerFormatList = &RdpWorker::handleClipboardServerFormatList;
+            clip->ServerFormatDataRequest = &RdpWorker::handleClipboardServerFormatDataRequest;
+            clip->ServerFormatDataResponse = &RdpWorker::handleClipboardServerFormatDataResponse;
+        }
+    } else {
+        qWarning() << "[rdpworker] cliprdr 通道接口不可用（FreeRDP 未加载该静态通道），RDP 剪贴板不会生效";
+    }
     return TRUE;
 }
 
@@ -581,6 +727,7 @@ void RdpWorker::run()
             break; // 服务端断开，或者协议解析出错
 
         drainPendingInput(context);
+        flushClipboardFormats();
     }
 
     // 见 gdi.h 里 rdp_context::gdi 字段的文档注释："必须在释放 rdpContext
@@ -588,6 +735,7 @@ void RdpWorker::run()
     if (context->gdi != nullptr)
         gdi_free(instance);
     freerdp_disconnect(instance);
+    m_cliprdr.store(nullptr);
     m_context.store(nullptr);
     // freerdp_client_context_new() 建的要用配对的 free。
     freerdp_client_context_free(context);

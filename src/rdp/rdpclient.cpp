@@ -1,12 +1,24 @@
 #include "rdp/rdpclient.h"
 #include "rdp/rdpworker.h"
 
+#include <QClipboard>
+#include <QGuiApplication>
+
+#include "remotedisplay/clipboardpolicy.h"
+
 struct RdpClient::Impl
 {
     RdpWorker *worker = nullptr;
+    // 远端 → 本机写剪贴板时置位，防止 QClipboard::dataChanged 再把同一段
+    // 文本发回远端，形成来回循环。
+    bool applyingRemoteClipboard = false;
 };
 
-RdpClient::RdpClient(QObject *parent) : QObject(parent), d(std::make_unique<Impl>()) {}
+RdpClient::RdpClient(QObject *parent) : QObject(parent), d(std::make_unique<Impl>())
+{
+    connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this,
+            &RdpClient::handleLocalClipboardChanged);
+}
 
 RdpClient::~RdpClient()
 {
@@ -38,11 +50,15 @@ void RdpClient::connectToHost(const ConnectParams &params)
     connect(d->worker, &RdpWorker::frameChanged, this, &RdpClient::frameChanged);
     connect(d->worker, &RdpWorker::cursorShapeChanged, this, &RdpClient::cursorShapeChanged);
     connect(d->worker, &RdpWorker::cursorHidden, this, &RdpClient::cursorHidden);
+    connect(d->worker, &RdpWorker::clipboardTextReceived, this, &RdpClient::handleRemoteClipboardText);
     // BlockingQueuedConnection——见 rdpworker.h 里
     // certificateVerificationRequested() 的注释，worker 线程发这个信号会
     // 一直阻塞，直到这个槽在 GUI 线程跑完并写好 outAccepted。
     connect(d->worker, &RdpWorker::certificateVerificationRequested, this,
             &RdpClient::handleWorkerCertificateVerificationRequested, Qt::BlockingQueuedConnection);
+    // 连上之前本机已有的剪贴板内容也先交给 worker，连上后服务端来要就能拿到。
+    if (clipboardpolicy::allowLocalToRemote())
+        d->worker->queueClipboardText(QGuiApplication::clipboard()->text());
     d->worker->start();
 }
 
@@ -71,6 +87,24 @@ void RdpClient::sendKeyEvent(quint32 rdpScancode, bool down)
 {
     if (d->worker != nullptr)
         d->worker->queueKeyEvent(rdpScancode, down);
+}
+
+void RdpClient::handleLocalClipboardChanged()
+{
+    if (d->applyingRemoteClipboard || d->worker == nullptr || !clipboardpolicy::allowLocalToRemote())
+        return;
+    d->worker->queueClipboardText(QGuiApplication::clipboard()->text());
+}
+
+void RdpClient::handleRemoteClipboardText(const QString &text)
+{
+    if (text.isEmpty() || !clipboardpolicy::allowRemoteToLocal())
+        return;
+    if (QGuiApplication::clipboard()->text() == text)
+        return;
+    d->applyingRemoteClipboard = true;
+    QGuiApplication::clipboard()->setText(text);
+    d->applyingRemoteClipboard = false;
 }
 
 void RdpClient::handleWorkerCertificateVerificationRequested(QString host, quint16 port, QString commonName,

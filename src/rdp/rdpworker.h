@@ -27,6 +27,7 @@
 
 #include "core/proxyconfig.h"
 
+#include <freerdp/client/cliprdr.h>
 #include <freerdp/event.h>
 #include <freerdp/gdi/gdi.h>
 #include <freerdp/graphics.h>
@@ -77,6 +78,9 @@ public:
     void requestStop();
     void queueMouseEvent(quint16 flags, quint16 x, quint16 y);
     void queueKeyEvent(quint32 rdpScancode, bool down);
+    // GUI 线程调用：把本机剪贴板文本交给 worker。真正的 cliprdr 协议发送在
+    // worker 线程的 flushClipboardFormats() 里做，不能在这里碰 FreeRDP。
+    void queueClipboardText(const QString &text);
 
 signals:
     void connected(int width, int height);
@@ -92,6 +96,8 @@ signals:
     // 这个信号触发的是"连叠加画的那个远端指针形状也一起不画了"，不是"改回
     // 显示本地系统指针"，跟 SpiceClient::cursorHidden() 是同一个语义。
     void cursorHidden();
+    // 远端剪贴板文本，GUI 线程据此写回 QClipboard。
+    void clipboardTextReceived(QString text);
 
     // 证书指纹需要确认——只在"指纹变化"这种真正需要用户决策的情况下才会
     // 走到这一步(首次见到/没变化都在 GUI 线程那边直接判断，不会麻烦到
@@ -123,6 +129,22 @@ private:
     void applyProxySettings(rdpSettings *settings);
     void applySecuritySettings(rdpSettings *settings);
     static BOOL handlePostConnect(freerdp *instance);
+    // cliprdr 的回调（都是 FreeRDP worker 线程）：
+    //   MonitorReady：服务端通道就绪，发布本机支持的文本格式；
+    //   ServerFormatList：远端剪贴板有哪些格式，若是 Unicode 文本就请求数据；
+    //   ServerFormatDataRequest：远端要读本机剪贴板，回 UTF-16LE；
+    //   ServerFormatDataResponse：远端返回的文本，解码后发信号给 GUI。
+    static UINT handleClipboardMonitorReady(CliprdrClientContext *context,
+                                             const CLIPRDR_MONITOR_READY *monitorReady);
+    static UINT handleClipboardServerFormatList(CliprdrClientContext *context,
+                                                 const CLIPRDR_FORMAT_LIST *formatList);
+    static UINT handleClipboardServerFormatDataRequest(CliprdrClientContext *context,
+                                                        const CLIPRDR_FORMAT_DATA_REQUEST *request);
+    static UINT handleClipboardServerFormatDataResponse(CliprdrClientContext *context,
+                                                         const CLIPRDR_FORMAT_DATA_RESPONSE *response);
+    void sendLocalClipboardFormats();
+    void flushClipboardFormats();
+    QString localClipboardText() const;
     static BOOL handleEndPaint(rdpContext *context);
     static BOOL handleDesktopResize(rdpContext *context);
     static DWORD handleVerifyCertificateEx(freerdp *instance, const char *host, UINT16 port,
@@ -177,4 +199,10 @@ private:
 
     QMutex m_inputMutex;
     QList<PendingInputEvent> m_pendingInput;
+
+    std::atomic<CliprdrClientContext *> m_cliprdr{nullptr};
+    std::atomic<bool> m_clipboardDirty{false};
+    mutable QMutex m_clipboardMutex;
+    QString m_localClipboardText;
+    UINT32 m_requestedClipboardFormat = 0;
 };

@@ -13,8 +13,8 @@
 //                  机器，不想让它随便改你的剪贴板）。
 //   Disabled       两个方向都关
 //
-// **RDP 目前不受这个设置影响**：cliprdr 通道还没接，RDP 会话根本没有剪贴板
-// 功能。不是"设置不生效"，是这个功能在 rdpworker.cpp 里还不存在。
+// RDP 也接这个设置：rdpworker.cpp 的 cliprdr 只处理 CF_UNICODETEXT 文本，
+// 文件剪贴板(BMP/PNG/文件列表)还没做；两个方向仍按这里的策略分别判断。
 namespace clipboardpolicy
 {
 enum class Mode { Bidirectional, LocalToRemote, Disabled };

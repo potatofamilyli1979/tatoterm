@@ -507,6 +507,8 @@ if(TATOTERM_WITH_RDP)
         src/rdp/rdpworker.cpp
         src/rdp/rdpclient.h
         src/rdp/rdpclient.cpp
+        src/rdp/rdpclipboard.h
+        src/rdp/rdpclipboard.cpp
         src/rdp/rdpview.h
         src/rdp/rdpview.cpp
         src/rdp/rdpsession.h

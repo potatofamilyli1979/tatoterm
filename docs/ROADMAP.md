@@ -37,6 +37,8 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-07 · **RDP 文本剪贴板**：挂 `cliprdr` 静态通道，注册 MonitorReady/ServerFormatList/ServerFormatDataRequest/ServerFormatDataResponse，只处理 CF_UNICODETEXT；RdpClient 在 GUI 线程桥接 QClipboard，双向都受 `clipboardpolicy` 三态控制，回写有防回声标志。验证：`tools/unit-tests/rdp_clipboard.cpp`（UTF-16LE/BE/BOM/emoji）；真实 RDP 服务端未验证。
+
 - 2026-12-07 · **国产发行版系统图标**：主机列表新增银河麒麟（kylin/neokylin）、统信 UOS（uos/uniontech）、openEuler、龙蜥 Anolis、OpenCloudOS 的自绘 16px 单色标记；未知 ID 仍回落 Tux。验证：`tools/unit-tests/os_icons.cpp`、图标条渲染截图。
 
 - 2026-12-07 · **知识库删除误报修复**：删除时 `QFile::remove()` 对"文件本来就不存在"返回 false，旧逻辑当成"没删干净/权限问题"；改成删除幂等（不存在视为成功），只有删完仍存在才报错并写日志。验证：`tools/unit-tests/kb_delete.cpp`（正常/重复/孤立正文）。

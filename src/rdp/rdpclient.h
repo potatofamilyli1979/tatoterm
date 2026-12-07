@@ -62,6 +62,8 @@ private slots:
     // 槽函数转发更清楚，也不用担心指针参数在信号直连信号时的元类型细节。
     void handleWorkerCertificateVerificationRequested(QString host, quint16 port, QString commonName,
                                                        QString fingerprint, bool *outAccepted);
+    void handleLocalClipboardChanged();
+    void handleRemoteClipboardText(const QString &text);
 
 private:
     struct Impl;

@@ -1448,3 +1448,24 @@ QMenu/QAction 使用文字标签，Qt 会自动生成可访问名称；不是每
 新加菜单项时不要只写 `menu.addAction(text)`：先建 `QAction`，再用
 `menuicons::setActionIcon()` 设图标。没有合适图标就先补一个 24×24 线框 SVG
 到 `assets/icons/ui/` 并登记到 `assets/icons.qrc`，不要留空图标。
+
+
+## 24. RDP 剪贴板（2026-12-07）
+
+RDP 之前只挂了 GDI/输入通道，没有 cliprdr；这一轮补上**文本剪贴板**：
+
+- `rdpworker.cpp` 在 `FreeRDP_RedirectClipboard` 打开时挂 `cliprdr` 静态通道；
+- 在 `handlePreConnect()` 的 `freerdp_client_load_addins()` 之后取
+  `CliprdrClientContext`，注册 MonitorReady / ServerFormatList /
+  ServerFormatDataRequest / ServerFormatDataResponse 四个回调；
+- 只处理 `CF_UNICODETEXT`（UTF-16LE），文件/HTML/图片剪贴板还没做；
+- 本机 → 远端、远端 → 本机都按 `remotedisplay/clipboardpolicy.h` 的三态设置
+  分别判断，不是总开关；
+- `RdpClient` 是 GUI 线程的门面：监听 `QClipboard::dataChanged` 把文本交给
+  worker，worker 的 `clipboardTextReceived` 再写回 QClipboard；写回时置
+  `applyingRemoteClipboard` 防止来回循环；
+- 文本编码抽到 `rdp/rdpclipboard.*`，有纯单测。
+
+**验证边界**：编解码单测通过；RDP cliprdr 的真实协议回调需要真实 RDP
+服务端（Windows 或 freerdp-shadow-x11）验证，本轮没有跑真实服务端，不宣称
+“RDP 剪贴板已验收”。

@@ -8,10 +8,10 @@ namespace
 {
 const QString kGenericIcon = QStringLiteral(":/icons/os/linux.svg");
 
-// os-release 的 ID 和 simple-icons 的文件名不是一一对应的（rocky → rockylinux、
-// alpine → alpinelinux）。没列出来的（openEuler/麒麟/统信/Anolis 这些中文场景
-// 常见的发行版）统一退回通用 Linux 图标——总比不显示好，名字在详情面板里
-// 和 tooltip 里都有。
+// os-release 的 ID 和图标文件名不是一一对应的（rocky → rockylinux、
+// alpine → alpinelinux）。国产发行版不在 simple-icons 里，用本仓库自绘的
+// 线框/字母标记（kylin/uos/openeuler/anolis/opencloudos），只用于标识探测
+// 结果，不是官方 logo；未知 ID 仍退回通用 Linux 图标。
 //
 // 注意 windows/darwin 这类非 Linux 目标：探测脚本是 sh 写的，Windows 上根本
 // 跑不通，不会产生 facts，所以这里不用考虑。
@@ -24,6 +24,17 @@ QString slugForOsId(const QString &osId)
         {QStringLiteral("linuxmint"), QStringLiteral("linuxmint")},
         {QStringLiteral("kali"), QStringLiteral("kalilinux")},
         {QStringLiteral("deepin"), QStringLiteral("deepin")},
+        // 国产发行版：os-release 的 ID 可能是产品名、社区名或厂商名，多写几个。
+        {QStringLiteral("kylin"), QStringLiteral("kylin")},
+        {QStringLiteral("neokylin"), QStringLiteral("kylin")},
+        {QStringLiteral("kylin-desktop"), QStringLiteral("kylin")},
+        {QStringLiteral("uos"), QStringLiteral("uos")},
+        {QStringLiteral("uniontech"), QStringLiteral("uos")},
+        {QStringLiteral("openeuler"), QStringLiteral("openeuler")},
+        {QStringLiteral("open-euler"), QStringLiteral("openeuler")},
+        {QStringLiteral("anolis"), QStringLiteral("anolis")},
+        {QStringLiteral("openanolis"), QStringLiteral("anolis")},
+        {QStringLiteral("opencloudos"), QStringLiteral("opencloudos")},
         {QStringLiteral("rhel"), QStringLiteral("redhat")},
         {QStringLiteral("redhat"), QStringLiteral("redhat")},
         {QStringLiteral("centos"), QStringLiteral("centos")},

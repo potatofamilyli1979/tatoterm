@@ -5,10 +5,15 @@
 
 ## 来源与许可
 
-全部来自 [simple-icons](https://simpleicons.org/)，版本 15，**CC0 1.0**
+大部分来自 [simple-icons](https://simpleicons.org/)，版本 15，**CC0 1.0**
 （公共领域贡献）。因此可以随安装包分发，不需要在关于页加署名；不过图标本身
 是各发行版的商标，这里的使用方式是"标出探测到的是哪个系统"（指名性使用），
 不改图、不暗示官方背书。
+
+**国产发行版**（银河麒麟、统信 UOS、openEuler、龙蜥 Anolis、OpenCloudOS）
+不在 simple-icons 里，`kylin.svg` / `uos.svg` / `openeuler.svg` / `anolis.svg` /
+`opencloudos.svg` 是本仓库自绘的线框/字母标记，不是官方 logo，只用于在
+16px 列表里区分系统；有官方授权矢量图时可以替换同名 SVG。
 
 取法：
 
@@ -26,10 +31,15 @@ curl -o assets/icons/os/ubuntu.svg https://cdn.jsdelivr.net/npm/simple-icons@15/
 | `alinux` / `alios` | `alibabacloud.svg` |
 | `rhel` / `redhat` | `redhat.svg` |
 | `sles` / `sled` | `suse.svg` |
+| `kylin` / `neokylin` / `kylin-desktop` | `kylin.svg`（自绘） |
+| `uos` / `uniontech` | `uos.svg`（自绘） |
+| `openeuler` / `open-euler` | `openeuler.svg`（自绘） |
+| `anolis` / `openanolis` | `anolis.svg`（自绘） |
+| `opencloudos` | `opencloudos.svg`（自绘） |
 
-没收录的（openEuler、麒麟、统信 UOS、Anolis、OpenCloudOS 等）回落到
-`linux.svg`（Tux）。要补一个发行版：加 SVG 到本目录、在 `assets/icons.qrc` 里
-登记一条、在 `slugForOsId()` 里加一行映射即可，不用改别的地方。
+没收录的仍回落到 `linux.svg`（Tux）。要补一个发行版：加 SVG 到本目录、
+在 `assets/icons.qrc` 里登记一条、在 `slugForOsId()` 里加一行映射即可，
+不用改别的地方。
 
 ## 为什么是单色
 

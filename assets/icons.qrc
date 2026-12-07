@@ -64,6 +64,11 @@
         <file alias="os/gentoo.svg">icons/os/gentoo.svg</file>
         <file alias="os/kalilinux.svg">icons/os/kalilinux.svg</file>
         <file alias="os/linux.svg">icons/os/linux.svg</file>
+        <file alias="os/opencloudos.svg">icons/os/opencloudos.svg</file>
+        <file alias="os/anolis.svg">icons/os/anolis.svg</file>
+        <file alias="os/openeuler.svg">icons/os/openeuler.svg</file>
+        <file alias="os/uos.svg">icons/os/uos.svg</file>
+        <file alias="os/kylin.svg">icons/os/kylin.svg</file>
         <file alias="os/linuxmint.svg">icons/os/linuxmint.svg</file>
         <file alias="os/manjaro.svg">icons/os/manjaro.svg</file>
         <file alias="os/nixos.svg">icons/os/nixos.svg</file>

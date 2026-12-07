@@ -256,6 +256,30 @@ void RdpWorker::applyUserSettings(freerdp *instance, rdpSettings *settings)
     }
 }
 
+void RdpWorker::configureClipboard(CliprdrClientContext *clip)
+{
+    if (clip == nullptr)
+        return;
+    m_cliprdr.store(clip);
+    clip->custom = this;
+    clip->MonitorReady = &RdpWorker::handleClipboardMonitorReady;
+    clip->ServerFormatList = &RdpWorker::handleClipboardServerFormatList;
+    clip->ServerFormatDataRequest = &RdpWorker::handleClipboardServerFormatDataRequest;
+    clip->ServerFormatDataResponse = &RdpWorker::handleClipboardServerFormatDataResponse;
+    qInfo() << "[rdpworker] cliprdr 通道已挂载（RDP 剪贴板可用）";
+}
+
+void RdpWorker::handleChannelConnected(void *context, const ChannelConnectedEventArgs *e)
+{
+    if (context == nullptr || e == nullptr || e->name == nullptr)
+        return;
+    if (strcmp(e->name, CLIPRDR_SVC_CHANNEL_NAME) != 0)
+        return;
+    auto *worker = workerFromContext(static_cast<rdpContext *>(context));
+    if (worker != nullptr)
+        worker->configureClipboard(static_cast<CliprdrClientContext *>(e->pInterface));
+}
+
 void RdpWorker::queueClipboardText(const QString &text)
 {
     {
@@ -445,20 +469,13 @@ BOOL RdpWorker::handlePreConnect(freerdp *instance)
     if (!freerdp_client_load_addins(instance->context->channels, instance->context->settings))
         qWarning() << "[rdpworker] 部分通道加载失败，相关功能(音频/驱动器重定向/剪贴板)不会生效，连接继续";
 
-    // 静态 cliprdr 通道的接口在 load_addins 之后才注册。把 worker 挂到
-    // custom 上，协议回调里再转回 RdpWorker；回调全部在 worker 线程执行。
+    // cliprdr 的接口要等通道 Connected 事件才有（PreConnect 时 channel 还没
+    // open，get_static_channel_interface 一定是空）。这里先试一次，主要是
+    // 为了把回调尽早挂上；真正的兜底在 handleChannelConnected()。
     if (auto *clip = static_cast<CliprdrClientContext *>(
             freerdp_channels_get_static_channel_interface(instance->context->channels, "cliprdr"))) {
-        if (RdpWorker *worker = workerFromContext(instance->context)) {
-            worker->m_cliprdr.store(clip);
-            clip->custom = worker;
-            clip->MonitorReady = &RdpWorker::handleClipboardMonitorReady;
-            clip->ServerFormatList = &RdpWorker::handleClipboardServerFormatList;
-            clip->ServerFormatDataRequest = &RdpWorker::handleClipboardServerFormatDataRequest;
-            clip->ServerFormatDataResponse = &RdpWorker::handleClipboardServerFormatDataResponse;
-        }
-    } else {
-        qWarning() << "[rdpworker] cliprdr 通道接口不可用（FreeRDP 未加载该静态通道），RDP 剪贴板不会生效";
+        if (RdpWorker *worker = workerFromContext(instance->context))
+            worker->configureClipboard(clip);
     }
     return TRUE;
 }
@@ -677,6 +694,9 @@ void RdpWorker::run()
     // 没有意义。**必须在 freerdp_connect() 之前订阅**。
     PubSub_SubscribeChannelConnected(instance->context->pubSub,
                                       freerdp_client_OnChannelConnectedEventHandler);
+    // 自己的订阅要在 FreeRDP 公共处理之前/之后都行，PubSub 会全部回调；
+    // cliprdr 的 CliprdrClientContext 只在 ChannelConnected 事件里拿得到。
+    PubSub_SubscribeChannelConnected(instance->context->pubSub, &RdpWorker::handleChannelConnected);
     // 试过再挂一个自己的订阅者打日志，**它一次都不触发**（FreeRDP 自己那个
     // 显然在工作，否则 GFX 画面根本出不来）。不留一个不工作的钩子在这儿。
     PubSub_SubscribeChannelDisconnected(instance->context->pubSub,

@@ -134,6 +134,8 @@ private:
     //   ServerFormatList：远端剪贴板有哪些格式，若是 Unicode 文本就请求数据；
     //   ServerFormatDataRequest：远端要读本机剪贴板，回 UTF-16LE；
     //   ServerFormatDataResponse：远端返回的文本，解码后发信号给 GUI。
+    static void handleChannelConnected(void *context, const ChannelConnectedEventArgs *e);
+    void configureClipboard(CliprdrClientContext *clip);
     static UINT handleClipboardMonitorReady(CliprdrClientContext *context,
                                              const CLIPRDR_MONITOR_READY *monitorReady);
     static UINT handleClipboardServerFormatList(CliprdrClientContext *context,

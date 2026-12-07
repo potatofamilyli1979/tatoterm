@@ -2,6 +2,7 @@
 
 #include <QDateTime>
 #include <QSet>
+#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileSystemWatcher>
@@ -277,9 +278,21 @@ bool KbDocumentStore::removeDocument(const QString &id)
         }
     }
 
-    const bool a = QFile::remove(sidecarPath(id));
-    const bool b = QFile::remove(bodyPath(id));
+    // 文件本来就不存在也算删干净：删除是幂等的。之前这里直接 QFile::remove()
+    // 的返回值，sidecar 或 .md 任意一个已经不在（同步/上一次删除只删掉一半、
+    // 手工清理过）就会弹"文件没能删干净，请检查磁盘权限"——但盘上其实已经没
+    // 东西了，权限也没问题，提示完全误导。只有删完仍然存在才算失败。
+    const auto removeIfExists = [](const QString &path) {
+        return !QFile::exists(path) || QFile::remove(path);
+    };
+    const bool a = removeIfExists(sidecarPath(id));
+    const bool b = removeIfExists(bodyPath(id));
     QDir(attachmentsDirFor(id)).removeRecursively(); // 附件目录一起清掉，缺失时静默忽略
+    if (!a || !b) {
+        qWarning() << "[kb] 删除文档残留文件:" << sidecarPath(id) << bodyPath(id)
+                   << "sidecarExists=" << QFile::exists(sidecarPath(id))
+                   << "bodyExists=" << QFile::exists(bodyPath(id));
+    }
     return a && b;
 }
 

@@ -1,10 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有四十一个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有四十二个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
 `upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
 `kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
-`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`、`monitor_history.cpp`、`deploy_plan.cpp`、`deploy_ai.cpp`、`deploy_ai_stream.cpp`、`ai_tools.cpp`、`host_key_dialog.cpp`、`fingerprint_audit.cpp`、`ssh_agent.cpp`、`session_recording.cpp`、`terminal_recording.cpp`、`team_snippet.cpp`、`accessibility.cpp`、`platform_ui.cpp`
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`、`monitor_history.cpp`、`deploy_plan.cpp`、`deploy_ai.cpp`、`deploy_ai_stream.cpp`、`ai_tools.cpp`、`host_key_dialog.cpp`、`fingerprint_audit.cpp`、`ssh_agent.cpp`、`session_recording.cpp`、`terminal_recording.cpp`、`team_snippet.cpp`、`accessibility.cpp`、`platform_ui.cpp`、`kb_delete.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
@@ -223,6 +223,18 @@ Windows Authenticode 辅助另有 Python 单测（不需要 Windows）：
 
 ```bash
 python3 -m unittest discover -s packaging/windows/tests -v
+```
+
+## `kb_delete.cpp` —— 知识库删除幂等
+
+删文档时如果 sidecar 或 `.md` 任意一个已经不存在，旧逻辑会把
+`QFile::remove()` 的 false 当成"没删干净"，弹出"请检查磁盘权限"——盘上其实
+已经空了。测试覆盖：正常删除、重复删除、只剩正文没有 sidecar 的孤立文件，
+都必须返回成功且文件确实不存在。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/kb_delete.cpp /tmp/kb_delete
+QT_QPA_PLATFORM=offscreen /tmp/kb_delete
 ```
 
 ## `accessibility.cpp` —— 高对比度与屏幕阅读器标签

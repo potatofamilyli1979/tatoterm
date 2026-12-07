@@ -138,8 +138,12 @@ private:
     void configureClipboard(CliprdrClientContext *clip);
     static UINT handleClipboardMonitorReady(CliprdrClientContext *context,
                                              const CLIPRDR_MONITOR_READY *monitorReady);
+    static UINT handleClipboardServerCapabilities(CliprdrClientContext *context,
+                                                   const CLIPRDR_CAPABILITIES *capabilities);
     static UINT handleClipboardServerFormatList(CliprdrClientContext *context,
                                                  const CLIPRDR_FORMAT_LIST *formatList);
+    static UINT handleClipboardServerFormatListResponse(CliprdrClientContext *context,
+                                                         const CLIPRDR_FORMAT_LIST_RESPONSE *response);
     static UINT handleClipboardServerFormatDataRequest(CliprdrClientContext *context,
                                                         const CLIPRDR_FORMAT_DATA_REQUEST *request);
     static UINT handleClipboardServerFormatDataResponse(CliprdrClientContext *context,

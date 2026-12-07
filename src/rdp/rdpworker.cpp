@@ -263,7 +263,9 @@ void RdpWorker::configureClipboard(CliprdrClientContext *clip)
     m_cliprdr.store(clip);
     clip->custom = this;
     clip->MonitorReady = &RdpWorker::handleClipboardMonitorReady;
+    clip->ServerCapabilities = &RdpWorker::handleClipboardServerCapabilities;
     clip->ServerFormatList = &RdpWorker::handleClipboardServerFormatList;
+    clip->ServerFormatListResponse = &RdpWorker::handleClipboardServerFormatListResponse;
     clip->ServerFormatDataRequest = &RdpWorker::handleClipboardServerFormatDataRequest;
     clip->ServerFormatDataResponse = &RdpWorker::handleClipboardServerFormatDataResponse;
     qInfo() << "[rdpworker] cliprdr 通道已挂载（RDP 剪贴板可用）";
@@ -302,6 +304,23 @@ void RdpWorker::sendLocalClipboardFormats()
     auto *clip = m_cliprdr.load();
     if (clip == nullptr || !clipboardpolicy::allowLocalToRemote())
         return;
+
+    // 必须发 ClientCapabilities：Windows Server 2008 的 cliprdr 在收到能力
+    // 声明之前不会把客户端当成剪贴板 owner，之后即使收到 format list 也不会
+    // 主动来要数据（远端→本地仍能工作，因为那是另一个方向）。
+    if (clip->ClientCapabilities != nullptr) {
+        CLIPRDR_GENERAL_CAPABILITY_SET general = {};
+        general.capabilitySetType = CB_CAPSTYPE_GENERAL;
+        general.capabilitySetLength = CB_CAPSTYPE_GENERAL_LEN;
+        general.version = CB_CAPS_VERSION_2;
+        general.generalFlags = CB_USE_LONG_FORMAT_NAMES;
+        CLIPRDR_CAPABILITIES capabilities = {};
+        capabilities.common.msgType = CB_CLIP_CAPS;
+        capabilities.cCapabilitiesSets = 1;
+        capabilities.capabilitySets = reinterpret_cast<CLIPRDR_CAPABILITY_SET *>(&general);
+        clip->ClientCapabilities(clip, &capabilities);
+    }
+
     CLIPRDR_FORMAT format = {};
     format.formatId = CF_UNICODETEXT;
     format.formatName = const_cast<char *>("CF_UNICODETEXT");
@@ -326,6 +345,20 @@ UINT RdpWorker::handleClipboardMonitorReady(CliprdrClientContext *context,
     auto *worker = static_cast<RdpWorker *>(context != nullptr ? context->custom : nullptr);
     if (worker != nullptr)
         worker->sendLocalClipboardFormats();
+    return CHANNEL_RC_OK;
+}
+
+UINT RdpWorker::handleClipboardServerCapabilities(CliprdrClientContext *context,
+                                                   const CLIPRDR_CAPABILITIES * /*capabilities*/)
+{
+    Q_UNUSED(context);
+    return CHANNEL_RC_OK;
+}
+
+UINT RdpWorker::handleClipboardServerFormatListResponse(CliprdrClientContext *context,
+                                                         const CLIPRDR_FORMAT_LIST_RESPONSE * /*response*/)
+{
+    Q_UNUSED(context);
     return CHANNEL_RC_OK;
 }
 
@@ -360,6 +393,8 @@ UINT RdpWorker::handleClipboardServerFormatDataRequest(CliprdrClientContext *con
     response.common.msgType = CB_FORMAT_DATA_RESPONSE;
     const bool allowed = clipboardpolicy::allowLocalToRemote();
     const QString text = allowed && worker != nullptr ? worker->localClipboardText() : QString();
+    qInfo() << "[rdpworker] cliprdr 远端请求本机文本: format" << request->requestedFormatId
+            << "chars" << text.size();
     QByteArray encoded;
     if (!text.isEmpty()) {
         encoded = rdpclipboard::encodeUnicodeText(text);

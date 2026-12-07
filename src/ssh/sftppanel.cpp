@@ -299,6 +299,10 @@ void SftpPanel::buildUi()
     m_tree->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
     m_tree->setRootIsDecorated(true);
     m_tree->setUniformRowHeights(true);
+    // Qt 默认双击就会展开/收起节点（expandsOnDoubleClick=true）；下面
+    // itemDoubleClicked 里又显式 toggle 一次，两次切换互相抵消，节点回到
+    // 折叠态，表现成"双击文件夹打不开"。关掉原生双击展开，只保留那处显式切换。
+    m_tree->setExpandsOnDoubleClick(false);
     m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
     // 拖拽上传：本地文件拖到目录树，上传到当前远端目录。目录树自己不吃 drop，
     // 在 viewport 的事件过滤器里处理。

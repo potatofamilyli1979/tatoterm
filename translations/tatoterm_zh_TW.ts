@@ -2046,6 +2046,26 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
         <source>列出本机保存的连接，回车打开，右键更多操作</source>
         <translation>列出本機儲存的連線，Enter 開啟，右鍵更多操作</translation>
     </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="389"/>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="391"/>
+        <source>命令面板</source>
+        <translation>命令面板</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="392"/>
+        <source>新建终端</source>
+        <translation>新增終端機</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="393"/>
+        <source>切换标签</source>
+        <translation>切換分頁</translation>
+    </message>
 </context>
 <context>
     <name>InviteMembersDialog</name>

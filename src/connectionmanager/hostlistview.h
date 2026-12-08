@@ -80,6 +80,8 @@ private:
     QTableWidget *m_table = nullptr;
     QLineEdit *m_search = nullptr;
     QLabel *m_hitCountLabel = nullptr;
+    QLabel *m_shortcutHint = nullptr;
+    void updateShortcutHint();
     QToolButton *m_sortRecentButton = nullptr;
     QToolButton *m_sortNameButton = nullptr;
     QStyledItemDelegate *m_hoverDelegate = nullptr; // 实际类型是 hostlistview.cpp 里的 HoverRowDelegate

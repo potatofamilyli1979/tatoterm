@@ -2046,6 +2046,26 @@ macOS does not create this file by default. Run `mkdir -p ~/.ssh &amp;&amp; touc
         <source>列出本机保存的连接，回车打开，右键更多操作</source>
         <translation>Lists saved connections; Enter opens, right-click for more actions</translation>
     </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="389"/>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="391"/>
+        <source>命令面板</source>
+        <translation>Command palette</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="392"/>
+        <source>新建终端</source>
+        <translation>New terminal</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="393"/>
+        <source>切换标签</source>
+        <translation>Switch tabs</translation>
+    </message>
 </context>
 <context>
     <name>InviteMembersDialog</name>

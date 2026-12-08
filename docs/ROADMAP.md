@@ -37,6 +37,8 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-08 · **连接页底部快捷键提示**：状态栏从只有「双击 / 回车连接」扩展为双击/回车、Ctrl+K 命令面板、Ctrl+Shift+T 新建终端、Ctrl+Tab 切换标签；快捷键文本走 `ShortcutRegistry`/`shortcutDisplayText`，用户改键后实时更新（macOS 显示 ⌘）。验证：连接页截图；译文。
+
 - 2026-12-08 · **连接中断时禁用会话栏动作**：状态栏左侧「远程文件/AI/隧道/录制」在 Connecting/Reconnecting/Failed/Closed 时统一 `setEnabled(false)`，只有 `Connected` 才恢复；切 tab 时按该 tab 的当前状态重算，SSH 断线后不会点开一个没有连接的面板。验证：`tools/unit-tests/accessibility.cpp` 新增按钮禁用/恢复断言。
 
 - 2026-12-07 · **RDP 剪贴板手动兜底**：Wayland 下 QClipboard 读不到其他应用剪贴板、或 Windows Server 2008 不请求本机数据时，RDP 悬浮工具栏「粘贴本机文本」把本机文本作为 Unicode 键盘事件直接打进远端（换行/Tab 转扫描码），不依赖 cliprdr。仍保留 cliprdr 双向通道。验证：编译/单测；真实 RDP 手动动作待用户验收。

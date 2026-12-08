@@ -26,6 +26,8 @@
 
 #include <algorithm>
 
+#include "app/shortcutdisplay.h"
+#include "app/shortcutregistry.h"
 #include "connectionmanager/searchquery.h"
 #include "core/hostfacts.h"
 #include "core/profilestore.h"
@@ -359,12 +361,37 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     statusBar->setObjectName(QStringLiteral("StatusBar"));
     auto *statusLayout = new QHBoxLayout(statusBar);
     statusLayout->setContentsMargins(theme::kSpace3(), 0, theme::kSpace3(), 0);
-    auto *hint = new QLabel(tr("双击 / 回车连接"), statusBar);
-    statusLayout->addWidget(hint);
+    m_shortcutHint = new QLabel(statusBar);
+    statusLayout->addWidget(m_shortcutHint);
     statusLayout->addStretch(1);
+    updateShortcutHint();
+    connect(&ShortcutRegistry::instance(), &ShortcutRegistry::shortcutChanged, this,
+            [this](const QString &id, const QKeySequence &) {
+                if (id == QStringLiteral("window.quickConnect")
+                    || id == QStringLiteral("window.newLocalTerminal")
+                    || id == QStringLiteral("window.cycleTabNext"))
+                    updateShortcutHint();
+            });
     outer->addWidget(statusBar);
 
     applyFilters();
+}
+
+void HostListView::updateShortcutHint()
+{
+    if (m_shortcutHint == nullptr)
+        return;
+    QStringList parts{tr("双击 / 回车连接")};
+    auto &registry = ShortcutRegistry::instance();
+    const auto add = [&parts, &registry](const QString &id, const QString &label) {
+        const QKeySequence sequence = registry.current(id);
+        if (!sequence.isEmpty())
+            parts.append(tr("%1 %2").arg(shortcutDisplayText(sequence), label));
+    };
+    add(QStringLiteral("window.quickConnect"), tr("命令面板"));
+    add(QStringLiteral("window.newLocalTerminal"), tr("新建终端"));
+    add(QStringLiteral("window.cycleTabNext"), tr("切换标签"));
+    m_shortcutHint->setText(parts.join(QString::fromUtf8("   ·   ")));
 }
 
 void HostListView::reload()

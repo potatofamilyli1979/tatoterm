@@ -52,6 +52,9 @@ Actions 日志，重点确认 `codesign --verify` 和 `stapler validate` 都通�
 
 ## 还没做
 
+- **SSH 配置导入**：macOS 默认不存在 `~/.ssh/config`，v0.9.4 起在 macOS 上
+  隐藏「导入」入口；Linux/Windows 保留。需要导入时可在 macOS 手动创建 config
+  后再用其它方式处理（当前没有 UI 入口）。
 - **应用内自动更新**：`UpdateService::installKind()` 在 macOS 返回
   Unsupported，升级窗口只给 dmg 下载地址；没有挂载 dmg/替换 .app。
 - **Gatekeeper 首次启动**：依赖公证；未公证的包用户要右键打开。

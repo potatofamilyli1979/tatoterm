@@ -144,11 +144,16 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
     connect(localTerminalButton, &QPushButton::clicked, this, &HostListView::newLocalTerminalRequested);
     searchRow->addWidget(localTerminalButton);
 
+#ifndef Q_OS_MACOS
+    // macOS 默认没有 ~/.ssh/config（OpenSSH 不会自动创建），这个入口在
+    // macOS 上只会让用户看到一个"文件不存在"的提示，直接隐藏；Linux/Windows
+    // 保留导入。高级 macOS 用户如果自己建了 config，可以后续用其它方式导入。
     auto *importButton = new QPushButton(tr("导入"), toolbar);
     theme::styleButton(importButton, theme::ButtonVariant::Ghost);
     importButton->setToolTip(tr("从 ~/.ssh/config 导入连接"));
     connect(importButton, &QPushButton::clicked, this, &HostListView::importSshConfigRequested);
     searchRow->addWidget(importButton);
+#endif
 
     auto *batchButton = new QPushButton(tr("批量执行"), toolbar);
     theme::styleButton(batchButton, theme::ButtonVariant::Ghost);

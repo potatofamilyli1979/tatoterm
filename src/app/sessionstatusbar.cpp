@@ -173,6 +173,14 @@ void SessionStatusBar::clear()
     hide();
 }
 
+void SessionStatusBar::setSessionActionsEnabled(bool enabled)
+{
+    m_sidePanelButton->setEnabled(enabled);
+    m_aiButton->setEnabled(enabled);
+    m_tunnelButton->setEnabled(enabled);
+    m_recordButton->setEnabled(enabled);
+}
+
 void SessionStatusBar::setSessionInfo(const QString &protocolCode, const QString &target, ConnectionState state)
 {
     show();

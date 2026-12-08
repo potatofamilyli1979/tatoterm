@@ -48,6 +48,10 @@ public:
     void setTunnelButton(bool available, int count);
     // 会话录制（P2-2）：终端类会话显示；recording 时红点 + 「录制中」。
     void setRecordingButton(bool available, bool recording);
+    // 连接未就绪（Connecting/Reconnecting/Failed/Closed）时禁用左侧的
+    // 远程文件/AI/隧道/录制按钮；只有真正 Connected 才恢复。SSH 断线后这些
+    // 按钮继续可点只会打开一个没有连接的面板/弹窗，用户要的是先重连。
+    void setSessionActionsEnabled(bool enabled);
     // 协议/目标之外的一段附加信息(SSH 的"SFTP 已连接")。空字符串 = 隐藏。
     void setExtraStatus(const QString &text);
     // 上一条命令失败（shell 集成 OSC 133 报的退出码）。0 = 隐藏。

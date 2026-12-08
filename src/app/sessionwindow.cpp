@@ -548,8 +548,12 @@ void SessionWindow::wireSession(SessionView *view, int tabId, qint64 profileId, 
         if (SessionEntry *entry = findSession(tabId))
             entry->stateText = statusText;
         refreshTabStatusText(tabId);
-        if (tabId == m_activeTabId)
+        if (tabId == m_activeTabId) {
             m_statusBar->setSessionInfo(SessionView::protocolCode(view->protocol()), view->tabTitle(), state);
+            // 连接中/失败/已断开：左侧 SSH 面板、隧道、录制、AI 按钮全部
+            // 禁用，直到真正 Connected；否则点开会落到一个没有连接的会话上。
+            m_statusBar->setSessionActionsEnabled(state == ConnectionState::Connected);
+        }
     };
     // 5d0d250（远程协助）重构这个 lambda 时把这一行一起删掉了：之后所有协议的 tab
     // 状态文字和状态栏都停在创建时的"连接中"，连上/失败/断开都不再刷新。
@@ -1428,6 +1432,7 @@ void SessionWindow::handleActiveTabChanged(int tabId)
         m_stack->setCurrentWidget(entry->view);
         m_statusBar->setSessionInfo(SessionView::protocolCode(entry->view->protocol()), entry->view->tabTitle(),
                                      entry->view->state());
+        m_statusBar->setSessionActionsEnabled(entry->view->state() == ConnectionState::Connected);
         m_statusBar->setSidePanelToggle(entry->view->hasFilePanel(), entry->view->sidePanelVisible());
         m_statusBar->setAssistantToggle(entry->view->supportsAssistant(), entry->view->assistantVisible());
         m_statusBar->setTunnelButton(entry->view->supportsTunnels(), entry->view->tunnelCount());

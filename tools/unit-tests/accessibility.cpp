@@ -88,6 +88,30 @@ int main(int argc, char **argv)
     check(bar.findChildren<QToolButton *>().size() >= 3, QStringLiteral("状态栏按钮已创建"));
     check(QAccessible::queryAccessibleInterface(&bar) != nullptr, QStringLiteral("状态栏可被辅助技术访问"));
 
+    const auto findButton = [&bar](const QString &name) -> QToolButton * {
+        for (QToolButton *button : bar.findChildren<QToolButton *>()) {
+            if (button->accessibleName() == name)
+                return button;
+        }
+        return nullptr;
+    };
+    bar.setSessionActionsEnabled(false);
+    bool disabled = true;
+    for (const QString &name : {QStringLiteral("侧面板"), QStringLiteral("AI 助手"),
+                                QStringLiteral("端口转发"), QStringLiteral("会话录制")}) {
+        QToolButton *button = findButton(name);
+        disabled = disabled && button != nullptr && !button->isEnabled();
+    }
+    check(disabled, QStringLiteral("连接未就绪时左侧动作按钮全部禁用"));
+    bar.setSessionActionsEnabled(true);
+    bool enabled = true;
+    for (const QString &name : {QStringLiteral("侧面板"), QStringLiteral("AI 助手"),
+                                QStringLiteral("端口转发"), QStringLiteral("会话录制")}) {
+        QToolButton *button = findButton(name);
+        enabled = enabled && button != nullptr && button->isEnabled();
+    }
+    check(enabled, QStringLiteral("连接恢复后左侧动作按钮恢复"));
+
     TermWidget term;
     check(!term.accessibleName().isEmpty() && term.accessibleName().contains(QStringLiteral("终端")),
           QStringLiteral("终端有 accessibleName"), term.accessibleName());

@@ -545,6 +545,12 @@ target_link_libraries(tatoterm
         OpenSSL::Crypto
 )
 
+# macOS 的 iconv 在单独的 libiconv 里（glibc 平台在 libc 里）。RDP 的
+# CF_TEXT 兼容编码用 iconv 做 UTF-8 → GBK，macOS 链接时必须显式带上。
+if(APPLE)
+    target_link_libraries(tatoterm PRIVATE iconv)
+endif()
+
 # DBus 只有 Linux 要（见上面 TATOTERM_QT_COMPONENTS 那段）。配一个宏而不是让
 # C++ 那边用 Q_OS_UNIX 自己猜：能不能用 DBus 是**构建期的决定**（这里链没链
 # Qt6::DBus），代码里的条件编译应该跟着这个决定走，两边才不会各说各话。

@@ -343,11 +343,10 @@ QFont brandFont(int pointSize, int weight)
 
 QString platformDefaultUiFontFamily()
 {
-#ifdef Q_OS_WIN
-    return QStringLiteral("Segoe UI");
-#else
-    return QString();
-#endif
+    // 三平台统一到随包的 Barlow Condensed。Windows 以前默认 Segoe UI，
+    // 导致同一份界面在 Windows 上比 Linux/macOS 宽、字形也不同；Barlow
+    // Condensed 已经随包注册（assets/fonts），这里直接作为平台默认。
+    return QStringLiteral("Barlow Condensed");
 }
 
 QString platformDefaultCjkFontFamily()

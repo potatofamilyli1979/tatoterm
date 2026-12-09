@@ -252,11 +252,8 @@ QFont headingFont(int pointSize = 11, int weight = QFont::DemiBold);
 QFont brandFont(int pointSize = 13, int weight = QFont::Bold);
 
 // 用户没在"外观 · 界面字体 / 中文字体"里选过时的平台默认。
-//   Linux   空字符串——不插入任何族，走 QSS/headingFont() 原有的 Barlow Condensed +
-//           内置中文字体(未来荧黑)，即设计稿的样子。
-//   Windows "Segoe UI" + "Microsoft YaHei UI"——内置那两款都是压缩体、笔画细，
-//           DirectWrite 下画得比 Linux 淡，同字号还显得小；对比微软雅黑之后决定
-//           Windows 默认跟系统字体走。内置中文字体仍接在回退链最后兜底。
+//   三平台统一用随包的 Barlow Condensed（拉丁）+ Glow Sans SC（汉字），
+//   即设计稿的样子；Windows 也用它，不再默认 Segoe UI。
 // 设置页的两个字体下拉框拿它当"没选过时"的显示值。
 QString platformDefaultUiFontFamily();
 QString platformDefaultCjkFontFamily();

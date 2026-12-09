@@ -88,8 +88,15 @@ SettingsAiPage::SettingsAiPage(CredentialStore *credentials, QWidget *parent)
     shellLayout->addWidget(m_viewScript);
     auto *shellSettingRow = settingswidgets::makeSettingsRow(
         this, tr("Shell 集成"),
+#ifdef Q_OS_WIN
+        // Windows 本地终端是 PowerShell/pwsh/cmd，注入的是 bash/zsh 语法，所以
+        // 这一项在 Windows 上只对 SSH 会话生效（见 localterminalsession.cpp）。
+        tr("SSH 会话上报工作目录和命令退出码（AI 助手判断命令失败用）。"
+           "Windows 的本地终端是 PowerShell，不注入；下次打开会话生效，目前支持 bash / zsh"),
+#else
         tr("本地终端与 SSH 会话上报工作目录和命令退出码（AI 助手判断命令失败用）。"
            "下次打开会话生效，目前支持 bash / zsh"),
+#endif
         shellRow);
     settingswidgets::markLastRow(shellSettingRow);
     rows->addWidget(shellSettingRow);

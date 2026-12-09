@@ -30,6 +30,11 @@ LocalTerminalSession::LocalTerminalSession(CredentialStore *credentials, QWidget
     // ——截图里“脚本显示两次、实际只注入一次”就是这么来的。等第一段输出之后
     // 再等 150ms 没有新输出（说明提示符已经画完、shell 在等输入）再注入，
     // readline 就只会正常回显一次。
+#ifdef Q_OS_WIN
+    // Windows 的本地 shell 是 PowerShell / pwsh / cmd，注入那行是 bash/zsh 语法
+    // （PROMPT_COMMAND / precmd_functions），打进去只会报一屏错。所以 Windows 上
+    // 本地终端不注入；SSH 会话照旧（远端通常是 bash/zsh）。
+#else
     if (shellintegration::enabled() && terminalWidget() != nullptr) {
         auto *quietTimer = new QTimer(this);
         quietTimer->setSingleShot(true);
@@ -45,4 +50,5 @@ LocalTerminalSession::LocalTerminalSession(CredentialStore *credentials, QWidget
                 terminalWidget()->sendInput(shellintegration::promptCommandLine().toUtf8());
         });
     }
+#endif
 }

@@ -236,7 +236,7 @@ tools/build_against_app.sh tools/unit-tests/openssl_modules.cpp /tmp/openssl_mod
 QT_QPA_PLATFORM=offscreen /tmp/openssl_modules
 ```
 
-## `rdp_clipboard.cpp`、`openssl_modules.cpp` —— RDP 剪贴板文本编解码
+## `rdp_clipboard.cpp` —— RDP 剪贴板文本编解码
 
 RDP cliprdr 的 `CF_UNICODETEXT` 是 UTF-16LE + NUL；测试覆盖中英文、emoji、
 BOM（LE/BE）、空数据和奇数长度不越界。真实 RDP 服务端上的通道回调未在本机

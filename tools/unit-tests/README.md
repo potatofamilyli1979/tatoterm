@@ -1,10 +1,10 @@
 # 单元测试（纯函数 / 纯界面，不需要服务端、不需要真机）
 
-目前有四十四个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
+目前有四十五个：`rdp_desktop_size.cpp`、`settings_layout.cpp`、`settings_search.cpp`、
 `bundled_font.cpp`、`document_font.cpp`、`profile_refresh.cpp`、`sync_refresh.cpp`、
 `upgrade_window.cpp`、`session_tab_key.cpp`、`terminal_selection.cpp`、
 `kb_sync_state.cpp`、`kb_footer_sync_state.cpp`、`sync_stats_split.cpp`、
-`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`、`monitor_history.cpp`、`deploy_plan.cpp`、`deploy_ai.cpp`、`deploy_ai_stream.cpp`、`ai_tools.cpp`、`host_key_dialog.cpp`、`fingerprint_audit.cpp`、`ssh_agent.cpp`、`session_recording.cpp`、`terminal_recording.cpp`、`team_snippet.cpp`、`accessibility.cpp`、`platform_ui.cpp`、`kb_delete.cpp`、`os_icons.cpp`、`rdp_clipboard.cpp`
+`host_facts.cpp`、`monitor_stats.cpp`、`kb_delete_tombstone.cpp`、`osc133.cpp`、`ai_markdown.cpp`、`terminal_search.cpp`、`terminal_links.cpp`、`ssh_config.cpp`、`session_layout.cpp`、`sftp_resume_journal.cpp`、`tunnel_rules.cpp`、`command_palette.cpp`、`snippets.cpp`、`terminal_snippet_insert.cpp`、`focus_ring_dialog.cpp`、`monitor_history.cpp`、`deploy_plan.cpp`、`deploy_ai.cpp`、`deploy_ai_stream.cpp`、`ai_tools.cpp`、`host_key_dialog.cpp`、`fingerprint_audit.cpp`、`ssh_agent.cpp`、`session_recording.cpp`、`terminal_recording.cpp`、`team_snippet.cpp`、`accessibility.cpp`、`platform_ui.cpp`、`kb_delete.cpp`、`os_icons.cpp`、`rdp_clipboard.cpp`、`openssl_modules.cpp`
 （另有 `autostart_entry.cpp`，只测文件读写）。
 `profile_refresh.cpp` 与 `sync_refresh.cpp` 共用一个 `fakesyncserver.h`
 （假同步服务端，不是测试本体）。
@@ -225,7 +225,18 @@ Windows Authenticode 辅助另有 Python 单测（不需要 Windows）：
 python3 -m unittest discover -s packaging/windows/tests -v
 ```
 
-## `rdp_clipboard.cpp` —— RDP 剪贴板文本编解码
+## `openssl_modules.cpp` —— OpenSSL legacy provider 路径
+
+RDP 的 NLA/MD4 需要 OpenSSL 3 legacy provider。测试覆盖：
+没有候选目录时返回空；Linux 下 `app/lib/ossl-modules` 里的 `legacy.so`
+能被找到。Windows/macOS 的候选目录由同一份代码按平台分支处理。
+
+```bash
+tools/build_against_app.sh tools/unit-tests/openssl_modules.cpp /tmp/openssl_modules
+QT_QPA_PLATFORM=offscreen /tmp/openssl_modules
+```
+
+## `rdp_clipboard.cpp`、`openssl_modules.cpp` —— RDP 剪贴板文本编解码
 
 RDP cliprdr 的 `CF_UNICODETEXT` 是 UTF-16LE + NUL；测试覆盖中英文、emoji、
 BOM（LE/BE）、空数据和奇数长度不越界。真实 RDP 服务端上的通道回调未在本机

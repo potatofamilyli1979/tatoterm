@@ -424,6 +424,8 @@ add_executable(tatoterm
     src/app/platformmenu.cpp
     src/app/menuicons.h
     src/app/menuicons.cpp
+    src/app/opensslmodules.h
+    src/app/opensslmodules.cpp
     src/app/trayicon.h
     src/app/trayicon.cpp
 )

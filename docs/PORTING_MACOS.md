@@ -8,6 +8,11 @@ Intel/Apple Silicon 双架构）；签名、公证、菜单栏和自动更新仍
 - **构建**：macos-15 / macos-15-intel，Qt 6.8.3 + libssh/FreeRDP/libvncserver/
   fontconfig/openssl，qtkeychain 0.15 对同一份 Qt 编译；SPICE 关闭，RDP/VNC 开。
 - **打包**：`macdeployqt` 产出 dmg；未配证书时 ad-hoc 签名（`-codesign=-`）。
+- **RDP NLA 的 OpenSSL legacy provider**：Homebrew 的 OpenSSL 3 把 MD4 放在
+  `lib/ossl-modules/legacy.dylib`，`macdeployqt` 不会自动打包；workflow 会把它
+  放进 `Contents/Resources/ossl-modules/`，把依赖改到 bundle 内的 libcrypto，
+  启动时 `opensslmodules::configure()` 设置 `OPENSSL_MODULES`。缺了它连只接受
+  NLA 的 RDP 服务器会在认证阶段失败。
 - **开机自启**：`src/app/autostart.cpp` 写
   `~/Library/LaunchAgents/com.tatoterm.app.plist`，登录时以 `--tray` 启动；
   plist 内容由 `autostart::macLaunchAgentContents()` 生成，XML 转义有单测。

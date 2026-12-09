@@ -83,6 +83,18 @@ rm -rf "$APPDIR"
 mkdir -p "$APPDIR"
 cmake --install "$BUILD_DIR" --prefix "$APPDIR/usr"
 
+# OpenSSL 3 的 legacy provider（RDP NLA 的 MD4）在 AppImage 里也要自带：
+# 宿主机可能没装 legacy.so，或者模块目录跟构建机不同。主程序启动时
+# opensslmodules::configure() 会找 usr/lib/ossl-modules。
+OSSL_MODULES_DIR="$(openssl version -m 2>/dev/null | sed -n 's/^MODULESDIR: "\(.*\)"$/\1/p')"
+if [ -n "${OSSL_MODULES_DIR:-}" ] && [ -f "$OSSL_MODULES_DIR/legacy.so" ]; then
+  mkdir -p "$APPDIR/usr/lib/ossl-modules"
+  cp "$OSSL_MODULES_DIR/legacy.so" "$APPDIR/usr/lib/ossl-modules/legacy.so"
+  log "已打包 OpenSSL legacy provider: $OSSL_MODULES_DIR/legacy.so"
+else
+  log "警告: 没找到 OpenSSL legacy.so，RDP NLA 在缺少该模块的机器上可能认证失败"
+fi
+
 if [ ! -f "$APPDIR/usr/bin/tatoterm" ] || \
    [ ! -f "$APPDIR/usr/share/applications/tatoterm.desktop" ] || \
    [ ! -f "$APPDIR/usr/share/icons/hicolor/256x256/apps/tatoterm.png" ]; then

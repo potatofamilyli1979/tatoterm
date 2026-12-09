@@ -83,18 +83,38 @@ jobs:
         run: |
           QT_QPA_PLATFORM=offscreen ./build/tatoterm.app/Contents/MacOS/tatoterm --self-test
 
-      - name: 打包 dmg + 签名
+      - name: 打包 dmg + 签名 + OpenSSL legacy provider
         env:
           SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
         run: |
           VERSION=$(sed -n 's/^project(tatoterm VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          SIGN_ARG="-"
           if [ -n "$SIGN_IDENTITY" ]; then
-            macdeployqt build/tatoterm.app -dmg -always-overwrite -codesign="$SIGN_IDENTITY"
-            codesign --verify --deep --strict build/tatoterm.app
+            SIGN_ARG="$SIGN_IDENTITY"
           else
             echo "没有 MACOS_SIGN_IDENTITY，使用 ad-hoc 签名"
-            macdeployqt build/tatoterm.app -dmg -always-overwrite -codesign=-
           fi
+
+          # 先只部署，不立刻做 dmg：RDP 的 NLA 要 MD4，OpenSSL 3 的 legacy
+          # provider 在 Homebrew 里是独立的 legacy.dylib，macdeployqt 不会自动
+          # 放进 app；必须手动放到 Contents/Resources/ossl-modules 并把
+          # libcrypto 依赖改到 bundle 内，否则用户机器没有 Homebrew 时认证会
+          # 报 no md4 support。
+          macdeployqt build/tatoterm.app -always-overwrite -codesign="$SIGN_ARG"
+
+          LEGACY="$(brew --prefix openssl@3)/lib/ossl-modules/legacy.dylib"
+          test -f "$LEGACY"
+          mkdir -p build/tatoterm.app/Contents/Resources/ossl-modules
+          cp "$LEGACY" build/tatoterm.app/Contents/Resources/ossl-modules/legacy.dylib
+          CRYPTO="$(find build/tatoterm.app/Contents/Frameworks -maxdepth 1 -name 'libcrypto*.dylib' | head -1)"
+          test -n "$CRYPTO"
+          OLD_CRYPTO="$(otool -L "$LEGACY" | awk '/libcrypto/{print $1; exit}')"
+          install_name_tool -change "$OLD_CRYPTO" "@loader_path/../../Frameworks/$(basename "$CRYPTO")" \
+            build/tatoterm.app/Contents/Resources/ossl-modules/legacy.dylib
+          codesign --force --deep --sign "$SIGN_ARG" build/tatoterm.app
+          codesign --verify --deep --strict build/tatoterm.app
+
+          macdeployqt build/tatoterm.app -dmg -always-overwrite -codesign="$SIGN_ARG"
           mv build/tatoterm.dmg "TatoTerm-${VERSION}-macos-${{ matrix.arch }}.dmg"
           ls -lh TatoTerm-*.dmg
 

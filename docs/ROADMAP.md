@@ -37,6 +37,8 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-09 · **RDP NLA 的 OpenSSL legacy provider 跨平台化**：`app/opensslmodules.*` 按平台找自带 `ossl-modules`（Windows exe 旁、macOS `Contents/Resources`、Linux AppImage `usr/lib`），启动设置 `OPENSSL_MODULES`；macOS workflow 打包 `legacy.dylib` 并修正 libcrypto 依赖，AppImage 打包 `legacy.so`；Windows 原有 `InstallWindows.cmake` 继续。TLS SHA-1 兼容逻辑保持现有实现（会全局降到 SECLEVEL=0，后续可考虑失败重试）。验证：`openssl_modules.cpp`，Linux 构建；macOS workflow 待验证。
+
 - 2026-12-08 · **macOS 隐藏 SSH 导入**：macOS 默认没有 `~/.ssh/config`，v0.9.4 起连接页不再显示「导入」入口（`#ifndef Q_OS_MACOS`），Linux/Windows 保留；版本号抬到 0.9.4，暂不发布。验证：Linux 构建/自检。
 
 - 2026-12-08 · **连接页底部快捷键提示**：状态栏从只有「双击 / 回车连接」扩展为双击/回车、Ctrl+K 命令面板、Ctrl+Shift+T 新建终端、Ctrl+Tab 切换标签；快捷键文本走 `ShortcutRegistry`/`shortcutDisplayText`，用户改键后实时更新（macOS 显示 ⌘）。验证：连接页截图；译文。

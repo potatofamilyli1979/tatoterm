@@ -198,6 +198,18 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
   平台分开。Windows 侧已有**便携版 zip**（`cmake/InstallWindows.cmake` + `packaging/windows/package.ps1`，
   见第 8 节与 `packaging/windows/README.md`）。**还没做**：安装器（快捷方式、卸载项）、代码签名、
   在线升级（服务端只有 `linux-x86_64` 平台）、UsbDk 随包。
+- **RDP 连 SHA-1 自签证书的服务器会卡在 TLS**：Windows 上 FreeRDP 用的是 vcpkg 的
+  OpenSSL 3，默认安全等级拒收 SHA-1 签名的证书——而 Windows 主机自签的 RDP 证书
+  常常就是 RSA 2048 + `sha1RSA`（实测某云电脑跳板机）。报出来是
+  `ERRCONNECT_TLS_CONNECT_FAILED`，连证书确认弹窗都走不到；mstsc 走 Schannel 不看
+  这套，于是"同一台服务器自带客户端能连、tatoterm 连不上"。`rdp/rdpworker.cpp`
+  里把 RDP 的 `TlsSecLevel` 降到 0 并放开套件列表解决，证书可不可信仍由程序自己的
+  TOFU 确认把关。
+- **RDP 的 NLA 认证需要 OpenSSL 的 legacy provider**：OpenSSL 3 把 MD4 挪进了 legacy
+  provider，而 vcpkg 把它编成独立模块 `bin/legacy.dll`，不像 Linux 发行版装到系统目录。
+  打包时放进 exe 旁的 `ossl-modules/`，`main.cpp` 启动时把 `OPENSSL_MODULES` 指过去；
+  缺了它连只接受 NLA 的服务器会在认证阶段失败（WinPR 打印
+  `OpenSSL LEGACY provider failed to load, no md4 support`）。
 
 ## 7. 本机环境的两个坑（跟移植本身无关，但会浪费时间）
 

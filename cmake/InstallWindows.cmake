@@ -115,6 +115,24 @@ if(TATOTERM_WITH_SPICE)
 endif()
 
 # ---------------------------------------------------------------------------
+# OpenSSL legacy provider(RDP 的 NLA/CredSSP 要 NTLM，NTLM 要 MD4)
+# ---------------------------------------------------------------------------
+# OpenSSL 3 把 MD4 挪进了 legacy provider，而 vcpkg 的 libcrypto 把 provider 编成了
+# 独立模块(bin/legacy.dll)，不像 Linux 发行版那样装到系统目录。不带它的话，
+# RDP 连只接受 NLA 的服务器会报 "no md4 support available"，认证必然失败。
+# OpenSSL 不会从 exe 所在目录自动找模块，main.cpp 里把 OPENSSL_MODULES 指到
+# exe 旁的 ossl-modules/。
+foreach(_prefix IN LISTS CMAKE_PREFIX_PATH)
+    if(EXISTS "${_prefix}/bin/legacy.dll")
+        install(FILES "${_prefix}/bin/legacy.dll" DESTINATION ossl-modules)
+        set(_tatoterm_ossl_legacy "${_prefix}/bin/legacy.dll")
+    endif()
+endforeach()
+if(NOT _tatoterm_ossl_legacy)
+    message(WARNING "没找到 OpenSSL legacy.dll：这个构建的 RDP NLA 认证会失败")
+endif()
+
+# ---------------------------------------------------------------------------
 # 依赖 DLL 闭包(安装时现算)
 # ---------------------------------------------------------------------------
 # 搜索目录的**顺序有讲究**：Qt、vcpkg、qtkeychain(CMAKE_PREFIX_PATH 里各自的 bin)在前，

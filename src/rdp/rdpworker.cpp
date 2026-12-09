@@ -537,6 +537,16 @@ void RdpWorker::applySecuritySettings(rdpSettings *settings)
     freerdp_settings_set_bool(settings, FreeRDP_ExtSecurity, FALSE);
     // 走传统 RDP 安全层时必须显式声明，否则库仍然按 TLS 那套准备。
     freerdp_settings_set_bool(settings, FreeRDP_UseRdpSecurityLayer, mode == QStringLiteral("rdp"));
+
+    // TLS 兼容性：Windows 主机自签的 RDP 证书常常还是 **SHA-1 签名**的(实测这台云
+    // 电脑跳板机就是 RSA 2048 + sha1RSA)，OpenSSL 3 默认安全等级会直接拒掉这种证书，
+    // 握手在对端看来就是 ERRCONNECT_TLS_CONNECT_FAILED，连证书确认弹窗都到不了。
+    // mstsc/Schannel 不管这一套，所以同一台服务器 Windows 自带客户端能连。
+    //
+    // 这里把 RDP 的 TLS 安全等级降到 0 并放开套件列表；证书可不可信仍然由上面的
+    // 证书确认(TOFU + 变更强提示)把关，不依赖 OpenSSL 的链校验。
+    freerdp_settings_set_uint32(settings, FreeRDP_TlsSecLevel, 0);
+    freerdp_settings_set_string(settings, FreeRDP_AllowedTlsCiphers, "ALL:@SECLEVEL=0");
 }
 
 BOOL RdpWorker::handlePreConnect(freerdp *instance)

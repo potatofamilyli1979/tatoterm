@@ -1,5 +1,6 @@
 #include <QApplication>
 #include <QDebug>
+#include <QDir>
 #include <QPointer>
 #include <QSettings>
 #include <QTimer>
@@ -38,6 +39,19 @@ int main(int argc, char *argv[])
     // 跟根因无关的东西——保留系统原生 style(这台机器是 qt6ct 配的 Breeze)。
     QApplication::setApplicationName(QStringLiteral("TatoTerm"));
     QApplication::setOrganizationName(QStringLiteral("TatoTerm"));
+#ifdef Q_OS_WIN
+    // OpenSSL 3 的 legacy provider：RDP 的 NLA/CredSSP 走 NTLM，NTLM 要 MD4，而 MD4
+    // 被挪进了 legacy provider。vcpkg 的 libcrypto 把它编成独立模块(bin/legacy.dll)，
+    // 不会从 exe 旁边自动加载，缺了它连只接受 NLA 的服务器会报 "no md4 support"。
+    // 打包时放进 exe 旁的 ossl-modules/(见 cmake/InstallWindows.cmake)，这里指过去；
+    // 用户自己设了 OPENSSL_MODULES 就不动。
+    if (!qEnvironmentVariableIsSet("OPENSSL_MODULES")) {
+        const QString osslModules =
+            QCoreApplication::applicationDirPath() + QStringLiteral("/ossl-modules");
+        if (QDir(osslModules).exists())
+            qputenv("OPENSSL_MODULES", osslModules.toUtf8());
+    }
+#endif
     // TATOTERM_VERSION_STR 是 CMakeLists.txt 的 project(VERSION) 转过来的编译期
     // 常量(见那边 target_compile_definitions())，关于页(SettingsAboutPage)
     // 显示的版本号跟这里是同一个来源，不会对不上。

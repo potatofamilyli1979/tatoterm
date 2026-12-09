@@ -131,7 +131,7 @@ private:
     void applyUserSettings(freerdp *instance, rdpSettings *settings);
     // 代理设置。**必须在 freerdp_connect() 之前调**，它决定传输层怎么建连接。
     void applyProxySettings(rdpSettings *settings);
-    void applySecuritySettings(rdpSettings *settings);
+    void applySecuritySettings(rdpSettings *settings, bool legacyTls);
     static BOOL handlePostConnect(freerdp *instance);
     // cliprdr 的回调（都是 FreeRDP worker 线程）：
     //   MonitorReady：服务端通道就绪，发布本机支持的文本格式；

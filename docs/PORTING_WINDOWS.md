@@ -203,8 +203,10 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
   常常就是 RSA 2048 + `sha1RSA`（实测某云电脑跳板机）。报出来是
   `ERRCONNECT_TLS_CONNECT_FAILED`，连证书确认弹窗都走不到；mstsc 走 Schannel 不看
   这套，于是"同一台服务器自带客户端能连、tatoterm 连不上"。`rdp/rdpworker.cpp`
-  里把 RDP 的 `TlsSecLevel` 降到 0 并放开套件列表解决，证书可不可信仍由程序自己的
-  TOFU 确认把关。
+  里首次用 FreeRDP/OpenSSL 默认 TLS 等级连接；只有明确报
+  `ERRCONNECT_TLS_CONNECT_FAILED` 时，销毁半初始化 context，用
+  `TlsSecLevel=0` + `ALL:@SECLEVEL=0` 重新建一个再连一次。证书可不可信仍由程序
+  自己的 TOFU 确认把关，不会所有连接一上来就降级。
 - **RDP 的 NLA 认证需要 OpenSSL 的 legacy provider**：OpenSSL 3 把 MD4 挪进了 legacy
   provider，而 vcpkg 把它编成独立模块 `bin/legacy.dll`，不像 Linux 发行版装到系统目录。
   打包时放进 exe 旁的 `ossl-modules/`，`main.cpp` 启动时把 `OPENSSL_MODULES` 指过去；

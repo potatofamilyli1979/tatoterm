@@ -4,6 +4,7 @@
 #include "remotedisplay/clipboardpolicy.h"
 
 #include <freerdp/channels/channels.h>
+#include <freerdp/error.h>
 #include <freerdp/channels/cliprdr.h>
 #include <QGuiApplication>
 
@@ -524,7 +525,7 @@ void RdpWorker::applyProxySettings(rdpSettings *settings)
 // Server 2003/XP 那个年代，或者关掉了 NLA 的机器），以及排查"到底卡在哪一层"。
 //
 // 强制某一档就是"只开它、关掉其余"，跟 xfreerdp 的 /sec:nla 语义一致。
-void RdpWorker::applySecuritySettings(rdpSettings *settings)
+void RdpWorker::applySecuritySettings(rdpSettings *settings, bool legacyTls)
 {
     const QString mode =
         QSettings().value(QStringLiteral("remoteDesktop/rdpSecurity"), QStringLiteral("auto")).toString();
@@ -538,15 +539,17 @@ void RdpWorker::applySecuritySettings(rdpSettings *settings)
     // 走传统 RDP 安全层时必须显式声明，否则库仍然按 TLS 那套准备。
     freerdp_settings_set_bool(settings, FreeRDP_UseRdpSecurityLayer, mode == QStringLiteral("rdp"));
 
-    // TLS 兼容性：Windows 主机自签的 RDP 证书常常还是 **SHA-1 签名**的(实测这台云
-    // 电脑跳板机就是 RSA 2048 + sha1RSA)，OpenSSL 3 默认安全等级会直接拒掉这种证书，
-    // 握手在对端看来就是 ERRCONNECT_TLS_CONNECT_FAILED，连证书确认弹窗都到不了。
-    // mstsc/Schannel 不管这一套，所以同一台服务器 Windows 自带客户端能连。
+    // TLS 兼容性只作为**失败后的第二次尝试**：Windows 主机自签的 RDP 证书
+    // 常常还是 SHA-1 签名的，OpenSSL 3 默认安全等级会拒掉；首次失败后
+    // run() 会重建 context，用 legacyTls=true 再连一次。首次连接保持
+    // FreeRDP 默认（SECLEVEL_112BIT），不能一上来就全局降级。
     //
-    // 这里把 RDP 的 TLS 安全等级降到 0 并放开套件列表；证书可不可信仍然由上面的
-    // 证书确认(TOFU + 变更强提示)把关，不依赖 OpenSSL 的链校验。
-    freerdp_settings_set_uint32(settings, FreeRDP_TlsSecLevel, 0);
-    freerdp_settings_set_string(settings, FreeRDP_AllowedTlsCiphers, "ALL:@SECLEVEL=0");
+    // 兼容模式下证书可不可信仍由上面的证书确认(TOFU + 变更强提示)把关，
+    // 不依赖 OpenSSL 的链校验。
+    if (legacyTls) {
+        freerdp_settings_set_uint32(settings, FreeRDP_TlsSecLevel, 0);
+        freerdp_settings_set_string(settings, FreeRDP_AllowedTlsCiphers, "ALL:@SECLEVEL=0");
+    }
 }
 
 BOOL RdpWorker::handlePreConnect(freerdp *instance)
@@ -731,89 +734,123 @@ BOOL RdpWorker::handlePointerSetDefault(rdpContext *context)
 
 void RdpWorker::run()
 {
-    // 走官方的客户端 context 建法。手工 freerdp_new()+freerdp_context_new()
-    // 那条路会让公共客户端层整个失效，见上面 RdpClientContext 的注释。
-    RDP_CLIENT_ENTRY_POINTS entryPoints = {};
-    entryPoints.Size = sizeof(entryPoints);
-    entryPoints.Version = RDP_CLIENT_INTERFACE_VERSION;
-    entryPoints.ContextSize = sizeof(RdpClientContext);
-    rdpContext *context = freerdp_client_context_new(&entryPoints);
-    if (context == nullptr) {
-        emit errorOccurred(tr("初始化 FreeRDP 连接上下文失败"));
-        emit disconnected();
-        return;
+    freerdp *instance = nullptr;
+    rdpContext *context = nullptr;
+    UINT32 connectError = 0;
+
+    // 连接尝试封装成 lambda：首次用 FreeRDP/OpenSSL 的默认 TLS 安全等级；
+    // 只有明确报 TLS 握手失败时，才销毁这个半初始化 context，用兼容等级
+    // （SHA-1 证书/旧套件）重新建一个。不能在同一 context 上直接 freerdp_connect()
+    // 重试，失败的 TLS 状态会残留。
+    const auto connectOnce = [this, &instance, &context, &connectError](bool legacyTls) -> bool {
+
+        // 走官方的客户端 context 建法。手工 freerdp_new()+freerdp_context_new()
+        // 那条路会让公共客户端层整个失效，见上面 RdpClientContext 的注释。
+        RDP_CLIENT_ENTRY_POINTS entryPoints = {};
+        entryPoints.Size = sizeof(entryPoints);
+        entryPoints.Version = RDP_CLIENT_INTERFACE_VERSION;
+        entryPoints.ContextSize = sizeof(RdpClientContext);
+        context = freerdp_client_context_new(&entryPoints);
+        if (context == nullptr) {
+            connectError = ERRCONNECT_CONNECT_UNDEFINED;
+            return false;
+        }
+        instance = context->instance;
+
+        auto *clientContext = reinterpret_cast<RdpClientContext *>(context);
+        clientContext->worker = this;
+        m_context.store(context);
+
+        // 指针(鼠标光标)形状——见文件顶部 RdpPointerInstance 的注释。size 字段
+        // 决定 Pointer_Alloc() 实际分配的字节数，必须填 RdpPointerInstance 的
+        // 大小(不是 rdpPointer 自己的)，不然 New/Set/Free 回调里的强转会越界
+        // 访问 image 那个额外字段。graphics 在 freerdp_context_new() 时就已经
+        // 分配好，不需要等到 PostConnect。
+        rdpPointer pointerPrototype = {};
+        pointerPrototype.size = sizeof(RdpPointerInstance);
+        pointerPrototype.New = &RdpWorker::handlePointerNew;
+        pointerPrototype.Free = &RdpWorker::handlePointerFree;
+        pointerPrototype.Set = &RdpWorker::handlePointerSet;
+        pointerPrototype.SetNull = &RdpWorker::handlePointerSetNull;
+        pointerPrototype.SetDefault = &RdpWorker::handlePointerSetDefault;
+        graphics_register_pointer(context->graphics, &pointerPrototype);
+
+        rdpSettings *settings = context->settings;
+        const QByteArray hostUtf8 = m_params.host.toUtf8();
+        freerdp_settings_set_string(settings, FreeRDP_ServerHostname, hostUtf8.constData());
+        freerdp_settings_set_uint32(settings, FreeRDP_ServerPort, m_params.port);
+        if (!m_params.username.isEmpty())
+            freerdp_settings_set_string(settings, FreeRDP_Username, m_params.username.toUtf8().constData());
+        if (!m_params.domain.isEmpty())
+            freerdp_settings_set_string(settings, FreeRDP_Domain, m_params.domain.toUtf8().constData());
+        if (!m_params.password.isEmpty())
+            freerdp_settings_set_string(settings, FreeRDP_Password, m_params.password.toUtf8().constData());
+        freerdp_settings_set_uint32(settings, FreeRDP_DesktopWidth,
+                                     static_cast<UINT32>(m_params.desktopWidth > 0 ? m_params.desktopWidth : 1280));
+        freerdp_settings_set_uint32(
+            settings, FreeRDP_DesktopHeight, static_cast<UINT32>(m_params.desktopHeight > 0 ? m_params.desktopHeight : 800));
+        // 设置页"远程桌面 · RDP · 色深"——全局默认，不是每条连接单独配(那需要
+        // ConnectionProfile::protocolOptions 真的被读取，这一轮没做，见
+        // docs/ARCHITECTURE.md 远程桌面页那一条的说明)。直接在这个 worker
+        // 线程里现读 QSettings(新建一个局部 QSettings 实例，线程安全)，不用
+        // 为了传一个 int 把 RdpConnectParams/RdpClient::ConnectParams 两层
+        // struct 都加一个字段。
+        const int colorDepth = QSettings().value(QStringLiteral("remoteDesktop/rdpColorDepth"), 32).toInt();
+        freerdp_settings_set_uint32(settings, FreeRDP_ColorDepth,
+                                     static_cast<UINT32>(colorDepth == 16 ? 16 : 32));
+        freerdp_settings_set_bool(settings, FreeRDP_SoftwareGdi, TRUE);
+        applySecuritySettings(settings, legacyTls);
+
+        applyUserSettings(instance, settings);
+        applyProxySettings(settings);
+        m_settingsHandle.store(settings);
+
+        // GFX/音频/剪贴板这些通道连上时要做各自的初始化。FreeRDP 自带的这对
+        // 处理函数把 rdpgfx→gdi_graphics_pipeline_init() 那套全包了，自己写一遍
+        // 没有意义。**必须在 freerdp_connect() 之前订阅**。
+        PubSub_SubscribeChannelConnected(instance->context->pubSub,
+                                          freerdp_client_OnChannelConnectedEventHandler);
+        // 自己的订阅要在 FreeRDP 公共处理之前/之后都行，PubSub 会全部回调；
+        // cliprdr 的 CliprdrClientContext 只在 ChannelConnected 事件里拿得到。
+        PubSub_SubscribeChannelConnected(instance->context->pubSub, &RdpWorker::handleChannelConnected);
+        // 试过再挂一个自己的订阅者打日志，**它一次都不触发**（FreeRDP 自己那个
+        // 显然在工作，否则 GFX 画面根本出不来）。不留一个不工作的钩子在这儿。
+        PubSub_SubscribeChannelDisconnected(instance->context->pubSub,
+                                             freerdp_client_OnChannelDisconnectedEventHandler);
+
+        instance->PreConnect = &RdpWorker::handlePreConnect;
+        instance->PostConnect = &RdpWorker::handlePostConnect;
+        instance->VerifyCertificateEx = &RdpWorker::handleVerifyCertificateEx;
+
+        if (!freerdp_connect(instance)) {
+            connectError = freerdp_get_last_error(instance->context);
+            return false;
+        }
+        connectError = 0;
+        return true;
+    };
+
+    bool connectSucceeded = connectOnce(false);
+    const UINT32 firstError = connectError;
+    if (!connectSucceeded && firstError == ERRCONNECT_TLS_CONNECT_FAILED && !m_stopRequested.load()) {
+        qInfo() << "[rdpworker] 首次 TLS 握手失败，使用兼容 TLS 等级重试";
+        m_cliprdr.store(nullptr);
+        m_settingsHandle.store(nullptr);
+        m_context.store(nullptr);
+        if (context != nullptr) {
+            freerdp_client_context_free(context);
+            context = nullptr;
+        }
+        instance = nullptr;
+        connectError = 0;
+        connectSucceeded = connectOnce(true);
+        if (connectSucceeded)
+            qInfo() << "[rdpworker] 兼容 TLS 重试成功";
     }
-    freerdp *instance = context->instance;
 
-    auto *clientContext = reinterpret_cast<RdpClientContext *>(context);
-    clientContext->worker = this;
-    m_context.store(context);
-
-    // 指针(鼠标光标)形状——见文件顶部 RdpPointerInstance 的注释。size 字段
-    // 决定 Pointer_Alloc() 实际分配的字节数，必须填 RdpPointerInstance 的
-    // 大小(不是 rdpPointer 自己的)，不然 New/Set/Free 回调里的强转会越界
-    // 访问 image 那个额外字段。graphics 在 freerdp_context_new() 时就已经
-    // 分配好，不需要等到 PostConnect。
-    rdpPointer pointerPrototype = {};
-    pointerPrototype.size = sizeof(RdpPointerInstance);
-    pointerPrototype.New = &RdpWorker::handlePointerNew;
-    pointerPrototype.Free = &RdpWorker::handlePointerFree;
-    pointerPrototype.Set = &RdpWorker::handlePointerSet;
-    pointerPrototype.SetNull = &RdpWorker::handlePointerSetNull;
-    pointerPrototype.SetDefault = &RdpWorker::handlePointerSetDefault;
-    graphics_register_pointer(context->graphics, &pointerPrototype);
-
-    rdpSettings *settings = context->settings;
-    const QByteArray hostUtf8 = m_params.host.toUtf8();
-    freerdp_settings_set_string(settings, FreeRDP_ServerHostname, hostUtf8.constData());
-    freerdp_settings_set_uint32(settings, FreeRDP_ServerPort, m_params.port);
-    if (!m_params.username.isEmpty())
-        freerdp_settings_set_string(settings, FreeRDP_Username, m_params.username.toUtf8().constData());
-    if (!m_params.domain.isEmpty())
-        freerdp_settings_set_string(settings, FreeRDP_Domain, m_params.domain.toUtf8().constData());
-    if (!m_params.password.isEmpty())
-        freerdp_settings_set_string(settings, FreeRDP_Password, m_params.password.toUtf8().constData());
-    freerdp_settings_set_uint32(settings, FreeRDP_DesktopWidth,
-                                 static_cast<UINT32>(m_params.desktopWidth > 0 ? m_params.desktopWidth : 1280));
-    freerdp_settings_set_uint32(
-        settings, FreeRDP_DesktopHeight, static_cast<UINT32>(m_params.desktopHeight > 0 ? m_params.desktopHeight : 800));
-    // 设置页"远程桌面 · RDP · 色深"——全局默认，不是每条连接单独配(那需要
-    // ConnectionProfile::protocolOptions 真的被读取，这一轮没做，见
-    // docs/ARCHITECTURE.md 远程桌面页那一条的说明)。直接在这个 worker
-    // 线程里现读 QSettings(新建一个局部 QSettings 实例，线程安全)，不用
-    // 为了传一个 int 把 RdpConnectParams/RdpClient::ConnectParams 两层
-    // struct 都加一个字段。
-    const int colorDepth = QSettings().value(QStringLiteral("remoteDesktop/rdpColorDepth"), 32).toInt();
-    freerdp_settings_set_uint32(settings, FreeRDP_ColorDepth,
-                                 static_cast<UINT32>(colorDepth == 16 ? 16 : 32));
-    freerdp_settings_set_bool(settings, FreeRDP_SoftwareGdi, TRUE);
-    applySecuritySettings(settings);
-
-    applyUserSettings(instance, settings);
-    applyProxySettings(settings);
-    m_settingsHandle.store(settings);
-
-    // GFX/音频/剪贴板这些通道连上时要做各自的初始化。FreeRDP 自带的这对
-    // 处理函数把 rdpgfx→gdi_graphics_pipeline_init() 那套全包了，自己写一遍
-    // 没有意义。**必须在 freerdp_connect() 之前订阅**。
-    PubSub_SubscribeChannelConnected(instance->context->pubSub,
-                                      freerdp_client_OnChannelConnectedEventHandler);
-    // 自己的订阅要在 FreeRDP 公共处理之前/之后都行，PubSub 会全部回调；
-    // cliprdr 的 CliprdrClientContext 只在 ChannelConnected 事件里拿得到。
-    PubSub_SubscribeChannelConnected(instance->context->pubSub, &RdpWorker::handleChannelConnected);
-    // 试过再挂一个自己的订阅者打日志，**它一次都不触发**（FreeRDP 自己那个
-    // 显然在工作，否则 GFX 画面根本出不来）。不留一个不工作的钩子在这儿。
-    PubSub_SubscribeChannelDisconnected(instance->context->pubSub,
-                                         freerdp_client_OnChannelDisconnectedEventHandler);
-
-    instance->PreConnect = &RdpWorker::handlePreConnect;
-    instance->PostConnect = &RdpWorker::handlePostConnect;
-    instance->VerifyCertificateEx = &RdpWorker::handleVerifyCertificateEx;
-
-    if (!freerdp_connect(instance)) {
-        const UINT32 errorCode = freerdp_get_last_error(instance->context);
+    if (!connectSucceeded) {
         QString message = tr("连接失败：%1")
-                              .arg(QString::fromUtf8(freerdp_get_last_error_string(errorCode)));
+                              .arg(QString::fromUtf8(freerdp_get_last_error_string(connectError)));
         // 用户手动指定过安全层时，失败大概率就是那个选择造成的——直接点出来，
         // 别让人对着"协议协商失败"去猜。Windows 默认就是"仅允许 NLA 连接"，
         // 强制 TLS/RDP 打过去必然被拒（拿 sdl-freerdp /sec:tls 对照过，报的是
@@ -827,7 +864,8 @@ void RdpWorker::run()
         }
         emit errorOccurred(message);
         m_context.store(nullptr);
-        freerdp_client_context_free(context);
+        if (context != nullptr)
+            freerdp_client_context_free(context);
         emit disconnected();
         return;
     }

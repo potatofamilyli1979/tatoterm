@@ -126,6 +126,7 @@ jobs:
           APP=$(find /tmp/tatoterm-dmg -maxdepth 5 -name tatoterm -type f | head -1)
           test -n "$APP"
           test -x "$APP"
+          test -f "$(dirname "$APP")/../Resources/ossl-modules/legacy.dylib"
           plutil -lint "$(dirname "$APP")/../Info.plist"
           codesign -dv --verbose=2 "$APP" 2>&1 || true
           hdiutil detach /tmp/tatoterm-dmg

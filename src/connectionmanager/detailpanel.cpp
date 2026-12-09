@@ -64,9 +64,11 @@ DetailPanel::DetailPanel(ProfileStore *store, QWidget *parent) : QWidget(parent)
     headerLayout->addWidget(m_title);
 
     m_address = new QLabel(header);
+    // 字体走 QSS 的 #DetailAddress(界面字体族链)，这里只留颜色。
+    m_address->setObjectName(QStringLiteral("DetailAddress"));
     theme::styleDynamic(m_address, [this]() {
         m_address->setStyleSheet(
-            QStringLiteral("font: 12px 'IBM Plex Mono'; color: %1;").arg(theme::cssRgba(theme::textAlpha(70))));
+            QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(70))));
     });
     headerLayout->addWidget(m_address);
 
@@ -180,7 +182,8 @@ void DetailPanel::addKeyValueRow(const QString &label, const QString &value)
     layout->addStretch(1);
 
     auto *valueWidget = new QLabel(value, row);
-    valueWidget->setStyleSheet(QStringLiteral("font: 12px 'IBM Plex Mono';"));
+    // 与左侧标签同一套界面字体(QSS #DetailValue)，不再用等宽字体。
+    valueWidget->setObjectName(QStringLiteral("DetailValue"));
     valueWidget->setWordWrap(true);
     valueWidget->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     layout->addWidget(valueWidget);

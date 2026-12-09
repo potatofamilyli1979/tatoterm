@@ -144,10 +144,18 @@ void FilterRow::paintEvent(QPaintEvent * /*event*/)
     const QColor fg = m_selected ? theme::bg() : theme::text();
     const int pad = theme::kSpace3();
 
+    // 计数和折叠箭头也走界面字体（以前是等宽），跟左栏其它文字一致；字号取
+    // 控件字体小两号。
+    QFont smallFont = font();
+    if (smallFont.pixelSize() > 0)
+        smallFont.setPixelSize(qMax(8, smallFont.pixelSize() - 2));
+    else
+        smallFont.setPointSizeF(qMax(6.0, smallFont.pointSizeF() - 1.0));
+
     int countWidth = 0;
     if (m_count >= 0) {
         const QString countText = QString::number(m_count);
-        QFont countFont = theme::monoFont(8);
+        QFont countFont = smallFont;
         const QFontMetrics cfm(countFont);
         countWidth = cfm.horizontalAdvance(countText);
         p.setFont(countFont);
@@ -157,7 +165,7 @@ void FilterRow::paintEvent(QPaintEvent * /*event*/)
     }
 
     if (m_collapsible) {
-        p.setFont(theme::monoFont(8));
+        p.setFont(smallFont);
         p.setPen(m_selected ? theme::bg() : theme::textAlpha(50));
         p.drawText(arrowRect(), Qt::AlignVCenter | Qt::AlignLeft, m_collapsed ? QStringLiteral("▸") : QStringLiteral("▾"));
     }

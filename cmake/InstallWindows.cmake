@@ -31,6 +31,7 @@ install(TARGETS tatoterm RUNTIME DESTINATION .)
 # SIL OFL 1.1 要求分发字体时带上版权声明和许可全文(同 Linux 的 doc 目录)。
 install(FILES ${CMAKE_SOURCE_DIR}/assets/fonts/OFL.txt
               ${CMAKE_SOURCE_DIR}/assets/fonts/OFL-GlowSans.txt
+              ${CMAKE_SOURCE_DIR}/assets/fonts/OFL-IBMPlexMono.txt
         DESTINATION licenses)
 foreach(_license LICENSE LICENSE.txt COPYING)
     if(EXISTS "${CMAKE_SOURCE_DIR}/${_license}")

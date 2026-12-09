@@ -149,6 +149,9 @@ QTabBar::close-button { image: url(:/icons/close.svg); width: 11px; height: 11px
   gridline-color: transparent;
   selection-background-color: #eef6ff;
   selection-color: #1d1f20;
+  /* 列表正文比上面的通用 13px 大一档：Windows 上内置压缩体在 13px 时笔画偏细、
+     观感发灰，14px 明显更完整。（左栏分组面板仍用 13px。） */
+  font-size: 14px;
 }
 #HostTable::item { padding: 7px; border-bottom: 1px solid rgba(29, 31, 32, 0.08); }
 #HostTable::item:selected { background: #eef6ff; color: #1d1f20; }
@@ -178,6 +181,18 @@ QHeaderView::section:hover { color: #1d1f20; }
 #DetailTitle {
   font-family: "Barlow Condensed", "Barlow", sans-serif;
   font-weight: 600; font-size: 20px;
+}
+
+/* 连接管理器里原来走等宽字体的几处（命中数、地址、详情值）——界面字体统一后
+   这几处跟周围的中文/标题字体对不上，改成和正文同一套族链（末尾的中文族由
+   applyFontFamilyOverride 补进来）。 */
+#HitCount {
+  font-family: "Barlow Condensed", "Barlow", "Noto Sans CJK SC", sans-serif;
+  font-size: 11px; letter-spacing: 1px;
+}
+#DetailAddress, #DetailValue {
+  font-family: "Barlow Condensed", "Barlow", "Noto Sans CJK SC", sans-serif;
+  font-size: 12px;
 }
 
 /* ── 状态栏（高 28）─────────────────────────────── */

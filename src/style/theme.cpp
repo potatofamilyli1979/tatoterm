@@ -10,6 +10,7 @@
 #include <QRegularExpression>
 #include <QFontDatabase>
 #include <QSettings>
+#include <QTimer>
 #include <QStyle>
 #include <QWidget>
 
@@ -156,6 +157,12 @@ void registerBundledFonts()
         ":/fonts/BarlowCondensed-Medium.ttf",
         ":/fonts/BarlowCondensed-SemiBold.ttf",
         ":/fonts/BarlowCondensed-Bold.ttf",
+        // 等宽字体：地址/端口/计时这类技术字段用。以前不随包，三平台各自回退到
+        // Consolas / DejaVu Sans Mono / Menlo，同一份界面字形不一致。
+        ":/fonts/IBMPlexMono-Regular.ttf",
+        ":/fonts/IBMPlexMono-Medium.ttf",
+        ":/fonts/IBMPlexMono-SemiBold.ttf",
+        ":/fonts/IBMPlexMono-Bold.ttf",
     };
     for (const char *file : kFiles) {
         if (QFontDatabase::addApplicationFont(QString::fromLatin1(file)) < 0)
@@ -290,9 +297,15 @@ QString cssRgba(const QColor &color)
 
 QFont monoFont(int pointSize)
 {
-    QFont f(QStringList{QStringLiteral("IBM Plex Mono"), QStringLiteral("Consolas"),
-                         QStringLiteral("DejaVu Sans Mono"), QStringLiteral("Menlo")},
-            qRound((pointSize + kFontSizeStep) * zoomFactor()));
+    QStringList families{QStringLiteral("IBM Plex Mono")};
+    // 等宽字体里没有汉字。接上随包中文那款，让这几列/状态栏里的汉字跟界面用同
+    // 一套字形；不接的话 Windows 落到雅黑、Linux 落到 Noto，跟其他部分对不上。
+    const QString cjk = bundledCjkFamilyFlag();
+    if (!cjk.isEmpty())
+        families << cjk;
+    families << QStringLiteral("Consolas") << QStringLiteral("DejaVu Sans Mono")
+             << QStringLiteral("Menlo");
+    QFont f(families, qRound((pointSize + kFontSizeStep) * zoomFactor()));
     f.setStyleHint(QFont::Monospace);
     return f;
 }
@@ -339,11 +352,15 @@ QString platformDefaultUiFontFamily()
 
 QString platformDefaultCjkFontFamily()
 {
-#ifdef Q_OS_WIN
-    return QStringLiteral("Microsoft YaHei UI");
-#else
+    // 三个平台一致：没有平台默认，汉字落到随包的 Glow Sans SC(压缩体)。
+    //
+    // Windows 这里以前返回 "Microsoft YaHei UI"——那是"DirectWrite 会把内置压缩体
+    // 横向拉伸"还没修好时的退路：字体链里雅黑排在前面，汉字就绕开了那款字体。
+    // 现在 cjkfontnormalizer 在 Windows 上会注册去掉 "Compressed" 字样、OS/2 宽度
+    // 改成 Normal 的副本，实测回退渲染的宽度比从 1.61 降到 1.00(见该文件顶部的
+    // 实测表)，已经没有理由再让 Windows 用一套和 Linux/macOS 不一样的中文字体。
+    // 想要雅黑的用户在设置 → 外观 → 中文字体里自己选即可。
     return QString();
-#endif
 }
 
 void paintHairlineBorder(QPainter &painter, const QRect &rect)
@@ -689,9 +706,13 @@ QString applyDocumentFontOverride(const QString &qss)
 // "IBM Plex Mono", monospace 结尾，也一并补上，效果一样。
 QString applyMonoFallbackOverride(const QString &qss)
 {
-#ifdef Q_OS_WIN
-    const QString cjk = effectiveCjkFontFamily();
-    QString replacement = QStringLiteral("\"IBM Plex Mono\", \"Consolas\", ");
+    // 等宽那条链里只有拉丁字体，汉字按平台各自回退（Windows 落到雅黑、Linux 落到
+    // Noto）。现在等宽字体随包分发、三平台字形一致了，这里把内置中文接在它后面，
+    // 让这几处的汉字也跟着统一；三平台都做，不再只改 Windows。
+    QString cjk = effectiveCjkFontFamily();
+    if (cjk.isEmpty())
+        cjk = defaultCjkFontFamily();
+    QString replacement = QStringLiteral("\"IBM Plex Mono\", ");
     if (!cjk.isEmpty())
         replacement += QStringLiteral("\"%1\", ").arg(cjk);
     replacement += QStringLiteral("monospace");
@@ -699,11 +720,62 @@ QString applyMonoFallbackOverride(const QString &qss)
     QString result = qss;
     result.replace(pattern, replacement);
     return result;
-#else
-    return qss;
-#endif
 }
 } // namespace
+
+#ifdef Q_OS_WIN
+namespace {
+// QSS 里凡是声明了 font-size/font-family 的控件，Qt 会**重新生成**一份 QFont，
+// 这份字体不继承 main.cpp 设在应用字体上的 PreferNoHinting / NoSubpixelAntialias。
+// 结果就是：同一个界面里，代码 setFont() 的地方是灰度抗锯齿，QSS 控件的文字却按
+// 像素网格 + ClearType 渲染，笔画边缘是硬台阶（列表正文、设置页左侧导航都踩过）。
+// 这里在控件 polish 之后把这两个设置补回去。
+void applyFontRendering(QWidget *widget)
+{
+    if (widget == nullptr)
+        return;
+    QFont f = widget->font();
+    if (f.hintingPreference() == QFont::PreferNoHinting
+        && (f.styleStrategy() & QFont::NoSubpixelAntialias)) {
+        return;
+    }
+    f.setHintingPreference(QFont::PreferNoHinting);
+    f.setStyleStrategy(QFont::StyleStrategy(f.styleStrategy() | QFont::NoSubpixelAntialias));
+    widget->setFont(f);
+}
+
+class FontRenderingFilter : public QObject
+{
+public:
+    using QObject::QObject;
+
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        // Polish 发生在 QSS 应用之后；再排到下一轮事件循环，保证不被这次 polish
+        // 里刚生成的字体覆盖回去。
+        if (event->type() == QEvent::Polish) {
+            if (auto *widget = qobject_cast<QWidget *>(watched)) {
+                QTimer::singleShot(0, widget, [widget]() { applyFontRendering(widget); });
+            }
+        }
+        return false;
+    }
+};
+} // namespace
+#endif
+
+void installFontRenderingFix(QApplication &app)
+{
+#ifdef Q_OS_WIN
+    static bool installed = false;
+    if (installed)
+        return;
+    installed = true;
+    app.installEventFilter(new FontRenderingFilter(&app));
+#else
+    Q_UNUSED(app);
+#endif
+}
 
 void applyStyleSheet(QApplication &app)
 {
@@ -725,6 +797,11 @@ void applyStyleSheet(QApplication &app)
             qss += readResourceFile(QStringLiteral(":/qss/tatoterm-dark.qss"));
         app.setStyleSheet(
             applyMonoFallbackOverride(applyDocumentFontOverride(applyFontFamilyOverride(applyZoomToFontSizes(qss)))));
+#ifdef Q_OS_WIN
+        // setStyleSheet() 会让所有控件重新 polish，字体也跟着重生成；这里立刻修一遍。
+        for (QWidget *widget : QApplication::allWidgets())
+            applyFontRendering(widget);
+#endif
     };
     rebuild();
     QObject::connect(&watcher, &ColorSchemeWatcher::darkChanged, &app, [rebuild](bool) { rebuild(); });

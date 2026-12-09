@@ -87,6 +87,16 @@ public:
     void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
     {
         QStyleOptionViewItem opt = option;
+#ifdef Q_OS_WIN
+        // 列表项的字体是 QSS 里按字号建的，不继承 main.cpp 给应用字体设的
+        // PreferNoHinting——于是同样一款内置压缩体，只有列表这里是"对齐像素网格"
+        // 的渲染，边缘是锯齿；界面其它地方都是平滑的。这里在绘制时显式覆盖。
+        opt.font.setHintingPreference(QFont::PreferNoHinting);
+        // 光关 hinting 还不够：DirectWrite 仍会走 ClearType 子像素，字形边缘带
+        // 蓝/橙色边，看起来"锯齿"。其它控件是灰度抗锯齿，只有列表项这里不一样。
+        opt.font.setStyleStrategy(QFont::StyleStrategy(opt.font.styleStrategy()
+                                                       | QFont::NoSubpixelAntialias));
+#endif
         // 悬停高亮的优先级比选中态低——选中的行已经有 accent 底色了，
         // 不需要再叠一层，叠了反而会让选中行看起来颜色不对。
         if (index.row() == m_hoverRow && !(opt.state & QStyle::State_Selected))
@@ -171,10 +181,11 @@ HostListView::HostListView(ProfileStore *store, QWidget *parent) : QWidget(paren
 
     auto *hitRow = new QHBoxLayout();
     m_hitCountLabel = new QLabel(toolbar);
+    // 字体走 QSS 的 #HitCount(界面字体族链)，这里只留随主题变的颜色。
+    m_hitCountLabel->setObjectName(QStringLiteral("HitCount"));
     theme::styleDynamic(m_hitCountLabel, [this]() {
         m_hitCountLabel->setStyleSheet(
-            QStringLiteral("font: 11px 'IBM Plex Mono'; letter-spacing: 1px; color: %1;")
-                .arg(theme::cssRgba(theme::textAlpha(55))));
+            QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(55))));
     });
     hitRow->addWidget(m_hitCountLabel);
     hitRow->addStretch(1);
@@ -628,12 +639,12 @@ void HostListView::rebuildTable(qint64 selectProfileId)
         m_table->setItem(row, 2, new QTableWidgetItem(p.name));
 
         auto *protoItem = new QTableWidgetItem(connectionProtocolCode(p.protocol).toUpper());
-        protoItem->setFont(theme::monoFont(9));
         protoItem->setTextAlignment(Qt::AlignVCenter | Qt::AlignLeft);
         m_table->setItem(row, 3, protoItem);
 
+        // 地址列跟列表其余列用同一款界面字体：以前走 monoFont()，纯数字英文时
+        // 只是"等宽"，一旦跟相邻的中文列（分组/状态）排在一起就显得是另一套字体。
         auto *addressItem = new QTableWidgetItem(formatAddress(p));
-        addressItem->setFont(theme::monoFont(9));
         m_table->setItem(row, 4, addressItem);
 
         m_table->setItem(row, 5, new QTableWidgetItem(groupNames.value(p.groupId)));
@@ -644,7 +655,6 @@ void HostListView::rebuildTable(qint64 selectProfileId)
             statusItem->setForeground(theme::accent700());
         } else {
             statusItem = new QTableWidgetItem(formatRelativeTime(p.lastConnectedAt));
-            statusItem->setFont(theme::monoFont(9));
         }
         statusItem->setTextAlignment(Qt::AlignVCenter | Qt::AlignRight);
         m_table->setItem(row, 6, statusItem);

@@ -4,6 +4,13 @@
         <file alias="BarlowCondensed-Medium.ttf">fonts/BarlowCondensed-Medium.ttf</file>
         <file alias="BarlowCondensed-SemiBold.ttf">fonts/BarlowCondensed-SemiBold.ttf</file>
         <file alias="BarlowCondensed-Bold.ttf">fonts/BarlowCondensed-Bold.ttf</file>
+        <!-- IBM Plex Mono：设计稿里"地址/端口/计时"这类技术字段用的等宽字体。
+             以前没随包，各平台各自回退（Windows→Consolas、Linux→DejaVu、
+             macOS→Menlo），同一份界面在三个平台字形不一致；现在随包带上。 -->
+        <file alias="IBMPlexMono-Regular.ttf">fonts/IBMPlexMono-Regular.ttf</file>
+        <file alias="IBMPlexMono-Medium.ttf">fonts/IBMPlexMono-Medium.ttf</file>
+        <file alias="IBMPlexMono-SemiBold.ttf">fonts/IBMPlexMono-SemiBold.ttf</file>
+        <file alias="IBMPlexMono-Bold.ttf">fonts/IBMPlexMono-Bold.ttf</file>
         <!-- 中文字体（未来荧黑 / Glow Sans SC，压缩字形），8.9MB，**不压缩**。
              试过两种压缩，结论都是不值得：
              * zstd：这个 Qt 构建的 rcc 里被关掉了（rcc help 里有 no-zstd 那个开关），

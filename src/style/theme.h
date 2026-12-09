@@ -328,6 +328,10 @@ void applyBasePalette(QApplication &app);
 // 不能只调这一个——见上面那个函数的注释。
 void applyStyleSheet(QApplication &app);
 
+// Windows：QSS 生成的字体会丢掉 hinting/抗锯齿设置，polish 后统一补回去。
+// 必须在 applyStyleSheet() 之后调用一次；之后新建的控件由事件过滤器兜住。
+void installFontRenderingFix(QApplication &app);
+
 // 让 bg()/surface()/text() 这几个函数知道"现在是深色还是浅色"——跟
 // applyBasePalette()/applyStyleSheet() 一样订阅同一个共享的
 // ColorSchemeWatcher，变化时除了记下新状态，还会把应用内所有 widget

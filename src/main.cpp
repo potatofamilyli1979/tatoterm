@@ -129,6 +129,7 @@ int main(int argc, char *argv[])
     new FocusRingController(&app);
     theme::applyBasePalette(app);
     theme::applyStyleSheet(app);
+    theme::installFontRenderingFix(app);
 
     // CI/打包冒烟：只初始化 QApplication + 主题/翻译，不建窗口、不连托盘、
     // 不碰数据库，打印版本和平台后退出。macOS runner 用它验证 .app 真的能

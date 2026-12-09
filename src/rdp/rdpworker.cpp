@@ -832,7 +832,13 @@ void RdpWorker::run()
 
     bool connectSucceeded = connectOnce(false);
     const UINT32 firstError = connectError;
-    if (!connectSucceeded && firstError == ERRCONNECT_TLS_CONNECT_FAILED && !m_stopRequested.load()) {
+    qInfo() << "[rdpworker] 首次连接失败码" << firstError;
+    // freerdp_get_last_error() 返回的是 MAKE_FREERDP_ERROR(CONNECT, ...) 的完整
+    // 编码，不是裸的 ERRCONNECT_TLS_CONNECT_FAILED(8)——拿 8 去比较永远不相等。
+    // 两个都接住，兼容不同 FreeRDP 版本/调用路径。
+    const bool tlsFailure = firstError == FREERDP_ERROR_TLS_CONNECT_FAILED
+                            || firstError == ERRCONNECT_TLS_CONNECT_FAILED;
+    if (!connectSucceeded && tlsFailure && !m_stopRequested.load()) {
         qInfo() << "[rdpworker] 首次 TLS 握手失败，使用兼容 TLS 等级重试";
         m_cliprdr.store(nullptr);
         m_settingsHandle.store(nullptr);

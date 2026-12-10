@@ -1,7 +1,8 @@
 # macOS 移植与发布
 
 macOS 的构建/打包已有 GitHub Actions（`.github/workflows/build-macos.yml`，
-Intel/Apple Silicon 双架构）；签名、公证、菜单栏和自动更新仍在补。
+Intel/Apple Silicon 双架构）；菜单栏、⌘ 快捷键和开机自启已在真实 Mac 上验证。
+签名/公证、应用内自动更新和 SPICE 仍未完成。
 
 ## 已有
 
@@ -24,16 +25,18 @@ Intel/Apple Silicon 双架构）；签名、公证、菜单栏和自动更新仍
 - **原生菜单栏**：`app/platformmenu.*` 定义应用菜单（About/Preferences/Quit）、
   文件（新建本地终端/关闭当前标签页）、显示（命令面板/全屏）、窗口
   （最小化/缩放）；`SessionWindow` 在 `Q_OS_MACOS` 下挂到 QMenuBar，应用
-  菜单用 QAction 的 About/Preferences/QuitRole。动作清单有单测；**实际菜单栏
-  仍需 macOS 实机确认**。
+  菜单用 QAction 的 About/Preferences/QuitRole。动作清单有单测。**已在真实
+  Mac 上验证菜单栏、⌘ 快捷键和开机自启。**
 
 ## 构建验证记录
 
 2026-12-06 通过 GitHub Actions（run `47636951004`，workflow_dispatch）在
 `macos-15` / `macos-15-intel` 两个 runner 上编译成功并产出 dmg，**未签名
 （ad-hoc）**；同一次修掉了 clang 下终端搜索选区的 `int` 窄化编译错误
-（`4a17d58`）。这证明 macOS 分支（包括菜单栏、LaunchAgent 代码）能编译、
-macdeployqt 能出包，但不等于已做运行时验收。
+（`4a17d58`）。
+
+2026-12-10 用户已在真实 Mac 上验证基本运行、菜单栏、⌘ 快捷键和开机自启；
+仍使用未签名 dmg。这不等同于签名/公证或自动更新完成。
 
 ## 签名 + 公证（需要 GitHub Secrets）
 
@@ -62,6 +65,8 @@ Actions 日志，重点确认 `codesign --verify` 和 `stapler validate` 都通�
   后再用其它方式处理（当前没有 UI 入口）。
 - **应用内自动更新**：`UpdateService::installKind()` 在 macOS 返回
   Unsupported，升级窗口只给 dmg 下载地址；没有挂载 dmg/替换 .app。
+- **SPICE**：macOS workflow 目前 `TATOTERM_WITH_SPICE=OFF`，只构建 RDP/VNC；
+  需要在后续版本补依赖、打包和实机验证。
 - **Gatekeeper 首次启动**：依赖公证；未公证的包用户要右键打开。
 - **USB/硬件密钥**：与安全项同一个 libssh agent 限制，见
   ARCHITECTURE 第 19 节。

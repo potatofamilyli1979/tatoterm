@@ -196,8 +196,11 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
   两个平台共用的位置。本分支没有改 Linux 代码。
 - **打包**：AppImage/deb 那套（`cmake/Install.cmake`）整份只对 Linux 成立，`CMakeLists.txt` 里按
   平台分开。Windows 侧已有**便携版 zip**（`cmake/InstallWindows.cmake` + `packaging/windows/package.ps1`，
-  见第 8 节与 `packaging/windows/README.md`）。**还没做**：安装器（快捷方式、卸载项）、代码签名、
-  在线升级（服务端只有 `linux-x86_64` 平台）、UsbDk 随包。
+  见第 8 节与 `packaging/windows/README.md`）和 **Inno Setup 安装器**（快捷方式、卸载项、可选桌面图标）。
+  服务端已有 `windows-x86_64` + `exe` 平台，安装版客户端支持在线升级。2026-12-10 用户已在 Windows
+  实机走通「应用内下载 → 关闭当前 app → 运行安装器」流程。
+  **还没做**：Authenticode 代码签名（等证书）、UsbDk 随包（计划做成安装器可选组件、默认不装）、
+  WSL / Windows Terminal 集成、SPICE 音频。
 - **RDP 连 SHA-1 自签证书的服务器会卡在 TLS**：Windows 上 FreeRDP 用的是 vcpkg 的
   OpenSSL 3，默认安全等级拒收 SHA-1 签名的证书——而 Windows 主机自签的 RDP 证书
   常常就是 RSA 2048 + `sha1RSA`（实测某云电脑跳板机）。报出来是
@@ -383,17 +386,19 @@ python packaging\windows\sign_authenticode.py --signtool signtool.exe `
 
 ## 发布前验收清单（Windows 实机）
 
-当前仓库里已有 Inno Setup 安装器、在线升级/Ed25519 验签和便携版打包；下面几项
-**没有在干净的 Windows 实机上由本轮验证**，发布前必须逐项过：
+当前仓库里已有 Inno Setup 安装器、在线升级/Ed25519 验签和便携版打包。
+2026-12-10 用户已在 Windows 实机走通安装/升级流程：
 
-1. 干净 Windows 10/11（无 VS/Qt/vcpkg）用 `setup.exe` 安装，开始菜单/桌面
-   快捷方式、卸载项正常；覆盖升级后旧 DLL/插件不残留（`InstallDelete`）。
-2. 安装器升级：从上一版安装 → 程序内检查更新 → 下载 → Ed25519 验签 →
-   `/SILENT /CLOSEAPPLICATIONS /RELAUNCH=1` 安装 → 重新启动，版本号更新。
-3. Authenticode：用 CA 证书 `signtool sign /fd SHA256 /tr <RFC3161>` 签
+1. [x] 干净 Windows 用 `setup.exe` 安装，开始菜单/桌面快捷方式、卸载项正常；
+   覆盖升级后旧 DLL/插件不残留（`InstallDelete`）。
+2. [x] 安装器升级：程序内检查更新 → 下载 → Ed25519 验签 → 关闭当前 app →
+   运行安装包 → 重新打开，版本号更新。当前接受这个交互，不要求完全静默。
+3. [ ] Authenticode：用 CA 证书 `signtool sign /fd SHA256 /tr <RFC3161>` 签
    `tatoterm.exe` 和 `setup.exe`，再跑 `sign-release.py sign`（顺序不能反）；
-   SmartScreen/UAC 发布者名正确。
-4. 开机自启：设置里开启 → 注销/登录 → 托盘启动且不弹主窗口；卸载后
+   SmartScreen/UAC 发布者名正确。**暂不做，等证书。**
+4. [ ] 开机自启：设置里开启 → 注销/登录 → 托盘启动且不弹主窗口；卸载后
    `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `TatoTerm`
    值被清理。
-5. WSL / Windows Terminal 集成尚未实现（P2 范围里列为待做，不在本轮）。
+5. [ ] WSL / Windows Terminal 集成尚未实现（P2 范围里列为待做）。
+6. [ ] UsbDk 随包：安装器提供可选组件、默认不安装；供 SPICE USB 重定向。
+7. [ ] Windows SPICE 音频：接 GStreamer 播放/录音并验证。

@@ -64,6 +64,8 @@ TatoTerm 把这些收进一个窗口，并且尽量复用**你已经有的那条
 
 - **RDP**（FreeRDP 3）、**VNC**（libvncclient）、**SPICE**（spice-gtk）；
 - 缩放模式、键鼠抓取、全屏、分辨率适配；
+- RDP 文本剪贴板（cliprdr），以及 Wayland/老服务端下的「粘贴本机文本」手动兜底；
+  文件、图片、HTML 剪贴板尚未支持；
 - SPICE 额外支持剪贴板、USB 重定向、目录映射；
 - 连接失败/断开在会话内提示原因，不弹全局对话框。
 
@@ -92,8 +94,8 @@ TatoTerm 把这些收进一个窗口，并且尽量复用**你已经有的那条
 ## 安装
 
 - **Linux**：deb 包 / AppImage（用 `packaging/` 下的脚本构建）；
-- **macOS**：x86_64 / arm64 的 dmg，见 Releases（GitHub Actions 构建；未签名，首次打开需右键 →「打开」）；
-- **Windows**：x64 安装器（由 Windows 构建机产出）。
+- **macOS**：x86_64 / arm64 的 dmg，见 Releases（GitHub Actions 构建；菜单栏/⌘ 快捷键/开机自启已在真实 Mac 验证；未签名，首次打开需右键 →「打开」）；
+- **Windows**：x64 安装器（由 Windows 构建机产出；安装版支持应用内下载后运行安装包升级）。
 
 系统依赖（Linux）：Qt 6、libssh、FreeRDP 3、libvncclient、spice-client-glib、qtkeychain、
 libsecret 等；打包脚本见 `packaging/`。
@@ -144,15 +146,17 @@ design/           UI 设计稿与设计系统
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)——技术选型、目录结构、实现记录
 - [`docs/SERVER_ARCHITECTURE.md`](docs/SERVER_ARCHITECTURE.md)——同步协议与数据模型
 - [`docs/REMOTE_ASSIST.md`](docs/REMOTE_ASSIST.md)——远程协助
+- [`docs/PORTING_MACOS.md`](docs/PORTING_MACOS.md)——macOS 移植
 - [`docs/PORTING_WINDOWS.md`](docs/PORTING_WINDOWS.md)——Windows 移植
 - [`tools/unit-tests/README.md`](tools/unit-tests/README.md)——单元测试清单
 
 ## 已知限制
 
-- Windows 版本仍在移植，暂未发布安装包；
-- AI 套件部署（自然语言生成部署计划）在规划中，当前只有 AI 对话/解释；
+- macOS 包未签名/未公证，首次打开需右键 →「打开」；应用内自动更新尚未实现，macOS 版暂不包含 SPICE；
+- Windows 安装器未做 Authenticode 代码签名，首次运行可能提示「未知发布者」；UsbDk 尚未随包，SPICE 音频尚未接通；
 - AI 助手需要自备 API key；
-- RDP 的剪贴板共享尚未实现（SPICE/VNC 支持）。
+- RDP 剪贴板只支持文本；普通 Ctrl+V 在 Windows Server 2008/Wayland 下可能不可用，请用悬浮工具栏「粘贴本机文本」；
+- FIDO2/SK 硬件密钥认证仍受 libssh agent 后端限制；SSH agent forwarding 的开关尚未接通。
 
 ## TODO / 路线图
 
@@ -175,7 +179,23 @@ design/           UI 设计稿与设计系统
 - [x] P1 全局命令面板
 - [x] P2 会话录制与审计导出
 - [x] P2 团队共享运行手册/片段
-- [ ] P2 硬件密钥 / FIDO2、指纹变更强提示
-- [ ] P2 macOS 补齐：签名公证、自动更新、Cmd 快捷键
-- [ ] P2 Windows 补齐：代码签名、WSL/Terminal 集成
+- [x] P2 指纹变更强提示、密钥口令统一管理
+- [ ] P2 手机验证器 / 蓝牙触摸确认（替代暂无设备的 FIDO2）
+- [ ] P2 macOS 补齐：签名公证、自动更新（暂缓）；Cmd 快捷键/菜单栏/开机自启已实机验证；SPICE 待补
+- [ ] P2 Windows 补齐：Authenticode（暂缓）、WSL/Terminal 集成；安装器/在线升级已实机验证
 - [x] P2 无障碍：屏幕阅读器、高对比度
+
+### 下一阶段 10 项 TODO
+
+按讨论顺序记录，详细背景和验收标准见 [`docs/ROADMAP.md`](docs/ROADMAP.md)；完成一项就更新这里。
+
+1. [ ] **macOS 签名/公证 + 自动更新**：暂缓，等 Apple 证书与正式分发安排。
+2. [ ] **Windows Authenticode + 干净 VM 升级验收**：干净 VM 升级流程已在 Windows 实机走通（应用内下载 → 退出 → 安装器）；证书暂缓，先保留未签名发布。
+3. [ ] **手机验证代替 FIDO2**：优先评估手机 TOTP（Google Authenticator 等）接入 SSH 键盘交互认证；手机蓝牙触摸确认需要配套手机端，工作量大、单列评估。
+4. [ ] **SSH agent forwarding**：接通 `ssh_channel_request_auth_agent()`，默认关闭、按会话启用；连接前明确警告“远端可借用本机 agent 的密钥”，并写进文档。
+5. [ ] **macOS SPICE**：打开构建开关、补依赖与打包验证。
+6. [ ] **RDP 文件/图片剪贴板**：在其它功能之后、签名公证之前排期；先做文件传输通道，再做图片/HTML。
+7. [ ] **Linux VNC CapsLock**：复现并修复锁键被重复转发的问题，补测试。
+8. [ ] **macOS 应用内自动更新**：挂载 dmg、替换 `.app`、签名校验与失败回滚，放在后面实现。
+9. [ ] **UsbDk 随包**：Windows 安装器提供可选组件，默认不安装，供 SPICE USB 重定向使用。
+10. [ ] **Windows SPICE 音频**：接 GStreamer 播放/录音，补齐打包插件与设备验证。

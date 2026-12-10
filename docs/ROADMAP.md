@@ -28,14 +28,32 @@
 
 - [x] **会话录制与审计导出**：asciinema 式录制，记录谁在何时执行了什么。
 - [x] **团队共享运行手册/片段**：操作类资产的共享入口（现在只有文档与终端协助）。
-- [ ] **硬件密钥 / FIDO2**、密钥口令统一管理、主机指纹变更强提示。
-- [ ] **macOS 补齐**：签名 + 公证、应用内自动更新、Cmd 快捷键/菜单栏/开机自启。
-- [ ] **Windows 补齐**：代码签名、WSL/Terminal 集成、安装器升级链路验证。
+- [x] **密钥口令统一管理、主机指纹变更强提示**。
+- [ ] **手机验证 / 蓝牙触摸确认**（FIDO2 暂时没有设备）：优先 TOTP 接入 SSH 键盘交互认证，手机蓝牙触摸确认单列评估。
+- [ ] **macOS 补齐**：签名/公证、自动更新（暂缓）；Cmd 快捷键、菜单栏、开机自启已实机验证；SPICE 待补。
+- [ ] **Windows 补齐**：Authenticode（暂缓）、WSL/Terminal 集成；安装器与在线升级已实机验证。
 - [x] **无障碍**：屏幕阅读器标签、高对比度主题。
+
+## 下一阶段 TODO（2026-12-10 记录）
+
+按当前讨论顺序排列；第 1、2、8 项是暂缓/后置项，不是立即开工项。
+
+1. [ ] **macOS 签名/公证 + 自动更新**：等 Apple 证书和正式分发安排；当前 Release 仍是 ad-hoc 未签名 dmg。
+2. [ ] **Windows Authenticode + 干净 VM 升级验收**：安装器/在线升级流程已在 Windows 实机验证（应用内下载 → 退出 → 运行安装器）；Authenticode 等证书，暂不阻塞发布。
+3. [ ] **手机验证代替 FIDO2**：优先评估手机 TOTP（Google Authenticator 等）作为 SSH 第二因素，走 `keyboard-interactive`；手机蓝牙触摸确认需要手机端配套，单独立项。
+4. [ ] **SSH agent forwarding**：接通 `ssh_channel_request_auth_agent()`；默认关闭、按会话开启，连接前警告“远端可借用本机 agent 中的密钥”，并写清吊销/最小权限建议。
+5. [ ] **macOS SPICE**：`TATOTERM_WITH_SPICE=ON`，补 Homebrew 依赖、打包与实机验证。
+6. [ ] **RDP 文件/图片剪贴板**：排在其它功能之后、签名/公证之前；文件通道优先，图片/HTML 后做，需处理旧版 Windows 服务端兼容。
+7. [ ] **Linux VNC CapsLock**：复现并修复 CapsLock 被重复转发/大小写错乱，补 X11 测试；Windows 已有同类修复可参考。
+8. [ ] **macOS 应用内自动更新**：dmg 挂载、`.app` 替换、签名校验、失败回滚；放在后续版本实现。
+9. [ ] **UsbDk 随包**：Windows 安装器提供可选组件，默认不安装；用于 SPICE USB 重定向，并在安装页说明驱动用途。
+10. [ ] **Windows SPICE 音频**：接 GStreamer 播放/录音，补插件打包与真实设备/服务端验证。
 
 ## 进展
 
 （完成一项后在这里追加日期、提交号、验证方式。）
+
+- 2026-12-10 · **README/路线图状态校正 + 下一阶段 TODO**：更新 Windows 安装器/在线升级、RDP 文本剪贴板、AI 部署已完成的状态；移除过期“Windows 未发布/AI 部署规划中/RDP 剪贴板未实现”描述；记录 10 项后续 TODO（macOS 签名暂缓、Windows Authenticode 暂缓、手机验证替代 FIDO2、SSH agent forwarding、macOS SPICE、RDP 文件/图片剪贴板、Linux VNC CapsLock、macOS 自动更新、UsbDk 可选安装、Windows SPICE 音频）。验证：文档审阅。
 
 - 2026-12-09 · **RDP NLA 的 OpenSSL legacy provider 跨平台化**：`app/opensslmodules.*` 按平台找自带 `ossl-modules`（Windows exe 旁、macOS `Contents/Resources`、Linux AppImage `usr/lib`），启动设置 `OPENSSL_MODULES`；macOS workflow 打包 `legacy.dylib` 并修正 libcrypto 依赖，AppImage 打包 `legacy.so`；Windows 原有 `InstallWindows.cmake` 继续。TLS SHA-1 兼容改成**失败后自动降级重试**：首次用默认安全等级，只在 `ERRCONNECT_TLS_CONNECT_FAILED` 时销毁 context、用 SECLEVEL=0 重建再连，不再全局降低所有连接。验证：`openssl_modules.cpp`、Linux 构建、macOS workflow。
 

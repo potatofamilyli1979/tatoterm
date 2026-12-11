@@ -416,6 +416,8 @@ add_executable(tatoterm
     src/app/shortcutcapturedialog.cpp
     src/app/sessionwindow.h
     src/app/sessionwindow.cpp
+    src/app/sshkeyboardinteractiveprompt.h
+    src/app/sshkeyboardinteractiveprompt.cpp
     src/app/autostart.h
     src/app/autostart.cpp
     src/app/shortcutdisplay.h

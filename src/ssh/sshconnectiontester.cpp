@@ -73,6 +73,7 @@ SshConnectionTester::SshConnectionTester(TestParams params, QObject *parent)
     // 静默丢弃（Qt 只在控制台打一行 warning），界面上表现为"点了没反应"。
     qRegisterMetaType<SshConnectionTester::LineLevel>("SshConnectionTester::LineLevel");
     qRegisterMetaType<SshConnectionTester::HostKeyStatus>("SshConnectionTester::HostKeyStatus");
+    qRegisterMetaType<QVector<int>>("QVector<int>");
 }
 
 SshConnectionTester::~SshConnectionTester()
@@ -97,6 +98,8 @@ void SshConnectionTester::requestStop()
     // 万一线程正卡在等待主机指纹确认上，也要能放行出去。
     m_hostKeyAnswered = true;
     m_hostKeyAccepted = false;
+    m_kbdAnswered = true;
+    m_kbdAccepted = false;
 }
 
 void SshConnectionTester::answerHostKey(bool accepted, bool remember)
@@ -104,6 +107,14 @@ void SshConnectionTester::answerHostKey(bool accepted, bool remember)
     m_hostKeyAccepted = accepted;
     m_hostKeyRemember = remember;
     m_hostKeyAnswered = true;
+}
+
+void SshConnectionTester::answerKeyboardInteractive(bool accepted, const QStringList &answers)
+{
+    QMutexLocker lock(&m_kbdMutex);
+    m_kbdAnswers = answers;
+    m_kbdAccepted = accepted;
+    m_kbdAnswered = true;
 }
 
 void SshConnectionTester::log(const QString &text, LineLevel level)
@@ -328,13 +339,77 @@ bool SshConnectionTester::authenticate(QString *error)
         log(tr("密码认证未通过：%1").arg(sshError(m_session)), LineLevel::Warning);
     }
 
-    // 键盘交互（很多 2FA 走这条）。这里只应答"不需要用户输入"的那种——真正
-    // 要当场输验证码的交互式提示没有 UI 配合，如实报失败而不是假装成功。
+    // 键盘交互（很多 TOTP/2FA 走这条）。和 SshWorker 一样把 prompts 交给
+    // GUI；已经保存过密码时自动填密码，只让用户输入验证码。
     step.restart();
     rc = ssh_userauth_kbdint(m_session, nullptr, nullptr);
     while (rc == SSH_AUTH_INFO) {
-        if (ssh_userauth_kbdint_getnprompts(m_session) > 0)
-            break;
+        const int promptCount = ssh_userauth_kbdint_getnprompts(m_session);
+        if (promptCount <= 0) {
+            rc = ssh_userauth_kbdint(m_session, nullptr, nullptr);
+            continue;
+        }
+        const char *nameUtf8 = ssh_userauth_kbdint_getname(m_session);
+        const char *instructionUtf8 = ssh_userauth_kbdint_getinstruction(m_session);
+        const QString name = nameUtf8 != nullptr ? QString::fromUtf8(nameUtf8) : QString();
+        const QString instruction =
+            instructionUtf8 != nullptr ? QString::fromUtf8(instructionUtf8) : QString();
+
+        QStringList prompts;
+        QVector<int> echoFlags;
+        QStringList answers(promptCount);
+        QStringList askPrompts;
+        QVector<int> askEchoFlags;
+        QVector<int> askIndexes;
+        for (int i = 0; i < promptCount; ++i) {
+            char echo = 0;
+            const char *prompt = ssh_userauth_kbdint_getprompt(m_session, i, &echo);
+            const QString text = QString::fromUtf8(prompt != nullptr ? prompt : "");
+            prompts.append(text);
+            echoFlags.append(echo != 0 ? 1 : 0);
+            if (!m_params.password.isEmpty() && text.contains(QStringLiteral("password"), Qt::CaseInsensitive)) {
+                answers[i] = m_params.password;
+            } else {
+                askPrompts.append(text);
+                askEchoFlags.append(echo != 0 ? 1 : 0);
+                askIndexes.append(i);
+            }
+        }
+        if (!askPrompts.isEmpty()) {
+            log(tr("服务器要求键盘交互认证（可能是 TOTP/2FA）：%1").arg(askPrompts.join(QStringLiteral(" / "))),
+                LineLevel::Warning);
+            {
+                QMutexLocker lock(&m_kbdMutex);
+                m_kbdAnswers.clear();
+                m_kbdAccepted = false;
+                m_kbdAnswered = false;
+            }
+            emit keyboardInteractivePrompt(name, instruction, askPrompts, askEchoFlags);
+            while (!m_kbdAnswered.load() && !m_stopRequested.load())
+                QThread::msleep(50);
+            if (!m_kbdAnswered.load() || !m_kbdAccepted.load()) {
+                *error = tr("用户取消了 SSH 验证");
+                return false;
+            }
+            QStringList askedAnswers;
+            {
+                QMutexLocker lock(&m_kbdMutex);
+                askedAnswers = m_kbdAnswers;
+            }
+            if (askedAnswers.size() != askPrompts.size()) {
+                *error = tr("SSH 验证应答数量不正确");
+                return false;
+            }
+            for (int j = 0; j < askIndexes.size(); ++j)
+                answers[askIndexes.at(j)] = askedAnswers.at(j);
+        }
+        for (int i = 0; i < promptCount; ++i) {
+            const QByteArray answer = answers.at(i).toUtf8();
+            if (ssh_userauth_kbdint_setanswer(m_session, i, answer.constData()) != SSH_OK) {
+                *error = tr("提交 SSH 验证应答失败：%1").arg(sshError(m_session));
+                return false;
+            }
+        }
         rc = ssh_userauth_kbdint(m_session, nullptr, nullptr);
     }
     if (rc == SSH_AUTH_SUCCESS) {

@@ -42,6 +42,8 @@ private:
     QColor statusColor(StatusKind kind) const;
     void showResult(bool ok, bool cancelled, const QString &summary);
     void confirmHostKey(SshConnectionTester::HostKeyStatus status, const QString &fingerprint);
+    void promptKeyboardInteractive(const QString &name, const QString &instruction,
+                                   const QStringList &prompts, const QVector<int> &echoFlags);
 
     SshConnectionTester::TestParams m_params;
     QPointer<SshConnectionTester> m_tester;

@@ -14,6 +14,7 @@
 
 #include <utility>
 
+#include "app/sshkeyboardinteractiveprompt.h"
 #include "style/theme.h"
 
 SshTestDialog::SshTestDialog(SshConnectionTester::TestParams params, QWidget *parent)
@@ -134,6 +135,8 @@ void SshTestDialog::startTest()
     // 在工作线程上直接执行，碰 GUI 是未定义行为，见 sshworker.h 里的警告。
     connect(m_tester, &SshConnectionTester::logLine, this, &SshTestDialog::appendLine);
     connect(m_tester, &SshConnectionTester::hostKeyConfirmationNeeded, this, &SshTestDialog::confirmHostKey);
+    connect(m_tester, &SshConnectionTester::keyboardInteractivePrompt, this,
+            &SshTestDialog::promptKeyboardInteractive);
     connect(m_tester, &SshConnectionTester::testFinished, this, &SshTestDialog::showResult);
     // 线程对象没有父对象：弹窗先关掉的情况下它也要能自己收尾，不能在跑着的时候
     // 被 delete。finished 是 QThread 自己的信号，跟上面的 testFinished 不是一回事。
@@ -238,4 +241,13 @@ void SshTestDialog::confirmHostKey(SshConnectionTester::HostKeyStatus status, co
     const bool accepted = reply == QMessageBox::Yes;
     if (m_tester != nullptr)
         m_tester->answerHostKey(accepted, accepted && status == SshConnectionTester::HostKeyStatus::Unknown);
+}
+
+void SshTestDialog::promptKeyboardInteractive(const QString &name, const QString &instruction,
+                                               const QStringList &prompts, const QVector<int> &echoFlags)
+{
+    QStringList answers;
+    const bool accepted = sshprompt::promptKeyboardInteractive(this, name, instruction, prompts, echoFlags, &answers);
+    if (m_tester != nullptr)
+        m_tester->answerKeyboardInteractive(accepted, accepted ? answers : QStringList());
 }

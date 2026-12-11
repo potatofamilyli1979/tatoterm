@@ -711,36 +711,55 @@ bool SshWorker::authenticate(QString *error)
             instructionUtf8 != nullptr ? QString::fromUtf8(instructionUtf8) : QString();
         QStringList prompts;
         QVector<int> echoFlags;
+        QStringList answers(promptCount);
+        QStringList askPrompts;
+        QVector<int> askEchoFlags;
+        QVector<int> askIndexes;
         for (int i = 0; i < promptCount; ++i) {
             char echo = 0;
             const char *prompt = ssh_userauth_kbdint_getprompt(m_session, i, &echo);
-            prompts.append(QString::fromUtf8(prompt != nullptr ? prompt : ""));
+            const QString text = QString::fromUtf8(prompt != nullptr ? prompt : "");
+            prompts.append(text);
             echoFlags.append(echo != 0 ? 1 : 0);
+            // 已经保存过密码时，PAM 的 "Password:" 不再重复问用户，只把
+            // TOTP/验证码等需要用户在场的 prompt 弹出来。密码为空时保留
+            // 原行为，密码框和验证码一起问。
+            if (!m_params.password.isEmpty() && text.contains(QStringLiteral("password"), Qt::CaseInsensitive)) {
+                answers[i] = m_params.password;
+            } else {
+                askPrompts.append(text);
+                askEchoFlags.append(echo != 0 ? 1 : 0);
+                askIndexes.append(i);
+            }
         }
 
-        {
-            QMutexLocker lock(&m_kbdMutex);
-            m_kbdAnswers.clear();
-            m_kbdAccepted = false;
-            m_kbdAnswered = false;
-        }
-        emit keyboardInteractivePrompt(name, instruction, prompts, echoFlags);
-        while (!m_kbdAnswered.load() && !m_stopRequested.load())
-            QThread::msleep(50);
-        if (!m_kbdAnswered.load() || !m_kbdAccepted.load()) {
-            *error = tr("用户取消了 SSH 验证");
-            return false;
+        if (!askPrompts.isEmpty()) {
+            {
+                QMutexLocker lock(&m_kbdMutex);
+                m_kbdAnswers.clear();
+                m_kbdAccepted = false;
+                m_kbdAnswered = false;
+            }
+            emit keyboardInteractivePrompt(name, instruction, askPrompts, askEchoFlags);
+            while (!m_kbdAnswered.load() && !m_stopRequested.load())
+                QThread::msleep(50);
+            if (!m_kbdAnswered.load() || !m_kbdAccepted.load()) {
+                *error = tr("用户取消了 SSH 验证");
+                return false;
+            }
+            QStringList askedAnswers;
+            {
+                QMutexLocker lock(&m_kbdMutex);
+                askedAnswers = m_kbdAnswers;
+            }
+            if (askedAnswers.size() != askPrompts.size()) {
+                *error = tr("SSH 验证应答数量不正确");
+                return false;
+            }
+            for (int j = 0; j < askIndexes.size(); ++j)
+                answers[askIndexes.at(j)] = askedAnswers.at(j);
         }
 
-        QStringList answers;
-        {
-            QMutexLocker lock(&m_kbdMutex);
-            answers = m_kbdAnswers;
-        }
-        if (answers.size() != promptCount) {
-            *error = tr("SSH 验证应答数量不正确");
-            return false;
-        }
         for (int i = 0; i < promptCount; ++i) {
             const QByteArray answer = answers.at(i).toUtf8();
             if (ssh_userauth_kbdint_setanswer(m_session, i, answer.constData()) != SSH_OK) {

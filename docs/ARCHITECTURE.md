@@ -1276,6 +1276,9 @@ Windows 上 libssh 只支持 `SSH_AUTH_SOCK` Unix socket，不支持命名管道
   调 `answerKeyboardInteractive()`，worker 用 `ssh_userauth_kbdint_setanswer()`
   逐项回答并继续认证；
 - 支持多轮提示（例如先密码再验证码），取消对话框会中止本次认证；
+- 「测试连接」（`SshConnectionTester`）复用同一套 prompt/应答流程，能检测到
+  服务器启用 TOTP，并完成一次完整登录验证；已保存密码时自动填入密码，只让
+  用户输入验证码；
 - 验证码只在内存里用于本次认证，不写入 QSettings/日志/磁盘；手机 TOTP
   客户端（Google Authenticator 等）只需在服务器端绑定，TatoTerm 只负责
   输入服务器要求的 code；

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QString>
+#include <QMutex>
 #include <QThread>
 
 #include <atomic>
@@ -56,12 +57,16 @@ public:
     // 主机指纹确认的回应——GUI 线程弹完确认框之后调这个把工作线程放行。
     // accepted=false 表示用户拒绝，测试中止。
     void answerHostKey(bool accepted, bool remember);
+    // 键盘交互认证（TOTP/短信验证码）的应答；accepted=false 表示取消。
+    void answerKeyboardInteractive(bool accepted, const QStringList &answers);
 
 signals:
     // **接这些信号时必须传上下文对象**，理由见 sshworker.h 里同一条警告：
     // 省掉上下文对象的话 lambda 会跑在工作线程上。
     void logLine(QString text, SshConnectionTester::LineLevel level);
     void hostKeyConfirmationNeeded(SshConnectionTester::HostKeyStatus status, QString fingerprint);
+    void keyboardInteractivePrompt(QString name, QString instruction, QStringList prompts,
+                                   QVector<int> echoFlags);
     // cancelled=true 是用户中途取消，跟"参数不对连不上"要分开显示。
     void testFinished(bool ok, bool cancelled, QString summary);
 
@@ -92,4 +97,8 @@ private:
     std::atomic<bool> m_hostKeyAnswered{false};
     std::atomic<bool> m_hostKeyAccepted{false};
     std::atomic<bool> m_hostKeyRemember{false};
+    QMutex m_kbdMutex;
+    QStringList m_kbdAnswers;
+    std::atomic<bool> m_kbdAnswered{false};
+    std::atomic<bool> m_kbdAccepted{false};
 };

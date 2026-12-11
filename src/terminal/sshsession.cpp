@@ -3,13 +3,6 @@
 #include <QAction>
 #include <QCoreApplication>
 #include <QDateTime>
-#include <QDialog>
-#include <QDialogButtonBox>
-#include <QFormLayout>
-#include <QLabel>
-#include <QLineEdit>
-#include <QPushButton>
-#include <QVBoxLayout>
 #include <QDebug>
 #include <QLocale>
 #include <QSettings>
@@ -17,6 +10,7 @@
 #include <QMessageBox>
 
 #include "app/monitorpanel.h"
+#include "app/sshkeyboardinteractiveprompt.h"
 #include "app/trayicon.h"
 #include "app/batchrunner.h"
 #include "app/hostkeydialog.h"
@@ -303,54 +297,10 @@ void SshSession::disconnectSession()
 void SshSession::promptKeyboardInteractive(const QString &name, const QString &instruction,
                                              const QStringList &prompts, const QVector<int> &echoFlags)
 {
-    QDialog dialog(this);
-    dialog.setWindowTitle(tr("SSH 验证"));
-    dialog.setModal(true);
-    auto *layout = new QVBoxLayout(&dialog);
-
-    if (!name.isEmpty()) {
-        auto *nameLabel = new QLabel(name, &dialog);
-        nameLabel->setWordWrap(true);
-        layout->addWidget(nameLabel);
-    }
-    if (!instruction.isEmpty()) {
-        auto *instructionLabel = new QLabel(instruction, &dialog);
-        instructionLabel->setWordWrap(true);
-        layout->addWidget(instructionLabel);
-    }
-
-    auto *form = new QFormLayout();
-    QVector<QLineEdit *> edits;
-    for (int i = 0; i < prompts.size(); ++i) {
-        auto *edit = new QLineEdit(&dialog);
-        const bool echo = i < echoFlags.size() && echoFlags.at(i) != 0;
-        if (!echo)
-            edit->setEchoMode(QLineEdit::Password);
-        edit->setAccessibleName(prompts.at(i).isEmpty() ? tr("验证码") : prompts.at(i));
-        form->addRow(prompts.at(i).isEmpty() ? tr("验证码") : prompts.at(i), edit);
-        edits.append(edit);
-    }
-    layout->addLayout(form);
-
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    layout->addWidget(buttons);
-    if (!edits.isEmpty())
-        edits.first()->setFocus();
-
-    if (dialog.exec() != QDialog::Accepted) {
-        if (m_worker != nullptr)
-            m_worker->answerKeyboardInteractive(false, {});
-        return;
-    }
-
     QStringList answers;
-    answers.reserve(edits.size());
-    for (QLineEdit *edit : edits)
-        answers.append(edit->text());
+    const bool accepted = sshprompt::promptKeyboardInteractive(this, name, instruction, prompts, echoFlags, &answers);
     if (m_worker != nullptr)
-        m_worker->answerKeyboardInteractive(true, answers);
+        m_worker->answerKeyboardInteractive(accepted, answers);
 }
 
 void SshSession::confirmHostKey(SshWorker::HostKeyStatus status, const QString &newFingerprint,

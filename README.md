@@ -195,7 +195,7 @@ design/           UI 设计稿与设计系统
 
 1. [ ] **macOS 签名/公证 + 自动更新**：暂缓，等 Apple 证书与正式分发安排。
 2. [ ] **Windows Authenticode + 干净 VM 升级验收**：干净 VM 升级流程已在 Windows 实机走通（应用内下载 → 退出 → 安装器）；证书暂缓，先保留未签名发布。
-3. [ ] **手机验证代替 FIDO2**：手机 TOTP 已接入 SSH keyboard-interactive（Google Authenticator 等），服务器要求验证码时弹窗输入；**手机蓝牙触摸确认尚未做**，需要手机端配套应用和 BLE 协议，单独立项。
+3. [ ] **手机验证代替 FIDO2**：手机 TOTP 已接入 SSH keyboard-interactive（Google Authenticator 等），服务器要求验证码时弹窗输入；已在真实 2FA 服务端验证。**手机蓝牙触摸确认尚未做**，需要手机端配套应用和 BLE 协议，单独立项。
 4. [x] **SSH agent forwarding**：已接通 `ssh_channel_request_auth_agent()` 与 `SSH_AUTH_SOCK` 桥接；默认关闭、仅交互式会话启用；连接前弹出风险警告，默认取消。端到端测试在私有 sshd 上验证远端 `ssh-add -l` 能看到本机 agent 密钥。
 5. [ ] **macOS SPICE**：打开构建开关、补依赖与打包验证。
 6. [ ] **RDP 文件/图片剪贴板**：在其它功能之后、签名公证之前排期；先做文件传输通道，再做图片/HTML。

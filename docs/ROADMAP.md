@@ -53,7 +53,7 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
-- 2026-12-11 · **SSH TOTP / keyboard-interactive**：`SshWorker` 支持 `SSH_AUTH_INFO` 多轮提示，向 GUI 发 `keyboardInteractivePrompt`；`SshSession` 弹出按 prompt 数量/是否回显生成输入框的验证对话框，用户提交后通过 `ssh_userauth_kbdint_setanswer()` 继续认证。手机 TOTP/短信验证码/多轮密码提示走同一路径，验证码不落盘。手机蓝牙触摸确认尚未实现（需要手机端配套）。验证：Linux 构建；真实 2FA 服务端待复核。
+- 2026-12-11 · **SSH TOTP / keyboard-interactive**：`SshWorker` 支持 `SSH_AUTH_INFO` 多轮提示，向 GUI 发 `keyboardInteractivePrompt`；`SshSession` 弹出按 prompt 数量/是否回显生成输入框的验证对话框，用户提交后通过 `ssh_userauth_kbdint_setanswer()` 继续认证。手机 TOTP/短信验证码/多轮密码提示走同一路径，验证码不落盘。手机蓝牙触摸确认尚未实现（需要手机端配套）。验证：Linux 构建；已用 192.168.199.167（david，Debian 13）的真实 2FA 服务端完成 worker 级登录测试（Password + Verification code 两轮）。
 
 - 2026-12-11 · **SSH agent 转发 + 风险警告**：`SshWorker` 注册 `channel_open_request_auth_agent` 回调，把服务器打开的 agent channel 桥接到本机 `SSH_AUTH_SOCK`；`SshSession` 只在交互式会话、本机 agent socket 存在且全局开关开启时请求转发。新建/重连 SSH 会话前弹出风险对话框（默认取消）；助手工具/批量/部署不继承转发。新增 `tools/ssh-agent-tests` 端到端测试，私有 sshd 上 `ssh-add -l` 确认能看到本机 agent 密钥。验证：该 E2E、Linux 构建、文案翻译。
 

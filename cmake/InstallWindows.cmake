@@ -116,6 +116,21 @@ if(TATOTERM_WITH_SPICE)
 endif()
 
 # ---------------------------------------------------------------------------
+# UsbDk 驱动安装包(SPICE USB 重定向，安装器里的可选组件)
+# ---------------------------------------------------------------------------
+# **不装进 exe 目录、也不随程序运行**：只是把 MSI 摊在 usbdk/ 里，安装器
+# (packaging/windows/tatoterm.iss)在用户勾选「安装 UsbDk」时把它投到 {tmp} 再调 msiexec。
+# 便携版 zip 里也会带一份，方便用户自己手动装。见 packaging/windows/thirdparty/README.md。
+if(TATOTERM_WITH_SPICE)
+    set(_tatoterm_usbdk_msi "${CMAKE_SOURCE_DIR}/packaging/windows/thirdparty/UsbDk_1.0.22_x64.msi")
+    if(EXISTS "${_tatoterm_usbdk_msi}")
+        install(FILES "${_tatoterm_usbdk_msi}" DESTINATION usbdk)
+    else()
+        message(WARNING "没有找到 UsbDk 安装包，安装器的「UsbDk」可选组件会缺失: ${_tatoterm_usbdk_msi}")
+    endif()
+endif()
+
+# ---------------------------------------------------------------------------
 # OpenSSL legacy provider(RDP 的 NLA/CredSSP 要 NTLM，NTLM 要 MD4)
 # ---------------------------------------------------------------------------
 # OpenSSL 3 把 MD4 挪进了 legacy provider，而 vcpkg 的 libcrypto 把 provider 编成了

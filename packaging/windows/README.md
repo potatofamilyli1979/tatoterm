@@ -70,6 +70,20 @@ powershell -ExecutionPolicy Bypass -File packaging\windows\package.ps1
 Languages 目录里没有这份，所以放在仓库里），英文系统仍然是英文；系统语言两种都对不上时才会先弹
 "选择语言"。`ShowLanguageDialog=auto`，中文是第一条（Inno 回退到第一条）。
 
+### 可选组件：UsbDk
+
+SPICE 的 USB 重定向需要 UsbDk 内核驱动。`thirdparty/UsbDk_1.0.22_x64.msi`（Red Hat 签名，
+Apache-2.0）由 `cmake/InstallWindows.cmake` 装到 `usbdk/`，安装器把它做成**默认不勾选**的
+「可选组件 · UsbDk」：
+
+- 不勾选：驱动不装，MSI 仍在 `{app}\usbdk\`，以后可以手动双击补装；SPICE 其它功能正常，
+  仅 USB 重定向不可用；
+- 勾选：安装器用 `ShellExec('runas', msiexec, '/i ... /qn /norestart')` 单独提权静默安装
+  （安装器本身默认按当前用户装，没有管理员权限），失败只弹提示、不影响 TatoTerm；
+- 卸载 TatoTerm 不会删 UsbDk：它是系统级驱动，别的 SPICE 客户端也可能在用。
+
+详见 `thirdparty/README.md`。
+
 ## 在线升级
 
 - 服务端平台 `windows-x86_64`、格式 `exe`（`server/releases`）。

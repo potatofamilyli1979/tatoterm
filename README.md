@@ -157,7 +157,7 @@ design/           UI 设计稿与设计系统
 ## 已知限制
 
 - macOS 包未签名/未公证，首次打开需右键 →「打开」；应用内自动更新尚未实现，macOS 版暂不包含 SPICE；
-- Windows 安装器未做 Authenticode 代码签名，首次运行可能提示「未知发布者」；UsbDk 尚未随包，SPICE 音频尚未接通；
+- Windows 安装器未做 Authenticode 代码签名，首次运行可能提示「未知发布者」；UsbDk 以安装器「可选组件」提供（默认不装），SPICE 音频已接通（真实服务端听感待验收）；
 - AI 助手需要自备 API key；
 - RDP 剪贴板支持文本、图片和文件（目录/HTML 尚未支持）；普通文本 Ctrl+V 在 Windows Server 2008/Wayland 下可能不可用，请用悬浮工具栏「粘贴本机文本」；
 - FIDO2/SK 硬件密钥认证仍受 libssh agent 后端限制；SSH agent 转发已支持交互式会话（需本机 `SSH_AUTH_SOCK`，默认关闭，连接前提示风险）。
@@ -201,5 +201,5 @@ design/           UI 设计稿与设计系统
 6. [ ] **RDP 文件/图片剪贴板**：在其它功能之后、签名公证之前排期；先做文件传输通道，再做图片/HTML。
 7. [x] **Linux VNC CapsLock**：已停止转发 CapsLock，大小写完全由本地 X11 keysym 决定，与 Windows 分支策略一致。
 8. [ ] **macOS 应用内自动更新**：挂载 dmg、替换 `.app`、签名校验与失败回滚，放在后面实现。
-9. [ ] **UsbDk 随包**：Windows 安装器提供可选组件，默认不安装，供 SPICE USB 重定向使用。
-10. [ ] **Windows SPICE 音频**：接 GStreamer 播放/录音，补齐打包插件与设备验证。
+9. [x] **UsbDk 随包**：安装器「可选组件」提供 UsbDk 1.0.22（默认不勾选）；MSI 始终装到 `usbdk/` 方便以后手动补装，驱动安装单独提权、失败不影响本体。
+10. [x] **Windows SPICE 音频**：GStreamer 播放/录音插件随包（autodetect/directsound/audioconvert/audioresample/app/volume），仅用随包插件即可出声与录音；真实 SPICE 服务端听感待验收。

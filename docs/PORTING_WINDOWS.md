@@ -153,7 +153,11 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
   `GSpice-WARNING: UsbDk driver is not installed`，USB 重定向不可用，其余功能不受影响。**注意「装了」和「装好了」
   不是一回事**：本机实测有 `C:\Program Files\UsbDk Runtime Library\UsbDkHelper.dll`，但 `sc query UsbDk` 报 1060
   （服务不存在）、`drivers\UsbDk.sys` 也不存在，spice-gtk 照样报未安装——驱动那一步没有真正完成（需要管理员权限
-  重装 MSI，可能要重启）。安装包要么捆绑它、要么这个功能得优雅降级。
+  重装 MSI，可能要重启）。
+  **现在的做法**：`UsbDk_1.0.22_x64.msi`（Red Hat 签名，Apache-2.0）收在 `packaging/windows/thirdparty/`，
+  开 SPICE 时由 `cmake/InstallWindows.cmake` 装到包里的 `usbdk/`；安装器把它做成默认不勾选的「可选组件 · UsbDk」，
+  勾选后 `[Code]` 用 `ShellExec('runas', msiexec, '/i ... /qn /norestart')` 单独提权安装，失败只提示、不影响本体。
+  不勾选时 MSI 仍然留在 `usbdk/`，用户以后可以手动补装。
 - **分发要带 spice 那条 DLL 链**：从 `libspice-client-glib-2.0-8.dll` 起在 `ucrt64/bin` 里递归 `objdump -p` 求依赖闭包，
   实测 **46 个**（glib/gobject/gio/gmodule、pixman、opus、lz4、libjpeg-8、json-glib、soup-3、sasl2、cacard、phodav、
   usbredir、libusb、nss/nspr、gstreamer 6 个、libgcc_s/libwinpthread 等）。**其中 OpenSSL 两个不拷**：MSYS2 与 vcpkg
@@ -161,12 +165,15 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
   78 个 OpenSSL 符号在 vcpkg 那份里全部存在，所以共用 vcpkg 的。以后两边版本分叉时要重新核对。其余 44 个拷进
   exe 目录后，从 `tatoterm.exe` 起的整棵依赖树（61 个模块）没有缺失。**不需要带 gtk3**——`libspice-client-glib`
   不依赖它，装 gtk3 只是因为 MSYS2 把 client-glib 和 GTK widget 打在同一个包里。
-- **SPICE 音频还没接通**：spice-gtk 的播放/录音走 GStreamer（`spice-gstaudio`，要 `autoaudiosink`/`autoaudiosrc`、
-  `appsrc`、`audioconvert`、`audioresample`）。MSYS2 目前只装了 gst-plugins-base，**没有 `autodetect` 插件、也没有
-  任何 Windows 音频 sink**（directsound/wasapi），所以远端声音大概率静默失效，画面不受影响。补法是装
-  `mingw-w64-ucrt-x86_64-gst-plugins-good`（连依赖 14 个包、约 8.7 MiB），并把插件目录一起部署（GStreamer 在
-  Windows 上按 `libgstreamer` DLL 所在位置的 `../lib/gstreamer-1.0` 找插件，或者设 `GST_PLUGIN_PATH`）。H.264 视频流
-  还要 gst-plugins-bad + gst-libav（后者拉整套 ffmpeg），默认的 MJPEG 用不到，暂不考虑。
+- **SPICE 音频（已接通）**：spice-gtk 的播放/录音走 GStreamer（`spice-gstaudio`，要 `autoaudiosink`/`autoaudiosrc`、
+  `appsrc`/`appsink`、`audioconvert`、`audioresample`）。MSYS2 装了 `mingw-w64-ucrt-x86_64-gst-plugins-good` 之后
+  `autodetect` 和 `directsound` 就位，`cmake/InstallWindows.cmake` 的 12 个插件（app、audioconvert、audioresample、
+  autodetect、coreelements、directsound、jpeg、playback、typefindfunctions、videoconvertscale、volume、vpx）
+  覆盖了播放和录音两条链路；`main.cpp` 把 `GST_PLUGIN_SYSTEM_PATH_1_0` 指到 exe 旁的 `gstreamer-1.0/`，
+  `GST_REGISTRY_FORK=no`（包里不带 `gst-plugin-scanner.exe`，在进程内扫插件）。
+  验证方式：把插件路径只指向随包目录跑 `gst-launch-1.0 audiotestsrc ! autoaudiosink`（退出码 0、设备正常打开）
+  和 `autoaudiosrc ! audioconvert ! fakesink`（录音源能打开）。H.264 视频流还要 gst-plugins-bad + gst-libav
+  （后者拉整套 ffmpeg），默认的 MJPEG 用不到，暂不考虑。
 - **SPICE 动态分辨率要求客户机装 agent**：分辨率跟随（刚连上、改窗口大小、全屏）靠 `spice_main_channel_update_display()`
   + `send_monitor_config()`，服务端 agent 不在时 spice-gtk 静默丢弃请求，不报错。实测 Windows Server 客户机没装
   spice-guest-tools 时远端始终停在 1024x768；装上之后 agent 就绪即补发，远端依次切到 1280x698、全屏 1440x900。
@@ -196,8 +203,8 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
   见第 8 节与 `packaging/windows/README.md`）和 **Inno Setup 安装器**（快捷方式、卸载项、可选桌面图标）。
   服务端已有 `windows-x86_64` + `exe` 平台，安装版客户端支持在线升级。2026-12-10 用户已在 Windows
   实机走通「应用内下载 → 关闭当前 app → 运行安装器」流程。
-  **还没做**：Authenticode 代码签名（等证书）、UsbDk 随包（计划做成安装器可选组件、默认不装）、
-  WSL / Windows Terminal 集成、SPICE 音频。
+  **还没做**：Authenticode 代码签名（等证书）、WSL / Windows Terminal 集成。
+  UsbDk 已做成安装器可选组件（默认不装，见第 6 节），SPICE 音频已随包（见第 6 节）。
 - **RDP 连 SHA-1 自签证书的服务器会卡在 TLS**：Windows 上 FreeRDP 用的是 vcpkg 的
   OpenSSL 3，默认安全等级拒收 SHA-1 签名的证书——而 Windows 主机自签的 RDP 证书
   常常就是 RSA 2048 + `sha1RSA`（实测某云电脑跳板机）。报出来是
@@ -397,5 +404,7 @@ python packaging\windows\sign_authenticode.py --signtool signtool.exe `
    `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `TatoTerm`
    值被清理。
 5. [ ] WSL / Windows Terminal 集成尚未实现（P2 范围里列为待做）。
-6. [ ] UsbDk 随包：安装器提供可选组件、默认不安装；供 SPICE USB 重定向。
-7. [ ] Windows SPICE 音频：接 GStreamer 播放/录音并验证。
+6. [x] UsbDk 随包：安装器「可选组件 · UsbDk」默认不勾选；MSI 始终装到 `usbdk/`，
+   勾选时 `msiexec /qn` 提权静默安装，失败不影响本体。
+7. [x] Windows SPICE 音频：GStreamer 播放/录音插件随包，仅用随包插件即可出声；
+   真实 SPICE 服务端听感待验收。

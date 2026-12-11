@@ -1,4 +1,4 @@
-﻿; packaging/windows/tatoterm.iss
+; packaging/windows/tatoterm.iss
 ;
 ; Inno Setup 6 安装脚本，由 packaging/windows/package.ps1 调用：
 ;   ISCC /DAppVersion=0.7.0 /DSourceDir=<cmake --install 的目录> /DOutputDir=<dist> tatoterm.iss
@@ -62,6 +62,9 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+; SPICE 的 USB 重定向需要 UsbDk 内核驱动。默认**不勾选**：它是系统级驱动、要管理员权限，
+; 大多数用户用不到 USB 重定向；不装时其余 SPICE 功能完全正常。说明见 thirdparty/README.md。
+Name: "usbdk"; Description: "安装 UsbDk 驱动（SPICE USB 重定向需要，需管理员权限；默认不安装）"; GroupDescription: "可选组件："; Flags: unchecked
 
 [InstallDelete]
 ; 覆盖升级前先清掉上一版的 DLL 和插件目录：新版不再需要的 DLL 如果留在目录里，可能被
@@ -79,6 +82,8 @@ Type: filesandordirs; Name: "{app}\translations"
 Type: filesandordirs; Name: "{app}\gstreamer-1.0"
 
 [Files]
+; usbdk/ 里是 UsbDk 的 MSI：**文件始终装上**（用户以后想开 USB 重定向可以手动再装），
+; 但驱动默认不装——见 [Tasks] 的 usbdk 和 [Code] 里的 InstallUsbDkIfSelected。
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
@@ -101,4 +106,40 @@ Filename: "{app}\tatoterm.exe"; Flags: nowait runasoriginaluser; Check: ShouldRe
 function ShouldRelaunch: Boolean;
 begin
   Result := WizardSilent and (ExpandConstant('{param:RELAUNCH|0}') = '1');
+end;
+
+// 「可选组件 · UsbDk」：SPICE 的 USB 重定向要这个内核驱动。安装器默认按当前用户装、不一定
+// 以管理员运行，所以单独用 runas 提一次权；失败/用户拒绝授权都不影响 TatoTerm 本体（只是
+// USB 重定向不可用），给一个说明性的提示而不是让安装器报错退出。
+procedure InstallUsbDkIfSelected;
+var
+  ResultCode: Integer;
+  MsiPath: String;
+begin
+  if not WizardIsTaskSelected('usbdk') then
+    Exit;
+  MsiPath := ExpandConstant('{app}\usbdk\UsbDk_1.0.22_x64.msi');
+  if not ShellExec('runas', ExpandConstant('{sys}\msiexec.exe'),
+                   '/i "' + MsiPath + '" /qn /norestart', '', SW_HIDE,
+                   ewWaitUntilTerminated, ResultCode) then
+  begin
+    if not WizardSilent then
+      MsgBox('没有获得管理员权限，UsbDk 驱动未安装。SPICE 的 USB 重定向将不可用，其余功能不受影响。' + #13#10 +
+             '之后可以手动运行安装目录 usbdk 文件夹里的 MSI 补装。',
+             mbInformation, MB_OK);
+    Exit;
+  end;
+  if ResultCode <> 0 then
+  begin
+    if not WizardSilent then
+      MsgBox('UsbDk 驱动没有安装成功（msiexec 返回 ' + IntToStr(ResultCode) + '）。' + #13#10 +
+             'SPICE 的 USB 重定向将不可用，其余功能不受影响。',
+             mbInformation, MB_OK);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    InstallUsbDkIfSelected;
 end;

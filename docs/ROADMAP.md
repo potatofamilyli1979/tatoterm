@@ -46,12 +46,16 @@
 6. [ ] **RDP 文件/图片剪贴板**：代码已实现——CF_DIB 图片、FileGroupDescriptorW 文件列表、文件内容分块下载/上传；目录树、HTML 和超大片暂不支持，真实 RDP 服务端验收待补。
 7. [x] **Linux VNC CapsLock**：已停止转发 CapsLock；X11 的 `nativeVirtualKey()` 已按本地 Lock 状态给出大写/小写 keysym，再发 `XK_Caps_Lock` 会让远端重复切换，表现为不生效。与 Windows 分支策略统一。
 8. [ ] **macOS 应用内自动更新**：dmg 挂载、`.app` 替换、签名校验、失败回滚；放在后续版本实现。
-9. [ ] **UsbDk 随包**：Windows 安装器提供可选组件，默认不安装；用于 SPICE USB 重定向，并在安装页说明驱动用途。
-10. [ ] **Windows SPICE 音频**：接 GStreamer 播放/录音，补插件打包与真实设备/服务端验证。
+9. [x] **UsbDk 随包**：安装器新增「可选组件 · UsbDk」（默认不勾选）。`UsbDk_1.0.22_x64.msi` 始终随包安装到 `usbdk/`（以后想开 USB 重定向可手动补装），勾选时由安装器用 `msiexec /qn` 静默安装驱动；安装器默认按当前用户装，所以这一步用 `runas` 单独提权，失败只提示、不影响 TatoTerm 本体。
+10. [x] **Windows SPICE 音频**：spice-gtk 的 GStreamer 播放/录音链路已随包（`autodetect`/`directsound`/`audioconvert`/`audioresample`/`app`/`volume`/`coreelements`/`playback`），`main.cpp` 把 `GST_PLUGIN_SYSTEM_PATH_1_0` 指到 exe 旁的 `gstreamer-1.0/`。验证：仅用随包插件时 `audiotestsrc ! autoaudiosink` 能正常打开设备出声、`autoaudiosrc ! audioconvert ! fakesink` 能打开录音源；真实 SPICE 服务端听感待有声音的虚拟机验收。
 
 ## 进展
 
 （完成一项后在这里追加日期、提交号、验证方式。）
+
+- 2026-12-11 · **UsbDk 可选随包（Windows）**：`packaging/windows/thirdparty/` 收录 Red Hat 签名的 `UsbDk_1.0.22_x64.msi`（Apache-2.0，sha256 记录在 README）；`cmake/InstallWindows.cmake` 在开 SPICE 时把它装到 `usbdk/`；`tatoterm.iss` 新增默认不勾选的「可选组件 · UsbDk」，勾选后 `[Code]` 里用 `ShellExec('runas', msiexec, /i ... /qn /norestart)` 提权安装，失败给提示但不中断安装。验证：静默安装后 `{app}\usbdk` 有 MSI、驱动未装；带 MSI 的安装器编译通过；MSI Authenticode 签名（Red Hat）有效。
+
+- 2026-12-11 · **Windows SPICE 音频接通**：确认 MSYS2 已装 `gst-plugins-good`（autodetect/directsound 就位），`InstallWindows.cmake` 的 12 个插件覆盖 spice-gstaudio 的播放/录音链路；`main.cpp` 早已把 `GST_PLUGIN_SYSTEM_PATH_1_0` 指向 exe 旁插件目录。验证：用**仅随包插件**跑 `audiotestsrc ! autoaudiosink`（退出 0，设备打开出声）、`autoaudiosrc ! audioconvert ! fakesink`（录音源正常打开）；真实 SPICE 服务端听感待验收。
 
 - 2026-12-11 · **RDP 图片/文件剪贴板（代码）**：worker 发布/请求 CF_DIB，QImage↔DIB 编解码单测；文件用 FileGroupDescriptorW + FILECONTENTS_SIZE/RANGE 双向传输，远端文件写入临时目录后设置 QClipboard file URLs，本机文件按远端请求返回大小/范围。README/架构文档同步。验证：DIB 单测、Linux 构建；真实 RDP 服务端（图片/文件）待验收。
 

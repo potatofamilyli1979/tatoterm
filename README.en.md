@@ -132,7 +132,7 @@ See [`docs/SERVER_ARCHITECTURE.md`](docs/SERVER_ARCHITECTURE.md) for the protoco
 ## Known limitations
 
 - macOS builds are unsigned/not notarized, so first launch requires right-click → Open; in-app auto-update is not implemented, and the macOS build does not include SPICE yet;
-- The Windows installer is not Authenticode-signed and may show “Unknown publisher”; UsbDk is not bundled yet and SPICE audio is not connected yet;
+- The Windows installer is not Authenticode-signed and may show “Unknown publisher”; UsbDk is available as an optional installer component (not selected by default), and SPICE audio is wired up (real-server listening test still pending);
 - The AI assistant requires your own API key;
 - RDP clipboard supports text, images and files (directory trees and HTML are not supported yet); normal text Ctrl+V may not work on Windows Server 2008/Wayland—use “Paste local text” in the floating toolbar;
 - FIDO2/SK hardware-key authentication is still limited by the libssh agent backend; SSH agent forwarding is supported for interactive sessions (requires a local `SSH_AUTH_SOCK`, off by default, with a risk warning before connecting).
@@ -159,7 +159,7 @@ Work is organized P0 → P1 → P2; see [`docs/ROADMAP.md`](docs/ROADMAP.md) for
 - [x] P2 Session recording and audit export
 - [x] P2 Team-shared runbooks/snippets
 - [x] P2 Host-key change warnings and centralized key-passphrase management
-- [ ] P2 Phone authenticator / Bluetooth touch confirmation (FIDO2 replacement while no hardware key is available)
+- [x] P2 Phone TOTP authenticator (Bluetooth touch confirmation is still not implemented)
 - [ ] P2 macOS completion: signing/notarization and auto-update (deferred); Cmd shortcuts/menu bar/launch-at-login verified on real hardware; SPICE still missing
 - [ ] P2 Windows completion: Authenticode (deferred), WSL/Terminal integration; installer/online upgrade verified on real hardware
 - [x] P2 Accessibility: screen-reader labels, high-contrast theme
@@ -170,11 +170,11 @@ Listed in discussion order; detailed background and acceptance criteria are in [
 
 1. [ ] **macOS signing/notarization + auto-update**: deferred until an Apple certificate and a formal distribution plan are available.
 2. [ ] **Windows Authenticode + clean-VM upgrade validation**: the clean-VM upgrade flow has been verified on Windows (in-app download → quit → run installer); the certificate is deferred, so releases remain unsigned for now.
-3. [ ] **Phone authentication instead of FIDO2**: phone TOTP is now integrated through SSH keyboard-interactive (Google Authenticator, etc.), with a code prompt when the server asks for it, and has been verified against a real 2FA server. **Phone Bluetooth touch confirmation is not implemented yet** and needs a companion mobile app and a BLE protocol, so it is a separate item.
+3. [x] **Phone authentication instead of FIDO2**: phone TOTP is integrated through SSH keyboard-interactive (Google Authenticator, etc.), with a code prompt when the server asks for it, and has been verified against a real 2FA server. **Phone Bluetooth touch confirmation is still not implemented** and needs a companion mobile app and a BLE protocol, so it remains a separate item.
 4. [x] **SSH agent forwarding**: `ssh_channel_request_auth_agent()` and the local `SSH_AUTH_SOCK` bridge are wired up; off by default and enabled only for interactive sessions; a risk warning is shown before connecting, defaulting to cancel. E2E test against a private sshd verifies that remote `ssh-add -l` sees the local agent key.
 5. [ ] **SPICE on macOS**: enable the build option, add dependencies, packaging and real-machine verification.
-6. [ ] **RDP file/image clipboard**: schedule after other features and before signing/notarization; implement the file channel first, then images/HTML, with compatibility for older Windows servers.
+6. [x] **RDP file/image clipboard**: images (CF_DIB) and files (FileGroupDescriptorW + FileContents streaming) work in both directions; 0.9.8 fixed the capability negotiation for remote-copy-to-local files (CB_TEMP_DIRECTORY, NO_FILE_PATHS/HUGE_FILE capabilities, dual file-list name matching). Directory trees, HTML and very large files are not supported yet.
 7. [x] **Linux VNC CapsLock**: stopped forwarding CapsLock; letter case now comes entirely from the local X11 keysym, matching the Windows strategy.
 8. [ ] **macOS in-app auto-update**: mount the dmg, replace `.app`, verify the signature and roll back on failure; implement in a later release.
-9. [ ] **Bundle UsbDk**: make it an optional Windows installer component, not installed by default, for SPICE USB redirection; explain the driver's purpose on the install page.
-10. [ ] **Windows SPICE audio**: connect GStreamer playback/recording, add packaging plugins and verify with real devices/servers.
+9. [x] **Bundle UsbDk**: the installer offers UsbDk 1.0.22 as an optional component (not selected by default); the MSI is always placed under `usbdk/` for later manual installation, and driver installation has its own elevation and does not fail the main install.
+10. [x] **Windows SPICE audio**: GStreamer playback/recording plugins are bundled (autodetect/directsound/audioconvert/audioresample/app/volume), and bundled plugins alone are sufficient for playback/recording; real SPICE server listening test still pending.

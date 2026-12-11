@@ -31,6 +31,7 @@ Once you connect to a server, the work is usually scattered across five differen
 - **Host-key change warning**: old and new fingerprints side by side, reject by default; accepting requires confirming that the fingerprint was verified through a trusted channel. Decisions are written to the local audit log;
 - **Central key-passphrase management**: the SSH key page shows whether a passphrase is saved and lets you set or forget it; FIDO2/SK public keys in the agent are visible (hardware-key authentication is still limited by the libssh backend);
 - **Session recording**: record terminal output from the status bar as asciinema `.cast` with user/session/target/time metadata; the recording list exports cast, audit JSON, or deletes entries;
+- **SSH agent forwarding**: enabled only for interactive SSH sessions, off by default; a risk warning is shown before connecting and the remote can use keys from the local agent;
 - **Team snippets**: share snippets with a team (reusing knowledge-base team sharing/permissions/sync); team snippet window inserts into a terminal or copies to your own snippets; shared documents are read-only;
 - **Left-side “Tools” menu**: command snippets, team snippets and session recordings in one place instead of relying only on the command palette;
 - **Accessibility**: optional high-contrast theme (black background, white text, yellow accent); key navigation and terminal controls have screen-reader labels;
@@ -133,7 +134,7 @@ See [`docs/SERVER_ARCHITECTURE.md`](docs/SERVER_ARCHITECTURE.md) for the protoco
 - The Windows installer is not Authenticode-signed and may show “Unknown publisher”; UsbDk is not bundled yet and SPICE audio is not connected yet;
 - The AI assistant requires your own API key;
 - RDP clipboard supports text only; normal Ctrl+V may not work on Windows Server 2008/Wayland—use “Paste local text” in the floating toolbar;
-- FIDO2/SK hardware-key authentication is still limited by the libssh agent backend; SSH agent forwarding is not wired up yet.
+- FIDO2/SK hardware-key authentication is still limited by the libssh agent backend; SSH agent forwarding is supported for interactive sessions (requires a local `SSH_AUTH_SOCK`, off by default, with a risk warning before connecting).
 
 ## TODO / roadmap
 
@@ -169,7 +170,7 @@ Listed in discussion order; detailed background and acceptance criteria are in [
 1. [ ] **macOS signing/notarization + auto-update**: deferred until an Apple certificate and a formal distribution plan are available.
 2. [ ] **Windows Authenticode + clean-VM upgrade validation**: the clean-VM upgrade flow has been verified on Windows (in-app download → quit → run installer); the certificate is deferred, so releases remain unsigned for now.
 3. [ ] **Phone authentication instead of FIDO2**: first evaluate phone TOTP (Google Authenticator, etc.) for SSH keyboard-interactive authentication; phone Bluetooth touch confirmation requires a companion mobile app and is a separate, larger evaluation.
-4. [ ] **SSH agent forwarding**: wire up `ssh_channel_request_auth_agent()`, disabled by default and enabled per session; warn at connect time that “the remote host can use keys from the local agent”, and document revocation/least-privilege advice.
+4. [x] **SSH agent forwarding**: `ssh_channel_request_auth_agent()` and the local `SSH_AUTH_SOCK` bridge are wired up; off by default and enabled only for interactive sessions; a risk warning is shown before connecting, defaulting to cancel. E2E test against a private sshd verifies that remote `ssh-add -l` sees the local agent key.
 5. [ ] **SPICE on macOS**: enable the build option, add dependencies, packaging and real-machine verification.
 6. [ ] **RDP file/image clipboard**: schedule after other features and before signing/notarization; implement the file channel first, then images/HTML, with compatibility for older Windows servers.
 7. [x] **Linux VNC CapsLock**: stopped forwarding CapsLock; letter case now comes entirely from the local X11 keysym, matching the Windows strategy.

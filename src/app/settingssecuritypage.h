@@ -13,9 +13,8 @@ class QTableWidget;
 // (TrustStore::listTrustedFingerprints()/deleteTrustedFingerprint())、底部
 // "清除全部凭据"(扫 ProfileStore::listProfiles() 里 credentialRef 非空的
 // 连接，逐个调 CredentialStore::remove())、"保存密码与私钥口令"(全局开关，
-// 见 connectiondialog.cpp)、"SSH agent 转发"(全局开关，对全部 SSH 连接生效，
-// 见 sshsession.cpp——不是设计稿原文"仅单条连接"那种粒度，需要
-// protocolOptions 真的被读取才能做到那么细，这一轮没做)、"打开审计日志"
+// 见 connectiondialog.cpp)、"SSH agent 转发"(全局开关，对交互式 SSH 会话生效，
+// 连接前弹风险提示；批量/部署/助手工具不继承，见 sshsession.cpp)、"打开审计日志"
 // (新增 TrustStore::listAuditLogEntries()查询方法 + AuditLogDialog 只读
 // 展示)都是真的接了。顶部密钥链状态卡片、"空闲多久后要求重新解锁"仍然是
 // UI 占位——qtkeychain/libsecret 没有"是否已解锁"这个可查询/可强制触发的

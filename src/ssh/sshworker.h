@@ -9,6 +9,7 @@
 #include <QString>
 #include <QStringList>
 #include <QThread>
+#include <QVector>
 
 #include <atomic>
 
@@ -87,6 +88,9 @@ public:
         // 批量执行：主机指纹未知/变化时**不弹窗**，直接失败并提示先用普通
         // 连接确认。批量场景下每台机器弹一个"是否信任"对话框没法用。
         bool rejectUnknownHostKey = false;
+        // 只对交互式 SSH 会话启用：通过 ssh_channel_request_auth_agent()
+        // 让远端可以借本机 ssh-agent 的密钥签名。批量/部署/探测默认 false。
+        bool forwardAgent = false;
         int cols = 80;
         int rows = 24;
     };
@@ -343,10 +347,31 @@ private:
     void pumpTunnels();
     void closeTunnelChannel(int tunnelId);
     void closeAllTunnels();
+    // Agent 转发：注册 libssh 回调、桥接 auth-agent channel 与本机
+    // SSH_AUTH_SOCK。只有交互式 SshSession 会打开这个开关。
+    bool setupAgentForwarding(QString *error);
+    void pumpAgentForwarding();
+    void closeAgentChannels();
+    static ssh_channel handleAgentChannel(ssh_session session, void *userdata);
     void closeSession();
 
     ConnectParams m_params;
     ssh_session_struct *m_session = nullptr;
+    // 服务器打开 auth-agent channel 时由 libssh 回调；每个 channel 对应
+    // 本机 ssh-agent 的一个独立 socket。
+    ssh_callbacks_struct m_agentCallbacks{};
+    struct AgentChannel
+    {
+        ssh_channel channel = nullptr;
+        int agentFd = -1;
+        QByteArray toAgent;
+        QByteArray toRemote;
+        bool agentClosed = false;
+    };
+    // 用指针数组：libssh 在 pumpAgentForwarding() 读 channel 时可能回调
+    // handleAgentChannel() 并追加新通道；如果直接存对象，QVector 扩容会让
+    // 正在使用的引用失效。
+    QVector<AgentChannel *> m_agentChannels;
     ssh_channel_struct *m_channel = nullptr;
     ssh_channel_struct *m_probeChannel = nullptr;
     QByteArray m_probeOutput;

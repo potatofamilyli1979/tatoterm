@@ -74,8 +74,17 @@ SshSession::SshSession(const SshConnectParams &params, CredentialStore *credenti
     // 参数拼装跟 SessionWindow 的新建会话、批量执行共用一份（app/sshparams），
     // 避免代理/跳板机/密钥口令这套逻辑三处各写一遍。
     SshWorker::ConnectParams wp = sshWorkerParamsFromSessionParams(params, credentialStore());
+    // Agent 转发只对交互式会话开启；批量执行/部署/助手工具走的是另一条
+    // worker 路径，ConnectParams 默认 false，不会被这个全局设置影响。
+    // SSH_AUTH_SOCK 是转发的前提：没有本机 agent socket 时不要向服务器
+    // 发一个注定失败的请求。
+    wp.forwardAgent = QSettings().value(QStringLiteral("security/sshAgentForwarding"), false).toBool()
+                      && !qEnvironmentVariableIsEmpty("SSH_AUTH_SOCK");
     m_toolParams = wp;
     m_toolParams.execCommand.clear();
+    // 助手工具/部署等一次性 exec 连接不继承 agent 转发：它们没有交互式
+    // 风险提示，也不该获得长期借用本机密钥的能力。
+    m_toolParams.forwardAgent = false;
     enableAssistantTools();
 
     TermWidget *term = termWidget();

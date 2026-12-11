@@ -123,7 +123,7 @@ SettingsSecurityPage::SettingsSecurityPage(TrustStore *trustStore, ProfileStore 
         s.setValue(QStringLiteral("security/sshAgentForwarding"), checked);
     });
     auto *sshAgentRow = settingswidgets::makeSettingsRow(
-        this, tr("SSH agent 转发"), tr("对全部 SSH 连接生效，默认关闭"), sshAgentSwitch);
+        this, tr("SSH agent 转发"), tr("对交互式 SSH 会话生效，默认关闭；连接前会提示风险"), sshAgentSwitch);
     settingswidgets::markLastRow(sshAgentRow);
     credentialRows->addWidget(sshAgentRow);
 

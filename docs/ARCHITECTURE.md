@@ -1244,6 +1244,26 @@ SSH 的 known_hosts 由 libssh 维护；这一轮补的是"变化时到底让用
 在这些方案落地前，界面提示写的是"硬件密钥连接可能失败，请先用连接测试
 确认"，不误导用户。
 
+### SSH agent 转发（2026-12-11）
+
+交互式 SSH 会话可在「设置 › 安全与密钥链 › SSH agent 转发」开启。实现分三层：
+
+1. `SshSession` 只在本机存在 `SSH_AUTH_SOCK`、设置为开启时把 `forwardAgent`
+   传给 worker；批量执行、部署、AI 工具走一次性 exec，`forwardAgent` 强制为
+   false。
+2. `SshWorker` 注册 libssh 的 `channel_open_request_auth_agent` 回调，在终端
+   channel 上发送 `auth-agent-req@openssh.com`；服务器随后打开的 agent channel
+   由回调创建并交给 worker 的非阻塞桥接循环：channel → 本机 agent socket，
+   agent → channel。
+3. 新建/重连 SSH 会话前，`SessionWindow` 弹出风险对话框，默认按钮是「取消」：
+   远端主机上的程序可以请求本机 agent 用私钥签名，从而借用你的身份访问其他
+   服务器。只应连接可信主机；用完关闭全局开关。
+
+E2E：`tools/ssh-agent-tests/run_agent_forwarding_e2e.sh` 起私有 sshd 和
+ssh-agent，在远端执行 `ssh-add -l`，确认能看到本机 agent 的 SHA256 指纹。
+Windows 上 libssh 只支持 `SSH_AUTH_SOCK` Unix socket，不支持命名管道/Pageant，
+因此该开关不会生效。
+
 ### 验证
 
 `tools/unit-tests/ssh_agent.cpp`：普通/sk-ssh/sk-ecdsa 公钥解析、硬件类型

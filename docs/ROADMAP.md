@@ -41,7 +41,7 @@
 1. [ ] **macOS 签名/公证 + 自动更新**：等 Apple 证书和正式分发安排；当前 Release 仍是 ad-hoc 未签名 dmg。
 2. [ ] **Windows Authenticode + 干净 VM 升级验收**：安装器/在线升级流程已在 Windows 实机验证（应用内下载 → 退出 → 运行安装器）；Authenticode 等证书，暂不阻塞发布。
 3. [ ] **手机验证代替 FIDO2**：优先评估手机 TOTP（Google Authenticator 等）作为 SSH 第二因素，走 `keyboard-interactive`；手机蓝牙触摸确认需要手机端配套，单独立项。
-4. [ ] **SSH agent forwarding**：接通 `ssh_channel_request_auth_agent()`；默认关闭、按会话开启，连接前警告“远端可借用本机 agent 中的密钥”，并写清吊销/最小权限建议。
+4. [x] **SSH agent forwarding**：接通 `ssh_channel_request_auth_agent()` 和 `SSH_AUTH_SOCK` 双向桥接；仅交互式会话启用，默认关闭；连接前弹出风险警告，默认取消。建议只连可信主机，用完在设置里关闭。
 5. [ ] **macOS SPICE**：`TATOTERM_WITH_SPICE=ON`，补 Homebrew 依赖、打包与实机验证。
 6. [ ] **RDP 文件/图片剪贴板**：排在其它功能之后、签名/公证之前；文件通道优先，图片/HTML 后做，需处理旧版 Windows 服务端兼容。
 7. [x] **Linux VNC CapsLock**：已停止转发 CapsLock；X11 的 `nativeVirtualKey()` 已按本地 Lock 状态给出大写/小写 keysym，再发 `XK_Caps_Lock` 会让远端重复切换，表现为不生效。与 Windows 分支策略统一。
@@ -52,6 +52,8 @@
 ## 进展
 
 （完成一项后在这里追加日期、提交号、验证方式。）
+
+- 2026-12-11 · **SSH agent 转发 + 风险警告**：`SshWorker` 注册 `channel_open_request_auth_agent` 回调，把服务器打开的 agent channel 桥接到本机 `SSH_AUTH_SOCK`；`SshSession` 只在交互式会话、本机 agent socket 存在且全局开关开启时请求转发。新建/重连 SSH 会话前弹出风险对话框（默认取消）；助手工具/批量/部署不继承转发。新增 `tools/ssh-agent-tests` 端到端测试，私有 sshd 上 `ssh-add -l` 确认能看到本机 agent 密钥。验证：该 E2E、Linux 构建、文案翻译。
 
 - 2026-12-11 · **Linux VNC CapsLock 修复**：`vnc/vncview.cpp` 的 Linux 分支不再转发 `XK_Caps_Lock`，并让兜底表对该键返回 0；大小写只由本地 `nativeVirtualKey()`（XCB 已应用 CapsLock）决定，避免远端再切一次锁定状态。验证：Linux 构建；VNC 实机按键待用户复核。
 

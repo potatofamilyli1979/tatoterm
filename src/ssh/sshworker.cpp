@@ -22,6 +22,14 @@
 // 所以这个 include 不是 Unix 专属的。
 #include <fcntl.h>
 
+#ifndef Q_OS_WIN
+#include <cerrno>
+#include <cstring>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+#endif
+
 namespace {
 // poll 等待数据的超时。不能太大——工作线程要靠这个循环回来
 // 检查停止请求、待发数据和待应用的尺寸。
@@ -35,6 +43,40 @@ constexpr int kTransferChunk = 128 * 1024;
 // 进度信号的最小间隔。传一个大文件时每块都发一次的话，跨线程队列连接会往
 // GUI 线程灌几千个信号，状态栏那行字也跳得没法读。
 constexpr int kProgressIntervalMs = 120;
+
+#ifndef Q_OS_WIN
+// 连接本机 ssh-agent 的 Unix socket。返回非阻塞 fd；失败返回 -1 并写日志。
+// agent 协议是短请求/短响应，不需要 Qt 事件循环，直接在 worker 线程用
+// send/recv 桥接即可。
+int connectAgentSocket(const QByteArray &path)
+{
+    if (path.isEmpty())
+        return -1;
+    const int fd = ::socket(AF_UNIX, SOCK_STREAM, 0);
+    if (fd < 0)
+        return -1;
+    sockaddr_un addr{};
+    addr.sun_family = AF_UNIX;
+    if (path.size() >= static_cast<int>(sizeof(addr.sun_path))) {
+        ::close(fd);
+        return -1;
+    }
+    std::memcpy(addr.sun_path, path.constData(), static_cast<size_t>(path.size()));
+    if (::connect(fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) != 0) {
+        qWarning() << "[sshworker] 连接本机 ssh-agent 失败:" << QString::fromLocal8Bit(std::strerror(errno));
+        ::close(fd);
+        return -1;
+    }
+#ifdef SO_NOSIGPIPE
+    const int one = 1;
+    ::setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one));
+#endif
+    const int flags = ::fcntl(fd, F_GETFL, 0);
+    if (flags >= 0)
+        ::fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+    return fd;
+}
+#endif
 
 // 目标系统探测脚本——**只读、不 sudo、不写任何东西**。输出一律
 // `TT_KEY=value`，解析在 core/hostfacts.cpp（纯函数，有单元测试）。
@@ -330,6 +372,14 @@ void SshWorker::run()
     if (!m_params.execCommand.isEmpty()) {
         runExecCommand();
         closeSession();
+        emit disconnected();
+        return;
+    }
+
+    if (m_params.forwardAgent && !setupAgentForwarding(&error)) {
+        closeSession();
+        if (!m_stopRequested)
+            emit errorOccurred(error);
         emit disconnected();
         return;
     }
@@ -664,6 +714,11 @@ bool SshWorker::openShell(QString *error)
     if (m_channel == nullptr || ssh_channel_open_session(m_channel) != SSH_OK) {
         *error = tr("打开会话通道失败：%1").arg(sshError(m_session));
         return false;
+    }
+    if (m_params.forwardAgent && ssh_channel_request_auth_agent(m_channel) != SSH_OK) {
+        // 服务器可能关掉了 AllowAgentForwarding。会话本身还能用，不把连接
+        // 判死，但要让用户从日志知道转发没有生效。
+        qWarning() << "[sshworker] 服务器拒绝了 agent 转发请求，继续普通会话";
     }
     if (ssh_channel_request_pty_size(m_channel, "xterm-256color", m_params.cols, m_params.rows) != SSH_OK) {
         *error = tr("申请 pty 失败：%1").arg(sshError(m_session));
@@ -1140,6 +1195,7 @@ void SshWorker::pumpLoop()
         // 端口转发：先处理 GUI 排进来的请求，再搬通道里的数据。
         drainTunnelRequests();
         pumpTunnels();
+        pumpAgentForwarding();
 
         // 先用 poll 等一小会儿，有数据了再用**非阻塞**读取走。
         //
@@ -1928,6 +1984,155 @@ void SshWorker::finishTransfer(bool ok, const QString &message, bool cancelled)
     emitTransferQueue();
 }
 
+bool SshWorker::setupAgentForwarding(QString *error)
+{
+    if (m_session == nullptr) {
+        *error = tr("SSH 会话尚未建立");
+        return false;
+    }
+    ssh_callbacks_init(&m_agentCallbacks);
+    m_agentCallbacks.userdata = this;
+    m_agentCallbacks.channel_open_request_auth_agent_function = &SshWorker::handleAgentChannel;
+    if (ssh_set_callbacks(m_session, &m_agentCallbacks) != SSH_OK) {
+        *error = tr("注册 SSH agent 转发回调失败：%1").arg(sshError(m_session));
+        return false;
+    }
+    return true;
+}
+
+ssh_channel SshWorker::handleAgentChannel(ssh_session session, void *userdata)
+{
+#ifndef Q_OS_WIN
+    auto *worker = static_cast<SshWorker *>(userdata);
+    if (worker == nullptr)
+        return nullptr;
+    const QByteArray path = qgetenv("SSH_AUTH_SOCK");
+    if (path.isEmpty()) {
+        qWarning() << "[sshworker] 远端请求 agent 通道，但本机 SSH_AUTH_SOCK 未设置";
+        return nullptr;
+    }
+    ssh_channel channel = ssh_channel_new(session);
+    if (channel == nullptr)
+        return nullptr;
+    const int fd = connectAgentSocket(path);
+    if (fd < 0) {
+        ssh_channel_free(channel);
+        return nullptr;
+    }
+    ssh_channel_set_blocking(channel, 0);
+    auto *state = new SshWorker::AgentChannel;
+    state->channel = channel;
+    state->agentFd = fd;
+    worker->m_agentChannels.append(state);
+    qInfo() << "[sshworker] 已建立 agent 转发通道";
+    return channel;
+#else
+    Q_UNUSED(session);
+    Q_UNUSED(userdata);
+    return nullptr;
+#endif
+}
+
+void SshWorker::pumpAgentForwarding()
+{
+#ifndef Q_OS_WIN
+    if (m_agentChannels.isEmpty())
+        return;
+    char buffer[64 * 1024];
+#ifdef MSG_NOSIGNAL
+    constexpr int kSendFlags = MSG_NOSIGNAL;
+#else
+    constexpr int kSendFlags = 0;
+#endif
+    for (int i = m_agentChannels.size() - 1; i >= 0; --i) {
+        AgentChannel *statePtr = m_agentChannels.at(i);
+        if (statePtr == nullptr)
+            continue;
+        AgentChannel &state = *statePtr;
+        bool broken = false;
+
+        // 远端 → 本机 agent
+        while (!broken) {
+            const int n = ssh_channel_read_nonblocking(state.channel, buffer, sizeof(buffer), 0);
+            if (n > 0) {
+                state.toAgent.append(buffer, n);
+            } else if (n == SSH_ERROR) {
+                broken = true;
+            } else {
+                break;
+            }
+        }
+        while (!broken && !state.toAgent.isEmpty()) {
+            const ssize_t n = ::send(state.agentFd, state.toAgent.constData(),
+                                      static_cast<size_t>(state.toAgent.size()), kSendFlags);
+            if (n > 0) {
+                state.toAgent.remove(0, static_cast<int>(n));
+            } else if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+                break;
+            } else {
+                broken = true;
+            }
+        }
+
+        // 本机 agent → 远端
+        while (!broken) {
+            const ssize_t n = ::recv(state.agentFd, buffer, sizeof(buffer), 0);
+            if (n > 0) {
+                state.toRemote.append(buffer, static_cast<int>(n));
+            } else if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+                break;
+            } else {
+                // 0 = agent 关闭；错误也按关闭处理。远端还在等响应时必须
+                // 把 channel 收掉，否则会挂到超时。
+                state.agentClosed = true;
+                break;
+            }
+        }
+        while (!broken && !state.toRemote.isEmpty()) {
+            const int n = ssh_channel_write(state.channel, state.toRemote.constData(),
+                                            static_cast<uint32_t>(state.toRemote.size()));
+            if (n > 0) {
+                state.toRemote.remove(0, n);
+            } else if (n == SSH_ERROR) {
+                broken = true;
+            } else {
+                break;
+            }
+        }
+
+        const bool remoteEof = ssh_channel_is_eof(state.channel) || !ssh_channel_is_open(state.channel);
+        if (broken || (remoteEof && state.toAgent.isEmpty())
+            || (state.agentClosed && state.toRemote.isEmpty())) {
+            if (ssh_channel_is_open(state.channel))
+                ssh_channel_close(state.channel);
+            ssh_channel_free(state.channel);
+            ::close(state.agentFd);
+            delete statePtr;
+            m_agentChannels.removeAt(i);
+        }
+    }
+#endif
+}
+
+void SshWorker::closeAgentChannels()
+{
+#ifndef Q_OS_WIN
+    for (AgentChannel *state : m_agentChannels) {
+        if (state == nullptr)
+            continue;
+        if (state->channel != nullptr) {
+            if (ssh_channel_is_open(state->channel))
+                ssh_channel_close(state->channel);
+            ssh_channel_free(state->channel);
+        }
+        if (state->agentFd >= 0)
+            ::close(state->agentFd);
+        delete state;
+    }
+    m_agentChannels.clear();
+#endif
+}
+
 void SshWorker::closeSession()
 {
     // 线程停止时可能正好有一笔传输在半路上——句柄要收掉。sftp_close() 必须
@@ -1950,6 +2155,7 @@ void SshWorker::closeSession()
         m_probeChannel = nullptr;
     }
     m_probeDone = true;
+    closeAgentChannels();
     if (m_channel != nullptr) {
         if (ssh_channel_is_open(m_channel))
             ssh_channel_close(m_channel);

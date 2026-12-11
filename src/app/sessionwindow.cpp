@@ -8,6 +8,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QMouseEvent>
 #ifdef Q_OS_MACOS
 #include <QAction>
@@ -1096,6 +1097,25 @@ SessionView *SessionWindow::createSessionForProfile(const ConnectionProfile &pro
     case ConnectionProtocol::Local:
         return new LocalTerminalSession(m_credentials, this);
     case ConnectionProtocol::Ssh: {
+        // agent 转发是高风险能力：远端进程可以借本机 agent 的密钥签名，
+        // 进而登录其他服务器。全局开关打开时，每次新建/重连交互式会话都
+        // 明确提示一次，默认取消。
+        if (QSettings().value(QStringLiteral("security/sshAgentForwarding"), false).toBool()
+            && !qEnvironmentVariableIsEmpty("SSH_AUTH_SOCK")) {
+            QMessageBox box(this);
+            box.setIcon(QMessageBox::Warning);
+            box.setWindowTitle(tr("SSH agent 转发风险"));
+            box.setText(tr("SSH agent 转发已开启。"));
+            box.setInformativeText(
+                tr("连接成功后，远端主机上的程序可以请求本机 ssh-agent 使用你的私钥签名，"
+                   "可能借此登录其他服务器。只在你信任目标主机、并且确实需要转发时继续。"));
+            auto *continueButton = box.addButton(tr("仍然连接"), QMessageBox::AcceptRole);
+            auto *cancelButton = box.addButton(tr("取消"), QMessageBox::RejectRole);
+            box.setDefaultButton(cancelButton);
+            box.exec();
+            if (box.clickedButton() != continueButton)
+                return nullptr;
+        }
         SshConnectParams params = sshSessionParamsFromProfile(profile, m_store, m_credentials);
         return new SshSession(params, m_credentials, this);
     }

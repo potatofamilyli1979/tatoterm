@@ -184,8 +184,9 @@ MSYS2 提供的是 GNU ar 格式的 `libxxx.dll.a`，`link.exe` 用不了。`cma
 - **SSH agent 在 Windows 上不可用**。libssh 只支持经 `SSH_AUTH_SOCK`（Unix socket）连 agent，`ssh.dll` 里没有命名管道、
   `openssh-ssh-agent` 或 Pageant 的任何痕迹；而 Windows 自带的 OpenSSH agent 走的正是命名管道。所以 Windows 上
   只能用私钥文件或密码认证，`ssh_userauth_publickey_auto()` 里的 agent 那一步不会拿到任何密钥。这是 libssh 的限制。
-- **「SSH agent 转发」开关在所有平台上都没有接上**。`security/sshAgentForwarding` 只有设置页在读写，SSH 连接代码
-  从未使用（没有 `ssh_channel_request_auth_agent` 调用），git 历史里也没有相关实现。不是移植引入的问题。
+- **「SSH agent 转发」已在 Unix 平台接通**：交互式 SSH 会话在设置开启且本机有 `SSH_AUTH_SOCK` 时，
+  `SshWorker` 会请求 `auth-agent-req@openssh.com`，并把服务器打开的 agent channel 桥接到本机 agent；连接前
+  有风险提示，默认取消。Windows 仍受 libssh 只支持 Unix socket 的限制，无法提供该能力。
 - **Linux 版 VNC 的 CapsLock 已按 Windows 同一策略修复**：XCB 的 `nativeVirtualKey()` 来自
   `xkb_state_key_get_one_sym()`，会应用本地 Caps Lock，因此发出的 keysym 已经带大小写；再发
   `XK_Caps_Lock` 会让远端重复切换，表现为 CapsLock 不生效。现在 Linux 分支也不转发该键，大小写只由

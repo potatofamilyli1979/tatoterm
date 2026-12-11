@@ -202,116 +202,115 @@
 <context>
     <name>AiPanel</name>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="61"/>
+        <location filename="../src/ai/aipanel.cpp" line="65"/>
         <source>AI 助手</source>
         <translation>AI Assistant</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="70"/>
+        <location filename="../src/ai/aipanel.cpp" line="74"/>
         <source>清空</source>
         <translation>Clear</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="80"/>
+        <location filename="../src/ai/aipanel.cpp" line="84"/>
         <source>尚未配置 AI 服务</source>
         <translation>AI service not configured</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="81"/>
+        <location filename="../src/ai/aipanel.cpp" line="85"/>
         <source>需要填写接口地址、模型和 API Key，见 设置 › AI 助手</source>
         <translation>Endpoint URL, model, and API Key are required; see Settings › AI Assistant</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="84"/>
+        <location filename="../src/ai/aipanel.cpp" line="88"/>
         <source>去设置</source>
         <translation>Open settings</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="100"/>
+        <location filename="../src/ai/aipanel.cpp" line="104"/>
         <source>附带终端上下文</source>
         <translation>Include terminal context</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="102"/>
+        <location filename="../src/ai/aipanel.cpp" line="106"/>
         <source>发送选中内容与最近终端输出；关闭则只发送你的问题</source>
         <translation>Send the selection and recent terminal output; turn off to send only your question</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="105"/>
+        <location filename="../src/ai/aipanel.cpp" line="109"/>
         <source>复制回答</source>
         <translation>Copy answer</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="107"/>
+        <location filename="../src/ai/aipanel.cpp" line="111"/>
         <source>插入命令</source>
         <translation>Insert command</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="109"/>
+        <location filename="../src/ai/aipanel.cpp" line="113"/>
         <source>把回答里第一条命令写进终端输入行（不执行）</source>
         <translation>Write the first command from the answer to the terminal input line (without running it)</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="115"/>
+        <location filename="../src/ai/aipanel.cpp" line="119"/>
         <source>问点什么…（Ctrl+Enter 发送）</source>
         <translation>Ask something… (Ctrl+Enter to send)</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="121"/>
+        <location filename="../src/ai/aipanel.cpp" line="125"/>
         <source>停止</source>
         <translation>Stop</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="124"/>
+        <location filename="../src/ai/aipanel.cpp" line="128"/>
         <source>发送</source>
         <translation>Send</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="151"/>
+        <location filename="../src/ai/aipanel.cpp" line="156"/>
         <source>AI 没有返回内容。</source>
         <translation>The AI returned no content.</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="164"/>
+        <location filename="../src/ai/aipanel.cpp" line="184"/>
         <source>请求失败：%1</source>
         <translation>Request failed: %1</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="242"/>
+        <location filename="../src/ai/aipanel.cpp" line="280"/>
         <source>未配置</source>
         <translation>Not configured</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="246"/>
+        <location filename="../src/ai/aipanel.cpp" line="284"/>
         <source>先在 设置 › AI 助手 里配置接口地址、模型和 API Key</source>
         <translation>Configure the endpoint URL, model, and API Key under Settings › AI Assistant first</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="260"/>
+        <location filename="../src/ai/aipanel.cpp" line="298"/>
+        <location filename="../src/ai/aipanel.cpp" line="325"/>
         <source>尚未配置 AI 服务，请先在 设置 › AI 助手 里填写。</source>
         <translation>The AI service is not configured yet. Fill it in under Settings › AI Assistant first.</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="282"/>
         <source>你是 TatoTerm 的内置运维助手，帮助用户排查 Linux、网络和服务配置问题。回答用中文，简洁直接；需要执行命令时放进 ```bash 代码块，一次给一条可执行命令。不要编造不存在的包名或参数；信息不足时先问清楚，不要猜目标环境。上下文里的系统信息来自实际探测，可以信任。</source>
-        <translation>You are TatoTerm&apos;s built-in operations assistant, helping users troubleshoot Linux, network, and service configuration issues. Answer in Chinese, concisely and directly; when a command is needed, put it in a ```bash code block and give one runnable command at a time. Do not invent package names or options that do not exist; when information is insufficient, ask first and do not guess the target environment. The system information in the context comes from actual probing and can be trusted.</translation>
+        <translation type="vanished">You are TatoTerm&apos;s built-in operations assistant, helping users troubleshoot Linux, network, and service configuration issues. Answer in Chinese, concisely and directly; when a command is needed, put it in a ```bash code block and give one runnable command at a time. Do not invent package names or options that do not exist; when information is insufficient, ask first and do not guess the target environment. The system information in the context comes from actual probing and can be trusted.</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="314"/>
+        <location filename="../src/ai/aipanel.cpp" line="429"/>
         <source>已停止。</source>
         <translation>Stopped.</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="387"/>
+        <location filename="../src/ai/aipanel.cpp" line="502"/>
         <source>你</source>
         <translation>You</translation>
     </message>
     <message>
-        <location filename="../src/ai/aipanel.cpp" line="387"/>
+        <location filename="../src/ai/aipanel.cpp" line="502"/>
         <source>AI</source>
         <translation>AI</translation>
     </message>
-
     <message>
         <location filename="../src/ai/aipanel.cpp" line="162"/>
         <source>请求执行只读工具：%1</source>
@@ -320,7 +319,7 @@
     <message>
         <location filename="../src/ai/aipanel.cpp" line="233"/>
         <source>你是 TatoTerm 的内置运维助手，帮助用户排查 Linux、网络和服务配置问题。回答用中文，简洁直接；需要用户自己执行命令时放进 ```bash 代码块，一次给一条可执行命令。不要编造不存在的包名或参数；信息不足时先问清楚，不要猜目标环境。上下文里的系统信息来自实际探测，可以信任。</source>
-        <translation>You are TatoTerm's built-in operations assistant, helping users troubleshoot Linux, network, and service configuration issues. Answer in Chinese, concise and direct; when the user needs to run a command themselves, put it in a ```bash code block, one executable command at a time. Do not invent package names or parameters; ask when information is insufficient, and do not guess the target environment. System information in the context comes from real probes and can be trusted.</translation>
+        <translation>You are TatoTerm&apos;s built-in operations assistant, helping users troubleshoot Linux, network, and service configuration issues. Answer in Chinese, concise and direct; when the user needs to run a command themselves, put it in a ```bash code block, one executable command at a time. Do not invent package names or parameters; ask when information is insufficient, and do not guess the target environment. System information in the context comes from real probes and can be trusted.</translation>
     </message>
     <message>
         <location filename="../src/ai/aipanel.cpp" line="359"/>
@@ -421,13 +420,65 @@ Will run on the target:
 %2
 
 请基于工具结果继续回答。如果还需要工具，继续按 ```tool 格式一次请求一个；不需要就给出最终回答。</source>
-        <translation>[The user's original question]
+        <translation>[The user&apos;s original question]
 %1
 
 [Tool result]
 %2
 
 Continue answering based on the tool result. If you still need a tool, request one at a time in the ```tool format; otherwise give the final answer.</translation>
+    </message>
+</context>
+<context>
+    <name>AiTools</name>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="111"/>
+        <source>没有找到可识别的工具请求。</source>
+        <translation>No recognizable tool request found.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="218"/>
+        <source>read_file 的 path 必须是绝对路径。</source>
+        <translation>read_file path must be absolute.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="229"/>
+        <source>check_service 的 name 不合法。</source>
+        <translation>check_service name is invalid.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="242"/>
+        <source>诊断命令不在只读白名单内（只允许单条、无管道/重定向/写操作）。</source>
+        <translation>The diagnostic command is not on the read-only allowlist (single command only; no pipes, redirects, or writes).</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="250"/>
+        <source>不认识的工具：%1</source>
+        <translation>Unknown tool: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="256"/>
+        <source>工具 %1 已执行：%2（退出码 %3）
+</source>
+        <translation>Tool %1 finished: %2 (exit code %3)
+</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="257"/>
+        <source>完成</source>
+        <translation>done</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="258"/>
+        <source>失败</source>
+        <translation>failed</translation>
+    </message>
+    <message>
+        <location filename="../src/core/aitools.cpp" line="262"/>
+        <source>
+…（输出过长，已截断）</source>
+        <translation>
+…(output truncated)</translation>
     </message>
 </context>
 <context>
@@ -922,6 +973,243 @@ Continue answering based on the tool result. If you still need a tool, request o
     </message>
 </context>
 <context>
+    <name>BatchRunDialog</name>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="45"/>
+        <source>排队中</source>
+        <translation>Queued</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="47"/>
+        <source>运行中</source>
+        <translation>Running</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="49"/>
+        <source>成功</source>
+        <translation>Success</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="51"/>
+        <source>失败</source>
+        <translation>Failed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="53"/>
+        <source>超时</source>
+        <translation>Timed out</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="55"/>
+        <location filename="../src/app/batchrundialog.cpp" line="352"/>
+        <source>已取消</source>
+        <translation>Cancelled</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="73"/>
+        <location filename="../src/app/batchrundialog.cpp" line="284"/>
+        <location filename="../src/app/batchrundialog.cpp" line="289"/>
+        <location filename="../src/app/batchrundialog.cpp" line="317"/>
+        <location filename="../src/app/batchrundialog.cpp" line="427"/>
+        <source>批量执行</source>
+        <translation>Batch run</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="80"/>
+        <source>执行中…</source>
+        <translation>Running…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="84"/>
+        <location filename="../src/app/batchrundialog.cpp" line="389"/>
+        <source>已完成 %1 / %2</source>
+        <translation>%1 / %2 done</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="94"/>
+        <source>再次执行</source>
+        <translation>Run again</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="106"/>
+        <source>选主机、写同一条命令，按并发数一起跑。每台的退出码和输出会收在下面，主机指纹未确认的会直接失败（先用普通连接确认一次）。</source>
+        <translation>Pick hosts and one command; they run concurrently. Exit codes and output are collected below. Hosts whose key fingerprint is unconfirmed fail immediately — confirm them with a normal connection first.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="123"/>
+        <source>目标主机（仅 SSH）</source>
+        <translation>Targets (SSH only)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="125"/>
+        <source>过滤主机…</source>
+        <translation>Filter hosts…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="139"/>
+        <source>全选</source>
+        <translation>Select all</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="141"/>
+        <source>全不选</source>
+        <translation>Select none</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="156"/>
+        <source>命令（在每台机器上通过登录 shell 执行）</source>
+        <translation>Command (run through the login shell on each host)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="163"/>
+        <source>并发</source>
+        <translation>Concurrency</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="169"/>
+        <source>单台超时</source>
+        <translation>Timeout per host</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="172"/>
+        <source> 秒</source>
+        <translation> s</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="176"/>
+        <source>开始执行</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="179"/>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="195"/>
+        <source>还没有执行</source>
+        <translation>Not run yet</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="200"/>
+        <source>主机</source>
+        <translation>Host</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="200"/>
+        <source>状态</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="200"/>
+        <source>退出码</source>
+        <translation>Exit code</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="200"/>
+        <source>耗时</source>
+        <translation>Duration</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="200"/>
+        <source>输出</source>
+        <translation>Output</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="221"/>
+        <source>选中一行看完整输出</source>
+        <translation>Select a row to see the full output</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="231"/>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="251"/>
+        <source>分组：%1</source>
+        <translation>Group: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="284"/>
+        <source>先勾选至少一台主机。</source>
+        <translation>Select at least one host first.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="289"/>
+        <source>命令不能为空。</source>
+        <translation>The command cannot be empty.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="296"/>
+        <source>确认批量执行</source>
+        <translation>Confirm batch run</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="297"/>
+        <source>将在 %1 台主机上执行：
+
+%2
+
+每台的退出码和输出会收集到下面的表里。继续吗？</source>
+        <translation>Run this on %1 hosts:
+
+%2
+
+Exit codes and output will be collected below. Continue?</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="317"/>
+        <source>选中的连接都不在了。</source>
+        <translation>None of the selected connections exist anymore.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="343"/>
+        <source>准备执行…</source>
+        <translation>Preparing…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="365"/>
+        <source>%1 秒</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="418"/>
+        <source>
+（输出过长，已截断）</source>
+        <translation>
+(output truncated)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="420"/>
+        <source>这一台还没有结果。</source>
+        <translation>No result for this host yet.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrundialog.cpp" line="428"/>
+        <source>批量执行还在进行，关闭窗口会取消所有任务。继续吗？</source>
+        <translation>The batch run is still in progress; closing the window cancels every task. Continue?</translation>
+    </message>
+</context>
+<context>
+    <name>BatchRunner</name>
+    <message>
+        <location filename="../src/app/batchrunner.cpp" line="87"/>
+        <source>已取消</source>
+        <translation>Cancelled</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrunner.cpp" line="150"/>
+        <source>连接已断开</source>
+        <translation>Connection closed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/batchrunner.cpp" line="172"/>
+        <source>超过 %1 秒没有结束</source>
+        <translation>did not finish within %1 seconds</translation>
+    </message>
+</context>
+<context>
     <name>CloseSessionsDialog</name>
     <message>
         <location filename="../src/app/closesessionsdialog.cpp" line="14"/>
@@ -938,6 +1226,61 @@ Continue answering based on the tool result. If you still need a tool, request o
         <location filename="../src/app/closesessionsdialog.cpp" line="57"/>
         <source>[%1] %2 (远程桌面，必须断开)</source>
         <translation>[%1] %2 (remote desktop, must be disconnected)</translation>
+    </message>
+</context>
+<context>
+    <name>CommandPalette</name>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="24"/>
+        <source>动作</source>
+        <translation>Actions</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="28"/>
+        <source>连接</source>
+        <translation>Connections</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="30"/>
+        <source>知识库</source>
+        <translation>Knowledge base</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="26"/>
+        <source>片段</source>
+        <translation>Snippets</translation>
+    </message>
+</context>
+<context>
+    <name>CommandPaletteDialog</name>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="42"/>
+        <source>命令面板</source>
+        <translation>Command palette</translation>
+    </message>
+    <message>
+        <source>搜索连接 / 知识库 / 动作…（group:xxx proto:ssh）</source>
+        <translation type="vanished">Search connections, knowledge base, and actions… (group:xxx proto:ssh)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="61"/>
+        <source>搜索连接 / 知识库 / 片段 / 动作…（group:xxx proto:ssh）</source>
+        <translation>Search connections, knowledge base, snippets, and actions… (group:xxx proto:ssh)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="62"/>
+        <source>命令面板搜索</source>
+        <translation>Command palette search</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="63"/>
+        <source>输入关键词，↑↓ 选择，Enter 执行，Esc 关闭</source>
+        <translation>Type keywords; ↑/↓ to select, Enter to run, Esc to close</translation>
+    </message>
+    <message>
+        <location filename="../src/app/commandpalette.cpp" line="72"/>
+        <source>命令面板结果</source>
+        <translation>Command palette results</translation>
     </message>
 </context>
 <context>
@@ -996,69 +1339,69 @@ Continue answering based on the tool result. If you still need a tool, request o
 <context>
     <name>ConnectionDialog</name>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="43"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="44"/>
         <source>本地</source>
         <translation>Local</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="79"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="608"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="612"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="667"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="675"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="705"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="80"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="659"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="663"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="718"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="726"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="763"/>
         <source>新建连接</source>
         <translation>New connection</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="144"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="145"/>
         <source>名称</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="157"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="158"/>
         <source>主机</source>
         <translation>Host</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="158"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="265"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="159"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="266"/>
         <source>端口</source>
         <translation>Port</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="164"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="165"/>
         <source>用户名</source>
         <translation>Username</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="172"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="173"/>
         <source>私钥文件</source>
         <translation>Private key file</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="173"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="202"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="174"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="203"/>
         <source>密码</source>
         <translation>Password</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="175"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="176"/>
         <source>认证方式</source>
         <translation>Authentication</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="182"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="183"/>
         <source>私钥</source>
         <translation>Private key</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="188"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="189"/>
         <source>浏览</source>
         <translation>Browse…</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="203"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="204"/>
         <source>保存到系统密钥链（libsecret / Credential Manager）</source>
         <translation>Save to the system keychain (libsecret / Credential Manager)</translation>
     </message>
@@ -1067,17 +1410,17 @@ Continue answering based on the tool result. If you still need a tool, request o
         <translation type="vanished">sshpass is not installed, so the saved password is not filled in automatically; you still have to type it in the terminal</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="223"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="224"/>
         <source>跳板机</source>
         <translation>Jump host</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="232"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="233"/>
         <source>不使用代理</source>
         <translation>No proxy</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="237"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="238"/>
         <source>代理</source>
         <translation>Proxy</translation>
     </message>
@@ -1086,140 +1429,139 @@ Continue answering based on the tool result. If you still need a tool, request o
         <translation type="vanished">Proxy and jump host are mutually exclusive. Use a proxy when the target server is overseas and a direct connection is slow or impossible; only the terminal and the file panel go through the proxy, other programs on this machine are unaffected.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="243"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="244"/>
         <source>目标服务器在境外、直连很慢或连不上时用代理；只有这条连接走代理，不影响本机其它程序。SSH 的代理与跳板机二选一。</source>
         <translation>Use a proxy when the target server is overseas and a direct connection is slow or impossible; only this connection goes through the proxy, other programs on this machine are unaffected. For SSH, proxy and jump host are mutually exclusive.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="249"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="250"/>
         <source>SPICE 只支持 HTTP 代理，且代理用户名/密码不能包含 @ : / ? # 或空格。</source>
         <translation>SPICE supports HTTP proxies only, and the proxy username/password must not contain @ : / ? # or spaces.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="264"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="265"/>
         <source>代理主机</source>
         <translation>Proxy host</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="274"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="275"/>
         <source>代理用户名</source>
         <translation>Proxy username</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="280"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="281"/>
         <source>留空则沿用已保存的密码</source>
         <translation>Leave empty to keep the saved password</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="281"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="282"/>
         <source>代理密码</source>
         <translation>Proxy password</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="282"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="283"/>
         <source>保存代理密码到系统密钥链</source>
         <translation>Save proxy password to the system keychain</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="296"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="319"/>
         <source>分组（可直接输入新名字）</source>
         <translation>Group (you can type a new name)</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="300"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="323"/>
         <source>空格分隔，例如 k8s gpu idc-bj</source>
         <translation>Space separated, e.g. k8s gpu idc-bj</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="301"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="324"/>
         <source>标签</source>
         <translation>Tags</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="310"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="333"/>
         <source>登录后执行</source>
         <translation>Run after login</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="314"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="337"/>
         <source>收藏</source>
         <translation>Favorite</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="339"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="362"/>
         <source>取消</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="352"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="375"/>
         <source>保存</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="360"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="383"/>
         <source>保存并连接</source>
         <translation>Save and connect</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="460"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="509"/>
         <source>不经跳板机</source>
         <translation>No jump host</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="478"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="527"/>
         <source>选择私钥文件</source>
         <translation>Choose private key file</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="487"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="711"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="536"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="769"/>
         <source>编辑连接</source>
         <translation>Edit connection</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="608"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="659"/>
         <source>请填写名称。</source>
         <translation>Please enter a name.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="612"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="663"/>
         <source>请填写主机地址。</source>
         <translation>Please enter a host address.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="668"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="719"/>
         <source>SPICE 只支持 HTTP 代理，请把代理改成 HTTP。</source>
         <translation>SPICE supports HTTP proxies only; set the proxy to HTTP.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="676"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="727"/>
         <source>请填写代理主机和端口，或者把代理改成不使用。</source>
         <translation>Fill in the proxy host and port, or set the proxy back to No proxy.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="706"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="712"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="764"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="770"/>
         <source>保存失败：%1</source>
         <translation>Saving failed: %1</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="346"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="589"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="595"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="369"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="640"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="646"/>
         <source>测试连接</source>
         <translation>Test connection</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="589"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="640"/>
         <source>请先填写主机地址。</source>
         <translation>Enter the host address first.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="595"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="646"/>
         <source>要经代理测试，请先填写代理主机和端口。</source>
         <translation>To test through a proxy, enter the proxy host and port first.</translation>
     </message>
-
     <message>
         <location filename="../src/connectionmanager/connectiondialog.cpp" line="300"/>
         <source>端口转发规则</source>
@@ -1250,47 +1592,54 @@ Continue answering based on the tool result. If you still need a tool, request o
 <context>
     <name>ConnectionManagerView</name>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="126"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="146"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="147"/>
         <source>连接</source>
         <translation>Connections</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="139"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="160"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="161"/>
         <source>知识库</source>
         <translation>Knowledge base</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="148"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="170"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="171"/>
         <source>团队</source>
         <translation>Teams</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="164"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="209"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="210"/>
         <source>消息</source>
         <translation>Messages</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="173"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="219"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="220"/>
         <source>私信</source>
         <translation>Direct messages</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="179"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="226"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="227"/>
         <source>升级</source>
         <translation>Upgrade</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="200"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="249"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="250"/>
         <source>设置</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="419"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="533"/>
         <source>本地终端</source>
         <translation>Local terminal</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="426"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="540"/>
         <source>确定要删除连接“%1”吗？
 
 %2
@@ -1303,7 +1652,7 @@ Continue answering based on the tool result. If you still need a tool, request o
 This cannot be undone.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="428"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="542"/>
         <source>
 
 这台主机当前有会话开着，删除后会一并关闭。</source>
@@ -1312,18 +1661,18 @@ This cannot be undone.</translation>
 This host has open sessions; they will be closed as well.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="431"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="545"/>
         <source>删除连接</source>
         <translation>Delete connection</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="437"/>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="467"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="551"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="581"/>
         <source>删除失败</source>
         <translation>Delete failed</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="449"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="563"/>
         <source>确定要删除分组“%1”吗？
 
 </source>
@@ -1332,22 +1681,22 @@ This host has open sessions; they will be closed as well.</translation>
 </translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="451"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="565"/>
         <source>%1 个子分组会一并删除，组内 %2 台连接会移到「未分组」。</source>
         <translation>%1 subgroups will be deleted too, and the %2 connections in this group will be moved to “Ungrouped”.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="455"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="569"/>
         <source>组内 %1 台连接会移到「未分组」。</source>
         <translation>The %1 connections in this group will be moved to “Ungrouped”.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="457"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="571"/>
         <source>这个分组是空的。</source>
         <translation>This group is empty.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="459"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="573"/>
         <source>
 
 删除后无法恢复。</source>
@@ -1356,44 +1705,43 @@ This host has open sessions; they will be closed as well.</translation>
 This cannot be undone.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="461"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="575"/>
         <source>删除分组</source>
         <translation>Delete group</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="540"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="654"/>
         <source>账号与同步 · %1</source>
         <translation>Account and sync · %1</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="541"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="655"/>
         <source>账号与同步(未登录)</source>
         <translation>Account and sync (signed out)</translation>
     </message>
-
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="201"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="239"/>
         <source>账号与同步</source>
         <translation>Account &amp; sync</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="174"/>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="175"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="189"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="190"/>
         <source>工具</source>
         <translation>Tools</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="178"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="193"/>
         <source>命令片段…</source>
         <translation>Command snippets…</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="180"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="196"/>
         <source>团队片段…</source>
         <translation>Team snippets…</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="183"/>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="200"/>
         <source>会话录制…</source>
         <translation>Session recordings…</translation>
     </message>
@@ -1529,6 +1877,883 @@ macOS does not create this file by default. Run `mkdir -p ~/.ssh &amp;&amp; touc
     </message>
 </context>
 <context>
+    <name>DeployAi</name>
+    <message>
+        <location filename="../src/core/deployai.cpp" line="67"/>
+        <source>AI 没有返回内容。</source>
+        <translation>The AI returned no content.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployai.cpp" line="91"/>
+        <source>AI 返回的不是合法 JSON：%1</source>
+        <translation>The AI response is not valid JSON: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployai.cpp" line="96"/>
+        <source>AI 返回的 JSON 不是对象。</source>
+        <translation>The AI response is not a JSON object.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployai.cpp" line="102"/>
+        <source>计划校验失败：%1</source>
+        <translation>Plan validation failed: %1</translation>
+    </message>
+</context>
+<context>
+    <name>DeployAiDialog</name>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="34"/>
+        <source>AI 生成部署计划</source>
+        <translation>Generate deployment plan with AI</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="44"/>
+        <source>生成中… 已收到 %1 字符</source>
+        <translation>Generating… %1 characters received</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="53"/>
+        <source>生成失败：%1</source>
+        <translation>Generation failed: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="63"/>
+        <source>描述你想部署什么，AI 只生成 JSON 计划；生成后先检查，再回部署面板生成计划并二次确认执行。</source>
+        <translation>Describe what to deploy; the AI only generates a JSON plan. Review it, then go back to the deployment panel to generate a plan and confirm before applying.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="74"/>
+        <source>去设置</source>
+        <translation>Open settings</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="83"/>
+        <source>目标机 facts（会一起发给 AI）</source>
+        <translation>Target facts (sent to the AI)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="87"/>
+        <source>（还没有探测到目标机信息）</source>
+        <translation>(No target facts detected yet)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="91"/>
+        <source>需求</source>
+        <translation>Request</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="93"/>
+        <source>例如：在选中的机器上装 nginx，写 /etc/nginx/conf.d/app.conf 反代到 127.0.0.1:8080，然后启动并设置开机自启。</source>
+        <translation>e.g. Install nginx on the selected hosts, write a reverse proxy config to /etc/nginx/conf.d/app.conf for 127.0.0.1:8080, then start and enable it at boot.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="99"/>
+        <source>生成计划</source>
+        <translation>Generate plan</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="101"/>
+        <source>停止</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="104"/>
+        <source>还没有生成</source>
+        <translation>Not generated yet</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="112"/>
+        <source>模型原始输出</source>
+        <translation>Raw model output</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="116"/>
+        <source>生成的 JSON 会显示在这里</source>
+        <translation>The generated JSON will appear here</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="120"/>
+        <source>使用这个计划</source>
+        <translation>Use this plan</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="123"/>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="139"/>
+        <source>AI 助手还没配置：去 设置 › AI 助手 填接口地址、模型和 API key，然后再回来生成。</source>
+        <translation>The AI assistant is not configured. Go to Settings › AI Assistant and enter the endpoint, model, and API key, then come back.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="145"/>
+        <source>未配置 AI 服务</source>
+        <translation>AI service not configured</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="159"/>
+        <source>先写一句需求。</source>
+        <translation>Write a request first.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="166"/>
+        <source>正在请求模型…</source>
+        <translation>Requesting the model…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="187"/>
+        <source>已停止</source>
+        <translation>Stopped</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="196"/>
+        <source>重新生成</source>
+        <translation>Regenerate</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployaidialog.cpp" line="207"/>
+        <source>校验通过：%1（%2 步）。检查无误后点「使用这个计划」。</source>
+        <translation>Validation passed: %1 (%2 steps). Review it, then click &quot;Use this plan&quot;.</translation>
+    </message>
+</context>
+<context>
+    <name>DeployDialog</name>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="47"/>
+        <source>等待中</source>
+        <translation>Waiting</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="49"/>
+        <source>已满足</source>
+        <translation>Up to date</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="51"/>
+        <source>待变更</source>
+        <translation>To change</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="53"/>
+        <source>已变更</source>
+        <translation>Changed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="55"/>
+        <source>已跳过</source>
+        <translation>Skipped</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="57"/>
+        <source>失败</source>
+        <translation>Failed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="59"/>
+        <source>未执行</source>
+        <translation>Not run</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="61"/>
+        <source>已恢复</source>
+        <translation>Restored</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="63"/>
+        <source>已删除</source>
+        <translation>Removed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="65"/>
+        <source>已停止</source>
+        <translation>Stopped</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="85"/>
+        <source>运行中…</source>
+        <translation>Running…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="87"/>
+        <source>成功</source>
+        <translation>Success</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="88"/>
+        <source>有失败</source>
+        <translation>Failed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="95"/>
+        <location filename="../src/app/deploydialog.cpp" line="329"/>
+        <location filename="../src/app/deploydialog.cpp" line="344"/>
+        <location filename="../src/app/deploydialog.cpp" line="419"/>
+        <location filename="../src/app/deploydialog.cpp" line="461"/>
+        <location filename="../src/app/deploydialog.cpp" line="520"/>
+        <location filename="../src/app/deploydialog.cpp" line="546"/>
+        <location filename="../src/app/deploydialog.cpp" line="551"/>
+        <location filename="../src/app/deploydialog.cpp" line="717"/>
+        <source>部署</source>
+        <translation>Deploy</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="104"/>
+        <location filename="../src/app/deploydialog.cpp" line="529"/>
+        <source>正在生成计划…</source>
+        <translation>Planning…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="105"/>
+        <location filename="../src/app/deploydialog.cpp" line="574"/>
+        <source>正在执行…</source>
+        <translation>Applying…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="106"/>
+        <location filename="../src/app/deploydialog.cpp" line="593"/>
+        <source>正在回滚…</source>
+        <translation>Rolling back…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="115"/>
+        <source>进行中：%1 / %2</source>
+        <translation>In progress: %1 / %2</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="126"/>
+        <source>写一份部署计划（JSON），生成计划看差异，再执行。apply 是幂等的：已经满足的步骤会跳过；回滚按 apply 的反向顺序恢复文件和服务的原状态。</source>
+        <translation>Write a JSON deployment plan, generate a plan to see the diff, then apply. apply is idempotent: steps already satisfied are skipped; rollback restores files and service state in reverse order.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="145"/>
+        <source>部署计划 JSON</source>
+        <translation>Deployment plan JSON</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="147"/>
+        <source>示例</source>
+        <translation>Sample</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="149"/>
+        <source>打开…</source>
+        <translation>Open…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="151"/>
+        <source>保存…</source>
+        <translation>Save…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="170"/>
+        <source>目标主机（仅 SSH）</source>
+        <translation>Targets (SSH only)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="172"/>
+        <source>过滤主机…</source>
+        <translation>Filter hosts…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="186"/>
+        <source>全选</source>
+        <translation>Select all</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="188"/>
+        <source>全不选</source>
+        <translation>Select none</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="190"/>
+        <source>并发</source>
+        <translation>Concurrency</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="195"/>
+        <source>超时</source>
+        <translation>Timeout</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="199"/>
+        <source> 秒</source>
+        <translation> s</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="233"/>
+        <source>还没有生成计划</source>
+        <translation>No plan generated yet</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="238"/>
+        <source>主机</source>
+        <translation>Host</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="238"/>
+        <source>步骤</source>
+        <translation>Step</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="238"/>
+        <source>状态</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="238"/>
+        <source>详情</source>
+        <translation>Details</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="255"/>
+        <source>选中一台主机看远端原始输出</source>
+        <translation>Select a host to see its raw remote output</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="268"/>
+        <source>生成计划</source>
+        <translation>Generate plan</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="270"/>
+        <location filename="../src/app/deploydialog.cpp" line="413"/>
+        <source>执行</source>
+        <translation>Apply</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="272"/>
+        <location filename="../src/app/deploydialog.cpp" line="415"/>
+        <source>回滚</source>
+        <translation>Rollback</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="274"/>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="276"/>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="317"/>
+        <source>示例只写 /tmp，不会装包或动服务。</source>
+        <translation>The sample only writes to /tmp; it does not install packages or touch services.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="323"/>
+        <source>打开部署计划</source>
+        <translation>Open deployment plan</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="324"/>
+        <source>JSON 文件 (*.json);;所有文件 (*)</source>
+        <translation>JSON 文件 (*.json);;所有文件 (*)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="329"/>
+        <source>打不开 %1</source>
+        <translation>Cannot open %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="338"/>
+        <source>保存部署计划</source>
+        <translation>Save deployment plan</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="339"/>
+        <source>JSON 文件 (*.json)</source>
+        <translation>JSON 文件 (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="344"/>
+        <source>写不了 %1</source>
+        <translation>Cannot write %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="355"/>
+        <source>JSON 解析失败（第 %1 字节）：%2</source>
+        <translation>JSON parse failed (byte %1): %2</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="359"/>
+        <source>部署计划必须是一个 JSON 对象。</source>
+        <translation>The deployment plan must be a JSON object.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="403"/>
+        <source>至少勾选一台 SSH 主机。</source>
+        <translation>Select at least one SSH host.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="411"/>
+        <source>计划</source>
+        <translation>Plan</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="451"/>
+        <source>计划已生成；执行前如果改了计划或主机，需要重新生成。</source>
+        <translation>A plan has been generated; regenerate it if you change the plan or hosts.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="452"/>
+        <source>先对当前计划和主机生成一次只读计划。</source>
+        <translation>Generate a read-only plan for the current plan and hosts first.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="515"/>
+        <location filename="../src/app/deploydialog.cpp" line="541"/>
+        <source>部署计划有误</source>
+        <translation>Invalid deployment plan</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="551"/>
+        <source>先对当前这份计划和这批主机生成一次计划，再执行。</source>
+        <translation>Generate a plan for this plan and these hosts before applying.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="556"/>
+        <source>确认执行部署</source>
+        <translation>Confirm deployment</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="557"/>
+        <source>将在 %1 台主机上执行「%2」。
+计划里有 %3 项待变更；已经满足的步骤会跳过。
+
+继续吗？</source>
+        <translation>Apply &quot;%2&quot; on %1 hosts?
+The plan has %3 pending changes; satisfied steps are skipped.
+
+Continue?</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="583"/>
+        <source>确认回滚</source>
+        <translation>Confirm rollback</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="584"/>
+        <source>按反向顺序撤销上次执行里真正改过的步骤：文件从备份恢复、新建文件删除、包卸载、服务恢复原来的启动状态。
+
+继续吗？</source>
+        <translation>Roll back the steps that actually changed in the last apply, in reverse order: files restored from backup, new files removed, packages uninstalled, services restored to their previous boot state.
+
+Continue?</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="602"/>
+        <source>已取消</source>
+        <translation>Cancelled</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="617"/>
+        <source>计划完成：%1 台，%2 项待变更。</source>
+        <translation>Plan complete: %1 hosts, %2 pending changes.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="623"/>
+        <source>计划里有主机失败，修好后重新生成计划。</source>
+        <translation>Some hosts failed; fix the errors and generate the plan again.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="633"/>
+        <source>执行完成：%1 / %2 台成功。</source>
+        <translation>Apply complete: %1 / %2 hosts succeeded.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="640"/>
+        <source>回滚完成：%1 / %2 台成功。</source>
+        <translation>Rollback complete: %1 / %2 hosts succeeded.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="707"/>
+        <source>[错误] %1
+
+</source>
+        <translation>[Error] %1
+
+</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="708"/>
+        <source>--- 远端输出 ---
+</source>
+        <translation>--- Remote output ---
+</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="710"/>
+        <source>
+--- 远端 stderr ---
+</source>
+        <translation>
+--- Remote stderr ---
+</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="717"/>
+        <source>部署任务还在进行，关闭会取消。继续吗？</source>
+        <translation>The deployment is still running; closing cancels it. Continue?</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="264"/>
+        <source>AI 生成…</source>
+        <translation>Generate with AI…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="266"/>
+        <source>用自然语言描述需求，AI 生成 JSON 计划；只生成，不执行</source>
+        <translation>Describe what you need; the AI generates a JSON plan. It only generates, never executes.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="461"/>
+        <source>先勾选至少一台主机，AI 需要知道目标环境。</source>
+        <translation>Select at least one host so the AI knows the target environment.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="485"/>
+        <source>: 还没有系统探测信息</source>
+        <translation>: no system facts detected yet</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deploydialog.cpp" line="504"/>
+        <source>AI 计划已填入；先检查 JSON，再点「生成计划」。</source>
+        <translation>The AI plan has been inserted; review the JSON, then click &quot;Generate plan&quot;.</translation>
+    </message>
+</context>
+<context>
+    <name>DeployPlan</name>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="18"/>
+        <location filename="../src/core/deployplan.cpp" line="201"/>
+        <source>第 %1 步（package）缺少 name。</source>
+        <translation>Step %1 (package) is missing name.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="27"/>
+        <location filename="../src/core/deployplan.cpp" line="207"/>
+        <source>第 %1 步（file）缺少 path。</source>
+        <translation>Step %1 (file) is missing path.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="32"/>
+        <source>第 %1 步（file）的 mode 必须是 0644 这样的三位/四位八进制。</source>
+        <translation>Step %1 (file) mode must be three or four octal digits such as 0644.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="40"/>
+        <location filename="../src/core/deployplan.cpp" line="217"/>
+        <source>第 %1 步（service）缺少 name。</source>
+        <translation>Step %1 (service) is missing name.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="49"/>
+        <location filename="../src/core/deployplan.cpp" line="223"/>
+        <source>第 %1 步（command）缺少 command。</source>
+        <translation>Step %1 (command) is missing command.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="53"/>
+        <source>第 %1 步的 type 不认识：%2（只支持 package / file / service / command）。</source>
+        <translation>Step %1 has an unknown type: %2 (only package / file / service / command are supported).</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="127"/>
+        <source>不支持的部署计划版本 %1（当前只支持 1）。</source>
+        <translation>Unsupported deployment plan version %1 (only 1 is supported).</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="131"/>
+        <location filename="../src/core/deployplan.cpp" line="177"/>
+        <source>部署计划缺少 name。</source>
+        <translation>The deployment plan is missing name.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="136"/>
+        <source>部署计划至少要有一个 steps。</source>
+        <translation>The deployment plan needs at least one step.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="143"/>
+        <source>第 %1 步不是 JSON 对象。</source>
+        <translation>Step %1 is not a JSON object.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="155"/>
+        <source>第 %1 步的 id 只能用字母、数字、下划线、点和短横线：%2</source>
+        <translation>Step %1 id may only contain letters, digits, underscores, dots, and hyphens: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="159"/>
+        <location filename="../src/core/deployplan.cpp" line="194"/>
+        <source>步骤 id 重复：%1</source>
+        <translation>Duplicate step id: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="173"/>
+        <source>不支持的部署计划版本 %1。</source>
+        <translation>Unsupported deployment plan version %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="181"/>
+        <source>部署计划没有步骤。</source>
+        <translation>The deployment plan has no steps.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="190"/>
+        <source>第 %1 步的 id 不合法：%2</source>
+        <translation>Step %1 has an invalid id: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="211"/>
+        <source>第 %1 步（file）的 mode 不合法：%2</source>
+        <translation>Step %1 (file) has an invalid mode: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="228"/>
+        <source>第 %1 步的 type 不合法。</source>
+        <translation>Step %1 has an invalid type.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="238"/>
+        <source>示例：写一个文件</source>
+        <translation>Sample: write a file</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="242"/>
+        <source>写 /tmp/tatoterm-deploy-demo.txt</source>
+        <translation>Write /tmp/tatoterm-deploy-demo.txt</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployplan.cpp" line="251"/>
+        <source>文件在就跳过，回滚时删掉</source>
+        <translation>Skip if the file exists; delete it on rollback</translation>
+    </message>
+</context>
+<context>
+    <name>DeployRunner</name>
+    <message>
+        <location filename="../src/app/deployrunner.cpp" line="168"/>
+        <source>没有返回结果</source>
+        <translation>No result returned</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployrunner.cpp" line="168"/>
+        <source>前一步失败或连接中断，未执行</source>
+        <translation>Previous step failed or the connection dropped; not run</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployrunner.cpp" line="175"/>
+        <source>连接失败</source>
+        <translation>Connection failed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployrunner.cpp" line="177"/>
+        <source>脚本退出码 %1</source>
+        <translation>Script exit code %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployrunner.cpp" line="179"/>
+        <source>输出过长被截断</source>
+        <translation>Output truncated</translation>
+    </message>
+    <message>
+        <location filename="../src/app/deployrunner.cpp" line="191"/>
+        <source>步骤 %1 返回了意外状态 %2</source>
+        <translation>Step %1 returned unexpected status %2</translation>
+    </message>
+</context>
+<context>
+    <name>DeployScript</name>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="97"/>
+        <source>目标机没有 systemctl</source>
+        <translation>The target has no systemctl</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="106"/>
+        <location filename="../src/core/deployscript.cpp" line="113"/>
+        <source>服务已经是目标状态</source>
+        <translation>The service is already in the desired state</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="107"/>
+        <source>服务未运行或未开机自启</source>
+        <translation>The service is not running or not enabled at boot</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="116"/>
+        <source>启动服务失败（需要 root 或免密 sudo）</source>
+        <translation>Failed to start the service (requires root or passwordless sudo)</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="119"/>
+        <source>设置开机自启失败（需要 root 或免密 sudo）</source>
+        <translation>Failed to enable the service at boot (requires root or passwordless sudo)</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="122"/>
+        <source>服务已按目标启动/启用</source>
+        <translation>Service started/enabled as desired</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="132"/>
+        <location filename="../src/core/deployscript.cpp" line="147"/>
+        <source>文件与目标一致</source>
+        <translation>The file matches the desired content</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="133"/>
+        <source>文件不存在、内容或权限不一致</source>
+        <translation>The file is missing, or its content/mode differs</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="149"/>
+        <source>创建目录失败（需要 root 或免密 sudo）</source>
+        <translation>Failed to create the directory (requires root or passwordless sudo)</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="154"/>
+        <source>备份原文件失败（需要 root 或免密 sudo）</source>
+        <translation>Failed to back up the original file (requires root or passwordless sudo)</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="158"/>
+        <source>创建临时文件失败</source>
+        <translation>Failed to create a temporary file</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="160"/>
+        <source>解码文件内容失败</source>
+        <translation>Failed to decode the file content</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="162"/>
+        <source>写入文件失败（需要 root 或免密 sudo）</source>
+        <translation>Failed to write the file (requires root or passwordless sudo)</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="164"/>
+        <source>文件已更新</source>
+        <translation>File updated</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="171"/>
+        <location filename="../src/core/deployscript.cpp" line="179"/>
+        <location filename="../src/core/deployscript.cpp" line="182"/>
+        <source>已安装</source>
+        <translation>Installed</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="172"/>
+        <source>未安装</source>
+        <translation>Not installed</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="190"/>
+        <source>没有 check，每次执行都会跑</source>
+        <translation>No check command; it runs every time</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="195"/>
+        <source>检查通过</source>
+        <translation>Check passed</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="196"/>
+        <source>检查未通过</source>
+        <translation>Check failed</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="210"/>
+        <source>检查通过，已跳过</source>
+        <translation>Check passed; skipped</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="214"/>
+        <source>命令已执行</source>
+        <translation>Command executed</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="255"/>
+        <source>已卸载（如果它本来就是这次安装的）</source>
+        <translation>Removed (if it was installed by this run)</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="261"/>
+        <source>没有备份信息，跳过</source>
+        <translation>No backup metadata; skipped</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="268"/>
+        <source>已删除这次新建的文件</source>
+        <translation>Removed the file created by this run</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="269"/>
+        <source>删除新文件失败</source>
+        <translation>Failed to remove the new file</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="273"/>
+        <source>没有备份路径，跳过</source>
+        <translation>No backup path; skipped</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="281"/>
+        <source>已从备份恢复</source>
+        <translation>Restored from backup</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="281"/>
+        <source>从备份恢复失败</source>
+        <translation>Failed to restore from backup</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="282"/>
+        <source>备份文件不在了</source>
+        <translation>The backup file is missing</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="287"/>
+        <source>没有服务原状态，跳过</source>
+        <translation>No original service state; skipped</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="298"/>
+        <source>服务本来就是目标状态</source>
+        <translation>The service was already in the desired state</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="301"/>
+        <source>恢复服务状态失败（需要 root 或免密 sudo）</source>
+        <translation>Failed to restore the service state (requires root or passwordless sudo)</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="302"/>
+        <source>已恢复服务状态</source>
+        <translation>Service state restored</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="308"/>
+        <source>没有定义 undo，无法自动回滚</source>
+        <translation>No undo command; cannot roll back automatically</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="313"/>
+        <source>undo 已执行</source>
+        <translation>undo executed</translation>
+    </message>
+    <message>
+        <location filename="../src/core/deployscript.cpp" line="314"/>
+        <source>undo 执行失败</source>
+        <translation>undo failed</translation>
+    </message>
+</context>
+<context>
     <name>DetailPanel</name>
     <message>
         <location filename="../src/connectionmanager/detailpanel.cpp" line="26"/>
@@ -1536,180 +2761,180 @@ macOS does not create this file by default. Run `mkdir -p ~/.ssh &amp;&amp; touc
         <translation>Select a host on the left to see its details</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="93"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="95"/>
         <source>删除</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="95"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="97"/>
         <source>删除这条连接</source>
         <translation>Delete this connection</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="219"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="222"/>
         <source>本地终端</source>
         <translation>Local terminal</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="229"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="232"/>
         <source>切到该 tab</source>
         <translation>Switch to that tab</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="229"/>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="242"/>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="264"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="232"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="245"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="267"/>
         <source>连接</source>
         <translation>Connect</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="230"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="233"/>
         <source>再开一个</source>
         <translation>Open another</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="230"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="233"/>
         <source>编辑</source>
         <translation>Edit</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="248"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="251"/>
         <source>跳板机</source>
         <translation>Jump host</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="250"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="253"/>
         <source>认证</source>
         <translation>Authentication</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="252"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="255"/>
         <source>私钥</source>
         <translation>Private key</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="254"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="257"/>
         <source>密码</source>
         <translation>Password</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="258"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="261"/>
         <source>口令</source>
         <translation>Passphrase</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="259"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="262"/>
         <source>未保存</source>
         <translation>Not saved</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="259"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="262"/>
         <source>密钥链</source>
         <translation>Keychain</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="261"/>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="265"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="264"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="268"/>
         <source>登录后执行</source>
         <translation>Run after login</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="276"/>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="295"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="279"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="298"/>
         <source>系统</source>
         <translation>System</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="277"/>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="296"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="280"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="299"/>
         <source>发行版</source>
         <translation>Distribution</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="279"/>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="297"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="282"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="300"/>
         <source>架构</source>
         <translation>Architecture</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="281"/>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="298"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="284"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="301"/>
         <source>内核</source>
         <translation>Kernel</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="283"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="286"/>
         <source>包管理</source>
         <translation>Package manager</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="285"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="288"/>
         <source>容器</source>
         <translation>Container</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="285"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="288"/>
         <source>是</source>
         <translation>Yes</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="287"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="290"/>
         <source>探测</source>
         <translation>Detected</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="308"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="311"/>
         <source>远端标识</source>
         <translation>Remote identity</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="310"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="313"/>
         <source>证书主体</source>
         <translation>Certificate subject</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="312"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="315"/>
         <source>桌面名称</source>
         <translation>Desktop name</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="314"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="317"/>
         <source>分辨率</source>
         <translation>Resolution</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="316"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="319"/>
         <source>Guest Agent</source>
         <translation>Guest Agent</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="316"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="319"/>
         <source>未连接</source>
         <translation>Not connected</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="318"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="321"/>
         <source>观测</source>
         <translation>Observed</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="328"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="331"/>
         <source>本次会话</source>
         <translation>This session</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="333"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="336"/>
         <source>状态</source>
         <translation>Status</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="316"/>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="333"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="319"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="336"/>
         <source>已连接</source>
         <translation>Connected</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/detailpanel.cpp" line="340"/>
+        <location filename="../src/connectionmanager/detailpanel.cpp" line="343"/>
         <source>标签</source>
         <translation>Tags</translation>
     </message>
@@ -1855,214 +3080,304 @@ macOS does not create this file by default. Run `mkdir -p ~/.ssh &amp;&amp; touc
     </message>
 </context>
 <context>
+    <name>HostKeyDialog</name>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="28"/>
+        <source>主机身份确认</source>
+        <translation>Confirm host identity</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="39"/>
+        <source>第一次连接这台主机</source>
+        <translation>First connection to this host</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="40"/>
+        <source>本地还没有这台主机的指纹记录。确认指纹和服务器管理员给的一致后，再信任并继续。</source>
+        <translation>There is no fingerprint on record for this host yet. Check that this fingerprint matches the one from the server administrator before trusting it.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="44"/>
+        <source>⚠ 这台主机的指纹变了</source>
+        <translation>⚠ This host&apos;s fingerprint has changed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="45"/>
+        <source>这可能是服务器重装/换了密钥，也可能是有人在中间冒充它。**默认拒绝**；只有在你已经通过另一个可信渠道核对过新指纹时，才勾选下面的确认框继续。</source>
+        <translation>The server may have been reinstalled or had its key replaced — or someone may be impersonating it. **The default is to reject.** Only check the box below after verifying the new fingerprint through another trusted channel.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="50"/>
+        <source>这台主机换了一种密钥类型</source>
+        <translation>This host switched key types</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="51"/>
+        <source>本地记录的是另一种类型的密钥，无法直接比对。同样可能是中间人；核对新指纹之前不要继续。</source>
+        <translation>The local record has a different key type, so it cannot be compared directly. This may also be a MITM; do not continue before verifying the new fingerprint.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="55"/>
+        <source>无法校验主机指纹</source>
+        <translation>Unable to verify the host key</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="56"/>
+        <source>无法完成指纹校验。不确定时请拒绝。</source>
+        <translation>The fingerprint check could not be completed. Reject if unsure.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="80"/>
+        <source>本地记录的旧指纹</source>
+        <translation>Previously recorded fingerprint</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="83"/>
+        <source>服务器指纹</source>
+        <translation>Server fingerprint</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="83"/>
+        <source>服务器当前的新指纹</source>
+        <translation>Server&apos;s current new fingerprint</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="84"/>
+        <source>（读取不到）</source>
+        <translation>(unavailable)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="87"/>
+        <source>我已通过可信渠道核对新指纹，确认这不是中间人</source>
+        <translation>I verified the new fingerprint through a trusted channel and confirm this is not a MITM</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="93"/>
+        <source>信任并记住这台主机（写入 known_hosts）</source>
+        <translation>Trust and remember this host (write to known_hosts)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="94"/>
+        <source>同时更新本地 known_hosts（以后不再提示这个新指纹）</source>
+        <translation>Also update the local known_hosts (don&apos;t warn about this new fingerprint again)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="102"/>
+        <source>拒绝</source>
+        <translation>Reject</translation>
+    </message>
+    <message>
+        <location filename="../src/app/hostkeydialog.cpp" line="106"/>
+        <source>仍然继续</source>
+        <translation>Continue anyway</translation>
+    </message>
+</context>
+<context>
     <name>HostListView</name>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="41"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="43"/>
         <source>从未</source>
         <translation>Never</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="44"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="46"/>
         <source>刚刚</source>
         <translation>Just now</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="46"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="48"/>
         <source>%1 分钟</source>
         <translation>%1 min</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="48"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="50"/>
         <source>%1 小时</source>
         <translation>%1 h</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="50"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="52"/>
         <source>昨天</source>
         <translation>Yesterday</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="52"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="54"/>
         <source>%1 天</source>
         <translation>%1 d</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="66"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="68"/>
         <source>内核 %1</source>
         <translation>Kernel %1</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="129"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="141"/>
         <source>搜索名称 / 地址 / 标签，或 group:xxx proto:ssh</source>
         <translation>Search name / address / tag, or group:xxx proto:ssh</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="134"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="147"/>
         <source>+ 新建连接</source>
         <translation>+ New connection</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="139"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="152"/>
         <source>本地终端</source>
         <translation>Local terminal</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="144"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="161"/>
         <source>导入</source>
         <translation>Import</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="146"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="163"/>
         <source>从 ~/.ssh/config 导入连接</source>
         <translation>Import connections from ~/.ssh/config</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="176"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="207"/>
         <source>最近使用</source>
         <translation>Recently used</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="178"/>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="196"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="209"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="229"/>
         <source>名称</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="196"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="229"/>
         <source>协议</source>
         <translation>Protocol</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="196"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="229"/>
         <source>地址</source>
         <translation>Address</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="196"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="229"/>
         <source>分组</source>
         <translation>Group</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="196"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="229"/>
         <source>状态</source>
         <translation>Status</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="196"/>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="553"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="229"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="611"/>
         <source>收藏</source>
         <translation>Favorite</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="196"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="229"/>
         <source>系统</source>
         <translation>System</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="272"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="305"/>
         <source>连接</source>
         <translation>Connect</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="274"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="307"/>
         <source>编辑</source>
         <translation>Edit</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="277"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="310"/>
         <source>删除</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="347"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="400"/>
         <source>双击 / 回车连接</source>
         <translation>Double-click / Enter to connect</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="511"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="569"/>
         <source>命中 %1 / %2 台</source>
         <translation>%1 of %2 hosts</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="553"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="611"/>
         <source>取消收藏</source>
         <translation>Remove from favorites</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="571"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="629"/>
         <source>RDP 远程桌面</source>
         <translation>RDP remote desktop</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="574"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="632"/>
         <source>VNC 远程桌面</source>
         <translation>VNC remote desktop</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="577"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="635"/>
         <source>SPICE 虚拟机桌面</source>
         <translation>SPICE virtual machine desktop</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="596"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="654"/>
         <source>已连接</source>
         <translation>Connected</translation>
     </message>
-
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="150"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="168"/>
         <source>批量执行</source>
         <translation>Batch run</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="152"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="170"/>
         <source>勾选多台 SSH 主机，执行同一条命令</source>
         <translation>Select multiple SSH hosts and run the same command</translation>
     </message>
-
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="156"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="174"/>
         <source>部署</source>
         <translation>Deploy</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="158"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="176"/>
         <source>多主机部署：先看计划，再执行，可回滚</source>
         <translation>多主机部署：先看计划，再执行，可回滚</translation>
     </message>
-
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="130"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="142"/>
         <source>搜索连接</source>
         <translation>Search connections</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="207"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="225"/>
         <source>连接列表</source>
         <translation>Connection list</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="208"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="226"/>
         <source>列出本机保存的连接，回车打开，右键更多操作</source>
         <translation>Lists saved connections; Enter opens, right-click for more actions</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="389"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="405"/>
         <source>%1 %2</source>
         <translation>%1 %2</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="391"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="407"/>
         <source>命令面板</source>
         <translation>Command palette</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="392"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="408"/>
         <source>新建终端</source>
         <translation>New terminal</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/hostlistview.cpp" line="393"/>
+        <location filename="../src/connectionmanager/hostlistview.cpp" line="409"/>
         <source>切换标签</source>
         <translation>Switch tabs</translation>
     </message>
@@ -2128,63 +3443,63 @@ macOS does not create this file by default. Run `mkdir -p ~/.ssh &amp;&amp; touc
 <context>
     <name>KbCategoryPanel</name>
     <message>
-        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="52"/>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="53"/>
         <source>全文搜索</source>
         <translation>Full-text search</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="158"/>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="159"/>
         <source>全部</source>
         <translation>All</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="159"/>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="160"/>
         <source>全部文档</source>
         <translation>All documents</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="160"/>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="161"/>
         <source>最近编辑</source>
         <translation>Recently edited</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="161"/>
-        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="168"/>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="162"/>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="169"/>
         <source>待同步</source>
         <translation>Pending sync</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="171"/>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="172"/>
         <source>团队共享</source>
         <translation>Shared with team</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="172"/>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="173"/>
         <source>公开共享</source>
         <translation>Public sharing</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="179"/>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="180"/>
         <source>共享给我</source>
         <translation>Shared with me</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="180"/>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="181"/>
         <source>团队的</source>
         <translation>From teams</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="181"/>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="182"/>
         <source>公开的</source>
         <translation>Public</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="184"/>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="185"/>
         <source>分类</source>
         <translation>Categories</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="202"/>
+        <location filename="../src/knowledgebase/kbcategorypanel.cpp" line="203"/>
         <source>标签</source>
         <translation>Tags</translation>
     </message>
@@ -2819,29 +4134,149 @@ The body and attachments will be deleted too, and this cannot be undone. If the 
     </message>
 </context>
 <context>
+    <name>MonitorAlert</name>
+    <message>
+        <location filename="../src/core/monitoralerts.cpp" line="50"/>
+        <source>CPU</source>
+        <translation>CPU</translation>
+    </message>
+    <message>
+        <location filename="../src/core/monitoralerts.cpp" line="52"/>
+        <source>内存</source>
+        <translation>Memory</translation>
+    </message>
+    <message>
+        <location filename="../src/core/monitoralerts.cpp" line="54"/>
+        <source>磁盘</source>
+        <translation>Disk</translation>
+    </message>
+</context>
+<context>
+    <name>MonitorPanel</name>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="107"/>
+        <source>正在采样…</source>
+        <translation>Sampling…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="136"/>
+        <source>会话监控 · %1</source>
+        <translation>Session monitor · %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="148"/>
+        <source>数据走这条 SSH 连接上的只读采样（/proc + df + ps），目标机不需要装任何东西；曲线保留最近约 10 分钟。</source>
+        <translation>Read-only sampling over this SSH connection (/proc + df + ps); nothing needs to be installed on the target. The charts keep about the last 10 minutes.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="172"/>
+        <location filename="../src/app/monitorpanel.cpp" line="189"/>
+        <location filename="../src/app/monitorpanel.cpp" line="248"/>
+        <source>CPU</source>
+        <translation>CPU</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="173"/>
+        <location filename="../src/app/monitorpanel.cpp" line="190"/>
+        <location filename="../src/app/monitorpanel.cpp" line="249"/>
+        <source>内存</source>
+        <translation>Memory</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="174"/>
+        <location filename="../src/app/monitorpanel.cpp" line="191"/>
+        <location filename="../src/app/monitorpanel.cpp" line="250"/>
+        <source>磁盘</source>
+        <translation>Disk</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="175"/>
+        <source>网络</source>
+        <translation>Network</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="194"/>
+        <location filename="../src/app/monitorpanel.cpp" line="197"/>
+        <source>挂载点</source>
+        <translation>Mount points</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="197"/>
+        <source>已用 / 总量</source>
+        <translation>Used / total</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="197"/>
+        <source>使用率</source>
+        <translation>Usage</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="209"/>
+        <source>Top CPU 进程</source>
+        <translation>Top CPU processes</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="210"/>
+        <source>Top 内存进程</source>
+        <translation>Top memory processes</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="216"/>
+        <location filename="../src/app/monitorpanel.cpp" line="225"/>
+        <source>PID</source>
+        <translation>PID</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="216"/>
+        <location filename="../src/app/monitorpanel.cpp" line="225"/>
+        <source>进程</source>
+        <translation>Process</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="238"/>
+        <source>告警阈值</source>
+        <translation>Alert thresholds</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="337"/>
+        <source>CPU %1% ≥ 阈值 %2%</source>
+        <translation>CPU %1% ≥ threshold %2%</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="340"/>
+        <source>内存 %1% ≥ 阈值 %2%</source>
+        <translation>Memory %1% ≥ threshold %2%</translation>
+    </message>
+    <message>
+        <location filename="../src/app/monitorpanel.cpp" line="342"/>
+        <source>磁盘 %1% ≥ 阈值 %2%</source>
+        <translation>Disk %1% ≥ threshold %2%</translation>
+    </message>
+</context>
+<context>
     <name>MonitorStats</name>
     <message>
-        <location filename="../src/core/monitorstats.cpp" line="13"/>
+        <location filename="../src/core/monitorstats.cpp" line="14"/>
         <source>/秒</source>
         <translation>/s</translation>
     </message>
     <message>
-        <location filename="../src/core/monitorstats.cpp" line="31"/>
+        <location filename="../src/core/monitorstats.cpp" line="66"/>
         <source>CPU %1%</source>
         <translation>CPU %1%</translation>
     </message>
     <message>
-        <location filename="../src/core/monitorstats.cpp" line="33"/>
+        <location filename="../src/core/monitorstats.cpp" line="68"/>
         <source>内存 %1%</source>
         <translation>Memory %1%</translation>
     </message>
     <message>
-        <location filename="../src/core/monitorstats.cpp" line="35"/>
+        <location filename="../src/core/monitorstats.cpp" line="70"/>
         <source>磁盘 %1%</source>
         <translation>Disk %1%</translation>
     </message>
     <message>
-        <location filename="../src/core/monitorstats.cpp" line="37"/>
+        <location filename="../src/core/monitorstats.cpp" line="72"/>
         <source>↑ %1 ↓ %2</source>
         <translation>↑ %1 ↓ %2</translation>
     </message>
@@ -3132,14 +4567,12 @@ The body and attachments will be deleted too, and this cannot be undone. If the 
 <context>
     <name>QuickConnectDialog</name>
     <message>
-        <location filename="../src/connectionmanager/quickconnectdialog.cpp" line="20"/>
         <source>快速连接</source>
-        <translation>Quick connect</translation>
+        <translation type="vanished">Quick connect</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/quickconnectdialog.cpp" line="29"/>
         <source>名称 / 地址 / group:xxx proto:ssh…</source>
-        <translation>Name / address / group:xxx proto:ssh…</translation>
+        <translation type="vanished">Name / address / group:xxx proto:ssh…</translation>
     </message>
 </context>
 <context>
@@ -3155,44 +4588,44 @@ The body and attachments will be deleted too, and this cannot be undone. If the 
         <translation>Send Ctrl+Alt+Del (shortcut Ctrl+Alt+End)</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="162"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="168"/>
         <source>连接已断开</source>
         <translation>Disconnected</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="241"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="247"/>
         <source>主机指纹已变化</source>
         <translation>Host fingerprint changed</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="242"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="248"/>
         <source>“%1:%2”的证书指纹跟之前记录的不一样，可能是主机重装了系统，也可能存在中间人攻击。</source>
         <translation>The certificate fingerprint of “%1:%2” differs from the one recorded earlier. The host may have been reinstalled, or there may be a man-in-the-middle attack.</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="245"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="251"/>
         <source>旧指纹：%1
 新指纹：%2</source>
         <translation>Old fingerprint: %1
 New fingerprint: %2</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="246"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="252"/>
         <source>拒绝</source>
         <translation>Reject</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="247"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="253"/>
         <source>接受并更新</source>
         <translation>Accept and update</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="256"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="262"/>
         <source>确认信任新指纹</source>
         <translation>Confirm trusting the new fingerprint</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="257"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="263"/>
         <source>确定要信任这个新指纹并继续连接吗？这次决定会被记录到本地审计日志。</source>
         <translation>Trust this new fingerprint and continue connecting? This decision will be recorded in the local audit log.</translation>
     </message>
@@ -3210,21 +4643,213 @@ New fingerprint: %2</translation>
 <context>
     <name>RdpWorker</name>
     <message>
-        <location filename="../src/rdp/rdpworker.cpp" line="475"/>
         <source>初始化 FreeRDP 连接上下文失败</source>
-        <translation>Cannot initialize the FreeRDP connection context</translation>
+        <translation type="vanished">Cannot initialize the FreeRDP connection context</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpworker.cpp" line="545"/>
+        <location filename="../src/rdp/rdpworker.cpp" line="858"/>
         <source>连接失败：%1</source>
         <translation>Connection failed: %1</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpworker.cpp" line="554"/>
+        <location filename="../src/rdp/rdpworker.cpp" line="867"/>
         <source>
 （设置里把 RDP 安全层强制成了「%1」。这台服务器可能不接受，改回「自动协商」再试一次。）</source>
         <translation>
 (The RDP security layer is forced to “%1” in settings. This server may not accept it; set it back to “Negotiate” and try again.)</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingStore</name>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="20"/>
+        <source>%1失败：%2%3</source>
+        <translation>%1 failed: %2%3</translation>
+    </message>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="111"/>
+        <source>创建导出目录</source>
+        <translation>Create export directory</translation>
+    </message>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="119"/>
+        <source>复制录制文件</source>
+        <translation>Copy recording file</translation>
+    </message>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="138"/>
+        <source>读取录制文件</source>
+        <translation>Read recording file</translation>
+    </message>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="145"/>
+        <source>录制文件 header 损坏：%1</source>
+        <translation>Recording header is corrupted: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="176"/>
+        <source>写入审计文件</source>
+        <translation>Write audit file</translation>
+    </message>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="182"/>
+        <source>提交审计文件</source>
+        <translation>Commit audit file</translation>
+    </message>
+    <message>
+        <location filename="../src/core/recordingstore.cpp" line="200"/>
+        <source>删除录制文件失败：%1</source>
+        <translation>Failed to delete recording: %1</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingsDialog</name>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="38"/>
+        <source>会话录制</source>
+        <translation>Session recordings</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="52"/>
+        <source>开始时间</source>
+        <translation>Started</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="52"/>
+        <source>会话</source>
+        <translation>Session</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="52"/>
+        <source>用户</source>
+        <translation>User</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="52"/>
+        <source>目标</source>
+        <translation>Target</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="53"/>
+        <source>时长</source>
+        <translation>Duration</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="53"/>
+        <source>大小</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="53"/>
+        <source>状态</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="69"/>
+        <source>刷新</source>
+        <translation>Refresh</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="73"/>
+        <source>导出录制…</source>
+        <translation>Export recording…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="77"/>
+        <source>导出审计 JSON…</source>
+        <translation>Export audit JSON…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="81"/>
+        <source>打开目录</source>
+        <translation>Open folder</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="85"/>
+        <source>删除</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="90"/>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="114"/>
+        <source>已完成</source>
+        <translation>Finished</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="114"/>
+        <source>未完成/异常退出</source>
+        <translation>Unfinished/crashed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="119"/>
+        <source>读取录制目录失败：%1</source>
+        <translation>Failed to read recording directory: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="121"/>
+        <source>还没有录制。打开一个终端，点状态栏的「录制」开始。文件目录：%1</source>
+        <translation>No recordings yet. Open a terminal and click &quot;Record&quot; in the status bar. Folder: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="125"/>
+        <source>共 %1 条录制。录制只保存终端输出，不保存按键；密码输入不会回显。目录：%2</source>
+        <translation>%1 recording(s). Recordings store terminal output only, not keystrokes; password input is not echoed. Folder: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="147"/>
+        <source>导出到目录</source>
+        <translation>Export to folder</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="152"/>
+        <location filename="../src/app/recordingsdialog.cpp" line="173"/>
+        <source>导出失败</source>
+        <translation>Export failed</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="155"/>
+        <location filename="../src/app/recordingsdialog.cpp" line="176"/>
+        <source>已导出</source>
+        <translation>Exported</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="155"/>
+        <source>录制文件已复制到：%1</source>
+        <translation>Recording copied to: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="167"/>
+        <source>导出审计 JSON</source>
+        <translation>Export audit JSON</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="168"/>
+        <source>JSON 文件 (*.json)</source>
+        <translation>JSON files (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="176"/>
+        <source>审计 JSON：%1</source>
+        <translation>Audit JSON: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="184"/>
+        <source>删除录制</source>
+        <translation>Delete recording</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="185"/>
+        <source>删除这条录制及其 metadata？此操作不可撤销。</source>
+        <translation>Delete this recording and its metadata? This cannot be undone.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/recordingsdialog.cpp" line="191"/>
+        <source>删除失败</source>
+        <translation>Delete failed</translation>
     </message>
 </context>
 <context>
@@ -3249,103 +4874,114 @@ New fingerprint: %2</translation>
     </message>
 </context>
 <context>
+    <name>SessionRecorder</name>
+    <message>
+        <location filename="../src/core/sessionrecorder.cpp" line="59"/>
+        <source>创建录制目录失败：%1</source>
+        <translation>Failed to create recording directory: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/sessionrecorder.cpp" line="84"/>
+        <source>无法创建录制文件：%1（%2）</source>
+        <translation>Cannot create recording file: %1 (%2)</translation>
+    </message>
+</context>
+<context>
     <name>SessionStatusBar</name>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="27"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="30"/>
         <source>远程文件</source>
         <translation>Remote files</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="30"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="33"/>
         <source>远程文件管理 (Ctrl+⇧+B)</source>
         <translation>Remote file manager (Ctrl+⇧+B)</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="41"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="44"/>
         <source>AI</source>
         <translation>AI</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="44"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="49"/>
         <source>AI 助手（与远程文件共用右侧面板）</source>
         <translation>AI Assistant (shares the right panel with remote files)</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="51"/>
-        <location filename="../src/app/sessionstatusbar.cpp" line="174"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="56"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="210"/>
         <source>隧道</source>
         <translation>Tunnels</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="53"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="60"/>
         <source>端口转发（本地 / 远程 / 动态 SOCKS）</source>
         <translation>Port forwarding (local / remote / dynamic SOCKS)</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="61"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="78"/>
         <source>上一条命令非零退出——让 AI 看看最近的输出</source>
         <translation>The last command exited non-zero — let AI look at the recent output</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="91"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="109"/>
         <source>取消</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="174"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="210"/>
         <source>隧道 %1</source>
         <translation>Tunnel %1</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="183"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="230"/>
         <source>命令失败 (%1) · 问 AI</source>
         <translation>Command failed (%1) · Ask AI</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="183"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="230"/>
         <source>命令失败 · 问 AI</source>
         <translation>Command failed · Ask AI</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="220"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="276"/>
         <source>已抓取 · Ctrl+Alt+Enter 释放 · Ctrl+Alt+End 发送 Ctrl+Alt+Del</source>
         <translation>Grabbed · Ctrl+Alt+Enter releases · Ctrl+Alt+End sends Ctrl+Alt+Del</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="221"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="277"/>
         <source>已抓取 · Ctrl+Alt+Enter 释放</source>
         <translation>Grabbed · Ctrl+Alt+Enter releases</translation>
     </message>
-
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="108"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="126"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="128"/>
         <source>点击查看监控曲线、挂载点和 Top 进程</source>
         <translation>Click for monitor charts, mount points, and top processes</translation>
     </message>
-
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="61"/>
-        <location filename="../src/app/sessionstatusbar.cpp" line="197"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="67"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="216"/>
         <source>录制</source>
         <translation>Record</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="63"/>
-        <location filename="../src/app/sessionstatusbar.cpp" line="199"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="70"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="218"/>
         <source>录制终端输出（asciinema .cast）</source>
         <translation>Record terminal output (asciinema .cast)</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="197"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="216"/>
         <source>● 录制中</source>
         <translation>● Recording</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionstatusbar.cpp" line="198"/>
+        <location filename="../src/app/sessionstatusbar.cpp" line="217"/>
         <source>正在录制终端输出，点击停止并保存</source>
         <translation>Recording terminal output; click to stop and save</translation>
     </message>
-
     <message>
         <location filename="../src/app/sessionstatusbar.cpp" line="45"/>
         <source>AI 助手</source>
@@ -3400,308 +5036,326 @@ New fingerprint: %2</translation>
 <context>
     <name>SessionWindow</name>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="163"/>
+        <location filename="../src/app/sessionwindow.cpp" line="182"/>
         <source>刚才这条命令执行失败了（退出码 %1）。请结合最近的终端输出帮我分析原因，并给出修复命令。</source>
         <translation>The command just failed (exit code %1). Use the recent terminal output to help me analyze why and give me a fix command.</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="451"/>
+        <location filename="../src/app/sessionwindow.cpp" line="534"/>
         <source>已退出</source>
         <translation>Disconnected</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="597"/>
+        <location filename="../src/app/sessionwindow.cpp" line="703"/>
         <source>协助中</source>
         <translation>Assisting</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="610"/>
-        <location filename="../src/app/sessionwindow.cpp" line="616"/>
-        <location filename="../src/app/sessionwindow.cpp" line="622"/>
+        <location filename="../src/app/sessionwindow.cpp" line="716"/>
+        <location filename="../src/app/sessionwindow.cpp" line="722"/>
+        <location filename="../src/app/sessionwindow.cpp" line="728"/>
         <source>共享会话</source>
         <translation>Share session</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="611"/>
+        <location filename="../src/app/sessionwindow.cpp" line="717"/>
         <source>目前只有本地终端与 SSH 会话可以共享。远程桌面的共享（转播画面）还没做。</source>
         <translation>For now only local terminals and SSH sessions can be shared. Sharing remote desktops (relaying the picture) is not implemented yet.</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="617"/>
+        <location filename="../src/app/sessionwindow.cpp" line="723"/>
         <source>远程协助需要登录账号：对方的身份与团队关系都由服务端校验。请先在「账号与同步」里登录。</source>
         <translation>Remote assist needs a signed-in account: identities and team membership are verified by the server. Sign in under &quot;Account &amp; sync&quot; first.</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="623"/>
+        <location filename="../src/app/sessionwindow.cpp" line="729"/>
         <source>已经有一个会话正在共享中。同时只能共享一个会话，先停止那一个。</source>
         <translation>A session is already being shared. Only one at a time — stop that one first.</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="699"/>
+        <location filename="../src/app/sessionwindow.cpp" line="805"/>
         <source>共享出错：%1</source>
         <translation>Sharing failed: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="731"/>
+        <location filename="../src/app/sessionwindow.cpp" line="837"/>
         <source>协助已结束：%1</source>
         <translation>The assist session ended: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="741"/>
+        <location filename="../src/app/sessionwindow.cpp" line="847"/>
         <source>正在被协助 · 对方操作中</source>
         <translation>Being assisted · they are operating</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="741"/>
+        <location filename="../src/app/sessionwindow.cpp" line="847"/>
         <source>正在被协助 · 只读</source>
         <translation>Being assisted · view only</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="742"/>
+        <location filename="../src/app/sessionwindow.cpp" line="848"/>
         <source>正在被协助 · 对方未连接</source>
         <translation>Being assisted · they are offline</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="754"/>
-        <location filename="../src/app/sessionwindow.cpp" line="761"/>
-        <location filename="../src/app/sessionwindow.cpp" line="769"/>
-        <location filename="../src/app/sessionwindow.cpp" line="779"/>
+        <location filename="../src/app/sessionwindow.cpp" line="860"/>
+        <location filename="../src/app/sessionwindow.cpp" line="867"/>
+        <location filename="../src/app/sessionwindow.cpp" line="875"/>
+        <location filename="../src/app/sessionwindow.cpp" line="885"/>
         <source>远程协助</source>
         <translation>Remote assist</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="755"/>
+        <location filename="../src/app/sessionwindow.cpp" line="861"/>
         <source>协助邀请保存在服务端，需要先登录账号。</source>
         <translation>Assist invites are kept on the server; sign in first.</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="761"/>
+        <location filename="../src/app/sessionwindow.cpp" line="867"/>
         <source>读取邀请失败：%1</source>
         <translation>Failed to load invites: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="770"/>
+        <location filename="../src/app/sessionwindow.cpp" line="876"/>
         <source>现在没有待处理的协助邀请（可能已经过期，或者对方已经撤回了）。</source>
         <translation>There is no pending assist invite right now (it may have expired, or the other side withdrew it).</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="780"/>
+        <location filename="../src/app/sessionwindow.cpp" line="886"/>
         <source>还有 %1 条更早的协助邀请。这个版本同时只能处理一条协助会话，处理完这一条再看下一张。</source>
         <translation>There are %1 older assist invites. This version handles one assist session at a time — deal with this one first.</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="800"/>
+        <location filename="../src/app/sessionwindow.cpp" line="906"/>
         <source>有人请你协助</source>
         <translation>Someone is asking for your help</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="801"/>
+        <location filename="../src/app/sessionwindow.cpp" line="907"/>
         <source>你正在共享自己的会话，先停止共享再来协助别人。</source>
         <translation>You are already sharing your own session; stop sharing before assisting someone else.</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="859"/>
+        <location filename="../src/app/sessionwindow.cpp" line="965"/>
         <source>关闭连接</source>
         <translation>Close connection</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="860"/>
+        <location filename="../src/app/sessionwindow.cpp" line="966"/>
         <source>“%1”当前仍处于活动状态，关闭这个 tab 会断开连接。确定要关闭吗？</source>
         <translation>&quot;%1&quot; is still active; closing this tab disconnects it. Close anyway?</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="888"/>
+        <location filename="../src/app/sessionwindow.cpp" line="995"/>
         <source>共享的会话已关闭</source>
         <translation>The shared session was closed</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1089"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1107"/>
+        <source>SSH agent 转发风险</source>
+        <translation>SSH agent forwarding risk</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1108"/>
+        <source>SSH agent 转发已开启。</source>
+        <translation>SSH agent forwarding is enabled.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1110"/>
+        <source>连接成功后，远端主机上的程序可以请求本机 ssh-agent 使用你的私钥签名，可能借此登录其他服务器。只在你信任目标主机、并且确实需要转发时继续。</source>
+        <translation>After connecting, programs on the remote host can ask your local ssh-agent to sign with your private keys, potentially using them to log in to other servers. Continue only if you trust the target host and actually need forwarding.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1112"/>
+        <source>仍然连接</source>
+        <translation>Connect anyway</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1113"/>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../src/app/sessionwindow.cpp" line="1176"/>
         <source>无法打开会话</source>
         <translation>Cannot open session</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1090"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1177"/>
         <source>这份构建没有编入 %1 协议的支持。</source>
         <translation>This build does not include support for the %1 protocol.</translation>
     </message>
-
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1137"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1219"/>
         <source>新建本地终端</source>
         <translation>New local terminal</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1137"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1219"/>
         <source>在当前机器开一个 shell</source>
         <translation>Open a shell on this machine</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1138"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1220"/>
         <source>新建连接…</source>
         <translation>New connection…</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1138"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1220"/>
         <source>主机、协议、认证方式</source>
         <translation>Host, protocol, authentication</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1139"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1221"/>
         <source>打开知识库</source>
         <translation>Open knowledge base</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1139"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1221"/>
         <source>浏览、编辑、搜索文档</source>
         <translation>Browse, edit, and search documents</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1140"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1227"/>
         <source>打开设置…</source>
         <translation>Open settings…</translation>
     </message>
-
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1145"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1222"/>
         <source>管理命令片段…</source>
         <translation>Manage snippets…</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1145"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1222"/>
         <source>保存、参数化、插入终端</source>
         <translation>Save, parameterize, and insert into the terminal</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1172"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1253"/>
         <source>命令片段</source>
         <translation>Command snippets</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1173"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1254"/>
         <source>当前没有终端标签，命令已复制到剪贴板。</source>
         <translation>No terminal tab is open; the command was copied to the clipboard.</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1231"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1419"/>
         <source>命令片段 · %1</source>
         <translation>Command snippet · %1</translation>
     </message>
-
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1109"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1223"/>
         <source>批量执行…</source>
         <translation>Batch run…</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1109"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1223"/>
         <source>在选中的多台主机上跑同一条命令</source>
         <translation>Run the same command on multiple hosts</translation>
     </message>
-
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1110"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1224"/>
         <source>部署…</source>
         <translation>部署…</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1110"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1224"/>
         <source>多主机 plan / apply / rollback</source>
         <translation>多主机 plan / apply / rollback</translation>
     </message>
-
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1135"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1225"/>
         <source>会话录制…</source>
         <translation>Session recordings…</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1135"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1225"/>
         <source>查看、导出或删除本机会话录制</source>
         <translation>View, export, or delete local session recordings</translation>
     </message>
-
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1140"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1226"/>
         <source>团队片段…</source>
         <translation>Team snippets…</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1140"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1226"/>
         <source>插入或复制团队共享的命令片段</source>
         <translation>Insert or copy command snippets shared with your team</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1235"/>
-        <location filename="../src/app/sessionwindow.cpp" line="1240"/>
-        <location filename="../src/app/sessionwindow.cpp" line="1246"/>
-        <location filename="../src/app/sessionwindow.cpp" line="1258"/>
-        <location filename="../src/app/sessionwindow.cpp" line="1268"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1321"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1326"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1332"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1344"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1354"/>
         <source>共享到团队</source>
         <translation>Share with team</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1236"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1322"/>
         <source>先登录账号（设置 › 账号与同步），团队片段才能同步给其他人。</source>
         <translation>Sign in first (Settings › Account &amp; Sync) so team snippets can be synced to others.</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1240"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1326"/>
         <source>先保存这个片段再共享。</source>
         <translation>Save this snippet before sharing it.</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1247"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1333"/>
         <source>你还没有加入任何团队，先到「团队」页加入或创建一个。</source>
         <translation>You have not joined any team yet; join or create one on the Teams page first.</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1258"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1344"/>
         <source>选择团队：</source>
         <translation>Choose a team:</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1269"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1355"/>
         <source>共享到「%1」后，团队成员可见且只读。
 
 确认命令和说明里没有密码、token、客户信息等敏感内容？</source>
-        <translation>After sharing to "%1", team members can view it read-only.
+        <translation>After sharing to &quot;%1&quot;, team members can view it read-only.
 
 Make sure the command and description contain no passwords, tokens, or customer data.</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1297"/>
-        <location filename="../src/app/sessionwindow.cpp" line="1308"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1383"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1394"/>
         <source>共享失败</source>
         <translation>Share failed</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1297"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1383"/>
         <source>写入知识库文档失败。</source>
         <translation>Failed to write the knowledge base document.</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1308"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1394"/>
         <source>保存知识库元数据失败。</source>
         <translation>Failed to save knowledge base metadata.</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1312"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1398"/>
         <source>已共享</source>
         <translation>Shared</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="1313"/>
+        <location filename="../src/app/sessionwindow.cpp" line="1399"/>
         <source>片段已共享到「%1」。团队其他成员同步知识库后可见；共享文档只读，别人可以复制到自己的片段再修改。</source>
-        <translation>The snippet was shared with "%1". Other members will see it after syncing the knowledge base; shared documents are read-only, so they can copy it to their own snippets to edit.</translation>
+        <translation>The snippet was shared with &quot;%1&quot;. Other members will see it after syncing the knowledge base; shared documents are read-only, so they can copy it to their own snippets to edit.</translation>
     </message>
-
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="305"/>
+        <location filename="../src/app/sessionwindow.cpp" line="311"/>
         <source>关于 TatoTerm</source>
         <translation>About TatoTerm</translation>
     </message>
     <message>
-        <location filename="../src/app/sessionwindow.cpp" line="306"/>
+        <location filename="../src/app/sessionwindow.cpp" line="312"/>
         <source>TatoTerm %1
 终端与远程桌面客户端</source>
         <translation>TatoTerm %1
@@ -3711,78 +5365,78 @@ Terminal and remote desktop client</translation>
 <context>
     <name>SettingsAboutPage</name>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="104"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="107"/>
         <source>打开</source>
         <translation>Open</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="133"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="136"/>
         <source>本地终端与远程运维 · SSH RDP SPICE VNC</source>
         <translation>Local terminal and remote operations · SSH RDP SPICE VNC</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="147"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="150"/>
         <source>检查更新</source>
         <translation>Check for updates</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="151"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="154"/>
         <source>复制版本信息</source>
         <translation>Copy version info</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="178"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="181"/>
         <source>已是最新版本（%1）</source>
         <translation>Up to date (%1)</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="182"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="185"/>
         <source>检查失败：%1</source>
         <translation>Check failed: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="187"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="190"/>
         <source>发现新版本 %1</source>
         <translation>Version %1 is available</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="198"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="201"/>
         <source>运行时</source>
         <translation>Runtime</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="209"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="212"/>
         <source>内置</source>
         <translation>Bundled</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="231"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="234"/>
         <source>目录</source>
         <translation>Directories</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="251"/>
         <location filename="../src/app/settingsaboutpage.cpp" line="254"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="257"/>
         <source>配置</source>
         <translation>Config</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="251"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="254"/>
         <source>注册表 %1</source>
         <translation>Registry %1</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="258"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="261"/>
         <source>知识库</source>
         <translation>Knowledge base</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="260"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="263"/>
         <source>日志</source>
         <translation>Logs</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaboutpage.cpp" line="281"/>
+        <location filename="../src/app/settingsaboutpage.cpp" line="284"/>
         <source>正在检查…</source>
         <translation>Checking…</translation>
     </message>
@@ -4014,27 +5668,32 @@ Continue?</translation>
         <translation>Shell integration</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaipage.cpp" line="91"/>
+        <location filename="../src/app/settingsaipage.cpp" line="94"/>
+        <source>SSH 会话上报工作目录和命令退出码（AI 助手判断命令失败用）。Windows 的本地终端是 PowerShell，不注入；下次打开会话生效，目前支持 bash / zsh</source>
+        <translation>Report the working directory and command exit code for SSH sessions (used by the AI assistant to detect command failures). Windows local terminals are PowerShell and are not injected; takes effect on the next session; currently supports bash / zsh.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsaipage.cpp" line="97"/>
         <source>本地终端与 SSH 会话上报工作目录和命令退出码（AI 助手判断命令失败用）。下次打开会话生效，目前支持 bash / zsh</source>
         <translation>Local terminals and SSH sessions report the working directory and command exit codes (used by the AI assistant to detect failed commands). Takes effect the next time a session is opened; currently supports bash / zsh</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaipage.cpp" line="128"/>
+        <location filename="../src/app/settingsaipage.cpp" line="135"/>
         <source>已保存接口地址与模型。</source>
         <translation>Endpoint URL and model saved.</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaipage.cpp" line="139"/>
+        <location filename="../src/app/settingsaipage.cpp" line="146"/>
         <source>已清除 API Key。</source>
         <translation>API Key cleared.</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaipage.cpp" line="149"/>
+        <location filename="../src/app/settingsaipage.cpp" line="156"/>
         <source>API Key 已保存到系统密钥链。</source>
         <translation>API Key saved to the system keychain.</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaipage.cpp" line="151"/>
+        <location filename="../src/app/settingsaipage.cpp" line="158"/>
         <source>保存 API Key 失败：%1</source>
         <translation>Failed to save API Key: %1</translation>
     </message>
@@ -4062,52 +5721,51 @@ Continue?</translation>
         <translation>Dark</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsappearancepage.cpp" line="132"/>
+        <location filename="../src/app/settingsappearancepage.cpp" line="142"/>
         <source>界面</source>
         <translation>Interface</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsappearancepage.cpp" line="154"/>
+        <location filename="../src/app/settingsappearancepage.cpp" line="164"/>
         <source>界面字体</source>
         <translation>Interface font</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsappearancepage.cpp" line="155"/>
-        <location filename="../src/app/settingsappearancepage.cpp" line="222"/>
+        <location filename="../src/app/settingsappearancepage.cpp" line="165"/>
+        <location filename="../src/app/settingsappearancepage.cpp" line="232"/>
         <source>改动后需重启应用</source>
         <translation>Restart required</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsappearancepage.cpp" line="179"/>
+        <location filename="../src/app/settingsappearancepage.cpp" line="189"/>
         <source>中文字体</source>
         <translation>Chinese font</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsappearancepage.cpp" line="179"/>
+        <location filename="../src/app/settingsappearancepage.cpp" line="189"/>
         <source>与界面字体搭配使用，汉字走这一款；改动后需重启应用</source>
         <translation>Used together with the interface font: Chinese characters use this one. Restart required</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsappearancepage.cpp" line="204"/>
+        <location filename="../src/app/settingsappearancepage.cpp" line="214"/>
         <source>文档字体</source>
         <translation>Document font</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsappearancepage.cpp" line="205"/>
+        <location filename="../src/app/settingsappearancepage.cpp" line="215"/>
         <source>知识库文档的正文都用这一款（编辑器两个模式与共享浏览）；改动后需重启应用</source>
         <translation>Used for all knowledge base document bodies (both editor modes and the shared view). Restart required</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsappearancepage.cpp" line="221"/>
+        <location filename="../src/app/settingsappearancepage.cpp" line="231"/>
         <source>缩放</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsappearancepage.cpp" line="244"/>
+        <location filename="../src/app/settingsappearancepage.cpp" line="254"/>
         <source>缩放/字体改完不会立刻生效，需要重启应用</source>
         <translation>Zoom and font changes take effect after a restart</translation>
     </message>
-
     <message>
         <location filename="../src/app/settingsappearancepage.cpp" line="103"/>
         <source>高对比度</source>
@@ -4152,6 +5810,7 @@ Continue?</translation>
         <translation>Shortcuts</translation>
     </message>
     <message>
+        <location filename="../src/connectionmanager/connectionmanagerview.cpp" line="436"/>
         <location filename="../src/app/settingsdialog.cpp" line="65"/>
         <source>AI 助手</source>
         <translation>AI Assistant</translation>
@@ -4172,16 +5831,15 @@ Continue?</translation>
         <translation>About</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsdialog.cpp" line="91"/>
+        <location filename="../src/app/settingsdialog.cpp" line="92"/>
         <source>搜索设置</source>
         <translation>Search settings</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsdialog.cpp" line="166"/>
+        <location filename="../src/app/settingsdialog.cpp" line="167"/>
         <source>没有匹配的设置</source>
         <translation>No matching settings</translation>
     </message>
-
     <message>
         <location filename="../src/app/settingsdialog.cpp" line="70"/>
         <source>设置分类</source>
@@ -4650,9 +6308,13 @@ Continue?</translation>
         <translation>SSH agent forwarding</translation>
     </message>
     <message>
-        <location filename="../src/app/settingssecuritypage.cpp" line="126"/>
         <source>对全部 SSH 连接生效，默认关闭</source>
-        <translation>Applies to all SSH connections, off by default</translation>
+        <translation type="vanished">Applies to all SSH connections, off by default</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingssecuritypage.cpp" line="126"/>
+        <source>对交互式 SSH 会话生效，默认关闭；连接前会提示风险</source>
+        <translation>Applies to interactive SSH sessions; off by default. A risk warning is shown before connecting.</translation>
     </message>
     <message>
         <location filename="../src/app/settingssecuritypage.cpp" line="135"/>
@@ -4740,109 +6402,108 @@ Continue?</translation>
 <context>
     <name>SettingsShortcutsPage</name>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="100"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="101"/>
         <source>搜索动作或按键</source>
         <translation>Search actions or keys</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="105"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="106"/>
         <source>全部</source>
         <translation>All</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="83"/>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="105"/>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="243"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="84"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="106"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="244"/>
         <source>窗口</source>
         <translation>Window</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="51"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="52"/>
         <source>Backspace 清除绑定 · Esc 取消录入</source>
         <translation>Backspace clears the binding · Esc cancels recording</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="82"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="83"/>
         <source>切换到第 N 个会话 tab</source>
         <translation>Switch to session tab N</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="105"/>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="243"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="106"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="244"/>
         <source>终端</source>
         <translation>Terminal</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="105"/>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="244"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="106"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="245"/>
         <source>远程桌面</source>
         <translation>Remote desktop</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="106"/>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="244"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="107"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="245"/>
         <source>知识库</source>
         <translation>Knowledge base</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="127"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="128"/>
         <source>动作</source>
         <translation>Action</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="127"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="128"/>
         <source>按键</source>
         <translation>Shortcut</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="127"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="128"/>
         <source>作用域</source>
         <translation>Scope</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="149"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="150"/>
         <source>导出</source>
         <translation>Export</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="153"/>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="311"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="154"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="312"/>
         <source>全部恢复默认</source>
         <translation>Restore all defaults</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="186"/>
         <source>未绑定</source>
-        <translation>Not bound</translation>
+        <translation type="vanished">Not bound</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="204"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="205"/>
         <source>固定</source>
         <translation>Fixed</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="212"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="213"/>
         <source>重置</source>
         <translation>Reset</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="281"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="282"/>
         <source>此按键已绑定到「%1」，未保存。</source>
         <translation>This key is already bound to &quot;%1&quot;; not saved.</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="287"/>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="302"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="288"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="303"/>
         <source>导出快捷键</source>
         <translation>Export shortcuts</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="302"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="303"/>
         <source>写入文件失败：%1</source>
         <translation>Failed to write the file: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsshortcutspage.cpp" line="312"/>
+        <location filename="../src/app/settingsshortcutspage.cpp" line="313"/>
         <source>将把全部可自定义的快捷键恢复成默认绑定，此操作不可撤销，确定继续吗？</source>
         <translation>All customizable shortcuts will be reset to their default bindings. This cannot be undone. Continue?</translation>
     </message>
@@ -4943,44 +6604,44 @@ Continue?</translation>
 <context>
     <name>SftpPanel</name>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="132"/>
-        <location filename="../src/ssh/sftppanel.cpp" line="415"/>
-        <location filename="../src/ssh/sftppanel.cpp" line="417"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="258"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="915"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="917"/>
         <source>跟随 cd</source>
         <translation>Follow cd</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="169"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="295"/>
         <source>名称</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="169"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="295"/>
         <source>大小</source>
         <translation>Size</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="169"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="295"/>
         <source>修改时间</source>
         <translation>Modified</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="227"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="727"/>
         <source>正在读取…</source>
         <translation>Loading…</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="288"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="788"/>
         <source>%1 项 · %2</source>
         <translation>%1 items · %2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="387"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="887"/>
         <source>启用 shell 集成</source>
         <translation>Enable shell integration</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="388"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="888"/>
         <source>这台远端的 shell 不会主动上报当前目录，所以「跟随 cd」用不了。</source>
         <translation>This remote shell does not report its current directory, so “Follow cd” is unavailable.</translation>
     </message>
@@ -4997,7 +6658,7 @@ This changes the PROMPT_COMMAND of **this session** (precmd_functions for zsh); 
 If you choose Yes, SSH sessions created later will do this automatically too (click this button again to turn it off).</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="389"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="889"/>
         <source>可以由 TatoTerm 往远端 shell 敲一行设置：每次提示符上报当前目录，并在每条命令结束时上报退出码——AI 助手靠退出码判断“上一条命令失败了”。
 
 这会改动**这次会话**的 PROMPT_COMMAND（zsh 是 precmd_functions），不写任何文件，断开就没了。命令以空格开头，多数系统不会进 history；目前支持 bash 和 zsh。
@@ -5010,136 +6671,135 @@ This changes the PROMPT_COMMAND of **this session** (precmd_functions for zsh). 
 After you choose Yes, SSH sessions created later (and local terminals) will do this automatically too (click this button again to turn it off).</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="415"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="915"/>
         <source>已偏离</source>
         <translation>Detached</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="418"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="918"/>
         <source>这台远端的 shell 没有上报当前目录（需要 OSC 7 或 OSC 3008）。
 点一下可以启用 shell 集成。</source>
         <translation>This remote shell is not reporting its current directory (needs OSC 7 or OSC 3008).
 Click to enable shell integration.</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="421"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="921"/>
         <source>已偏离终端所在目录，点一下回去（或按 Home）</source>
         <translation>Moved away from the terminal&apos;s directory; click to go back (or press Home)</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="422"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="922"/>
         <source>跟随终端当前目录</source>
         <translation>Follow the terminal&apos;s current directory</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="537"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1039"/>
         <source>刷新</source>
         <translation>Refresh</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="541"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1045"/>
         <source>上传</source>
         <translation>Upload</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="542"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1047"/>
         <source>上传文件…</source>
         <translation>Upload file…</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="544"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1051"/>
         <source>上传文件夹…</source>
         <translation>Upload folder…</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="547"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1056"/>
         <source>新建</source>
         <translation>New</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="548"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1058"/>
         <source>新建文件…</source>
         <translation>New file…</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="550"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1062"/>
         <source>新建文件夹…</source>
         <translation>New folder…</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="554"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1068"/>
         <source>下载…</source>
         <translation>Download…</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="559"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1075"/>
         <source>复制路径</source>
         <translation>Copy path</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="562"/>
         <source>其他</source>
-        <translation>More</translation>
+        <translation type="vanished">More</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="564"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1081"/>
         <source>在此打开</source>
         <translation>Open here</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="566"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1084"/>
         <source>在终端中进入</source>
         <translation>Go there in the terminal</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="569"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1094"/>
         <source>重命名…</source>
         <translation>Rename…</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="575"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1101"/>
         <source>删除</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="612"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1140"/>
         <source>新建文件夹</source>
         <translation>New folder</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="612"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1140"/>
         <source>新建文件</source>
         <translation>New file</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="613"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1141"/>
         <source>在 %1 下新建：</source>
         <translation>Create in %1:</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="620"/>
-        <location filename="../src/ssh/sftppanel.cpp" line="639"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1148"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1167"/>
         <source>名字不合法</source>
         <translation>Invalid name</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="620"/>
-        <location filename="../src/ssh/sftppanel.cpp" line="639"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1148"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1167"/>
         <source>名字里不能带 /。</source>
         <translation>The name cannot contain /.</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="634"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1162"/>
         <source>重命名</source>
         <translation>Rename</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="634"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1162"/>
         <source>新名字：</source>
         <translation>New name:</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="651"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1179"/>
         <source>要删除目录 %1 以及它里面的**全部内容**吗？
 
 这个操作不可撤销，远端没有回收站。</source>
@@ -5148,7 +6808,7 @@ Click to enable shell integration.</translation>
 This cannot be undone; the remote side has no recycle bin.</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="653"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1181"/>
         <source>要删除 %1 吗？
 
 这个操作不可撤销，远端没有回收站。</source>
@@ -5157,168 +6817,161 @@ This cannot be undone; the remote side has no recycle bin.</translation>
 This cannot be undone; the remote side has no recycle bin.</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="654"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1182"/>
         <source>确认删除</source>
         <translation>Confirm deletion</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="664"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1192"/>
         <source>选择要上传的文件夹</source>
         <translation>Choose the folder to upload</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="670"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1198"/>
         <source>选择要上传的文件</source>
         <translation>Choose the file to upload</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="677"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1205"/>
         <source>下载到哪个目录</source>
         <translation>Download to which folder</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="684"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1212"/>
         <source>已经存在</source>
         <translation>Already exists</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="685"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="1213"/>
         <source>%1 已经存在，要覆盖吗？</source>
         <translation>%1 already exists. Overwrite it?</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="159" />
+        <location filename="../src/ssh/sftppanel.cpp" line="168"/>
         <source>排队中</source>
         <translation>Queued</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="161" />
+        <location filename="../src/ssh/sftppanel.cpp" line="170"/>
         <source>续传中</source>
         <translation>Resuming</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="162" />
+        <location filename="../src/ssh/sftppanel.cpp" line="171"/>
         <source>传输中</source>
         <translation>Transferring</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="164" />
+        <location filename="../src/ssh/sftppanel.cpp" line="173"/>
         <source>完成</source>
         <translation>Done</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="166" />
+        <location filename="../src/ssh/sftppanel.cpp" line="175"/>
         <source>失败</source>
         <translation>Failed</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="168" />
+        <location filename="../src/ssh/sftppanel.cpp" line="177"/>
         <source>已取消</source>
         <translation>Cancelled</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="357" />
+        <location filename="../src/ssh/sftppanel.cpp" line="431"/>
         <source>取消</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="359" />
+        <location filename="../src/ssh/sftppanel.cpp" line="433"/>
         <source>取消这一批传输里还没传完的部分</source>
         <translation>Cancel what is left in this batch</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="366" />
+        <location filename="../src/ssh/sftppanel.cpp" line="440"/>
         <source>收起这个列表（正在传的文件会继续传）</source>
         <translation>Hide this list (files already transferring keep going)</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="455" />
+        <location filename="../src/ssh/sftppanel.cpp" line="529"/>
         <source>从 %1 处续传</source>
         <translation>Resumed from %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="470" />
+        <location filename="../src/ssh/sftppanel.cpp" line="549"/>
         <source>传输队列 · 剩余 %1 项</source>
         <translation>Transfers · %1 remaining</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="472" />
+        <location filename="../src/ssh/sftppanel.cpp" line="551"/>
         <source>传输队列 · %1 项未完成</source>
         <translation>Transfers · %1 not completed</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="474" />
+        <location filename="../src/ssh/sftppanel.cpp" line="553"/>
         <source>传输队列 · %1 项完成</source>
         <translation>Transfers · %1 completed</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="525" />
+        <location filename="../src/ssh/sftppanel.cpp" line="604"/>
         <source>编辑前下载失败：%1</source>
         <translation>Could not download the file for editing: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="532" />
-        <location filename="../src/ssh/sftppanel.cpp" line="582" />
+        <location filename="../src/ssh/sftppanel.cpp" line="611"/>
+        <location filename="../src/ssh/sftppanel.cpp" line="661"/>
         <source>打不开编辑器，可以手动编辑这个副本：%1</source>
         <translation>Could not open an editor; you can edit this copy manually: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="535" />
+        <location filename="../src/ssh/sftppanel.cpp" line="614"/>
         <source>已打开 %1，保存后回传</source>
         <translation>Opened %1; save it to upload your changes back</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="537" />
+        <location filename="../src/ssh/sftppanel.cpp" line="616"/>
         <source>已下载 %1 的编辑副本</source>
         <translation>Downloaded an editable copy of %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="550" />
+        <location filename="../src/ssh/sftppanel.cpp" line="629"/>
         <source>回传 %1 失败：%2</source>
         <translation>Could not upload %1 back: %2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="554" />
+        <location filename="../src/ssh/sftppanel.cpp" line="633"/>
         <source>已回传 %1</source>
         <translation>Uploaded %1 back</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="591" />
+        <location filename="../src/ssh/sftppanel.cpp" line="670"/>
         <source>无法编辑</source>
         <translation>Cannot edit</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="591" />
+        <location filename="../src/ssh/sftppanel.cpp" line="670"/>
         <source>建不了临时目录，没法放编辑副本。</source>
         <translation>Could not create a temporary directory to hold the editable copy.</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="603" />
+        <location filename="../src/ssh/sftppanel.cpp" line="682"/>
         <source>正在下载 %1 以便编辑…</source>
         <translation>Downloading %1 for editing…</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="619" />
+        <location filename="../src/ssh/sftppanel.cpp" line="698"/>
         <source>编辑副本不见了：%1</source>
         <translation>The editable copy is gone: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="995" />
+        <location filename="../src/ssh/sftppanel.cpp" line="1090"/>
         <source>编辑…</source>
         <translation>Edit…</translation>
     </message>
     <message>
+        <location filename="../src/ssh/sftppanel.cpp" line="385"/>
         <source>松开上传到
 %1</source>
         <translation>Drop to upload into
-%1</translation>
-    </message>
-
-    <message>
-        <location filename="../src/ssh/sftppanel.cpp" line="379"/>
-        <source>松开上传到
-%1</source>
-        <translation>松开上传到
 %1</translation>
     </message>
 </context>
@@ -5611,6 +7264,14 @@ After you change the shared folder, a network drive that is already mounted in t
     </message>
 </context>
 <context>
+    <name>ShortcutDisplay</name>
+    <message>
+        <location filename="../src/app/shortcutdisplay.cpp" line="7"/>
+        <source>未绑定</source>
+        <translation>Not bound</translation>
+    </message>
+</context>
+<context>
     <name>ShortcutRegistry</name>
     <message>
         <location filename="../src/app/shortcutregistry.cpp" line="17"/>
@@ -5655,9 +7316,8 @@ After you change the shared folder, a network drive that is already mounted in t
         <translation>Close current tab</translation>
     </message>
     <message>
-        <location filename="../src/app/shortcutregistry.cpp" line="30"/>
         <source>命令面板 / 快速连接</source>
-        <translation>Command palette / Quick connect</translation>
+        <translation type="vanished">Command palette / Quick connect</translation>
     </message>
     <message>
         <location filename="../src/app/shortcutregistry.cpp" line="33"/>
@@ -5730,11 +7390,205 @@ After you change the shared folder, a network drive that is already mounted in t
         <source>下划线</source>
         <translation>Underline</translation>
     </message>
-
     <message>
         <location filename="../src/app/shortcutregistry.cpp" line="30"/>
         <source>命令面板</source>
         <translation>Command palette</translation>
+    </message>
+</context>
+<context>
+    <name>SnippetDialog</name>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="35"/>
+        <source>命令片段</source>
+        <translation>Command snippets</translation>
+    </message>
+    <message>
+        <source>命令里可以用 {{变量}} 或 {{变量:默认值}}；插入只写进终端输入行，不自动执行。片段存在本地，要共享给团队用「存到知识库」再设共享范围。</source>
+        <translation type="vanished">Command templates can use {{variable}} or {{variable:default}}. Inserting only writes to the terminal input line; nothing runs automatically. Snippets are stored locally — to share one with your team, use Save to knowledge base and set its sharing scope there.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="58"/>
+        <source>过滤片段…</source>
+        <translation>Filter snippets…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="63"/>
+        <source>新建</source>
+        <translation>New</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="74"/>
+        <source>片段名称（必填）</source>
+        <translation>Snippet name (required)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="76"/>
+        <source>标签，空格分隔</source>
+        <translation>Tags, space-separated</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="81"/>
+        <source>一句话说明（可选）</source>
+        <translation>One-line description (optional)</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="122"/>
+        <source>保存</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="125"/>
+        <source>删除</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="129"/>
+        <source>插入终端</source>
+        <translation>Insert into terminal</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="132"/>
+        <source>复制命令</source>
+        <translation>Copy command</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="135"/>
+        <source>存到知识库…</source>
+        <translation>Save to knowledge base…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="138"/>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="267"/>
+        <source>名称和命令都不能为空。</source>
+        <translation>Name and command cannot be empty.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="277"/>
+        <location filename="../src/app/snippetdialog.cpp" line="282"/>
+        <source>已保存。</source>
+        <translation>Saved.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="294"/>
+        <source>删除片段</source>
+        <translation>Delete snippet</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="295"/>
+        <source>要删除「%1」吗？本地删除，不影响已经存到知识库的内容。</source>
+        <translation>Delete &quot;%1&quot;? This only removes the local snippet; copies already in the knowledge base are unaffected.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="303"/>
+        <source>已删除。</source>
+        <translation>Deleted.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="310"/>
+        <source>先保存这个片段（名称和命令都要填）。</source>
+        <translation>Save this snippet first (both the name and the command are required).</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="320"/>
+        <source>已插入到终端输入行。</source>
+        <translation>Inserted into the terminal input line.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="323"/>
+        <source>当前没有可插入的终端，先切到一个终端标签。</source>
+        <translation>There is no terminal to insert into; switch to a terminal tab first.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="331"/>
+        <source>命令还是空的。</source>
+        <translation>The command is still empty.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="338"/>
+        <source>已复制到剪贴板。</source>
+        <translation>Copied to the clipboard.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="347"/>
+        <source>没有接上知识库。</source>
+        <translation>The knowledge base is not connected.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="351"/>
+        <source>已存到知识库；在知识库里设置共享范围就能给团队看。</source>
+        <translation>Saved to the knowledge base; set its sharing scope there to show it to your team.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="99"/>
+        <source>团队片段…</source>
+        <translation>Team snippets…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="42"/>
+        <source>命令里可以用 {{变量}} 或 {{变量:默认值}}；插入只写进终端输入行，不自动执行。片段存在本地，可用「共享到团队…」发布到团队，或「存到知识库」作为文档保存。</source>
+        <translation>Commands can use {{variable}} or {{variable:default}}. Inserting only writes to the terminal input line; nothing runs automatically. Snippets are stored locally; use &quot;Share with team…&quot; to publish one to your team, or &quot;Save to knowledge base&quot; to keep it as a document.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="102"/>
+        <source>共享到团队…</source>
+        <translation>Share with team…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetdialog.cpp" line="114"/>
+        <source>先保存这个片段，再共享到团队。</source>
+        <translation>Save this snippet before sharing it with the team.</translation>
+    </message>
+</context>
+<context>
+    <name>SnippetPrompt</name>
+    <message>
+        <location filename="../src/app/snippetprompt.cpp" line="25"/>
+        <source>填写片段参数 · %1</source>
+        <translation>Snippet parameters · %1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetprompt.cpp" line="32"/>
+        <source>插入到终端输入行，不会自动执行。</source>
+        <translation>Inserts into the terminal input line; nothing runs automatically.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetprompt.cpp" line="56"/>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../src/app/snippetprompt.cpp" line="59"/>
+        <source>插入</source>
+        <translation>Insert</translation>
+    </message>
+</context>
+<context>
+    <name>SnippetStore</name>
+    <message>
+        <location filename="../src/core/snippetstore.cpp" line="81"/>
+        <source>片段文件不是合法的 JSON</source>
+        <translation>The snippet file is not valid JSON</translation>
+    </message>
+    <message>
+        <location filename="../src/core/snippetstore.cpp" line="115"/>
+        <source>建不了片段目录 %1</source>
+        <translation>Could not create the snippet directory %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/snippetstore.cpp" line="161"/>
+        <location filename="../src/core/snippetstore.cpp" line="181"/>
+        <source>名称和命令都不能为空</source>
+        <translation>Name and command cannot be empty</translation>
+    </message>
+    <message>
+        <location filename="../src/core/snippetstore.cpp" line="186"/>
+        <source>片段不存在</source>
+        <translation>The snippet does not exist</translation>
     </message>
 </context>
 <context>
@@ -5820,6 +7674,19 @@ After you change the shared folder, a network drive that is already mounted in t
     </message>
 </context>
 <context>
+    <name>SshAgent</name>
+    <message>
+        <location filename="../src/ssh/sshagent.cpp" line="43"/>
+        <source>无法运行 ssh-add（系统没有 OpenSSH 客户端？）</source>
+        <translation>Cannot run ssh-add (is an OpenSSH client installed?)</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshagent.cpp" line="53"/>
+        <source>ssh-agent 不可用（SSH_AUTH_SOCK 没有设置？）</source>
+        <translation>ssh-agent is unavailable (is SSH_AUTH_SOCK set?)</translation>
+    </message>
+</context>
+<context>
     <name>SshConfigImportDialog</name>
     <message>
         <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="16"/>
@@ -5837,8 +7704,7 @@ After you change the shared folder, a network drive that is already mounted in t
         <translation>Found %2 host(s) in %1. Check the connections to import; known_hosts is used directly by libssh and does not need importing.</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="36"/>
-        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="67"/>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="70"/>
         <source>导入</source>
         <translation>Import</translation>
     </message>
@@ -5868,12 +7734,12 @@ After you change the shared folder, a network drive that is already mounted in t
         <translation>Jump host</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="51"/>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="54"/>
         <source>默认</source>
         <translation>Default</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="63"/>
+        <location filename="../src/connectionmanager/sshconfigimportdialog.cpp" line="66"/>
         <source>取消</source>
         <translation>Cancel</translation>
     </message>
@@ -6058,88 +7924,90 @@ After you change the shared folder, a network drive that is already mounted in t
 <context>
     <name>SshKeysDialog</name>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="22"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="23"/>
         <source>SSH 密钥</source>
         <translation>SSH Keys</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="30"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="31"/>
         <source>密钥保存在 %1。生成的是 Ed25519，导入支持 OpenSSH/PEM 私钥。</source>
         <translation>Keys are stored in %1. Generated keys are Ed25519; import supports OpenSSH/PEM private keys.</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="37"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="38"/>
         <source>名称</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="37"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="38"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="94"/>
         <source>类型</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="37"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="38"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="94"/>
         <source>指纹</source>
         <translation>Fingerprint</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="49"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="51"/>
         <source>生成新密钥…</source>
         <translation>Generate new key…</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="53"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="55"/>
         <source>导入私钥…</source>
         <translation>Import private key…</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="57"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="59"/>
         <source>复制公钥</source>
         <translation>Copy public key</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="61"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="63"/>
         <source>复制安装命令</source>
         <translation>Copy install command</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="66"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="76"/>
         <source>关闭</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="102"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="155"/>
         <source>（已加密，需要口令）</source>
         <translation>(encrypted, passphrase required)</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="134"/>
-        <location filename="../src/app/sshkeysdialog.cpp" line="138"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="214"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="218"/>
         <source>生成新密钥</source>
         <translation>Generate new key</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="134"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="214"/>
         <source>密钥文件名：</source>
         <translation>Key file name:</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="139"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="219"/>
         <source>口令（可留空）：</source>
         <translation>Passphrase (optional):</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="146"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="226"/>
         <source>生成失败</source>
         <translation>Generation failed</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="158"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="238"/>
         <source>已生成</source>
         <translation>Created</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="159"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="239"/>
         <source>私钥：%1
 公钥：%2
 
@@ -6150,47 +8018,46 @@ Public key: %2
 Append the public key to ~/.ssh/authorized_keys on the server.</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="166"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="246"/>
         <source>导入 SSH 私钥</source>
         <translation>Import SSH private key</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="168"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="248"/>
         <source>所有文件 (*)</source>
         <translation>All files (*)</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="175"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="255"/>
         <source>私钥口令</source>
         <translation>Private key passphrase</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="176"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="256"/>
         <source>这把私钥有口令，输入口令：</source>
         <translation>This key is encrypted. Enter its passphrase:</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="181"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="261"/>
         <source>导入失败</source>
         <translation>Import failed</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="200"/>
-        <location filename="../src/app/sshkeysdialog.cpp" line="220"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="375"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="395"/>
         <source>已复制</source>
         <translation>Copied</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="200"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="375"/>
         <source>公钥已复制到剪贴板。</source>
         <translation>Public key copied to the clipboard.</translation>
     </message>
     <message>
-        <location filename="../src/app/sshkeysdialog.cpp" line="221"/>
+        <location filename="../src/app/sshkeysdialog.cpp" line="396"/>
         <source>安装命令已复制到剪贴板，在目标服务器的终端里粘贴执行即可。</source>
         <translation>Install command copied. Paste it into a terminal on the target server.</translation>
     </message>
-
     <message>
         <location filename="../src/app/sshkeysdialog.cpp" line="38"/>
         <source>口令</source>
@@ -6240,7 +8107,7 @@ Append the public key to ~/.ssh/authorized_keys on the server.</translation>
     <message>
         <location filename="../src/app/sshkeysdialog.cpp" line="188"/>
         <source>私钥有口令但没有保存；点「设置口令…」</source>
-        <translation>This private key has a passphrase that is not saved; click "Set passphrase…".</translation>
+        <translation>This private key has a passphrase that is not saved; click &quot;Set passphrase…&quot;.</translation>
     </message>
     <message>
         <location filename="../src/app/sshkeysdialog.cpp" line="283"/>
@@ -6260,7 +8127,7 @@ Append the public key to ~/.ssh/authorized_keys on the server.</translation>
     <message>
         <location filename="../src/app/sshkeysdialog.cpp" line="289"/>
         <source>要清除已保存的口令，请用「忘记口令」。</source>
-        <translation>To remove a saved passphrase, use "Forget passphrase".</translation>
+        <translation>To remove a saved passphrase, use &quot;Forget passphrase&quot;.</translation>
     </message>
     <message>
         <location filename="../src/app/sshkeysdialog.cpp" line="295"/>
@@ -6296,126 +8163,118 @@ Append the public key to ~/.ssh/authorized_keys on the server.</translation>
 <context>
     <name>SshSession</name>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="42"/>
+        <location filename="../src/terminal/sshsession.cpp" line="45"/>
         <source> · 还有 %1 项</source>
         <translation> · %1 more</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="156"/>
+        <location filename="../src/terminal/sshsession.cpp" line="191"/>
         <source>远程文件</source>
         <translation>Remote files</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="173"/>
+        <location filename="../src/terminal/sshsession.cpp" line="208"/>
         <source>SFTP 已连接 · v%1</source>
         <translation>SFTP connected · v%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="181"/>
+        <location filename="../src/terminal/sshsession.cpp" line="216"/>
         <source>SFTP 不可用：%1</source>
         <translation>SFTP unavailable: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="209"/>
+        <location filename="../src/terminal/sshsession.cpp" line="246"/>
         <source>传输%1</source>
         <translation>Transfer %1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="228"/>
+        <location filename="../src/terminal/sshsession.cpp" line="265"/>
         <source>远程文件管理	Ctrl+⇧+B</source>
         <translation>Remote file manager	Ctrl+Shift+B</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="233"/>
+        <location filename="../src/terminal/sshsession.cpp" line="270"/>
         <source>文件面板放到右侧</source>
         <translation>Move the file panel to the right</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="234"/>
+        <location filename="../src/terminal/sshsession.cpp" line="271"/>
         <source>文件面板放到左侧</source>
         <translation>Move the file panel to the left</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="264"/>
         <source>第一次连接这台主机，无法验证它的身份。
 
 指纹：%1
 
 要信任并继续吗？</source>
-        <translation>This is the first time you connect to this host, so its identity cannot be verified.
+        <translation type="vanished">This is the first time you connect to this host, so its identity cannot be verified.
 
 Fingerprint: %1
 
 Trust it and continue?</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="269"/>
         <source>⚠ 这台主机的指纹**变了**。
 
 新指纹：%1
 
 这可能是服务器重装过，也可能是有人在中间冒充它。不确定的话请先跟管理员核对指纹，不要继续。</source>
-        <translation>⚠ This host&apos;s fingerprint **has changed**.
+        <translation type="vanished">⚠ This host&apos;s fingerprint **has changed**.
 
 New fingerprint: %1
 
 This may mean the server was reinstalled, or that someone is impersonating it. If you are not sure, check the fingerprint with your administrator first and do not continue.</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="275"/>
         <source>这台主机换了一种密钥类型，本地记录的是另一种。
 
 指纹：%1
 
 同样可能是中间人。要继续吗？</source>
-        <translation>This host is using a different key type than the one recorded locally.
+        <translation type="vanished">This host is using a different key type than the one recorded locally.
 
 Fingerprint: %1
 
 This may also be a man-in-the-middle. Continue?</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="280"/>
         <source>无法校验主机指纹。要继续吗？</source>
-        <translation>The host fingerprint could not be verified. Continue?</translation>
+        <translation type="vanished">The host fingerprint could not be verified. Continue?</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="284"/>
         <source>主机身份确认</source>
-        <translation>Host identity confirmation</translation>
+        <translation type="vanished">Host identity confirmation</translation>
     </message>
-
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="314"/>
+        <location filename="../src/terminal/sshsession.cpp" line="321"/>
         <source>%1：%2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="323"/>
+        <location filename="../src/terminal/sshsession.cpp" line="330"/>
         <source>端口转发没有全部启动：
 %1</source>
         <translation>Some port forwards did not start:
 %1</translation>
     </message>
-
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="175"/>
+        <location filename="../src/terminal/sshsession.cpp" line="168"/>
         <source>%1 已达到 %2%（告警阈值 %3%）。</source>
         <translation>%1 reached %2% (alert threshold %3%).</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="177"/>
+        <location filename="../src/terminal/sshsession.cpp" line="170"/>
         <source>%1 · 监控告警</source>
         <translation>%1 · Monitor alert</translation>
     </message>
-
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="363"/>
+        <location filename="../src/terminal/sshsession.cpp" line="361"/>
         <source>已有一个 AI 工具在执行，等它结束再试。</source>
         <translation>Another AI tool is already running; wait for it to finish.</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="377"/>
+        <location filename="../src/terminal/sshsession.cpp" line="375"/>
         <source>工具没有返回结果。</source>
         <translation>The tool returned no result.</translation>
     </message>
@@ -6526,44 +8385,42 @@ This may also be a man-in-the-middle. Continue?</translation>
 <context>
     <name>SshTunnelManager</name>
     <message>
-        <location filename="../src/ssh/tunnelmanager.cpp" line="74"/>
-        <location filename="../src/ssh/tunnelmanager.cpp" line="142"/>
-        <location filename="../src/ssh/tunnelmanager.cpp" line="163"/>
+        <location filename="../src/ssh/tunnelmanager.cpp" line="75"/>
+        <location filename="../src/ssh/tunnelmanager.cpp" line="144"/>
+        <location filename="../src/ssh/tunnelmanager.cpp" line="165"/>
         <source>监听中</source>
         <translation>Listening</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunnelmanager.cpp" line="80"/>
-        <location filename="../src/ssh/tunnelmanager.cpp" line="544"/>
+        <location filename="../src/ssh/tunnelmanager.cpp" line="82"/>
+        <location filename="../src/ssh/tunnelmanager.cpp" line="566"/>
         <source>失败：%1</source>
         <translation>Failed: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunnelmanager.cpp" line="128"/>
+        <location filename="../src/ssh/tunnelmanager.cpp" line="130"/>
         <source>本地端口、目标主机、目标端口都要填</source>
         <translation>Local port, target host, and target port are all required</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunnelmanager.cpp" line="152"/>
+        <location filename="../src/ssh/tunnelmanager.cpp" line="154"/>
         <source>本地端口不能为空</source>
         <translation>Local port cannot be empty</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunnelmanager.cpp" line="174"/>
         <source>远端端口、本机目标主机、本机目标端口都要填</source>
-        <translation>Remote port, local target host, and local target port are all required</translation>
+        <translation type="vanished">Remote port, local target host, and local target port are all required</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunnelmanager.cpp" line="179"/>
+        <location filename="../src/ssh/tunnelmanager.cpp" line="183"/>
         <source>连接已经断开</source>
         <translation>The connection is already closed</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunnelmanager.cpp" line="190"/>
+        <location filename="../src/ssh/tunnelmanager.cpp" line="194"/>
         <source>等待服务端确认…</source>
         <translation>Waiting for the server to confirm…</translation>
     </message>
-
     <message>
         <location filename="../src/ssh/tunnelmanager.cpp" line="178"/>
         <source>本机目标主机、本机目标端口都要填</source>
@@ -6578,239 +8435,248 @@ This may also be a man-in-the-middle. Continue?</translation>
 <context>
     <name>SshWorker</name>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="85"/>
+        <location filename="../src/ssh/sshworker.cpp" line="127"/>
         <source>未知错误</source>
         <translation>Unknown error</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="271"/>
+        <location filename="../src/ssh/sshworker.cpp" line="405"/>
         <source>无法创建 SSH 会话</source>
         <translation>Cannot create an SSH session</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="328"/>
+        <location filename="../src/ssh/sshworker.cpp" line="473"/>
         <source>连接失败：%1</source>
         <translation>Connection failed: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="341"/>
+        <location filename="../src/ssh/sshworker.cpp" line="486"/>
         <source>通过代理连接失败：%1</source>
         <translation>Connecting through the proxy failed: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="353"/>
+        <location filename="../src/ssh/sshworker.cpp" line="498"/>
         <source>无法把代理连接交给 libssh：%1</source>
         <translation>Cannot hand the proxied connection to libssh: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="397"/>
+        <location filename="../src/ssh/sshworker.cpp" line="600"/>
         <source>主机指纹校验出错：%1</source>
         <translation>Host fingerprint check error: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="404"/>
+        <location filename="../src/ssh/sshworker.cpp" line="607"/>
         <source>无法读取服务器公钥：%1</source>
         <translation>Cannot read the server public key: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="427"/>
+        <location filename="../src/ssh/sshworker.cpp" line="636"/>
         <source>用户拒绝了服务器指纹</source>
         <translation>The user rejected the server fingerprint</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="478"/>
+        <location filename="../src/ssh/sshworker.cpp" line="702"/>
         <source>认证失败：%1</source>
         <translation>Authentication failed: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="486"/>
+        <location filename="../src/ssh/sshworker.cpp" line="711"/>
+        <location filename="../src/ssh/sshworker.cpp" line="750"/>
         <source>打开会话通道失败：%1</source>
         <translation>Cannot open the session channel: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="490"/>
+        <location filename="../src/ssh/sshworker.cpp" line="720"/>
         <source>申请 pty 失败：%1</source>
         <translation>Cannot request a pty: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="494"/>
+        <location filename="../src/ssh/sshworker.cpp" line="724"/>
         <source>启动 shell 失败：%1</source>
         <translation>Cannot start the shell: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="604"/>
+        <location filename="../src/ssh/sshworker.cpp" line="931"/>
         <source>无法建立转发通道：%1</source>
         <translation>Cannot open the forwarding channel: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="635"/>
+        <location filename="../src/ssh/sshworker.cpp" line="962"/>
         <source>服务端不允许在远端监听端口：%1</source>
         <translation>The server does not allow listening on a remote port: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="901"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1240"/>
         <source>无法创建 SFTP 通道：%1</source>
         <translation>Cannot create the SFTP channel: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="906"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1245"/>
         <source>SFTP 初始化失败：%1</source>
         <translation>SFTP initialization failed: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="928"/>
-        <location filename="../src/ssh/sshworker.cpp" line="930"/>
+        <location filename="../src/ssh/sshworker.cpp" line="816"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1275"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1277"/>
         <source>已取消</source>
         <translation>Canceled</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="978"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1328"/>
         <source>新建目录 %1 失败：%2</source>
         <translation>Cannot create the folder %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="987"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1337"/>
         <source>新建文件 %1 失败：%2</source>
         <translation>Cannot create the file %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="998"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1348"/>
         <source>重命名 %1 失败：%2</source>
         <translation>Cannot rename %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1007"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1357"/>
         <source>删除 %1 失败：%2</source>
         <translation>Cannot delete %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1015"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1365"/>
         <source>删除目录 %1 失败：%2</source>
         <translation>Cannot delete the folder %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1036"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1404"/>
         <source>失败</source>
         <translation>Failed</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1070"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1438"/>
         <source>打不开目录 %1：%2</source>
         <translation>Cannot open the folder %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1125"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1493"/>
         <source>建不了本地目录 %1</source>
         <translation>Cannot create the local folder %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1147"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1523"/>
         <source>建不了远端目录 %1：%2</source>
         <translation>Cannot create the remote folder %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1177"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1583"/>
         <source>打不开本地文件 %1：%2</source>
         <translation>Cannot open the local file %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1188"/>
-        <location filename="../src/ssh/sshworker.cpp" line="1197"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1644"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1674"/>
         <source>打不开远端文件 %1：%2</source>
         <translation>Cannot open the remote file %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1209"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1697"/>
         <source>写不了本地文件 %1：%2</source>
         <translation>Cannot write the local file %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1238"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1747"/>
         <source>读本地文件失败：%1</source>
         <translation>Cannot read the local file: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1249"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1758"/>
         <source>写远端文件失败：%1</source>
         <translation>Cannot write the remote file: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1256"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1765"/>
         <source>读远端文件失败：%1</source>
         <translation>Cannot read the remote file: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1264"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1773"/>
         <source>写本地文件失败：%1</source>
         <translation>Cannot write the local file: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1328"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1986"/>
+        <source>SSH 会话尚未建立</source>
+        <translation>SSH session has not been established yet.</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1993"/>
+        <source>注册 SSH agent 转发回调失败：%1</source>
+        <translation>Failed to register the SSH agent forwarding callback: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="2137"/>
         <source>已中断</source>
         <translation>Interrupted</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1329" />
+        <location filename="../src/ssh/sshworker.cpp" line="1601"/>
         <source>远端文件 %1 已经不存在了，没有回传。</source>
         <translation>Remote file %1 no longer exists; nothing was uploaded.</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1332" />
+        <location filename="../src/ssh/sshworker.cpp" line="1604"/>
         <source>远端文件 %1 在编辑期间被修改过，没有覆盖。重新打开编辑可以拿到最新内容。</source>
         <translation>Remote file %1 was modified while you were editing, so it was not overwritten. Reopen it for editing to get the latest content.</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1352" />
+        <location filename="../src/ssh/sshworker.cpp" line="1624"/>
         <source>打不开远端文件 %1（续传）：%2</source>
         <translation>Could not open remote file %1 (resume): %2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1355" />
-        <location filename="../src/ssh/sshworker.cpp" line="1407" />
+        <location filename="../src/ssh/sshworker.cpp" line="1627"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1679"/>
         <source>无法定位到远端文件 %1 的第 %2 字节（续传）：%3</source>
         <translation>Could not seek to byte %2 of remote file %1 (resume): %3</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1361" />
-        <location filename="../src/ssh/sshworker.cpp" line="1417" />
+        <location filename="../src/ssh/sshworker.cpp" line="1633"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1689"/>
         <source>无法定位到本地文件 %1 的第 %2 字节（续传）。</source>
         <translation>Could not seek to byte %2 of local file %1 (resume).</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1385" />
+        <location filename="../src/ssh/sshworker.cpp" line="1657"/>
         <source>读不到远端文件 %1：%2</source>
         <translation>Could not read remote file %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1413" />
+        <location filename="../src/ssh/sshworker.cpp" line="1685"/>
         <source>写不了本地文件 %1（续传）：%2</source>
         <translation>Could not write local file %1 (resume): %2</translation>
     </message>
-
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="719"/>
+        <location filename="../src/ssh/sshworker.cpp" line="973"/>
         <source>服务端没有返回实际监听端口，请给这条规则填一个固定的远端端口。</source>
         <translation>The server did not report the actual listen port; give this rule a fixed remote port.</translation>
     </message>
-
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="521"/>
+        <location filename="../src/ssh/sshworker.cpp" line="624"/>
         <source>主机指纹未确认（%1）。批量执行不会自动接受，请先用普通连接确认这台主机。</source>
         <translation>The host key is unconfirmed (%1). A batch run will not accept it automatically; confirm this host with a normal connection first.</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="636"/>
+        <location filename="../src/ssh/sshworker.cpp" line="760"/>
         <source>执行命令失败：%1</source>
         <translation>Failed to run the command: %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="705"/>
+        <location filename="../src/ssh/sshworker.cpp" line="829"/>
         <source>读取命令输出失败：%1</source>
         <translation>Failed to read command output: %1</translation>
     </message>
-
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="652"/>
+        <location filename="../src/ssh/sshworker.cpp" line="698"/>
         <source>认证失败：%1。如果私钥有口令，请到 设置 › 安全与密钥链 › SSH 密钥 里设置口令，或把密钥加入 ssh-agent（FIDO2/SK 需要 agent）。</source>
         <translation>Authentication failed: %1. If the private key has a passphrase, set it under Settings › Security &amp; Keychain › SSH keys, or add the key to ssh-agent (FIDO2/SK requires an agent).</translation>
     </message>
@@ -7108,28 +8974,150 @@ This may also be a man-in-the-middle. Continue?</translation>
     </message>
 </context>
 <context>
+    <name>TeamSnippet</name>
+    <message>
+        <location filename="../src/core/teamsnippet.cpp" line="47"/>
+        <source>正文里没有 ```snippet JSON 块。</source>
+        <translation>The body has no ```snippet JSON block.</translation>
+    </message>
+    <message>
+        <location filename="../src/core/teamsnippet.cpp" line="54"/>
+        <source>snippet JSON 解析失败：%1</source>
+        <translation>Failed to parse snippet JSON: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/teamsnippet.cpp" line="80"/>
+        <source>片段名称或命令为空。</source>
+        <translation>The snippet name or command is empty.</translation>
+    </message>
+</context>
+<context>
+    <name>TeamSnippetsDialog</name>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="31"/>
+        <source>团队片段</source>
+        <translation>Team snippets</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="38"/>
+        <source>团队片段存在共享知识库文档里（tags 带 tatoterm-snippet）。自己的共享片段直接读本地，别人的按需从服务端拉；团队共享文档一律只读。</source>
+        <translation>Team snippets live in shared knowledge base documents (with the tatoterm-snippet tag). Your own shared snippets are read locally; others are fetched on demand. Shared team documents are read-only.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="48"/>
+        <source>搜索团队片段…</source>
+        <translation>Search team snippets…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="51"/>
+        <source>刷新</source>
+        <translation>Refresh</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="93"/>
+        <source>插入终端</source>
+        <translation>Insert into terminal</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="97"/>
+        <source>复制到我的片段</source>
+        <translation>Copy to my snippets</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="102"/>
+        <source>关闭</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="123"/>
+        <source>正在拉取团队共享片段…</source>
+        <translation>Fetching team snippets…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="148"/>
+        <source>我</source>
+        <translation>Me</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="154"/>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="223"/>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="291"/>
+        <source>团队</source>
+        <translation>Team</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="167"/>
+        <source>本地有 %1 条自己共享的片段。</source>
+        <translation>%1 snippet(s) that you shared are stored locally.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="174"/>
+        <source>未登录账号，只显示自己共享到团队的片段。</source>
+        <translation>Not signed in; showing only snippets you shared with your team.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="232"/>
+        <source>团队共享片段：本页 %1 条（共 %2 条；搜索可用关键词缩小范围）。</source>
+        <translation>Team snippets: %1 on this page (%2 total; use search to narrow down).</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="269"/>
+        <source>加载中…</source>
+        <translation>Loading…</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="314"/>
+        <source>选择一条团队片段</source>
+        <translation>Select a team snippet</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="323"/>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="342"/>
+        <source>当前没有可插入的终端，先切到一个终端标签。</source>
+        <translation>No terminal to insert into; switch to a terminal tab first.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="345"/>
+        <source>已插入到终端输入行。</source>
+        <translation>Inserted into the terminal input line.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="357"/>
+        <source>复制到我的片段失败。</source>
+        <translation>Failed to copy to my snippets.</translation>
+    </message>
+    <message>
+        <location filename="../src/app/teamsnippetsdialog.cpp" line="360"/>
+        <source>已复制到「我的片段」，可在命令片段窗口里修改。</source>
+        <translation>Copied to &quot;My snippets&quot;; edit it from the command snippets window.</translation>
+    </message>
+</context>
+<context>
     <name>TermWidget</name>
     <message>
-        <location filename="../src/terminal/experimental/termwidget.cpp" line="773"/>
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="775"/>
         <source>Ctrl+单击在浏览器中打开</source>
         <translation>Ctrl+click to open in browser</translation>
     </message>
     <message>
-        <location filename="../src/terminal/experimental/termwidget.cpp" line="773"/>
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="775"/>
         <source>Ctrl+单击复制</source>
         <translation>Ctrl+click to copy</translation>
     </message>
     <message>
-        <location filename="../src/terminal/experimental/termwidget.cpp" line="1111"/>
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="1122"/>
         <source>粘贴确认</source>
         <translation>Confirm paste</translation>
     </message>
     <message>
-        <location filename="../src/terminal/experimental/termwidget.cpp" line="1112"/>
+        <location filename="../src/terminal/experimental/termwidget.cpp" line="1123"/>
         <source>即将粘贴 %1 行内容，确定要粘贴吗？</source>
         <translation>About to paste %1 lines. Paste anyway?</translation>
     </message>
-
     <message>
         <location filename="../src/terminal/experimental/termwidget.cpp" line="198"/>
         <source>终端</source>
@@ -7144,115 +9132,112 @@ This may also be a man-in-the-middle. Continue?</translation>
 <context>
     <name>TerminalSessionBase</name>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="51"/>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="488"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="60"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="519"/>
         <source>AI 助手</source>
         <translation>AI Assistant</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="159"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="173"/>
         <source>会话已结束</source>
         <translation>Session ended</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="162"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="176"/>
         <source>重连</source>
         <translation>Reconnect</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="166"/>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="540"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="180"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="601"/>
         <source>关闭</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="465"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="496"/>
         <source>复制	%1</source>
         <translation>Copy	%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="469"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="500"/>
         <source>粘贴	%1</source>
         <translation>Paste	%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="480"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="511"/>
         <source>保存到知识库</source>
         <translation>Save to the knowledge base</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="493"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="524"/>
         <source>让 AI 解释选中内容</source>
         <translation>Ask AI to explain the selection</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="496"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="527"/>
         <source>解释这段内容，如果是报错请给出修复命令。</source>
         <translation>Explain this content; if it is an error, give me a fix command.</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="508"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="569"/>
         <source>共享给团队成员…</source>
         <translation>Share with team members…</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="528"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="589"/>
         <source>在终端中查找</source>
         <translation>Find in terminal</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="535"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="596"/>
         <source>上一处</source>
         <translation>Previous match</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="538"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="599"/>
         <source>下一处</source>
         <translation>Next match</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="640"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="701"/>
         <source>成功</source>
         <translation>Succeeded</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="640"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="701"/>
         <source>失败（退出码 %1）</source>
         <translation>Failed (exit code %1)</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="641"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="702"/>
         <source>命令%1 · 耗时 %2 秒</source>
         <translation>Command %1 · took %2 s</translation>
     </message>
-
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="526"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="536"/>
         <source>命令片段</source>
         <translation>Command snippets</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="541"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="551"/>
         <source>还没有片段</source>
         <translation>No snippets yet</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="544"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="554"/>
         <source>还有 %1 条…</source>
         <translation>%1 more…</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="548"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="558"/>
         <source>管理命令片段…</source>
         <translation>Manage snippets…</translation>
     </message>
-
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="703"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="719"/>
         <source>当前会话不支持在目标机上执行工具；AI 工具调用只对 SSH 会话开放。</source>
         <translation>This session cannot run tools on the target; AI tool calls are only available in SSH sessions.</translation>
     </message>
-
     <message>
         <location filename="../src/terminal/terminalsessionbase.cpp" line="737"/>
         <source>开始录制会话</source>
@@ -7330,138 +9315,300 @@ This is an asciinema-compatible .cast file; export audit JSON from the recording
         <translation>Port forwarding · %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="51"/>
         <source>规则只对当前这条 SSH 连接有效，关闭标签页后自动失效。本地监听都绑定在 127.0.0.1，不会暴露到局域网。</source>
-        <translation>Rules apply only to this SSH connection and expire when the tab is closed. Local listeners bind to 127.0.0.1 and are not exposed to the LAN.</translation>
+        <translation type="vanished">Rules apply only to this SSH connection and expire when the tab is closed. Local listeners bind to 127.0.0.1 and are not exposed to the LAN.</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="66"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="67"/>
         <source>本地转发</source>
         <translation>Local forwarding</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="67"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="68"/>
         <source>动态代理 (SOCKS5)</source>
         <translation>Dynamic proxy (SOCKS5)</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="68"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="69"/>
         <source>远程转发</source>
         <translation>Remote forwarding</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="70"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="71"/>
         <source>监听地址</source>
         <translation>Listen address</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="72"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="73"/>
         <source>留空由服务端决定</source>
         <translation>Leave blank to let the server decide</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="74"/>
-        <location filename="../src/ssh/tunneldialog.cpp" line="163"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="75"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="164"/>
         <source>本地端口</source>
         <translation>Local port</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="78"/>
-        <location filename="../src/ssh/tunneldialog.cpp" line="164"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="79"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="165"/>
         <source>目标主机</source>
         <translation>Target host</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="84"/>
-        <location filename="../src/ssh/tunneldialog.cpp" line="112"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="85"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="113"/>
         <source>类型</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="91"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="92"/>
         <source>目标端口</source>
         <translation>Target port</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="104"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="105"/>
         <source>添加</source>
         <translation>Add</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="112"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="113"/>
         <source>监听</source>
         <translation>Listen</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="112"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="113"/>
         <source>目标</source>
         <translation>Target</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="112"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="113"/>
         <source>连接</source>
         <translation>Conns</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="112"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="113"/>
         <source>流量</source>
         <translation>Traffic</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="112"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="113"/>
         <source>状态</source>
         <translation>Status</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="132"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="133"/>
         <source>删除选中</source>
         <translation>Remove selected</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="163"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="164"/>
         <source>远端端口</source>
         <translation>Remote port</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="164"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="165"/>
         <source>本机目标主机</source>
         <translation>Local target host</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="180"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="181"/>
         <source>监听端口要填 1-65535</source>
         <translation>Listen port must be 1–65535</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="194"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="195"/>
         <source>目标主机和目标端口都要填</source>
         <translation>Target host and target port are both required</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="205"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="206"/>
         <source>添加失败</source>
         <translation>Failed to add</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="240"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="241"/>
         <source>本地</source>
         <translation>Local</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="243"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="244"/>
         <source>SOCKS5</source>
         <translation>SOCKS5</translation>
     </message>
     <message>
-        <location filename="../src/ssh/tunneldialog.cpp" line="246"/>
+        <location filename="../src/ssh/tunneldialog.cpp" line="247"/>
         <source>远程</source>
         <translation>Remote</translation>
     </message>
-
     <message>
         <location filename="../src/ssh/tunneldialog.cpp" line="51"/>
         <source>这里新增的规则只对当前这条 SSH 连接有效，关掉标签页就失效；要每次连上都自动启动，请到连接设置的「端口转发规则」里保存。本地监听都绑定在 127.0.0.1，不会暴露到局域网。</source>
         <translation>Rules added here only apply to this SSH session and stop when the tab closes. To start them automatically on every connection, save them under Port forwarding rules in the connection settings. Local listeners bind 127.0.0.1 and are not exposed to the LAN.</translation>
+    </message>
+</context>
+<context>
+    <name>TunnelRule</name>
+    <message>
+        <location filename="../src/core/tunnelrules.cpp" line="60"/>
+        <source>本地 %1 → %2</source>
+        <translation>Local %1 → %2</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tunnelrules.cpp" line="63"/>
+        <source>SOCKS5 %1</source>
+        <translation>SOCKS5 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/core/tunnelrules.cpp" line="65"/>
+        <source>远程 %1 → 本机 %2</source>
+        <translation>Remote %1 → local %2</translation>
+    </message>
+</context>
+<context>
+    <name>TunnelRulesDialog</name>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="34"/>
+        <source>本地</source>
+        <translation>Local</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="36"/>
+        <source>远程</source>
+        <translation>Remote</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="38"/>
+        <source>SOCKS5</source>
+        <translation>SOCKS5</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="62"/>
+        <source>端口转发规则</source>
+        <translation>Port forwarding rules</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="74"/>
+        <source>这些规则保存在连接里，每次连上自动启动。本地监听都绑定 127.0.0.1，不会暴露到局域网；临时规则请在会话里的「隧道」弹窗里加。</source>
+        <translation>These rules are saved with the connection and start automatically on every connect. Local listeners bind 127.0.0.1 and are not exposed to the LAN; add one-off rules in the session&apos;s Tunnels dialog.</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="89"/>
+        <source>本地转发</source>
+        <translation>Local forwarding</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="90"/>
+        <source>动态代理 (SOCKS5)</source>
+        <translation>Dynamic proxy (SOCKS5)</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="91"/>
+        <source>远程转发</source>
+        <translation>Remote forwarding</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="93"/>
+        <source>远端监听地址</source>
+        <translation>Remote bind address</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="95"/>
+        <source>留空由服务端决定</source>
+        <translation>Leave blank to let the server decide</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="97"/>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="179"/>
+        <source>本地端口</source>
+        <translation>Local port</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="101"/>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="180"/>
+        <source>目标主机</source>
+        <translation>Target host</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="107"/>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="134"/>
+        <source>类型</source>
+        <translation>Type</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="114"/>
+        <source>目标端口</source>
+        <translation>Target port</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="127"/>
+        <source>添加</source>
+        <translation>Add</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="134"/>
+        <source>监听</source>
+        <translation>Listen</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="134"/>
+        <source>目标</source>
+        <translation>Target</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="148"/>
+        <source>删除选中</source>
+        <translation>Remove selected</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="152"/>
+        <source>取消</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="155"/>
+        <source>保存</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="179"/>
+        <source>远端端口</source>
+        <translation>Remote port</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="180"/>
+        <source>本机目标主机</source>
+        <translation>Local target host</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="183"/>
+        <source>留空由服务端挑选</source>
+        <translation>Leave blank to let the server choose</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="202"/>
+        <source>监听端口要填 1-65535</source>
+        <translation>The listen port must be 1-65535</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="206"/>
+        <source>远端端口要么留空，要么填 1-65535</source>
+        <translation>The remote port must be blank or 1-65535</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="215"/>
+        <source>目标主机和目标端口都要填</source>
+        <translation>Both the target host and target port are required</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="223"/>
+        <source>规则不完整</source>
+        <translation>The rule is incomplete</translation>
+    </message>
+    <message>
+        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="232"/>
+        <source>已经有一条规则在监听 %1 端口 %2</source>
+        <translation>A %1 rule is already listening on port %2</translation>
     </message>
 </context>
 <context>
@@ -7938,2171 +10085,6 @@ Download link: %1</translation>
     </message>
 </context>
 <context>
-    <name>settingswidgets</name>
-    <message>
-        <location filename="../src/app/settingswidgets.cpp" line="171"/>
-        <source>立即重启应用</source>
-        <translation>Restart now</translation>
-    </message>
-</context>
-<context>
-    <name>translator</name>
-    <message>
-        <location filename="../src/core/translator.cpp" line="99"/>
-        <source>跟随系统</source>
-        <translation>Follow system</translation>
-    </message>
-</context>
-<context>
-    <name>TunnelRule</name>
-    <message>
-        <location filename="../src/core/tunnelrules.cpp" line="60"/>
-        <source>本地 %1 → %2</source>
-        <translation>Local %1 → %2</translation>
-    </message>
-    <message>
-        <location filename="../src/core/tunnelrules.cpp" line="63"/>
-        <source>SOCKS5 %1</source>
-        <translation>SOCKS5 %1</translation>
-    </message>
-    <message>
-        <location filename="../src/core/tunnelrules.cpp" line="65"/>
-        <source>远程 %1 → 本机 %2</source>
-        <translation>Remote %1 → local %2</translation>
-    </message>
-</context>
-<context>
-    <name>TunnelRulesDialog</name>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="34"/>
-        <source>本地</source>
-        <translation>Local</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="36"/>
-        <source>远程</source>
-        <translation>Remote</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="38"/>
-        <source>SOCKS5</source>
-        <translation>SOCKS5</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="62"/>
-        <source>端口转发规则</source>
-        <translation>Port forwarding rules</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="74"/>
-        <source>这些规则保存在连接里，每次连上自动启动。本地监听都绑定 127.0.0.1，不会暴露到局域网；临时规则请在会话里的「隧道」弹窗里加。</source>
-        <translation>These rules are saved with the connection and start automatically on every connect. Local listeners bind 127.0.0.1 and are not exposed to the LAN; add one-off rules in the session's Tunnels dialog.</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="89"/>
-        <source>本地转发</source>
-        <translation>Local forwarding</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="90"/>
-        <source>动态代理 (SOCKS5)</source>
-        <translation>Dynamic proxy (SOCKS5)</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="91"/>
-        <source>远程转发</source>
-        <translation>Remote forwarding</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="93"/>
-        <source>远端监听地址</source>
-        <translation>Remote bind address</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="95"/>
-        <source>留空由服务端决定</source>
-        <translation>Leave blank to let the server decide</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="97"/>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="179"/>
-        <source>本地端口</source>
-        <translation>Local port</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="101"/>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="180"/>
-        <source>目标主机</source>
-        <translation>Target host</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="107"/>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="134"/>
-        <source>类型</source>
-        <translation>Type</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="114"/>
-        <source>目标端口</source>
-        <translation>Target port</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="127"/>
-        <source>添加</source>
-        <translation>Add</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="134"/>
-        <source>监听</source>
-        <translation>Listen</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="134"/>
-        <source>目标</source>
-        <translation>Target</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="148"/>
-        <source>删除选中</source>
-        <translation>Remove selected</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="152"/>
-        <source>取消</source>
-        <translation>Cancel</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="155"/>
-        <source>保存</source>
-        <translation>Save</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="179"/>
-        <source>远端端口</source>
-        <translation>Remote port</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="180"/>
-        <source>本机目标主机</source>
-        <translation>Local target host</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="183"/>
-        <source>留空由服务端挑选</source>
-        <translation>Leave blank to let the server choose</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="202"/>
-        <source>监听端口要填 1-65535</source>
-        <translation>The listen port must be 1-65535</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="206"/>
-        <source>远端端口要么留空，要么填 1-65535</source>
-        <translation>The remote port must be blank or 1-65535</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="215"/>
-        <source>目标主机和目标端口都要填</source>
-        <translation>Both the target host and target port are required</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="223"/>
-        <source>规则不完整</source>
-        <translation>The rule is incomplete</translation>
-    </message>
-    <message>
-        <location filename="../src/connectionmanager/tunnelrulesdialog.cpp" line="232"/>
-        <source>已经有一条规则在监听 %1 端口 %2</source>
-        <translation>A %1 rule is already listening on port %2</translation>
-    </message>
-</context>
-<context>
-    <name>CommandPalette</name>
-    <message>
-        <location filename="../src/app/commandpalette.cpp" line="23"/>
-        <source>动作</source>
-        <translation>Actions</translation>
-    </message>
-    <message>
-        <location filename="../src/app/commandpalette.cpp" line="25"/>
-        <source>连接</source>
-        <translation>Connections</translation>
-    </message>
-    <message>
-        <location filename="../src/app/commandpalette.cpp" line="27"/>
-        <source>知识库</source>
-        <translation>Knowledge base</translation>
-    </message>
-
-    <message>
-        <location filename="../src/app/commandpalette.cpp" line="26"/>
-        <source>片段</source>
-        <translation>Snippets</translation>
-    </message>
-</context>
-<context>
-    <name>CommandPaletteDialog</name>
-    <message>
-        <location filename="../src/app/commandpalette.cpp" line="37"/>
-        <source>命令面板</source>
-        <translation>Command palette</translation>
-    </message>
-    <message>
-        <location filename="../src/app/commandpalette.cpp" line="54"/>
-        <source>搜索连接 / 知识库 / 动作…（group:xxx proto:ssh）</source>
-        <translation>Search connections, knowledge base, and actions… (group:xxx proto:ssh)</translation>
-    </message>
-
-    <message>
-        <location filename="../src/app/commandpalette.cpp" line="61"/>
-        <source>搜索连接 / 知识库 / 片段 / 动作…（group:xxx proto:ssh）</source>
-        <translation>Search connections, knowledge base, snippets, and actions… (group:xxx proto:ssh)</translation>
-    </message>
-
-    <message>
-        <location filename="../src/app/commandpalette.cpp" line="62"/>
-        <source>命令面板搜索</source>
-        <translation>Command palette search</translation>
-    </message>
-    <message>
-        <location filename="../src/app/commandpalette.cpp" line="63"/>
-        <source>输入关键词，↑↓ 选择，Enter 执行，Esc 关闭</source>
-        <translation>Type keywords; ↑/↓ to select, Enter to run, Esc to close</translation>
-    </message>
-    <message>
-        <location filename="../src/app/commandpalette.cpp" line="72"/>
-        <source>命令面板结果</source>
-        <translation>Command palette results</translation>
-    </message>
-</context>
-<context>
-    <name>SnippetDialog</name>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="35"/>
-        <source>命令片段</source>
-        <translation>Command snippets</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="42"/>
-        <source>命令里可以用 {{变量}} 或 {{变量:默认值}}；插入只写进终端输入行，不自动执行。片段存在本地，要共享给团队用「存到知识库」再设共享范围。</source>
-        <translation>Command templates can use {{variable}} or {{variable:default}}. Inserting only writes to the terminal input line; nothing runs automatically. Snippets are stored locally — to share one with your team, use Save to knowledge base and set its sharing scope there.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="58"/>
-        <source>过滤片段…</source>
-        <translation>Filter snippets…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="63"/>
-        <source>新建</source>
-        <translation>New</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="74"/>
-        <source>片段名称（必填）</source>
-        <translation>Snippet name (required)</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="76"/>
-        <source>标签，空格分隔</source>
-        <translation>Tags, space-separated</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="81"/>
-        <source>一句话说明（可选）</source>
-        <translation>One-line description (optional)</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="99"/>
-        <source>保存</source>
-        <translation>Save</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="102"/>
-        <source>删除</source>
-        <translation>Delete</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="106"/>
-        <source>插入终端</source>
-        <translation>Insert into terminal</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="109"/>
-        <source>复制命令</source>
-        <translation>Copy command</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="112"/>
-        <source>存到知识库…</source>
-        <translation>Save to knowledge base…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="115"/>
-        <source>关闭</source>
-        <translation>Close</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="236"/>
-        <source>名称和命令都不能为空。</source>
-        <translation>Name and command cannot be empty.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="246"/>
-        <location filename="../src/app/snippetdialog.cpp" line="251"/>
-        <source>已保存。</source>
-        <translation>Saved.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="263"/>
-        <source>删除片段</source>
-        <translation>Delete snippet</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="264"/>
-        <source>要删除「%1」吗？本地删除，不影响已经存到知识库的内容。</source>
-        <translation>Delete "%1"? This only removes the local snippet; copies already in the knowledge base are unaffected.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="272"/>
-        <source>已删除。</source>
-        <translation>Deleted.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="279"/>
-        <source>先保存这个片段（名称和命令都要填）。</source>
-        <translation>Save this snippet first (both the name and the command are required).</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="289"/>
-        <source>已插入到终端输入行。</source>
-        <translation>Inserted into the terminal input line.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="292"/>
-        <source>当前没有可插入的终端，先切到一个终端标签。</source>
-        <translation>There is no terminal to insert into; switch to a terminal tab first.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="300"/>
-        <source>命令还是空的。</source>
-        <translation>The command is still empty.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="307"/>
-        <source>已复制到剪贴板。</source>
-        <translation>Copied to the clipboard.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="316"/>
-        <source>没有接上知识库。</source>
-        <translation>The knowledge base is not connected.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="320"/>
-        <source>已存到知识库；在知识库里设置共享范围就能给团队看。</source>
-        <translation>Saved to the knowledge base; set its sharing scope there to show it to your team.</translation>
-    </message>
-
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="99"/>
-        <source>团队片段…</source>
-        <translation>Team snippets…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="42"/>
-        <source>命令里可以用 {{变量}} 或 {{变量:默认值}}；插入只写进终端输入行，不自动执行。片段存在本地，可用「共享到团队…」发布到团队，或「存到知识库」作为文档保存。</source>
-        <translation>Commands can use {{variable}} or {{variable:default}}. Inserting only writes to the terminal input line; nothing runs automatically. Snippets are stored locally; use "Share with team…" to publish one to your team, or "Save to knowledge base" to keep it as a document.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="102"/>
-        <source>共享到团队…</source>
-        <translation>Share with team…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetdialog.cpp" line="114"/>
-        <source>先保存这个片段，再共享到团队。</source>
-        <translation>Save this snippet before sharing it with the team.</translation>
-    </message>
-</context>
-<context>
-    <name>SnippetPrompt</name>
-    <message>
-        <location filename="../src/app/snippetprompt.cpp" line="25"/>
-        <source>填写片段参数 · %1</source>
-        <translation>Snippet parameters · %1</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetprompt.cpp" line="32"/>
-        <source>插入到终端输入行，不会自动执行。</source>
-        <translation>Inserts into the terminal input line; nothing runs automatically.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetprompt.cpp" line="56"/>
-        <source>取消</source>
-        <translation>Cancel</translation>
-    </message>
-    <message>
-        <location filename="../src/app/snippetprompt.cpp" line="59"/>
-        <source>插入</source>
-        <translation>Insert</translation>
-    </message>
-</context>
-<context>
-    <name>SnippetStore</name>
-    <message>
-        <location filename="../src/core/snippetstore.cpp" line="81"/>
-        <source>片段文件不是合法的 JSON</source>
-        <translation>The snippet file is not valid JSON</translation>
-    </message>
-    <message>
-        <location filename="../src/core/snippetstore.cpp" line="115"/>
-        <source>建不了片段目录 %1</source>
-        <translation>Could not create the snippet directory %1</translation>
-    </message>
-    <message>
-        <location filename="../src/core/snippetstore.cpp" line="161"/>
-        <location filename="../src/core/snippetstore.cpp" line="181"/>
-        <source>名称和命令都不能为空</source>
-        <translation>Name and command cannot be empty</translation>
-    </message>
-    <message>
-        <location filename="../src/core/snippetstore.cpp" line="186"/>
-        <source>片段不存在</source>
-        <translation>The snippet does not exist</translation>
-    </message>
-</context>
-<context>
-    <name>MonitorAlert</name>
-    <message>
-        <location filename="../src/core/monitoralerts.cpp" line="50"/>
-        <source>CPU</source>
-        <translation>CPU</translation>
-    </message>
-    <message>
-        <location filename="../src/core/monitoralerts.cpp" line="52"/>
-        <source>内存</source>
-        <translation>Memory</translation>
-    </message>
-    <message>
-        <location filename="../src/core/monitoralerts.cpp" line="54"/>
-        <source>磁盘</source>
-        <translation>Disk</translation>
-    </message>
-</context>
-<context>
-    <name>MonitorPanel</name>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="107"/>
-        <source>正在采样…</source>
-        <translation>Sampling…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="136"/>
-        <source>会话监控 · %1</source>
-        <translation>Session monitor · %1</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="148"/>
-        <source>数据走这条 SSH 连接上的只读采样（/proc + df + ps），目标机不需要装任何东西；曲线保留最近约 10 分钟。</source>
-        <translation>Read-only sampling over this SSH connection (/proc + df + ps); nothing needs to be installed on the target. The charts keep about the last 10 minutes.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="172"/>
-        <location filename="../src/app/monitorpanel.cpp" line="189"/>
-        <location filename="../src/app/monitorpanel.cpp" line="248"/>
-        <source>CPU</source>
-        <translation>CPU</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="173"/>
-        <location filename="../src/app/monitorpanel.cpp" line="190"/>
-        <location filename="../src/app/monitorpanel.cpp" line="249"/>
-        <source>内存</source>
-        <translation>Memory</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="174"/>
-        <location filename="../src/app/monitorpanel.cpp" line="191"/>
-        <location filename="../src/app/monitorpanel.cpp" line="250"/>
-        <source>磁盘</source>
-        <translation>Disk</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="175"/>
-        <source>网络</source>
-        <translation>Network</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="194"/>
-        <location filename="../src/app/monitorpanel.cpp" line="197"/>
-        <source>挂载点</source>
-        <translation>Mount points</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="197"/>
-        <source>已用 / 总量</source>
-        <translation>Used / total</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="197"/>
-        <source>使用率</source>
-        <translation>Usage</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="209"/>
-        <source>Top CPU 进程</source>
-        <translation>Top CPU processes</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="210"/>
-        <source>Top 内存进程</source>
-        <translation>Top memory processes</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="216"/>
-        <location filename="../src/app/monitorpanel.cpp" line="225"/>
-        <source>PID</source>
-        <translation>PID</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="216"/>
-        <location filename="../src/app/monitorpanel.cpp" line="225"/>
-        <source>进程</source>
-        <translation>Process</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="238"/>
-        <source>告警阈值</source>
-        <translation>Alert thresholds</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="337"/>
-        <source>CPU %1% ≥ 阈值 %2%</source>
-        <translation>CPU %1% ≥ threshold %2%</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="340"/>
-        <source>内存 %1% ≥ 阈值 %2%</source>
-        <translation>Memory %1% ≥ threshold %2%</translation>
-    </message>
-    <message>
-        <location filename="../src/app/monitorpanel.cpp" line="342"/>
-        <source>磁盘 %1% ≥ 阈值 %2%</source>
-        <translation>Disk %1% ≥ threshold %2%</translation>
-    </message>
-</context>
-<context>
-    <name>BatchRunDialog</name>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="45"/>
-        <source>排队中</source>
-        <translation>Queued</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="47"/>
-        <source>运行中</source>
-        <translation>Running</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="49"/>
-        <source>成功</source>
-        <translation>Success</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="51"/>
-        <source>失败</source>
-        <translation>Failed</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="53"/>
-        <source>超时</source>
-        <translation>Timed out</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="55"/>
-        <location filename="../src/app/batchrundialog.cpp" line="352"/>
-        <source>已取消</source>
-        <translation>Cancelled</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="73"/>
-        <location filename="../src/app/batchrundialog.cpp" line="284"/>
-        <location filename="../src/app/batchrundialog.cpp" line="289"/>
-        <location filename="../src/app/batchrundialog.cpp" line="317"/>
-        <location filename="../src/app/batchrundialog.cpp" line="427"/>
-        <source>批量执行</source>
-        <translation>Batch run</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="80"/>
-        <source>执行中…</source>
-        <translation>Running…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="84"/>
-        <location filename="../src/app/batchrundialog.cpp" line="389"/>
-        <source>已完成 %1 / %2</source>
-        <translation>%1 / %2 done</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="94"/>
-        <source>再次执行</source>
-        <translation>Run again</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="106"/>
-        <source>选主机、写同一条命令，按并发数一起跑。每台的退出码和输出会收在下面，主机指纹未确认的会直接失败（先用普通连接确认一次）。</source>
-        <translation>Pick hosts and one command; they run concurrently. Exit codes and output are collected below. Hosts whose key fingerprint is unconfirmed fail immediately — confirm them with a normal connection first.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="123"/>
-        <source>目标主机（仅 SSH）</source>
-        <translation>Targets (SSH only)</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="125"/>
-        <source>过滤主机…</source>
-        <translation>Filter hosts…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="139"/>
-        <source>全选</source>
-        <translation>Select all</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="141"/>
-        <source>全不选</source>
-        <translation>Select none</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="156"/>
-        <source>命令（在每台机器上通过登录 shell 执行）</source>
-        <translation>Command (run through the login shell on each host)</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="163"/>
-        <source>并发</source>
-        <translation>Concurrency</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="169"/>
-        <source>单台超时</source>
-        <translation>Timeout per host</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="172"/>
-        <source> 秒</source>
-        <translation> s</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="176"/>
-        <source>开始执行</source>
-        <translation>Start</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="179"/>
-        <source>取消</source>
-        <translation>Cancel</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="195"/>
-        <source>还没有执行</source>
-        <translation>Not run yet</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="200"/>
-        <source>主机</source>
-        <translation>Host</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="200"/>
-        <source>状态</source>
-        <translation>Status</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="200"/>
-        <source>退出码</source>
-        <translation>Exit code</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="200"/>
-        <source>耗时</source>
-        <translation>Duration</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="200"/>
-        <source>输出</source>
-        <translation>Output</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="221"/>
-        <source>选中一行看完整输出</source>
-        <translation>Select a row to see the full output</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="231"/>
-        <source>关闭</source>
-        <translation>Close</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="251"/>
-        <source>分组：%1</source>
-        <translation>Group: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="284"/>
-        <source>先勾选至少一台主机。</source>
-        <translation>Select at least one host first.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="289"/>
-        <source>命令不能为空。</source>
-        <translation>The command cannot be empty.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="296"/>
-        <source>确认批量执行</source>
-        <translation>Confirm batch run</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="297"/>
-        <source>将在 %1 台主机上执行：
-
-%2
-
-每台的退出码和输出会收集到下面的表里。继续吗？</source>
-        <translation>Run this on %1 hosts:
-
-%2
-
-Exit codes and output will be collected below. Continue?</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="317"/>
-        <source>选中的连接都不在了。</source>
-        <translation>None of the selected connections exist anymore.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="343"/>
-        <source>准备执行…</source>
-        <translation>Preparing…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="365"/>
-        <source>%1 秒</source>
-        <translation>%1 s</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="418"/>
-        <source>
-（输出过长，已截断）</source>
-        <translation>
-(output truncated)</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="420"/>
-        <source>这一台还没有结果。</source>
-        <translation>No result for this host yet.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrundialog.cpp" line="428"/>
-        <source>批量执行还在进行，关闭窗口会取消所有任务。继续吗？</source>
-        <translation>The batch run is still in progress; closing the window cancels every task. Continue?</translation>
-    </message>
-</context>
-<context>
-    <name>BatchRunner</name>
-    <message>
-        <location filename="../src/app/batchrunner.cpp" line="87"/>
-        <source>已取消</source>
-        <translation>Cancelled</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrunner.cpp" line="149"/>
-        <source>连接已断开</source>
-        <translation>Connection closed</translation>
-    </message>
-    <message>
-        <location filename="../src/app/batchrunner.cpp" line="171"/>
-        <source>超过 %1 秒没有结束</source>
-        <translation>did not finish within %1 seconds</translation>
-    </message>
-</context>
-<context>
-    <name>DeployDialog</name>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="45"/>
-        <source>等待中</source>
-        <translation>Waiting</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="47"/>
-        <source>已满足</source>
-        <translation>Up to date</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="49"/>
-        <source>待变更</source>
-        <translation>To change</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="51"/>
-        <source>已变更</source>
-        <translation>Changed</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="53"/>
-        <source>已跳过</source>
-        <translation>Skipped</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="55"/>
-        <source>失败</source>
-        <translation>Failed</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="57"/>
-        <source>未执行</source>
-        <translation>Not run</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="59"/>
-        <source>已恢复</source>
-        <translation>Restored</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="61"/>
-        <source>已删除</source>
-        <translation>Removed</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="63"/>
-        <source>已停止</source>
-        <translation>Stopped</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="83"/>
-        <source>运行中…</source>
-        <translation>Running…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="85"/>
-        <source>成功</source>
-        <translation>Success</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="86"/>
-        <source>有失败</source>
-        <translation>Failed</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="93"/>
-        <location filename="../src/app/deploydialog.cpp" line="322"/>
-        <location filename="../src/app/deploydialog.cpp" line="337"/>
-        <location filename="../src/app/deploydialog.cpp" line="412"/>
-        <location filename="../src/app/deploydialog.cpp" line="462"/>
-        <location filename="../src/app/deploydialog.cpp" line="488"/>
-        <location filename="../src/app/deploydialog.cpp" line="493"/>
-        <location filename="../src/app/deploydialog.cpp" line="659"/>
-        <source>部署</source>
-        <translation>Deploy</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="102"/>
-        <location filename="../src/app/deploydialog.cpp" line="471"/>
-        <source>正在生成计划…</source>
-        <translation>Planning…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="103"/>
-        <location filename="../src/app/deploydialog.cpp" line="516"/>
-        <source>正在执行…</source>
-        <translation>Applying…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="104"/>
-        <location filename="../src/app/deploydialog.cpp" line="535"/>
-        <source>正在回滚…</source>
-        <translation>Rolling back…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="113"/>
-        <source>进行中：%1 / %2</source>
-        <translation>In progress: %1 / %2</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="124"/>
-        <source>写一份部署计划（JSON），生成计划看差异，再执行。apply 是幂等的：已经满足的步骤会跳过；回滚按 apply 的反向顺序恢复文件和服务的原状态。</source>
-        <translation>Write a JSON deployment plan, generate a plan to see the diff, then apply. apply is idempotent: steps already satisfied are skipped; rollback restores files and service state in reverse order.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="143"/>
-        <source>部署计划 JSON</source>
-        <translation>Deployment plan JSON</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="145"/>
-        <source>示例</source>
-        <translation>Sample</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="147"/>
-        <source>打开…</source>
-        <translation>Open…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="149"/>
-        <source>保存…</source>
-        <translation>Save…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="168"/>
-        <source>目标主机（仅 SSH）</source>
-        <translation>Targets (SSH only)</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="170"/>
-        <source>过滤主机…</source>
-        <translation>Filter hosts…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="184"/>
-        <source>全选</source>
-        <translation>Select all</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="186"/>
-        <source>全不选</source>
-        <translation>Select none</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="188"/>
-        <source>并发</source>
-        <translation>Concurrency</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="193"/>
-        <source>超时</source>
-        <translation>Timeout</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="197"/>
-        <source> 秒</source>
-        <translation> s</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="231"/>
-        <source>还没有生成计划</source>
-        <translation>No plan generated yet</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="236"/>
-        <source>主机</source>
-        <translation>Host</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="236"/>
-        <source>步骤</source>
-        <translation>Step</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="236"/>
-        <source>状态</source>
-        <translation>Status</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="236"/>
-        <source>详情</source>
-        <translation>Details</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="253"/>
-        <source>选中一台主机看远端原始输出</source>
-        <translation>Select a host to see its raw remote output</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="262"/>
-        <source>生成计划</source>
-        <translation>Generate plan</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="264"/>
-        <location filename="../src/app/deploydialog.cpp" line="406"/>
-        <source>执行</source>
-        <translation>Apply</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="266"/>
-        <location filename="../src/app/deploydialog.cpp" line="408"/>
-        <source>回滚</source>
-        <translation>Rollback</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="268"/>
-        <source>取消</source>
-        <translation>Cancel</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="270"/>
-        <source>关闭</source>
-        <translation>Close</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="310"/>
-        <source>示例只写 /tmp，不会装包或动服务。</source>
-        <translation>The sample only writes to /tmp; it does not install packages or touch services.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="316"/>
-        <source>打开部署计划</source>
-        <translation>Open deployment plan</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="317"/>
-        <source>JSON 文件 (*.json);;所有文件 (*)</source>
-        <translation>JSON 文件 (*.json);;所有文件 (*)</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="322"/>
-        <source>打不开 %1</source>
-        <translation>Cannot open %1</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="331"/>
-        <source>保存部署计划</source>
-        <translation>Save deployment plan</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="332"/>
-        <source>JSON 文件 (*.json)</source>
-        <translation>JSON 文件 (*.json)</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="337"/>
-        <source>写不了 %1</source>
-        <translation>Cannot write %1</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="348"/>
-        <source>JSON 解析失败（第 %1 字节）：%2</source>
-        <translation>JSON parse failed (byte %1): %2</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="352"/>
-        <source>部署计划必须是一个 JSON 对象。</source>
-        <translation>The deployment plan must be a JSON object.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="396"/>
-        <source>至少勾选一台 SSH 主机。</source>
-        <translation>Select at least one SSH host.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="404"/>
-        <source>计划</source>
-        <translation>Plan</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="444"/>
-        <source>计划已生成；执行前如果改了计划或主机，需要重新生成。</source>
-        <translation>A plan has been generated; regenerate it if you change the plan or hosts.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="445"/>
-        <source>先对当前计划和主机生成一次只读计划。</source>
-        <translation>Generate a read-only plan for the current plan and hosts first.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="457"/>
-        <location filename="../src/app/deploydialog.cpp" line="483"/>
-        <source>部署计划有误</source>
-        <translation>Invalid deployment plan</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="493"/>
-        <source>先对当前这份计划和这批主机生成一次计划，再执行。</source>
-        <translation>Generate a plan for this plan and these hosts before applying.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="498"/>
-        <source>确认执行部署</source>
-        <translation>Confirm deployment</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="499"/>
-        <source>将在 %1 台主机上执行「%2」。
-计划里有 %3 项待变更；已经满足的步骤会跳过。
-
-继续吗？</source>
-        <translation>Apply "%2" on %1 hosts?
-The plan has %3 pending changes; satisfied steps are skipped.
-
-Continue?</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="525"/>
-        <source>确认回滚</source>
-        <translation>Confirm rollback</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="526"/>
-        <source>按反向顺序撤销上次执行里真正改过的步骤：文件从备份恢复、新建文件删除、包卸载、服务恢复原来的启动状态。
-
-继续吗？</source>
-        <translation>Roll back the steps that actually changed in the last apply, in reverse order: files restored from backup, new files removed, packages uninstalled, services restored to their previous boot state.
-
-Continue?</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="544"/>
-        <source>已取消</source>
-        <translation>Cancelled</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="559"/>
-        <source>计划完成：%1 台，%2 项待变更。</source>
-        <translation>Plan complete: %1 hosts, %2 pending changes.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="565"/>
-        <source>计划里有主机失败，修好后重新生成计划。</source>
-        <translation>Some hosts failed; fix the errors and generate the plan again.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="575"/>
-        <source>执行完成：%1 / %2 台成功。</source>
-        <translation>Apply complete: %1 / %2 hosts succeeded.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="582"/>
-        <source>回滚完成：%1 / %2 台成功。</source>
-        <translation>Rollback complete: %1 / %2 hosts succeeded.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="649"/>
-        <source>[错误] %1
-
-</source>
-        <translation>[Error] %1
-
-</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="650"/>
-        <source>--- 远端输出 ---
-</source>
-        <translation>--- Remote output ---
-</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="652"/>
-        <source>
---- 远端 stderr ---
-</source>
-        <translation>
---- Remote stderr ---
-</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="659"/>
-        <source>部署任务还在进行，关闭会取消。继续吗？</source>
-        <translation>The deployment is still running; closing cancels it. Continue?</translation>
-    </message>
-
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="153"/>
-        <source>AI 生成…</source>
-        <translation>Generate with AI…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="155"/>
-        <source>用自然语言描述需求，AI 生成 JSON 计划；只生成，不执行</source>
-        <translation>Describe what you need; the AI generates a JSON plan. It only generates, never executes.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="461"/>
-        <source>先勾选至少一台主机，AI 需要知道目标环境。</source>
-        <translation>Select at least one host so the AI knows the target environment.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="485"/>
-        <source>: 还没有系统探测信息</source>
-        <translation>: no system facts detected yet</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deploydialog.cpp" line="504"/>
-        <source>AI 计划已填入；先检查 JSON，再点「生成计划」。</source>
-        <translation>The AI plan has been inserted; review the JSON, then click "Generate plan".</translation>
-    </message>
-</context>
-<context>
-    <name>DeployPlan</name>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="18"/>
-        <location filename="../src/core/deployplan.cpp" line="201"/>
-        <source>第 %1 步（package）缺少 name。</source>
-        <translation>Step %1 (package) is missing name.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="27"/>
-        <location filename="../src/core/deployplan.cpp" line="207"/>
-        <source>第 %1 步（file）缺少 path。</source>
-        <translation>Step %1 (file) is missing path.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="32"/>
-        <source>第 %1 步（file）的 mode 必须是 0644 这样的三位/四位八进制。</source>
-        <translation>Step %1 (file) mode must be three or four octal digits such as 0644.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="40"/>
-        <location filename="../src/core/deployplan.cpp" line="217"/>
-        <source>第 %1 步（service）缺少 name。</source>
-        <translation>Step %1 (service) is missing name.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="49"/>
-        <location filename="../src/core/deployplan.cpp" line="223"/>
-        <source>第 %1 步（command）缺少 command。</source>
-        <translation>Step %1 (command) is missing command.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="53"/>
-        <source>第 %1 步的 type 不认识：%2（只支持 package / file / service / command）。</source>
-        <translation>Step %1 has an unknown type: %2 (only package / file / service / command are supported).</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="127"/>
-        <source>不支持的部署计划版本 %1（当前只支持 1）。</source>
-        <translation>Unsupported deployment plan version %1 (only 1 is supported).</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="131"/>
-        <location filename="../src/core/deployplan.cpp" line="177"/>
-        <source>部署计划缺少 name。</source>
-        <translation>The deployment plan is missing name.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="136"/>
-        <source>部署计划至少要有一个 steps。</source>
-        <translation>The deployment plan needs at least one step.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="143"/>
-        <source>第 %1 步不是 JSON 对象。</source>
-        <translation>Step %1 is not a JSON object.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="155"/>
-        <source>第 %1 步的 id 只能用字母、数字、下划线、点和短横线：%2</source>
-        <translation>Step %1 id may only contain letters, digits, underscores, dots, and hyphens: %2</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="159"/>
-        <location filename="../src/core/deployplan.cpp" line="194"/>
-        <source>步骤 id 重复：%1</source>
-        <translation>Duplicate step id: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="173"/>
-        <source>不支持的部署计划版本 %1。</source>
-        <translation>Unsupported deployment plan version %1.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="181"/>
-        <source>部署计划没有步骤。</source>
-        <translation>The deployment plan has no steps.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="190"/>
-        <source>第 %1 步的 id 不合法：%2</source>
-        <translation>Step %1 has an invalid id: %2</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="211"/>
-        <source>第 %1 步（file）的 mode 不合法：%2</source>
-        <translation>Step %1 (file) has an invalid mode: %2</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="228"/>
-        <source>第 %1 步的 type 不合法。</source>
-        <translation>Step %1 has an invalid type.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="238"/>
-        <source>示例：写一个文件</source>
-        <translation>Sample: write a file</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="242"/>
-        <source>写 /tmp/tatoterm-deploy-demo.txt</source>
-        <translation>Write /tmp/tatoterm-deploy-demo.txt</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployplan.cpp" line="251"/>
-        <source>文件在就跳过，回滚时删掉</source>
-        <translation>Skip if the file exists; delete it on rollback</translation>
-    </message>
-</context>
-<context>
-    <name>DeployRunner</name>
-    <message>
-        <location filename="../src/app/deployrunner.cpp" line="168"/>
-        <source>没有返回结果</source>
-        <translation>No result returned</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployrunner.cpp" line="168"/>
-        <source>前一步失败或连接中断，未执行</source>
-        <translation>Previous step failed or the connection dropped; not run</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployrunner.cpp" line="175"/>
-        <source>连接失败</source>
-        <translation>Connection failed</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployrunner.cpp" line="177"/>
-        <source>脚本退出码 %1</source>
-        <translation>Script exit code %1</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployrunner.cpp" line="179"/>
-        <source>输出过长被截断</source>
-        <translation>Output truncated</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployrunner.cpp" line="191"/>
-        <source>步骤 %1 返回了意外状态 %2</source>
-        <translation>Step %1 returned unexpected status %2</translation>
-    </message>
-</context>
-<context>
-    <name>DeployScript</name>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="97"/>
-        <source>目标机没有 systemctl</source>
-        <translation>The target has no systemctl</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="106"/>
-        <location filename="../src/core/deployscript.cpp" line="113"/>
-        <source>服务已经是目标状态</source>
-        <translation>The service is already in the desired state</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="107"/>
-        <source>服务未运行或未开机自启</source>
-        <translation>The service is not running or not enabled at boot</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="116"/>
-        <source>启动服务失败（需要 root 或免密 sudo）</source>
-        <translation>Failed to start the service (requires root or passwordless sudo)</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="119"/>
-        <source>设置开机自启失败（需要 root 或免密 sudo）</source>
-        <translation>Failed to enable the service at boot (requires root or passwordless sudo)</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="122"/>
-        <source>服务已按目标启动/启用</source>
-        <translation>Service started/enabled as desired</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="132"/>
-        <location filename="../src/core/deployscript.cpp" line="147"/>
-        <source>文件与目标一致</source>
-        <translation>The file matches the desired content</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="133"/>
-        <source>文件不存在、内容或权限不一致</source>
-        <translation>The file is missing, or its content/mode differs</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="149"/>
-        <source>创建目录失败（需要 root 或免密 sudo）</source>
-        <translation>Failed to create the directory (requires root or passwordless sudo)</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="154"/>
-        <source>备份原文件失败（需要 root 或免密 sudo）</source>
-        <translation>Failed to back up the original file (requires root or passwordless sudo)</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="158"/>
-        <source>创建临时文件失败</source>
-        <translation>Failed to create a temporary file</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="160"/>
-        <source>解码文件内容失败</source>
-        <translation>Failed to decode the file content</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="162"/>
-        <source>写入文件失败（需要 root 或免密 sudo）</source>
-        <translation>Failed to write the file (requires root or passwordless sudo)</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="164"/>
-        <source>文件已更新</source>
-        <translation>File updated</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="171"/>
-        <location filename="../src/core/deployscript.cpp" line="179"/>
-        <location filename="../src/core/deployscript.cpp" line="182"/>
-        <source>已安装</source>
-        <translation>Installed</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="172"/>
-        <source>未安装</source>
-        <translation>Not installed</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="190"/>
-        <source>没有 check，每次执行都会跑</source>
-        <translation>No check command; it runs every time</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="195"/>
-        <source>检查通过</source>
-        <translation>Check passed</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="196"/>
-        <source>检查未通过</source>
-        <translation>Check failed</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="210"/>
-        <source>检查通过，已跳过</source>
-        <translation>Check passed; skipped</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="214"/>
-        <source>命令已执行</source>
-        <translation>Command executed</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="255"/>
-        <source>已卸载（如果它本来就是这次安装的）</source>
-        <translation>Removed (if it was installed by this run)</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="261"/>
-        <source>没有备份信息，跳过</source>
-        <translation>No backup metadata; skipped</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="268"/>
-        <source>已删除这次新建的文件</source>
-        <translation>Removed the file created by this run</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="269"/>
-        <source>删除新文件失败</source>
-        <translation>Failed to remove the new file</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="273"/>
-        <source>没有备份路径，跳过</source>
-        <translation>No backup path; skipped</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="281"/>
-        <source>已从备份恢复</source>
-        <translation>Restored from backup</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="281"/>
-        <source>从备份恢复失败</source>
-        <translation>Failed to restore from backup</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="282"/>
-        <source>备份文件不在了</source>
-        <translation>The backup file is missing</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="287"/>
-        <source>没有服务原状态，跳过</source>
-        <translation>No original service state; skipped</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="298"/>
-        <source>服务本来就是目标状态</source>
-        <translation>The service was already in the desired state</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="301"/>
-        <source>恢复服务状态失败（需要 root 或免密 sudo）</source>
-        <translation>Failed to restore the service state (requires root or passwordless sudo)</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="302"/>
-        <source>已恢复服务状态</source>
-        <translation>Service state restored</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="308"/>
-        <source>没有定义 undo，无法自动回滚</source>
-        <translation>No undo command; cannot roll back automatically</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="313"/>
-        <source>undo 已执行</source>
-        <translation>undo executed</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployscript.cpp" line="314"/>
-        <source>undo 执行失败</source>
-        <translation>undo failed</translation>
-    </message>
-</context>
-<context>
-    <name>DeployAi</name>
-    <message>
-        <location filename="../src/core/deployai.cpp" line="67"/>
-        <source>AI 没有返回内容。</source>
-        <translation>The AI returned no content.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployai.cpp" line="91"/>
-        <source>AI 返回的不是合法 JSON：%1</source>
-        <translation>The AI response is not valid JSON: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployai.cpp" line="96"/>
-        <source>AI 返回的 JSON 不是对象。</source>
-        <translation>The AI response is not a JSON object.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/deployai.cpp" line="102"/>
-        <source>计划校验失败：%1</source>
-        <translation>Plan validation failed: %1</translation>
-    </message>
-</context>
-<context>
-    <name>DeployAiDialog</name>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="34"/>
-        <source>AI 生成部署计划</source>
-        <translation>Generate deployment plan with AI</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="44"/>
-        <source>生成中… 已收到 %1 字符</source>
-        <translation>Generating… %1 characters received</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="53"/>
-        <source>生成失败：%1</source>
-        <translation>Generation failed: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="63"/>
-        <source>描述你想部署什么，AI 只生成 JSON 计划；生成后先检查，再回部署面板生成计划并二次确认执行。</source>
-        <translation>Describe what to deploy; the AI only generates a JSON plan. Review it, then go back to the deployment panel to generate a plan and confirm before applying.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="74"/>
-        <source>去设置</source>
-        <translation>Open settings</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="83"/>
-        <source>目标机 facts（会一起发给 AI）</source>
-        <translation>Target facts (sent to the AI)</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="87"/>
-        <source>（还没有探测到目标机信息）</source>
-        <translation>(No target facts detected yet)</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="91"/>
-        <source>需求</source>
-        <translation>Request</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="93"/>
-        <source>例如：在选中的机器上装 nginx，写 /etc/nginx/conf.d/app.conf 反代到 127.0.0.1:8080，然后启动并设置开机自启。</source>
-        <translation>e.g. Install nginx on the selected hosts, write a reverse proxy config to /etc/nginx/conf.d/app.conf for 127.0.0.1:8080, then start and enable it at boot.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="99"/>
-        <source>生成计划</source>
-        <translation>Generate plan</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="101"/>
-        <source>停止</source>
-        <translation>Stop</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="104"/>
-        <source>还没有生成</source>
-        <translation>Not generated yet</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="112"/>
-        <source>模型原始输出</source>
-        <translation>Raw model output</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="116"/>
-        <source>生成的 JSON 会显示在这里</source>
-        <translation>The generated JSON will appear here</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="120"/>
-        <source>使用这个计划</source>
-        <translation>Use this plan</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="123"/>
-        <source>关闭</source>
-        <translation>Close</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="139"/>
-        <source>AI 助手还没配置：去 设置 › AI 助手 填接口地址、模型和 API key，然后再回来生成。</source>
-        <translation>The AI assistant is not configured. Go to Settings › AI Assistant and enter the endpoint, model, and API key, then come back.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="145"/>
-        <source>未配置 AI 服务</source>
-        <translation>AI service not configured</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="159"/>
-        <source>先写一句需求。</source>
-        <translation>Write a request first.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="166"/>
-        <source>正在请求模型…</source>
-        <translation>Requesting the model…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="187"/>
-        <source>已停止</source>
-        <translation>Stopped</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="196"/>
-        <source>重新生成</source>
-        <translation>Regenerate</translation>
-    </message>
-    <message>
-        <location filename="../src/app/deployaidialog.cpp" line="207"/>
-        <source>校验通过：%1（%2 步）。检查无误后点「使用这个计划」。</source>
-        <translation>Validation passed: %1 (%2 steps). Review it, then click "Use this plan".</translation>
-    </message>
-</context>
-<context>
-    <name>AiTools</name>
-    <message>
-        <location filename="../src/core/aitools.cpp" line="111"/>
-        <source>没有找到可识别的工具请求。</source>
-        <translation>No recognizable tool request found.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/aitools.cpp" line="203"/>
-        <source>read_file 的 path 必须是绝对路径。</source>
-        <translation>read_file path must be absolute.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/aitools.cpp" line="214"/>
-        <source>check_service 的 name 不合法。</source>
-        <translation>check_service name is invalid.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/aitools.cpp" line="227"/>
-        <source>诊断命令不在只读白名单内（只允许单条、无管道/重定向/写操作）。</source>
-        <translation>The diagnostic command is not on the read-only allowlist (single command only; no pipes, redirects, or writes).</translation>
-    </message>
-    <message>
-        <location filename="../src/core/aitools.cpp" line="235"/>
-        <source>不认识的工具：%1</source>
-        <translation>Unknown tool: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/core/aitools.cpp" line="241"/>
-        <source>工具 %1 已执行：%2（退出码 %3）
-</source>
-        <translation>Tool %1 finished: %2 (exit code %3)
-</translation>
-    </message>
-    <message>
-        <location filename="../src/core/aitools.cpp" line="242"/>
-        <source>完成</source>
-        <translation>done</translation>
-    </message>
-    <message>
-        <location filename="../src/core/aitools.cpp" line="243"/>
-        <source>失败</source>
-        <translation>failed</translation>
-    </message>
-    <message>
-        <location filename="../src/core/aitools.cpp" line="247"/>
-        <source>
-…（输出过长，已截断）</source>
-        <translation>
-…(output truncated)</translation>
-    </message>
-</context>
-<context>
-    <name>HostKeyDialog</name>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="28"/>
-        <source>主机身份确认</source>
-        <translation>Confirm host identity</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="39"/>
-        <source>第一次连接这台主机</source>
-        <translation>First connection to this host</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="40"/>
-        <source>本地还没有这台主机的指纹记录。确认指纹和服务器管理员给的一致后，再信任并继续。</source>
-        <translation>There is no fingerprint on record for this host yet. Check that this fingerprint matches the one from the server administrator before trusting it.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="44"/>
-        <source>⚠ 这台主机的指纹变了</source>
-        <translation>⚠ This host's fingerprint has changed</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="45"/>
-        <source>这可能是服务器重装/换了密钥，也可能是有人在中间冒充它。**默认拒绝**；只有在你已经通过另一个可信渠道核对过新指纹时，才勾选下面的确认框继续。</source>
-        <translation>The server may have been reinstalled or had its key replaced — or someone may be impersonating it. **The default is to reject.** Only check the box below after verifying the new fingerprint through another trusted channel.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="50"/>
-        <source>这台主机换了一种密钥类型</source>
-        <translation>This host switched key types</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="51"/>
-        <source>本地记录的是另一种类型的密钥，无法直接比对。同样可能是中间人；核对新指纹之前不要继续。</source>
-        <translation>The local record has a different key type, so it cannot be compared directly. This may also be a MITM; do not continue before verifying the new fingerprint.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="55"/>
-        <source>无法校验主机指纹</source>
-        <translation>Unable to verify the host key</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="56"/>
-        <source>无法完成指纹校验。不确定时请拒绝。</source>
-        <translation>The fingerprint check could not be completed. Reject if unsure.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="77"/>
-        <source>本地记录的旧指纹</source>
-        <translation>Previously recorded fingerprint</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="80"/>
-        <source>服务器指纹</source>
-        <translation>Server fingerprint</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="80"/>
-        <source>服务器当前的新指纹</source>
-        <translation>Server's current new fingerprint</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="81"/>
-        <source>（读取不到）</source>
-        <translation>(unavailable)</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="84"/>
-        <source>我已通过可信渠道核对新指纹，确认这不是中间人</source>
-        <translation>I verified the new fingerprint through a trusted channel and confirm this is not a MITM</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="90"/>
-        <source>信任并记住这台主机（写入 known_hosts）</source>
-        <translation>Trust and remember this host (write to known_hosts)</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="91"/>
-        <source>同时更新本地 known_hosts（以后不再提示这个新指纹）</source>
-        <translation>Also update the local known_hosts (don't warn about this new fingerprint again)</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="99"/>
-        <source>拒绝</source>
-        <translation>Reject</translation>
-    </message>
-    <message>
-        <location filename="../src/app/hostkeydialog.cpp" line="103"/>
-        <source>仍然继续</source>
-        <translation>Continue anyway</translation>
-    </message>
-</context>
-<context>
-    <name>SshAgent</name>
-    <message>
-        <location filename="../src/ssh/sshagent.cpp" line="43"/>
-        <source>无法运行 ssh-add（系统没有 OpenSSH 客户端？）</source>
-        <translation>Cannot run ssh-add (is an OpenSSH client installed?)</translation>
-    </message>
-    <message>
-        <location filename="../src/ssh/sshagent.cpp" line="53"/>
-        <source>ssh-agent 不可用（SSH_AUTH_SOCK 没有设置？）</source>
-        <translation>ssh-agent is unavailable (is SSH_AUTH_SOCK set?)</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingStore</name>
-    <message>
-        <location filename="../src/core/recordingstore.cpp" line="20"/>
-        <source>%1失败：%2%3</source>
-        <translation>%1 failed: %2%3</translation>
-    </message>
-    <message>
-        <location filename="../src/core/recordingstore.cpp" line="111"/>
-        <source>创建导出目录</source>
-        <translation>Create export directory</translation>
-    </message>
-    <message>
-        <location filename="../src/core/recordingstore.cpp" line="119"/>
-        <source>复制录制文件</source>
-        <translation>Copy recording file</translation>
-    </message>
-    <message>
-        <location filename="../src/core/recordingstore.cpp" line="138"/>
-        <source>读取录制文件</source>
-        <translation>Read recording file</translation>
-    </message>
-    <message>
-        <location filename="../src/core/recordingstore.cpp" line="145"/>
-        <source>录制文件 header 损坏：%1</source>
-        <translation>Recording header is corrupted: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/core/recordingstore.cpp" line="176"/>
-        <source>写入审计文件</source>
-        <translation>Write audit file</translation>
-    </message>
-    <message>
-        <location filename="../src/core/recordingstore.cpp" line="182"/>
-        <source>提交审计文件</source>
-        <translation>Commit audit file</translation>
-    </message>
-    <message>
-        <location filename="../src/core/recordingstore.cpp" line="200"/>
-        <source>删除录制文件失败：%1</source>
-        <translation>Failed to delete recording: %1</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingsDialog</name>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="38"/>
-        <source>会话录制</source>
-        <translation>Session recordings</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="52"/>
-        <source>开始时间</source>
-        <translation>Started</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="52"/>
-        <source>会话</source>
-        <translation>Session</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="52"/>
-        <source>用户</source>
-        <translation>User</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="52"/>
-        <source>目标</source>
-        <translation>Target</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="53"/>
-        <source>时长</source>
-        <translation>Duration</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="53"/>
-        <source>大小</source>
-        <translation>Size</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="53"/>
-        <source>状态</source>
-        <translation>Status</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="69"/>
-        <source>刷新</source>
-        <translation>Refresh</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="73"/>
-        <source>导出录制…</source>
-        <translation>Export recording…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="77"/>
-        <source>导出审计 JSON…</source>
-        <translation>Export audit JSON…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="81"/>
-        <source>打开目录</source>
-        <translation>Open folder</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="85"/>
-        <source>删除</source>
-        <translation>Delete</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="90"/>
-        <source>关闭</source>
-        <translation>Close</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="114"/>
-        <source>已完成</source>
-        <translation>Finished</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="114"/>
-        <source>未完成/异常退出</source>
-        <translation>Unfinished/crashed</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="119"/>
-        <source>读取录制目录失败：%1</source>
-        <translation>Failed to read recording directory: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="121"/>
-        <source>还没有录制。打开一个终端，点状态栏的「录制」开始。文件目录：%1</source>
-        <translation>No recordings yet. Open a terminal and click "Record" in the status bar. Folder: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="125"/>
-        <source>共 %1 条录制。录制只保存终端输出，不保存按键；密码输入不会回显。目录：%2</source>
-        <translation>%1 recording(s). Recordings store terminal output only, not keystrokes; password input is not echoed. Folder: %2</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="147"/>
-        <source>导出到目录</source>
-        <translation>Export to folder</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="152"/>
-        <location filename="../src/app/recordingsdialog.cpp" line="173"/>
-        <source>导出失败</source>
-        <translation>Export failed</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="155"/>
-        <location filename="../src/app/recordingsdialog.cpp" line="176"/>
-        <source>已导出</source>
-        <translation>Exported</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="155"/>
-        <source>录制文件已复制到：%1</source>
-        <translation>Recording copied to: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="167"/>
-        <source>导出审计 JSON</source>
-        <translation>Export audit JSON</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="168"/>
-        <source>JSON 文件 (*.json)</source>
-        <translation>JSON files (*.json)</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="176"/>
-        <source>审计 JSON：%1</source>
-        <translation>Audit JSON: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="184"/>
-        <source>删除录制</source>
-        <translation>Delete recording</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="185"/>
-        <source>删除这条录制及其 metadata？此操作不可撤销。</source>
-        <translation>Delete this recording and its metadata? This cannot be undone.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/recordingsdialog.cpp" line="191"/>
-        <source>删除失败</source>
-        <translation>Delete failed</translation>
-    </message>
-</context>
-<context>
-    <name>SessionRecorder</name>
-    <message>
-        <location filename="../src/core/sessionrecorder.cpp" line="59"/>
-        <source>创建录制目录失败：%1</source>
-        <translation>Failed to create recording directory: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/core/sessionrecorder.cpp" line="84"/>
-        <source>无法创建录制文件：%1（%2）</source>
-        <translation>Cannot create recording file: %1 (%2)</translation>
-    </message>
-</context>
-<context>
-    <name>TeamSnippet</name>
-    <message>
-        <location filename="../src/core/teamsnippet.cpp" line="47"/>
-        <source>正文里没有 ```snippet JSON 块。</source>
-        <translation>The body has no ```snippet JSON block.</translation>
-    </message>
-    <message>
-        <location filename="../src/core/teamsnippet.cpp" line="54"/>
-        <source>snippet JSON 解析失败：%1</source>
-        <translation>Failed to parse snippet JSON: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/core/teamsnippet.cpp" line="80"/>
-        <source>片段名称或命令为空。</source>
-        <translation>The snippet name or command is empty.</translation>
-    </message>
-</context>
-<context>
-    <name>TeamSnippetsDialog</name>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="31"/>
-        <source>团队片段</source>
-        <translation>Team snippets</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="38"/>
-        <source>团队片段存在共享知识库文档里（tags 带 tatoterm-snippet）。自己的共享片段直接读本地，别人的按需从服务端拉；团队共享文档一律只读。</source>
-        <translation>Team snippets live in shared knowledge base documents (with the tatoterm-snippet tag). Your own shared snippets are read locally; others are fetched on demand. Shared team documents are read-only.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="48"/>
-        <source>搜索团队片段…</source>
-        <translation>Search team snippets…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="51"/>
-        <source>刷新</source>
-        <translation>Refresh</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="93"/>
-        <source>插入终端</source>
-        <translation>Insert into terminal</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="97"/>
-        <source>复制到我的片段</source>
-        <translation>Copy to my snippets</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="102"/>
-        <source>关闭</source>
-        <translation>Close</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="123"/>
-        <source>正在拉取团队共享片段…</source>
-        <translation>Fetching team snippets…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="148"/>
-        <source>我</source>
-        <translation>Me</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="154"/>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="223"/>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="291"/>
-        <source>团队</source>
-        <translation>Team</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="167"/>
-        <source>本地有 %1 条自己共享的片段。</source>
-        <translation>%1 snippet(s) that you shared are stored locally.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="174"/>
-        <source>未登录账号，只显示自己共享到团队的片段。</source>
-        <translation>Not signed in; showing only snippets you shared with your team.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="232"/>
-        <source>团队共享片段：本页 %1 条（共 %2 条；搜索可用关键词缩小范围）。</source>
-        <translation>Team snippets: %1 on this page (%2 total; use search to narrow down).</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="269"/>
-        <source>加载中…</source>
-        <translation>Loading…</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="314"/>
-        <source>选择一条团队片段</source>
-        <translation>Select a team snippet</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="323"/>
-        <source>%1 · %2</source>
-        <translation>%1 · %2</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="342"/>
-        <source>当前没有可插入的终端，先切到一个终端标签。</source>
-        <translation>No terminal to insert into; switch to a terminal tab first.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="345"/>
-        <source>已插入到终端输入行。</source>
-        <translation>Inserted into the terminal input line.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="357"/>
-        <source>复制到我的片段失败。</source>
-        <translation>Failed to copy to my snippets.</translation>
-    </message>
-    <message>
-        <location filename="../src/app/teamsnippetsdialog.cpp" line="360"/>
-        <source>已复制到「我的片段」，可在命令片段窗口里修改。</source>
-        <translation>Copied to "My snippets"; edit it from the command snippets window.</translation>
-    </message>
-</context>
-<context>
-    <name>ShortcutDisplay</name>
-    <message>
-        <location filename="../src/app/shortcutdisplay.cpp" line="7"/>
-        <source>未绑定</source>
-        <translation>Not bound</translation>
-    </message>
-</context>
-<context>
     <name>platformmenu</name>
     <message>
         <location filename="../src/app/platformmenu.cpp" line="20"/>
@@ -10163,6 +10145,22 @@ Continue?</translation>
         <location filename="../src/app/platformmenu.cpp" line="45"/>
         <source>缩放</source>
         <translation>Zoom</translation>
+    </message>
+</context>
+<context>
+    <name>settingswidgets</name>
+    <message>
+        <location filename="../src/app/settingswidgets.cpp" line="171"/>
+        <source>立即重启应用</source>
+        <translation>Restart now</translation>
+    </message>
+</context>
+<context>
+    <name>translator</name>
+    <message>
+        <location filename="../src/core/translator.cpp" line="99"/>
+        <source>跟随系统</source>
+        <translation>Follow system</translation>
     </message>
 </context>
 </TS>

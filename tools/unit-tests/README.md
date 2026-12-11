@@ -889,3 +889,13 @@ QT_QPA_PLATFORM=offscreen /tmp/sync_stats_split
 这条声明套到**所有子控件**上，网格里每个数字各画一圈边框；改成
 `QWidget#SyncStatsCard { … }` 才只画外框。另外卡片要 `QSizePolicy::Fixed` 竖向，否则外层
 布局把两行数字撑得上下全是空白。
+
+## SSH agent 转发 E2E（不在无头单测里）
+
+`tools/ssh-agent-tests/run_agent_forwarding_e2e.sh` 起私有 sshd + ssh-agent，
+验证远端 `ssh-add -l` 能看到本机 agent 的密钥。先运行：
+
+```bash
+tools/build_against_app.sh tools/ssh-agent-tests/agent_forwarding.cpp /tmp/agent_forwarding_e2e
+tools/ssh-agent-tests/run_agent_forwarding_e2e.sh
+```

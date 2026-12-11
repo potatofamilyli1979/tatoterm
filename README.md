@@ -43,6 +43,7 @@ TatoTerm 把这些收进一个窗口，并且尽量复用**你已经有的那条
   agent 里的 FIDO2/SK 公钥可见（硬件密钥认证仍受 libssh 后端限制）；
 - **会话录制**：状态栏一键录制终端输出为 asciinema `.cast`，带用户/会话/
   目标/时间元数据；录制列表可导出 cast、审计 JSON、删除；
+- **SSH agent 转发**：仅对交互式 SSH 会话启用，默认关闭；连接前提示风险，远端可通过本机 agent 使用密钥签名；
 - **团队片段**：把片段共享到团队（复用知识库团队共享/权限/同步），团队片段
   窗口可插入终端或复制到自己的片段；共享文档只读；
 - **左侧「工具」菜单**：命令片段、团队片段、会话录制集中在一个入口，不再只靠
@@ -158,7 +159,7 @@ design/           UI 设计稿与设计系统
 - Windows 安装器未做 Authenticode 代码签名，首次运行可能提示「未知发布者」；UsbDk 尚未随包，SPICE 音频尚未接通；
 - AI 助手需要自备 API key；
 - RDP 剪贴板只支持文本；普通 Ctrl+V 在 Windows Server 2008/Wayland 下可能不可用，请用悬浮工具栏「粘贴本机文本」；
-- FIDO2/SK 硬件密钥认证仍受 libssh agent 后端限制；SSH agent forwarding 的开关尚未接通。
+- FIDO2/SK 硬件密钥认证仍受 libssh agent 后端限制；SSH agent 转发已支持交互式会话（需本机 `SSH_AUTH_SOCK`，默认关闭，连接前提示风险）。
 
 ## TODO / 路线图
 
@@ -194,7 +195,7 @@ design/           UI 设计稿与设计系统
 1. [ ] **macOS 签名/公证 + 自动更新**：暂缓，等 Apple 证书与正式分发安排。
 2. [ ] **Windows Authenticode + 干净 VM 升级验收**：干净 VM 升级流程已在 Windows 实机走通（应用内下载 → 退出 → 安装器）；证书暂缓，先保留未签名发布。
 3. [ ] **手机验证代替 FIDO2**：优先评估手机 TOTP（Google Authenticator 等）接入 SSH 键盘交互认证；手机蓝牙触摸确认需要配套手机端，工作量大、单列评估。
-4. [ ] **SSH agent forwarding**：接通 `ssh_channel_request_auth_agent()`，默认关闭、按会话启用；连接前明确警告“远端可借用本机 agent 的密钥”，并写进文档。
+4. [x] **SSH agent forwarding**：已接通 `ssh_channel_request_auth_agent()` 与 `SSH_AUTH_SOCK` 桥接；默认关闭、仅交互式会话启用；连接前弹出风险警告，默认取消。端到端测试在私有 sshd 上验证远端 `ssh-add -l` 能看到本机 agent 密钥。
 5. [ ] **macOS SPICE**：打开构建开关、补依赖与打包验证。
 6. [ ] **RDP 文件/图片剪贴板**：在其它功能之后、签名公证之前排期；先做文件传输通道，再做图片/HTML。
 7. [x] **Linux VNC CapsLock**：已停止转发 CapsLock，大小写完全由本地 X11 keysym 决定，与 Windows 分支策略一致。

@@ -53,6 +53,8 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-11 · **README 中英双语 + 英文界面截图 + 关于页目录标签**：新增 `README.en.md`，英文截图 `docs/images/overview-en.png` 使用完全虚构的主机名/分组/RFC 5737 地址；`SettingsAboutPage` 的目录标签宽度从 74 调到 110，英文 “Knowledge base” 不再被裁成 “Knowledge bas”。验证：英文界面/关于页截图。
+
 - 2026-12-10 · **README/路线图状态校正 + 下一阶段 TODO**：更新 Windows 安装器/在线升级、RDP 文本剪贴板、AI 部署已完成的状态；移除过期“Windows 未发布/AI 部署规划中/RDP 剪贴板未实现”描述；记录 10 项后续 TODO（macOS 签名暂缓、Windows Authenticode 暂缓、手机验证替代 FIDO2、SSH agent forwarding、macOS SPICE、RDP 文件/图片剪贴板、Linux VNC CapsLock、macOS 自动更新、UsbDk 可选安装、Windows SPICE 音频）。验证：文档审阅。
 
 - 2026-12-09 · **RDP NLA 的 OpenSSL legacy provider 跨平台化**：`app/opensslmodules.*` 按平台找自带 `ossl-modules`（Windows exe 旁、macOS `Contents/Resources`、Linux AppImage `usr/lib`），启动设置 `OPENSSL_MODULES`；macOS workflow 打包 `legacy.dylib` 并修正 libcrypto 依赖，AppImage 打包 `legacy.so`；Windows 原有 `InstallWindows.cmake` 继续。TLS SHA-1 兼容改成**失败后自动降级重试**：首次用默认安全等级，只在 `ERRCONNECT_TLS_CONNECT_FAILED` 时销毁 context、用 SECLEVEL=0 重建再连，不再全局降低所有连接。验证：`openssl_modules.cpp`、Linux 构建、macOS workflow。

@@ -92,7 +92,10 @@ QWidget *makeDirectoryRow(QWidget *parent, const QString &label, const QString &
     theme::styleDynamic(labelWidget, [labelWidget]() {
         labelWidget->setStyleSheet(QStringLiteral("color: %1;").arg(theme::cssRgba(theme::textAlpha(75))));
     });
-    labelWidget->setFixedWidth(74);
+    // 英文界面里 "Knowledge base" 比中文「知识库」长得多；74px 会把左侧
+    // 标签裁成 "Knowledge bas"，路径也跟着看起来像错位。统一按 110px 留宽，
+    // 中文只是多留一点空白，不影响路径显示。
+    labelWidget->setFixedWidth(110);
     layout->addWidget(labelWidget);
     auto *pathWidget = new QLabel(path, row);
     pathWidget->setProperty("mono", true);

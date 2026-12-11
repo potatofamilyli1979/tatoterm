@@ -142,6 +142,7 @@ SshWorker::SshWorker(ConnectParams params, QObject *parent) : QThread(parent), m
     qRegisterMetaType<QVector<SftpTransferItem>>("QVector<SftpTransferItem>");
     qRegisterMetaType<SftpTransferQueue>("SftpTransferQueue");
     qRegisterMetaType<HostFacts>("HostFacts");
+    qRegisterMetaType<QVector<int>>("QVector<int>");
 }
 
 SshWorker::~SshWorker()
@@ -354,6 +355,14 @@ void SshWorker::answerHostKey(bool accepted, bool remember)
     m_hostKeyAccepted = accepted;
     m_hostKeyRemember = remember;
     m_hostKeyAnswered = true;
+}
+
+void SshWorker::answerKeyboardInteractive(bool accepted, const QStringList &answers)
+{
+    QMutexLocker lock(&m_kbdMutex);
+    m_kbdAnswers = answers;
+    m_kbdAccepted = accepted;
+    m_kbdAnswered = true;
 }
 
 void SshWorker::run()
@@ -684,13 +693,61 @@ bool SshWorker::authenticate(QString *error)
             return true;
     }
 
-    // 键盘交互（很多 2FA 走这条）。这一轮只应答"不需要用户输入"的那种——
-    // 真正需要用户当场输入验证码的交互式提示要有 UI 配合，属于后续工作，
-    // 这里如实报错而不是假装成功。
+    // 键盘交互（很多 TOTP/2FA 走这条）。服务器可能一次给多个 prompt（密码 +
+    // 验证码），按顺序交给 GUI；用户填完/取消后由 answerKeyboardInteractive()
+    // 放行。没有 prompt 的轮次直接继续，不弹空对话框。
     rc = ssh_userauth_kbdint(m_session, nullptr, nullptr);
     while (rc == SSH_AUTH_INFO) {
-        if (ssh_userauth_kbdint_getnprompts(m_session) > 0)
-            break; // 有提示要人答，这一轮不支持
+        const int promptCount = ssh_userauth_kbdint_getnprompts(m_session);
+        if (promptCount <= 0) {
+            rc = ssh_userauth_kbdint(m_session, nullptr, nullptr);
+            continue;
+        }
+
+        const char *nameUtf8 = ssh_userauth_kbdint_getname(m_session);
+        const char *instructionUtf8 = ssh_userauth_kbdint_getinstruction(m_session);
+        const QString name = nameUtf8 != nullptr ? QString::fromUtf8(nameUtf8) : QString();
+        const QString instruction =
+            instructionUtf8 != nullptr ? QString::fromUtf8(instructionUtf8) : QString();
+        QStringList prompts;
+        QVector<int> echoFlags;
+        for (int i = 0; i < promptCount; ++i) {
+            char echo = 0;
+            const char *prompt = ssh_userauth_kbdint_getprompt(m_session, i, &echo);
+            prompts.append(QString::fromUtf8(prompt != nullptr ? prompt : ""));
+            echoFlags.append(echo != 0 ? 1 : 0);
+        }
+
+        {
+            QMutexLocker lock(&m_kbdMutex);
+            m_kbdAnswers.clear();
+            m_kbdAccepted = false;
+            m_kbdAnswered = false;
+        }
+        emit keyboardInteractivePrompt(name, instruction, prompts, echoFlags);
+        while (!m_kbdAnswered.load() && !m_stopRequested.load())
+            QThread::msleep(50);
+        if (!m_kbdAnswered.load() || !m_kbdAccepted.load()) {
+            *error = tr("用户取消了 SSH 验证");
+            return false;
+        }
+
+        QStringList answers;
+        {
+            QMutexLocker lock(&m_kbdMutex);
+            answers = m_kbdAnswers;
+        }
+        if (answers.size() != promptCount) {
+            *error = tr("SSH 验证应答数量不正确");
+            return false;
+        }
+        for (int i = 0; i < promptCount; ++i) {
+            const QByteArray answer = answers.at(i).toUtf8();
+            if (ssh_userauth_kbdint_setanswer(m_session, i, answer.constData()) != SSH_OK) {
+                *error = tr("提交 SSH 验证应答失败：%1").arg(sshError(m_session));
+                return false;
+            }
+        }
         rc = ssh_userauth_kbdint(m_session, nullptr, nullptr);
     }
     if (rc == SSH_AUTH_SUCCESS)

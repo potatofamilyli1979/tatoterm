@@ -8163,42 +8163,42 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
 <context>
     <name>SshSession</name>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="45"/>
+        <location filename="../src/terminal/sshsession.cpp" line="52"/>
         <source> · 还有 %1 项</source>
         <translation> · 還有 %1 項</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="191"/>
+        <location filename="../src/terminal/sshsession.cpp" line="202"/>
         <source>远程文件</source>
         <translation>遠端檔案</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="208"/>
+        <location filename="../src/terminal/sshsession.cpp" line="219"/>
         <source>SFTP 已连接 · v%1</source>
         <translation>SFTP 已連線 · v%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="216"/>
+        <location filename="../src/terminal/sshsession.cpp" line="227"/>
         <source>SFTP 不可用：%1</source>
         <translation>SFTP 無法使用：%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="246"/>
+        <location filename="../src/terminal/sshsession.cpp" line="257"/>
         <source>传输%1</source>
         <translation>傳輸%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="265"/>
+        <location filename="../src/terminal/sshsession.cpp" line="276"/>
         <source>远程文件管理	Ctrl+⇧+B</source>
         <translation>遠端檔案管理	Ctrl+Shift+B</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="270"/>
+        <location filename="../src/terminal/sshsession.cpp" line="281"/>
         <source>文件面板放到右侧</source>
         <translation>檔案面板放到右側</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="271"/>
+        <location filename="../src/terminal/sshsession.cpp" line="282"/>
         <source>文件面板放到左侧</source>
         <translation>檔案面板放到左側</translation>
     </message>
@@ -8247,34 +8247,45 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
         <translation type="vanished">主機身分確認</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="321"/>
+        <location filename="../src/terminal/sshsession.cpp" line="385"/>
         <source>%1：%2</source>
         <translation>%1：%2</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="330"/>
+        <location filename="../src/terminal/sshsession.cpp" line="394"/>
         <source>端口转发没有全部启动：
 %1</source>
         <translation>連接埠轉送沒有全部啟動：
 %1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="168"/>
+        <location filename="../src/terminal/sshsession.cpp" line="179"/>
         <source>%1 已达到 %2%（告警阈值 %3%）。</source>
         <translation>%1 已達到 %2%（警示閾值 %3%）。</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="170"/>
+        <location filename="../src/terminal/sshsession.cpp" line="181"/>
         <source>%1 · 监控告警</source>
         <translation>%1 · 監控警示</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="361"/>
+        <location filename="../src/terminal/sshsession.cpp" line="307"/>
+        <source>SSH 验证</source>
+        <translation>SSH 驗證</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="329"/>
+        <location filename="../src/terminal/sshsession.cpp" line="330"/>
+        <source>验证码</source>
+        <translation>驗證碼</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/sshsession.cpp" line="425"/>
         <source>已有一个 AI 工具在执行，等它结束再试。</source>
         <translation>已有一個 AI 工具在執行，等它結束再試。</translation>
     </message>
     <message>
-        <location filename="../src/terminal/sshsession.cpp" line="375"/>
+        <location filename="../src/terminal/sshsession.cpp" line="439"/>
         <source>工具没有返回结果。</source>
         <translation>工具沒有回傳結果。</translation>
     </message>
@@ -8435,248 +8446,263 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
 <context>
     <name>SshWorker</name>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="127"/>
+        <location filename="../src/ssh/sshworker.cpp" line="131"/>
         <source>未知错误</source>
         <translation>未知錯誤</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="405"/>
+        <location filename="../src/ssh/sshworker.cpp" line="418"/>
         <source>无法创建 SSH 会话</source>
         <translation>無法建立 SSH 工作階段</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="473"/>
+        <location filename="../src/ssh/sshworker.cpp" line="486"/>
         <source>连接失败：%1</source>
         <translation>連線失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="486"/>
+        <location filename="../src/ssh/sshworker.cpp" line="499"/>
         <source>通过代理连接失败：%1</source>
         <translation>透過代理連線失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="498"/>
+        <location filename="../src/ssh/sshworker.cpp" line="511"/>
         <source>无法把代理连接交给 libssh：%1</source>
         <translation>無法把代理連線交給 libssh：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="600"/>
+        <location filename="../src/ssh/sshworker.cpp" line="613"/>
         <source>主机指纹校验出错：%1</source>
         <translation>主機指紋驗證錯誤：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="607"/>
+        <location filename="../src/ssh/sshworker.cpp" line="620"/>
         <source>无法读取服务器公钥：%1</source>
         <translation>無法讀取伺服器公開金鑰：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="636"/>
+        <location filename="../src/ssh/sshworker.cpp" line="649"/>
         <source>用户拒绝了服务器指纹</source>
         <translation>使用者拒絕了伺服器指紋</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="702"/>
+        <location filename="../src/ssh/sshworker.cpp" line="763"/>
         <source>认证失败：%1</source>
         <translation>認證失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="711"/>
-        <location filename="../src/ssh/sshworker.cpp" line="750"/>
+        <location filename="../src/ssh/sshworker.cpp" line="772"/>
+        <location filename="../src/ssh/sshworker.cpp" line="811"/>
         <source>打开会话通道失败：%1</source>
         <translation>開啟工作階段通道失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="720"/>
+        <location filename="../src/ssh/sshworker.cpp" line="781"/>
         <source>申请 pty 失败：%1</source>
         <translation>要求 pty 失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="724"/>
+        <location filename="../src/ssh/sshworker.cpp" line="785"/>
         <source>启动 shell 失败：%1</source>
         <translation>啟動 shell 失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="931"/>
+        <location filename="../src/ssh/sshworker.cpp" line="992"/>
         <source>无法建立转发通道：%1</source>
         <translation>無法建立轉送通道：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="962"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1023"/>
         <source>服务端不允许在远端监听端口：%1</source>
         <translation>伺服器不允許在遠端監聽連接埠：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1240"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1301"/>
         <source>无法创建 SFTP 通道：%1</source>
         <translation>無法建立 SFTP 通道：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1245"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1306"/>
         <source>SFTP 初始化失败：%1</source>
         <translation>SFTP 初始化失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="816"/>
-        <location filename="../src/ssh/sshworker.cpp" line="1275"/>
-        <location filename="../src/ssh/sshworker.cpp" line="1277"/>
+        <location filename="../src/ssh/sshworker.cpp" line="877"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1336"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1338"/>
         <source>已取消</source>
         <translation>已取消</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1328"/>
+        <location filename="../src/ssh/sshworker.cpp" line="731"/>
+        <source>用户取消了 SSH 验证</source>
+        <translation>使用者取消了 SSH 驗證</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="741"/>
+        <source>SSH 验证应答数量不正确</source>
+        <translation>SSH 驗證回應數量不正確</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="747"/>
+        <source>提交 SSH 验证应答失败：%1</source>
+        <translation>提交 SSH 驗證回應失敗：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/ssh/sshworker.cpp" line="1389"/>
         <source>新建目录 %1 失败：%2</source>
         <translation>新增目錄 %1 失敗：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1337"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1398"/>
         <source>新建文件 %1 失败：%2</source>
         <translation>新增檔案 %1 失敗：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1348"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1409"/>
         <source>重命名 %1 失败：%2</source>
         <translation>重新命名 %1 失敗：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1357"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1418"/>
         <source>删除 %1 失败：%2</source>
         <translation>刪除 %1 失敗：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1365"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1426"/>
         <source>删除目录 %1 失败：%2</source>
         <translation>刪除目錄 %1 失敗：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1404"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1465"/>
         <source>失败</source>
         <translation>失敗</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1438"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1499"/>
         <source>打不开目录 %1：%2</source>
         <translation>無法開啟目錄 %1：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1493"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1554"/>
         <source>建不了本地目录 %1</source>
         <translation>無法建立本機目錄 %1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1523"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1584"/>
         <source>建不了远端目录 %1：%2</source>
         <translation>無法建立遠端目錄 %1：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1583"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1644"/>
         <source>打不开本地文件 %1：%2</source>
         <translation>無法開啟本機檔案 %1：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1644"/>
-        <location filename="../src/ssh/sshworker.cpp" line="1674"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1705"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1735"/>
         <source>打不开远端文件 %1：%2</source>
         <translation>無法開啟遠端檔案 %1：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1697"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1758"/>
         <source>写不了本地文件 %1：%2</source>
         <translation>無法寫入本機檔案 %1：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1747"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1808"/>
         <source>读本地文件失败：%1</source>
         <translation>讀取本機檔案失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1758"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1819"/>
         <source>写远端文件失败：%1</source>
         <translation>寫入遠端檔案失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1765"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1826"/>
         <source>读远端文件失败：%1</source>
         <translation>讀取遠端檔案失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1773"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1834"/>
         <source>写本地文件失败：%1</source>
         <translation>寫入本機檔案失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1986"/>
+        <location filename="../src/ssh/sshworker.cpp" line="2047"/>
         <source>SSH 会话尚未建立</source>
         <translation>SSH 工作階段尚未建立。</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1993"/>
+        <location filename="../src/ssh/sshworker.cpp" line="2054"/>
         <source>注册 SSH agent 转发回调失败：%1</source>
         <translation>註冊 SSH agent 轉發回呼失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="2137"/>
+        <location filename="../src/ssh/sshworker.cpp" line="2198"/>
         <source>已中断</source>
         <translation>已中斷</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1601"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1662"/>
         <source>远端文件 %1 已经不存在了，没有回传。</source>
         <translation>遠端檔案 %1 已經不存在了，沒有回傳。</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1604"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1665"/>
         <source>远端文件 %1 在编辑期间被修改过，没有覆盖。重新打开编辑可以拿到最新内容。</source>
         <translation>遠端檔案 %1 在編輯期間被修改過，沒有覆蓋。重新開啟編輯可以拿到最新內容。</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1624"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1685"/>
         <source>打不开远端文件 %1（续传）：%2</source>
         <translation>打不開遠端檔案 %1（續傳）：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1627"/>
-        <location filename="../src/ssh/sshworker.cpp" line="1679"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1688"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1740"/>
         <source>无法定位到远端文件 %1 的第 %2 字节（续传）：%3</source>
         <translation>無法定位到遠端檔案 %1 的第 %2 位元組（續傳）：%3</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1633"/>
-        <location filename="../src/ssh/sshworker.cpp" line="1689"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1694"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1750"/>
         <source>无法定位到本地文件 %1 的第 %2 字节（续传）。</source>
         <translation>無法定位到本地檔案 %1 的第 %2 位元組（續傳）。</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1657"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1718"/>
         <source>读不到远端文件 %1：%2</source>
         <translation>讀不到遠端檔案 %1：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="1685"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1746"/>
         <source>写不了本地文件 %1（续传）：%2</source>
         <translation>寫不了本地檔案 %1（續傳）：%2</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="973"/>
+        <location filename="../src/ssh/sshworker.cpp" line="1034"/>
         <source>服务端没有返回实际监听端口，请给这条规则填一个固定的远端端口。</source>
         <translation>伺服器沒有傳回實際監聽連接埠，請給這條規則填一個固定的遠端連接埠。</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="624"/>
+        <location filename="../src/ssh/sshworker.cpp" line="637"/>
         <source>主机指纹未确认（%1）。批量执行不会自动接受，请先用普通连接确认这台主机。</source>
         <translation>主機指紋未確認（%1）。批次執行不會自動接受，請先用一般連線確認這台主機。</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="760"/>
+        <location filename="../src/ssh/sshworker.cpp" line="821"/>
         <source>执行命令失败：%1</source>
         <translation>執行指令失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="829"/>
+        <location filename="../src/ssh/sshworker.cpp" line="890"/>
         <source>读取命令输出失败：%1</source>
         <translation>讀取指令輸出失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/ssh/sshworker.cpp" line="698"/>
+        <location filename="../src/ssh/sshworker.cpp" line="759"/>
         <source>认证失败：%1。如果私钥有口令，请到 设置 › 安全与密钥链 › SSH 密钥 里设置口令，或把密钥加入 ssh-agent（FIDO2/SK 需要 agent）。</source>
         <translation>認證失敗：%1。如果私鑰有口令，請到 設定 › 安全與鑰匙圈 › SSH 金鑰 裡設定口令，或把金鑰加入 ssh-agent（FIDO2/SK 需要 agent）。</translation>
     </message>

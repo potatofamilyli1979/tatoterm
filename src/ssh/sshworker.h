@@ -109,6 +109,10 @@ public:
     // 主机指纹确认的回应——GUI 线程弹完对话框之后调这个把工作线程放行。
     // accepted=false 表示用户拒绝，连接中止。
     void answerHostKey(bool accepted, bool remember);
+    // 键盘交互认证（TOTP/2FA 服务器通常走这里）的回应。answers 必须与
+    // keyboardInteractivePrompt 的 prompts 一一对应；accepted=false 表示用户
+    // 取消。工作线程会阻塞等待这个调用。
+    void answerKeyboardInteractive(bool accepted, const QStringList &answers);
 
     // ── SFTP ────────────────────────────────────────────────────────────
     //
@@ -199,6 +203,11 @@ signals:
     // answerHostKey()——不能自作主张接受，指纹变化可能是中间人。
     void hostKeyConfirmationNeeded(SshWorker::HostKeyStatus status, QString newFingerprint,
                                    QString oldFingerprint, QString host, quint16 port);
+    // 键盘交互认证提示。服务器要求 TOTP/短信验证码时，name/instruction 和
+    // prompts 是服务器给的文案；echoFlags[i] 非 0 表示该输入可以明文显示，
+    // 0 表示应按密码框（不回显）处理。
+    void keyboardInteractivePrompt(QString name, QString instruction, QStringList prompts,
+                                   QVector<int> echoFlags);
 
     // SFTP 通道就绪（第一次用到时才建）。带上服务端协议版本，设计稿的面板
     // 底栏要显示 "SFTP v3" 这一格。
@@ -423,6 +432,12 @@ private:
     // 不能是 doConnect() 里的局部变量。
     ssh_jump_callbacks_struct m_jumpCallbacks{};
     sftp_session_struct *m_sftp = nullptr;
+
+    // 键盘交互认证：worker 阻塞等待 GUI 填完，和 host key 确认同一套模式。
+    QMutex m_kbdMutex;
+    QStringList m_kbdAnswers;
+    std::atomic<bool> m_kbdAnswered{false};
+    std::atomic<bool> m_kbdAccepted{false};
 
     QMutex m_sftpMutex;
     QList<SftpTask> m_sftpTasks;

@@ -3,6 +3,13 @@
 #include <QAction>
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QVBoxLayout>
 #include <QDebug>
 #include <QLocale>
 #include <QSettings>
@@ -131,6 +138,10 @@ SshSession::SshSession(const SshConnectParams &params, CredentialStore *credenti
     // 通过 this 访问，不能取地址给别人调）。
     connect(m_worker, &SshWorker::disconnected, this, [this]() { notifySessionFinished(); });
     connect(m_worker, &SshWorker::hostKeyConfirmationNeeded, this, &SshSession::confirmHostKey);
+    // TOTP/2FA：服务器通过 keyboard-interactive 要验证码时，worker 会阻塞等
+    // 这个对话框返回；connect 带 this 上下文，保证槽在 GUI 线程执行。
+    connect(m_worker, &SshWorker::keyboardInteractivePrompt, this,
+            &SshSession::promptKeyboardInteractive);
     // 系统探测结果原样往上传——SshSession 不碰存储（它连 profile id 都不知道），
     // 落库和刷新界面是 SessionWindow 的事。
     connect(m_worker, &SshWorker::hostFactsDetected, this, &SshSession::hostFactsDetected);
@@ -287,6 +298,59 @@ void SshSession::disconnectSession()
 {
     if (m_worker != nullptr)
         m_worker->requestStop();
+}
+
+void SshSession::promptKeyboardInteractive(const QString &name, const QString &instruction,
+                                             const QStringList &prompts, const QVector<int> &echoFlags)
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("SSH 验证"));
+    dialog.setModal(true);
+    auto *layout = new QVBoxLayout(&dialog);
+
+    if (!name.isEmpty()) {
+        auto *nameLabel = new QLabel(name, &dialog);
+        nameLabel->setWordWrap(true);
+        layout->addWidget(nameLabel);
+    }
+    if (!instruction.isEmpty()) {
+        auto *instructionLabel = new QLabel(instruction, &dialog);
+        instructionLabel->setWordWrap(true);
+        layout->addWidget(instructionLabel);
+    }
+
+    auto *form = new QFormLayout();
+    QVector<QLineEdit *> edits;
+    for (int i = 0; i < prompts.size(); ++i) {
+        auto *edit = new QLineEdit(&dialog);
+        const bool echo = i < echoFlags.size() && echoFlags.at(i) != 0;
+        if (!echo)
+            edit->setEchoMode(QLineEdit::Password);
+        edit->setAccessibleName(prompts.at(i).isEmpty() ? tr("验证码") : prompts.at(i));
+        form->addRow(prompts.at(i).isEmpty() ? tr("验证码") : prompts.at(i), edit);
+        edits.append(edit);
+    }
+    layout->addLayout(form);
+
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    if (!edits.isEmpty())
+        edits.first()->setFocus();
+
+    if (dialog.exec() != QDialog::Accepted) {
+        if (m_worker != nullptr)
+            m_worker->answerKeyboardInteractive(false, {});
+        return;
+    }
+
+    QStringList answers;
+    answers.reserve(edits.size());
+    for (QLineEdit *edit : edits)
+        answers.append(edit->text());
+    if (m_worker != nullptr)
+        m_worker->answerKeyboardInteractive(true, answers);
 }
 
 void SshSession::confirmHostKey(SshWorker::HostKeyStatus status, const QString &newFingerprint,

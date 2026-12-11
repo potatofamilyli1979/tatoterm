@@ -112,6 +112,8 @@ protected:
 private slots:
     void confirmHostKey(SshWorker::HostKeyStatus status, const QString &newFingerprint,
                         const QString &oldFingerprint, const QString &host, quint16 port);
+    void promptKeyboardInteractive(const QString &name, const QString &instruction,
+                                   const QStringList &prompts, const QVector<int> &echoFlags);
 
 protected:
     QString recordingTarget() const override;

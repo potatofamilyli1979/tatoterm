@@ -44,6 +44,7 @@ TatoTerm 把这些收进一个窗口，并且尽量复用**你已经有的那条
 - **会话录制**：状态栏一键录制终端输出为 asciinema `.cast`，带用户/会话/
   目标/时间元数据；录制列表可导出 cast、审计 JSON、删除；
 - **SSH agent 转发**：仅对交互式 SSH 会话启用，默认关闭；连接前提示风险，远端可通过本机 agent 使用密钥签名；
+- **SSH TOTP / 2FA**：服务器走 keyboard-interactive 时弹出验证码输入框，支持手机 TOTP（Google Authenticator 等）或短信/密码多轮提示；验证码只用于本次认证，不保存；
 - **团队片段**：把片段共享到团队（复用知识库团队共享/权限/同步），团队片段
   窗口可插入终端或复制到自己的片段；共享文档只读；
 - **左侧「工具」菜单**：命令片段、团队片段、会话录制集中在一个入口，不再只靠
@@ -194,7 +195,7 @@ design/           UI 设计稿与设计系统
 
 1. [ ] **macOS 签名/公证 + 自动更新**：暂缓，等 Apple 证书与正式分发安排。
 2. [ ] **Windows Authenticode + 干净 VM 升级验收**：干净 VM 升级流程已在 Windows 实机走通（应用内下载 → 退出 → 安装器）；证书暂缓，先保留未签名发布。
-3. [ ] **手机验证代替 FIDO2**：优先评估手机 TOTP（Google Authenticator 等）接入 SSH 键盘交互认证；手机蓝牙触摸确认需要配套手机端，工作量大、单列评估。
+3. [ ] **手机验证代替 FIDO2**：手机 TOTP 已接入 SSH keyboard-interactive（Google Authenticator 等），服务器要求验证码时弹窗输入；**手机蓝牙触摸确认尚未做**，需要手机端配套应用和 BLE 协议，单独立项。
 4. [x] **SSH agent forwarding**：已接通 `ssh_channel_request_auth_agent()` 与 `SSH_AUTH_SOCK` 桥接；默认关闭、仅交互式会话启用；连接前弹出风险警告，默认取消。端到端测试在私有 sshd 上验证远端 `ssh-add -l` 能看到本机 agent 密钥。
 5. [ ] **macOS SPICE**：打开构建开关、补依赖与打包验证。
 6. [ ] **RDP 文件/图片剪贴板**：在其它功能之后、签名公证之前排期；先做文件传输通道，再做图片/HTML。

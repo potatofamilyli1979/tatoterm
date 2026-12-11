@@ -1264,6 +1264,24 @@ ssh-agent，在远端执行 `ssh-add -l`，确认能看到本机 agent 的 SHA25
 Windows 上 libssh 只支持 `SSH_AUTH_SOCK` Unix socket，不支持命名管道/Pageant，
 因此该开关不会生效。
 
+### SSH keyboard-interactive / TOTP（2026-12-11）
+
+很多服务器的 TOTP、短信验证码或二次密码走 SSH 的 `keyboard-interactive`
+认证，而不是 `password`：
+
+- `SshWorker::authenticate()` 收到 `SSH_AUTH_INFO` 后读取服务器给的
+  name/instruction/prompts/echo 标记，通过 `keyboardInteractivePrompt` 信号
+  交给 GUI；
+- `SshSession` 为每个 prompt 生成输入框（`echo=0` 时用密码框），用户提交后
+  调 `answerKeyboardInteractive()`，worker 用 `ssh_userauth_kbdint_setanswer()`
+  逐项回答并继续认证；
+- 支持多轮提示（例如先密码再验证码），取消对话框会中止本次认证；
+- 验证码只在内存里用于本次认证，不写入 QSettings/日志/磁盘；手机 TOTP
+  客户端（Google Authenticator 等）只需在服务器端绑定，TatoTerm 只负责
+  输入服务器要求的 code；
+- **手机蓝牙触摸确认**不是这套协议的一部分，需要额外的手机端应用和 BLE
+  通道，尚未实现。
+
 ### 验证
 
 `tools/unit-tests/ssh_agent.cpp`：普通/sk-ssh/sk-ecdsa 公钥解析、硬件类型

@@ -52,6 +52,18 @@ QString protocolLabel(ConnectionProtocol protocol)
     return QString();
 }
 
+quint16 defaultPortForProtocol(ConnectionProtocol protocol)
+{
+    switch (protocol) {
+    case ConnectionProtocol::Ssh: return 22;
+    case ConnectionProtocol::Rdp: return 3389;
+    case ConnectionProtocol::Spice:
+    case ConnectionProtocol::Vnc: return 5900;
+    case ConnectionProtocol::Local: return 0;
+    }
+    return 0;
+}
+
 QLabel *makeCaption(const QString &text, QWidget *parent)
 {
     auto *label = new QLabel(text, parent);
@@ -155,6 +167,9 @@ void ConnectionDialog::buildUi()
     m_portEdit->setFont(theme::monoFont(10));
     m_portEdit->setValidator(new QIntValidator(1, 65535, m_portEdit));
     m_portEdit->setFixedWidth(92);
+    // 新建连接默认 SSH，端口直接显示 22；切到 RDP/SPICE/VNC 时在
+    // applyProtocolVisibility() 里按协议换成对应默认端口。
+    m_portEdit->setText(QString::number(defaultPortForProtocol(ConnectionProtocol::Ssh)));
     hostGrid->addWidget(fieldRow(tr("主机"), m_hostEdit, m_hostRow), 1);
     hostGrid->addWidget(fieldRow(tr("端口"), m_portEdit, m_hostRow));
     layout->addWidget(m_hostRow);
@@ -402,6 +417,16 @@ ConnectionProtocol ConnectionDialog::selectedProtocol() const
 void ConnectionDialog::applyProtocolVisibility()
 {
     const ConnectionProtocol proto = selectedProtocol();
+    // 只在用户还没填过"非默认端口"时随协议切换默认值；手填的端口不覆盖。
+    if (proto != m_lastProtocol) {
+        const QString current = m_portEdit->text().trimmed();
+        const quint16 oldDefault = defaultPortForProtocol(m_lastProtocol);
+        const quint16 newDefault = defaultPortForProtocol(proto);
+        if (current.isEmpty() || current == QString::number(oldDefault)) {
+            m_portEdit->setText(newDefault != 0 ? QString::number(newDefault) : QString());
+        }
+        m_lastProtocol = proto;
+    }
     const bool isLocal = proto == ConnectionProtocol::Local;
     const bool isSsh = proto == ConnectionProtocol::Ssh;
     const bool isPasswordOnlyProtocol =
@@ -548,7 +573,9 @@ void ConnectionDialog::fillFromProfile(const ConnectionProfile &profile)
     }
     m_nameEdit->setText(profile.name);
     m_hostEdit->setText(profile.host);
-    m_portEdit->setText(profile.port != 0 ? QString::number(profile.port) : QString());
+    m_portEdit->setText(profile.port != 0 ? QString::number(profile.port)
+                                          : QString::number(defaultPortForProtocol(profile.protocol)));
+    m_lastProtocol = profile.protocol;
     m_usernameEdit->setText(profile.username);
     m_authMethodCombo->setCurrentIndex(profile.authMethod == SshAuthMethod::Password ? 1 : 0);
     m_privateKeyEdit->setText(profile.privateKeyPath);

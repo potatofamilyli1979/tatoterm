@@ -69,6 +69,7 @@ private:
     QLineEdit *m_nameEdit = nullptr;
     QLineEdit *m_hostEdit = nullptr;
     QLineEdit *m_portEdit = nullptr;
+    ConnectionProtocol m_lastProtocol = ConnectionProtocol::Ssh;
     QLineEdit *m_usernameEdit = nullptr;
     QComboBox *m_authMethodCombo = nullptr;
     QLineEdit *m_privateKeyEdit = nullptr;

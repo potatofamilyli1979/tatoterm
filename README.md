@@ -184,7 +184,7 @@ design/           UI 设计稿与设计系统
 - [x] P2 会话录制与审计导出
 - [x] P2 团队共享运行手册/片段
 - [x] P2 指纹变更强提示、密钥口令统一管理
-- [ ] P2 手机验证器 / 蓝牙触摸确认（替代暂无设备的 FIDO2）
+- [x] P2 手机验证器（TOTP，替代暂无设备的 FIDO2）
 - [ ] P2 macOS 补齐：签名公证、自动更新（暂缓）；Cmd 快捷键/菜单栏/开机自启已实机验证；SPICE 待补
 - [ ] P2 Windows 补齐：Authenticode（暂缓）、WSL/Terminal 集成；安装器/在线升级已实机验证
 - [x] P2 无障碍：屏幕阅读器、高对比度
@@ -195,10 +195,10 @@ design/           UI 设计稿与设计系统
 
 1. [ ] **macOS 签名/公证 + 自动更新**：暂缓，等 Apple 证书与正式分发安排。
 2. [ ] **Windows Authenticode + 干净 VM 升级验收**：干净 VM 升级流程已在 Windows 实机走通（应用内下载 → 退出 → 安装器）；证书暂缓，先保留未签名发布。
-3. [ ] **手机验证代替 FIDO2**：手机 TOTP 已接入 SSH keyboard-interactive（Google Authenticator 等），服务器要求验证码时弹窗输入；已在真实 2FA 服务端验证。**手机蓝牙触摸确认尚未做**，需要手机端配套应用和 BLE 协议，单独立项。
+3. [x] **手机验证代替 FIDO2**：手机 TOTP 已接入 SSH keyboard-interactive（Google Authenticator 等），服务器要求验证码时弹窗输入；已在真实 2FA 服务端验证。
 4. [x] **SSH agent forwarding**：已接通 `ssh_channel_request_auth_agent()` 与 `SSH_AUTH_SOCK` 桥接；默认关闭、仅交互式会话启用；连接前弹出风险警告，默认取消。端到端测试在私有 sshd 上验证远端 `ssh-add -l` 能看到本机 agent 密钥。
 5. [ ] **macOS SPICE**：打开构建开关、补依赖与打包验证。
-6. [ ] **RDP 文件/图片剪贴板**：在其它功能之后、签名公证之前排期；先做文件传输通道，再做图片/HTML。
+6. [x] **RDP 文件/图片剪贴板**：图片（CF_DIB）和文件（FileGroupDescriptorW + FileContents 流式传输）双向可用；0.9.8 修好了远端复制文件到本地的能力协商（补发 `CB_TEMP_DIRECTORY`、按服务端能力回 `NO_FILE_PATHS`/`HUGE_FILE`、文件列表名双匹配）。目录树、HTML 和超大片暂不支持。
 7. [x] **Linux VNC CapsLock**：已停止转发 CapsLock，大小写完全由本地 X11 keysym 决定，与 Windows 分支策略一致。
 8. [ ] **macOS 应用内自动更新**：挂载 dmg、替换 `.app`、签名校验与失败回滚，放在后面实现。
 9. [x] **UsbDk 随包**：安装器「可选组件」提供 UsbDk 1.0.22（默认不勾选）；MSI 始终装到 `usbdk/` 方便以后手动补装，驱动安装单独提权、失败不影响本体。

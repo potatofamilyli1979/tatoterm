@@ -29,7 +29,7 @@
 - [x] **会话录制与审计导出**：asciinema 式录制，记录谁在何时执行了什么。
 - [x] **团队共享运行手册/片段**：操作类资产的共享入口（现在只有文档与终端协助）。
 - [x] **密钥口令统一管理、主机指纹变更强提示**。
-- [ ] **手机验证 / 蓝牙触摸确认**（FIDO2 暂时没有设备）：优先 TOTP 接入 SSH 键盘交互认证，手机蓝牙触摸确认单列评估。
+- [x] **手机验证器（TOTP）**（FIDO2 暂时没有设备）：TOTP 已接入 SSH 键盘交互认证，服务器要求验证码时弹窗输入；手机蓝牙触摸确认不做了。
 - [ ] **macOS 补齐**：签名/公证、自动更新（暂缓）；Cmd 快捷键、菜单栏、开机自启已实机验证；SPICE 待补。
 - [ ] **Windows 补齐**：Authenticode（暂缓）、WSL/Terminal 集成；安装器与在线升级已实机验证。
 - [x] **无障碍**：屏幕阅读器标签、高对比度主题。
@@ -40,10 +40,10 @@
 
 1. [ ] **macOS 签名/公证 + 自动更新**：等 Apple 证书和正式分发安排；当前 Release 仍是 ad-hoc 未签名 dmg。
 2. [ ] **Windows Authenticode + 干净 VM 升级验收**：安装器/在线升级流程已在 Windows 实机验证（应用内下载 → 退出 → 运行安装器）；Authenticode 等证书，暂不阻塞发布。
-3. [ ] **手机验证代替 FIDO2**：**TOTP 已支持**——SSH 的 keyboard-interactive 多轮提示会弹窗输入验证码，兼容 Google Authenticator 等手机 TOTP；**手机蓝牙触摸确认仍未做**，需要手机端配套应用和 BLE 协议，单独立项。
+3. [x] **手机验证代替 FIDO2**：**TOTP 已支持**——SSH 的 keyboard-interactive 多轮提示会弹窗输入验证码，兼容 Google Authenticator 等手机 TOTP；已在真实 2FA 服务端验证。
 4. [x] **SSH agent forwarding**：接通 `ssh_channel_request_auth_agent()` 和 `SSH_AUTH_SOCK` 双向桥接；仅交互式会话启用，默认关闭；连接前弹出风险警告，默认取消。建议只连可信主机，用完在设置里关闭。
 5. [ ] **macOS SPICE**：`TATOTERM_WITH_SPICE=ON`，补 Homebrew 依赖、打包与实机验证。
-6. [ ] **RDP 文件/图片剪贴板**：代码已实现——CF_DIB 图片、FileGroupDescriptorW 文件列表、文件内容分块下载/上传；目录树、HTML 和超大片暂不支持，真实 RDP 服务端验收待补。
+6. [x] **RDP 文件/图片剪贴板**：CF_DIB 图片、FileGroupDescriptorW 文件列表、文件内容分块下载/上传均已实现；0.9.8 补上了文件剪贴板的能力协商（`CB_TEMP_DIRECTORY`、`CB_FILECLIP_NO_FILE_PATHS`/`CB_HUGE_FILE_SUPPORT_ENABLED` 回确认、文件列表名 Unicode/ANSI 双匹配），远端复制文件到本地已实机验证。目录树、HTML 和超大片暂不支持。
 7. [x] **Linux VNC CapsLock**：已停止转发 CapsLock；X11 的 `nativeVirtualKey()` 已按本地 Lock 状态给出大写/小写 keysym，再发 `XK_Caps_Lock` 会让远端重复切换，表现为不生效。与 Windows 分支策略统一。
 8. [ ] **macOS 应用内自动更新**：dmg 挂载、`.app` 替换、签名校验、失败回滚；放在后续版本实现。
 9. [x] **UsbDk 随包**：安装器新增「可选组件 · UsbDk」（默认不勾选）。`UsbDk_1.0.22_x64.msi` 始终随包安装到 `usbdk/`（以后想开 USB 重定向可手动补装），勾选时由安装器用 `msiexec /qn` 静默安装驱动；安装器默认按当前用户装，所以这一步用 `runas` 单独提权，失败只提示、不影响 TatoTerm 本体。
@@ -52,6 +52,8 @@
 ## 进展
 
 （完成一项后在这里追加日期、提交号、验证方式。）
+
+- 2026-12-11 · **RDP 文件剪贴板修复 + TODO 状态校正（0.9.8）**：远端复制文件到本地不生效的根因是文件剪贴板能力协商不完整——客户端没发 `CB_TEMP_DIRECTORY`；服务端宣告 `CB_FILECLIP_NO_FILE_PATHS`/`CB_HUGE_FILE_SUPPORT_ENABLED` 后客户端没回确认，服务端因此只转发 shell 格式、不发 `FileGroupDescriptorW`。修复后实机验证远端复制文件可粘贴到本地。README/路线图把「RDP 文件/图片剪贴板」「手机验证代替 FIDO2」标为完成，删除蓝牙触摸确认条目（不做）。
 
 - 2026-12-11 · **UsbDk 可选随包（Windows）**：`packaging/windows/thirdparty/` 收录 Red Hat 签名的 `UsbDk_1.0.22_x64.msi`（Apache-2.0，sha256 记录在 README）；`cmake/InstallWindows.cmake` 在开 SPICE 时把它装到 `usbdk/`；`tatoterm.iss` 新增默认不勾选的「可选组件 · UsbDk」，勾选后 `[Code]` 里用 `ShellExec('runas', msiexec, /i ... /qn /norestart)` 提权安装，失败给提示但不中断安装。验证：静默安装后 `{app}\usbdk` 有 MSI、驱动未装；带 MSI 的安装器编译通过；MSI Authenticode 签名（Red Hat）有效。
 

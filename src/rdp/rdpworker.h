@@ -191,6 +191,16 @@ private:
     // streamId -> (listIndex, isSizeRequest)
     QHash<quint32, QPair<int, bool>> m_fileStreams;
     QString m_clipboardTempPath;
+    // 是否已经给远端发过"客户端临时目录"(CB_TEMP_DIRECTORY)。文件剪贴板初始化
+    // 序列里这一步在能力声明之后、格式列表之前；不发的话有些服务端（包括
+    // Windows 的 cliprdr）不会向客户端通告文件列表格式。
+    bool m_sentTempDirectory = false;
+    // 服务端能力声明里的几个位。回能力声明时要按服务端支持的位来发：服务端说
+    // CB_FILECLIP_NO_FILE_PATHS 而我们不回，它会认为客户端处理不了"只有文件名、
+    // 没有路径"的文件列表，于是干脆不发 FileGroupDescriptorW。
+    bool m_serverFileClip = false;
+    bool m_serverFileClipNoFilePaths = false;
+    bool m_serverHugeFile = false;
     void sendFileContentsRequest(int index, bool sizeRequest, qint64 offset, quint32 bytes);
     void startNextRemoteFile();
     void finishRemoteFileDownload();

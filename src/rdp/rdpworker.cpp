@@ -36,6 +36,8 @@ namespace
 // 选一个不与标准 CF_* 冲突的高位值。
 constexpr UINT32 kFileGroupDescriptorFormatId = 0xC000;
 constexpr char kFileGroupDescriptorName[] = "FileGroupDescriptorW";
+// 规范里 ANSI 版叫 FileGroupDescriptor（没有 W）。个别服务端/中间件发的是这个。
+constexpr char kFileGroupDescriptorAnsiName[] = "FileGroupDescriptor";
 
 // freerdp_new() 支持"客户端自定义 context 结构体"这个机制(见
 // freerdp.h 里 rdp_freerdp::context 字段的文档注释)：把 instance->ContextSize
@@ -454,13 +456,36 @@ void RdpWorker::sendLocalClipboardFormats()
         general.capabilitySetType = CB_CAPSTYPE_GENERAL;
         general.capabilitySetLength = CB_CAPSTYPE_GENERAL_LEN;
         general.version = CB_CAPS_VERSION_2;
-        general.generalFlags = CB_USE_LONG_FORMAT_NAMES | CB_STREAM_FILECLIP_ENABLED;
+        // 按服务端支持的位回：NO_FILE_PATHS（文件列表只带名字）和 HUGE_FILE 都是
+        // 服务端先宣告、客户端再确认才生效的；缺了确认，服务端会退回"不支持文件剪贴板"。
+        UINT32 generalFlags = CB_USE_LONG_FORMAT_NAMES | CB_STREAM_FILECLIP_ENABLED;
+        if (m_serverFileClipNoFilePaths)
+            generalFlags |= CB_FILECLIP_NO_FILE_PATHS;
+        if (m_serverHugeFile)
+            generalFlags |= CB_HUGE_FILE_SUPPORT_ENABLED;
+        general.generalFlags = generalFlags;
         CLIPRDR_CAPABILITIES capabilities = {};
         capabilities.common.msgType = CB_CLIP_CAPS;
         capabilities.cCapabilitiesSets = 1;
         capabilities.capabilitySets = reinterpret_cast<CLIPRDR_CAPABILITY_SET *>(&general);
         const UINT capResult = clip->ClientCapabilities(clip, &capabilities);
         qInfo() << "[rdpworker] cliprdr 发送能力声明: result" << capResult;
+    }
+
+    // 文件剪贴板初始化序列：能力声明 → **临时目录** → 格式列表。临时目录告诉服务端
+    // 我们这边可用的落地目录；缺了这一步，部分服务端（Windows 的 cliprdr 就是）会认为
+    // 客户端不支持文件剪贴板，远端复制文件时只通告几个 shell 格式，永远不发
+    // FileGroupDescriptorW——表现就是"远端复制了文件，本地剪贴板什么都没有"，
+    // 而图片/文本正常。mstsc 在初始化时就发这一步，所以要跟它一致。
+    if (!m_sentTempDirectory && clip->TempDirectory != nullptr) {
+        CLIPRDR_TEMP_DIRECTORY tempDirectory = {};
+        tempDirectory.common.msgType = CB_TEMP_DIRECTORY;
+        const QByteArray tempDirUtf8 = QDir::tempPath().toUtf8();
+        qstrncpy(tempDirectory.szTempDir, tempDirUtf8.constData(), sizeof(tempDirectory.szTempDir));
+        const UINT tempResult = clip->TempDirectory(clip, &tempDirectory);
+        m_sentTempDirectory = (tempResult == CHANNEL_RC_OK);
+        qInfo() << "[rdpworker] cliprdr 发送客户端临时目录:" << QString::fromUtf8(tempDirUtf8)
+                << "result" << tempResult;
     }
 
     // 文本和图片可以同时存在；按内容发布。Windows Server 2008 这类老服务端
@@ -783,9 +808,30 @@ UINT RdpWorker::handleClipboardMonitorReady(CliprdrClientContext *context,
 }
 
 UINT RdpWorker::handleClipboardServerCapabilities(CliprdrClientContext *context,
-                                                   const CLIPRDR_CAPABILITIES * /*capabilities*/)
+                                                   const CLIPRDR_CAPABILITIES *capabilities)
 {
-    Q_UNUSED(context);
+    if (context == nullptr || capabilities == nullptr)
+        return CHANNEL_RC_OK;
+    auto *worker = static_cast<RdpWorker *>(context->custom);
+    // 服务端能力声明里的 CB_STREAM_FILECLIP_ENABLED 决定它能不能流式传文件内容。
+    // 服务端没宣告这个位时，后面发 CB_FILECONTENTS_REQUEST 会被 FreeRDP 的通道
+    // 直接丢掉（"feature not announced"），远端文件就永远下载不下来。
+    if (capabilities->capabilitySets != nullptr && capabilities->cCapabilitiesSets > 0) {
+        const auto *general =
+            reinterpret_cast<const CLIPRDR_GENERAL_CAPABILITY_SET *>(capabilities->capabilitySets);
+        if (general->capabilitySetType == CB_CAPSTYPE_GENERAL) {
+            const UINT32 flags = general->generalFlags;
+            if (worker != nullptr) {
+                worker->m_serverFileClip = (flags & CB_STREAM_FILECLIP_ENABLED) != 0;
+                worker->m_serverFileClipNoFilePaths = (flags & CB_FILECLIP_NO_FILE_PATHS) != 0;
+                worker->m_serverHugeFile = (flags & CB_HUGE_FILE_SUPPORT_ENABLED) != 0;
+            }
+            qInfo() << "[rdpworker] cliprdr 服务端能力: version" << general->version << "flags"
+                    << flags << "longNames" << ((flags & CB_USE_LONG_FORMAT_NAMES) != 0)
+                    << "fileClip" << ((flags & CB_STREAM_FILECLIP_ENABLED) != 0)
+                    << "noFilePaths" << ((flags & CB_FILECLIP_NO_FILE_PATHS) != 0);
+        }
+    }
     return CHANNEL_RC_OK;
 }
 
@@ -833,11 +879,25 @@ UINT RdpWorker::handleClipboardServerFormatList(CliprdrClientContext *context,
             return context->ClientFormatDataRequest(context, &request);
         return CHANNEL_RC_OK;
     };
+    // 文件列表格式按**名字**认：formatId 是服务端动态分配的，协议里明确说不能写死
+    // 0xC000。Unicode 版是 FileGroupDescriptorW，ANSI 版是 FileGroupDescriptor。
     for (UINT32 i = 0; i < formatList->numFormats; ++i) {
         const char *name = formatList->formats[i].formatName;
-        if (name != nullptr && strcmp(name, kFileGroupDescriptorName) == 0) {
-            qInfo() << "[rdpworker] cliprdr 选择远端文件格式 id" << formatList->formats[i].formatId;
+        const bool fgd = name != nullptr
+            && (strcmp(name, kFileGroupDescriptorName) == 0
+                || strcmp(name, kFileGroupDescriptorAnsiName) == 0);
+        if (fgd) {
+            qInfo() << "[rdpworker] cliprdr 选择远端文件格式 id" << formatList->formats[i].formatId
+                    << "name" << name;
             return requestFormat(formatList->formats[i].formatId, RequestedClipboardKind::FileList);
+        }
+    }
+    // 少数实现直接用 CF_HDROP(0x000F) 通告文件列表；请求回来的数据同样按文件列表解析
+    // （能解析就说明它给的是 FGD 结构；解析失败会打日志，方便判断对方到底给了什么）。
+    for (UINT32 i = 0; i < formatList->numFormats; ++i) {
+        if (formatList->formats[i].formatId == CF_HDROP) {
+            qInfo() << "[rdpworker] cliprdr 远端用 CF_HDROP 通告文件列表，尝试请求";
+            return requestFormat(CF_HDROP, RequestedClipboardKind::FileList);
         }
     }
     for (UINT32 i = 0; i < formatList->numFormats; ++i) {
@@ -895,18 +955,34 @@ UINT RdpWorker::handleClipboardServerFormatDataRequest(CliprdrClientContext *con
 UINT RdpWorker::handleClipboardServerFormatDataResponse(CliprdrClientContext *context,
                                                          const CLIPRDR_FORMAT_DATA_RESPONSE *response)
 {
-    if (context == nullptr || response == nullptr || (response->common.msgFlags & CB_RESPONSE_FAIL))
-        return CHANNEL_RC_OK;
-    if (!clipboardpolicy::allowRemoteToLocal())
+    if (context == nullptr || response == nullptr)
         return CHANNEL_RC_OK;
     auto *worker = static_cast<RdpWorker *>(context->custom);
-    if (worker == nullptr || response->requestedFormatData == nullptr || response->common.dataLen == 0)
+    if (response->common.msgFlags & CB_RESPONSE_FAIL) {
+        qWarning() << "[rdpworker] cliprdr 远端格式数据请求失败: kind"
+                   << (worker != nullptr ? static_cast<int>(worker->m_requestedClipboardKind) : -1)
+                   << "format" << (worker != nullptr ? worker->m_requestedClipboardFormat : 0)
+                   << "flags" << response->common.msgFlags;
         return CHANNEL_RC_OK;
+    }
+    if (!clipboardpolicy::allowRemoteToLocal())
+        return CHANNEL_RC_OK;
+    if (worker == nullptr || response->requestedFormatData == nullptr || response->common.dataLen == 0) {
+        qWarning() << "[rdpworker] cliprdr 远端格式数据为空: kind"
+                   << (worker != nullptr ? static_cast<int>(worker->m_requestedClipboardKind) : -1)
+                   << "format" << (worker != nullptr ? worker->m_requestedClipboardFormat : 0)
+                   << "dataLen" << (response != nullptr ? response->common.dataLen : 0);
+        return CHANNEL_RC_OK;
+    }
     const QByteArray data(reinterpret_cast<const char *>(response->requestedFormatData),
                           static_cast<int>(response->common.dataLen));
     if (worker->m_requestedClipboardKind == RequestedClipboardKind::FileList) {
-        if (!worker->prepareRemoteFiles(data))
-            qWarning() << "[rdpworker] cliprdr 远端文件列表解析失败";
+        qInfo() << "[rdpworker] cliprdr 收到远端文件列表数据: bytes" << data.size() << "format"
+                << worker->m_requestedClipboardFormat;
+        if (!worker->prepareRemoteFiles(data)) {
+            qWarning() << "[rdpworker] cliprdr 远端文件列表解析失败: bytes" << data.size()
+                       << "head" << data.left(16).toHex();
+        }
         return CHANNEL_RC_OK;
     }
     if (worker->m_requestedClipboardFormat == CF_DIB

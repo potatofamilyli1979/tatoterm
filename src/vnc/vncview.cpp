@@ -36,7 +36,11 @@ quint32 qtKeyToKeysymFallback(int qtKey)
     case Qt::Key_Control: return XK_Control_L;
     case Qt::Key_Alt: return XK_Alt_L;
     case Qt::Key_Meta: return XK_Super_L;
-    case Qt::Key_CapsLock: return XK_Caps_Lock;
+    // CapsLock 不转发：Linux/X11 的 nativeVirtualKey() 已经把本地 CapsLock
+    // 的大小写算进 keysym（CapsLock 开着时 D 键就是 XK_D）；再发
+    // XK_Caps_Lock 会把远端锁定状态也切一次，大小写被算两遍。统一由本地
+    // 按键产生的 keysym 决定，跟 Windows 分支的策略一致。
+    case Qt::Key_CapsLock: return 0;
     case Qt::Key_F1: return XK_F1;
     case Qt::Key_F2: return XK_F2;
     case Qt::Key_F3: return XK_F3;
@@ -56,6 +60,14 @@ quint32 qtKeyToKeysymFallback(int qtKey)
 #ifndef Q_OS_WIN
 quint32 keysymForEvent(QKeyEvent *event)
 {
+    // CapsLock 不转发。原因见下面 Windows 分支同一行的注释：nativeVirtualKey()
+    // 在 X11/XCB 下已经按本地 CapsLock 状态给出了大写/小写 keysym，再把
+    // XK_Caps_Lock 发给远端会让服务端把自己的锁定状态也切换一次，导致大小写
+    // 被计算两遍，表现为 CapsLock 不生效。大小写只由本地状态决定，也跟本机
+    // 键盘指示灯一致。
+    if (event->key() == Qt::Key_CapsLock)
+        return 0;
+
     // Shift+Tab 先短路掉：不能指望 nativeVirtualKey()，X11 下它对 Tab 类按键
     // 给的是 XK_Tab，Shift 的语义就丢了(远端收到裸 Tab，vim 里往前跳而不是
     // 缩进)。ISO_Left_Tab 才是 X11 里"Shift 按着的 Tab"那个标准 keysym，RFB

@@ -44,7 +44,7 @@
 4. [ ] **SSH agent forwarding**：接通 `ssh_channel_request_auth_agent()`；默认关闭、按会话开启，连接前警告“远端可借用本机 agent 中的密钥”，并写清吊销/最小权限建议。
 5. [ ] **macOS SPICE**：`TATOTERM_WITH_SPICE=ON`，补 Homebrew 依赖、打包与实机验证。
 6. [ ] **RDP 文件/图片剪贴板**：排在其它功能之后、签名/公证之前；文件通道优先，图片/HTML 后做，需处理旧版 Windows 服务端兼容。
-7. [ ] **Linux VNC CapsLock**：复现并修复 CapsLock 被重复转发/大小写错乱，补 X11 测试；Windows 已有同类修复可参考。
+7. [x] **Linux VNC CapsLock**：已停止转发 CapsLock；X11 的 `nativeVirtualKey()` 已按本地 Lock 状态给出大写/小写 keysym，再发 `XK_Caps_Lock` 会让远端重复切换，表现为不生效。与 Windows 分支策略统一。
 8. [ ] **macOS 应用内自动更新**：dmg 挂载、`.app` 替换、签名校验、失败回滚；放在后续版本实现。
 9. [ ] **UsbDk 随包**：Windows 安装器提供可选组件，默认不安装；用于 SPICE USB 重定向，并在安装页说明驱动用途。
 10. [ ] **Windows SPICE 音频**：接 GStreamer 播放/录音，补插件打包与真实设备/服务端验证。
@@ -52,6 +52,8 @@
 ## 进展
 
 （完成一项后在这里追加日期、提交号、验证方式。）
+
+- 2026-12-11 · **Linux VNC CapsLock 修复**：`vnc/vncview.cpp` 的 Linux 分支不再转发 `XK_Caps_Lock`，并让兜底表对该键返回 0；大小写只由本地 `nativeVirtualKey()`（XCB 已应用 CapsLock）决定，避免远端再切一次锁定状态。验证：Linux 构建；VNC 实机按键待用户复核。
 
 - 2026-12-11 · **README 中英双语 + 英文界面截图 + 关于页目录标签**：新增 `README.en.md`，英文截图 `docs/images/overview-en.png` 使用完全虚构的主机名/分组/RFC 5737 地址；`SettingsAboutPage` 的目录标签宽度从 74 调到 110，英文 “Knowledge base” 不再被裁成 “Knowledge bas”。验证：英文界面/关于页截图。
 

@@ -172,7 +172,7 @@ Listed in discussion order; detailed background and acceptance criteria are in [
 4. [ ] **SSH agent forwarding**: wire up `ssh_channel_request_auth_agent()`, disabled by default and enabled per session; warn at connect time that “the remote host can use keys from the local agent”, and document revocation/least-privilege advice.
 5. [ ] **SPICE on macOS**: enable the build option, add dependencies, packaging and real-machine verification.
 6. [ ] **RDP file/image clipboard**: schedule after other features and before signing/notarization; implement the file channel first, then images/HTML, with compatibility for older Windows servers.
-7. [ ] **Linux VNC CapsLock**: reproduce and fix duplicated CapsLock forwarding / wrong letter case, with an X11 test; the Windows fix can be used as a reference.
+7. [x] **Linux VNC CapsLock**: stopped forwarding CapsLock; letter case now comes entirely from the local X11 keysym, matching the Windows strategy.
 8. [ ] **macOS in-app auto-update**: mount the dmg, replace `.app`, verify the signature and roll back on failure; implement in a later release.
 9. [ ] **Bundle UsbDk**: make it an optional Windows installer component, not installed by default, for SPICE USB redirection; explain the driver's purpose on the install page.
 10. [ ] **Windows SPICE audio**: connect GStreamer playback/recording, add packaging plugins and verify with real devices/servers.

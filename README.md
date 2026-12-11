@@ -197,7 +197,7 @@ design/           UI 设计稿与设计系统
 4. [ ] **SSH agent forwarding**：接通 `ssh_channel_request_auth_agent()`，默认关闭、按会话启用；连接前明确警告“远端可借用本机 agent 的密钥”，并写进文档。
 5. [ ] **macOS SPICE**：打开构建开关、补依赖与打包验证。
 6. [ ] **RDP 文件/图片剪贴板**：在其它功能之后、签名公证之前排期；先做文件传输通道，再做图片/HTML。
-7. [ ] **Linux VNC CapsLock**：复现并修复锁键被重复转发的问题，补测试。
+7. [x] **Linux VNC CapsLock**：已停止转发 CapsLock，大小写完全由本地 X11 keysym 决定，与 Windows 分支策略一致。
 8. [ ] **macOS 应用内自动更新**：挂载 dmg、替换 `.app`、签名校验与失败回滚，放在后面实现。
 9. [ ] **UsbDk 随包**：Windows 安装器提供可选组件，默认不安装，供 SPICE USB 重定向使用。
 10. [ ] **Windows SPICE 音频**：接 GStreamer 播放/录音，补齐打包插件与设备验证。

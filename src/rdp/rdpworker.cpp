@@ -803,6 +803,11 @@ UINT RdpWorker::handleClipboardServerFormatList(CliprdrClientContext *context,
     if (context == nullptr || formatList == nullptr)
         return CHANNEL_RC_OK;
     qInfo() << "[rdpworker] cliprdr 收到远端格式列表:" << formatList->numFormats;
+    for (UINT32 i = 0; i < formatList->numFormats; ++i) {
+        const CLIPRDR_FORMAT &f = formatList->formats[i];
+        qInfo() << "[rdpworker] cliprdr 远端格式" << i << "id" << f.formatId
+                << "name" << (f.formatName != nullptr ? f.formatName : "(null)");
+    }
     // 收到对端的格式列表必须先 ACK；Windows Server 2008 会等这个响应，
     // 不回的话后面的格式/数据请求可能被它忽略。
     if (context->ClientFormatListResponse != nullptr) {
@@ -830,17 +835,23 @@ UINT RdpWorker::handleClipboardServerFormatList(CliprdrClientContext *context,
     };
     for (UINT32 i = 0; i < formatList->numFormats; ++i) {
         const char *name = formatList->formats[i].formatName;
-        if (name != nullptr && strcmp(name, kFileGroupDescriptorName) == 0)
+        if (name != nullptr && strcmp(name, kFileGroupDescriptorName) == 0) {
+            qInfo() << "[rdpworker] cliprdr 选择远端文件格式 id" << formatList->formats[i].formatId;
             return requestFormat(formatList->formats[i].formatId, RequestedClipboardKind::FileList);
+        }
     }
     for (UINT32 i = 0; i < formatList->numFormats; ++i) {
         const UINT32 id = formatList->formats[i].formatId;
-        if (id == CF_DIB || id == CF_DIBV5)
+        if (id == CF_DIB || id == CF_DIBV5) {
+            qInfo() << "[rdpworker] cliprdr 选择远端图片格式 id" << id;
             return requestFormat(id, RequestedClipboardKind::Image);
+        }
     }
     for (UINT32 i = 0; i < formatList->numFormats; ++i) {
-        if (formatList->formats[i].formatId == CF_UNICODETEXT)
+        if (formatList->formats[i].formatId == CF_UNICODETEXT) {
+            qInfo() << "[rdpworker] cliprdr 选择远端文本格式";
             return requestFormat(CF_UNICODETEXT, RequestedClipboardKind::Text);
+        }
     }
     return CHANNEL_RC_OK;
 }

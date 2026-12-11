@@ -1,7 +1,10 @@
 #include "rdp/rdpclipboard.h"
 
+#include <QBuffer>
 #include <QChar>
+#include <QImage>
 #include <QStringDecoder>
+#include <cstring>
 #ifdef Q_OS_WIN
 #include <windows.h>
 #else
@@ -56,6 +59,56 @@ QByteArray encodeAnsiText(const QString &text)
 #endif
     out.append('\0');
     return out;
+}
+
+QByteArray encodeDib(const QImage &image)
+{
+    if (image.isNull())
+        return {};
+    QByteArray bmp;
+    QBuffer buffer(&bmp);
+    buffer.open(QIODevice::WriteOnly);
+    if (!image.save(&buffer, "BMP")) {
+        buffer.close();
+        return {};
+    }
+    buffer.close();
+    // BMP: 14 字节 BITMAPFILEHEADER + BITMAPINFOHEADER + palette/pixels。
+    // CF_DIB 只要后面这部分。
+    if (bmp.size() <= 14)
+        return {};
+    return bmp.mid(14);
+}
+
+QImage decodeDib(const QByteArray &data)
+{
+    if (data.size() < 4)
+        return {};
+    const auto *bytes = reinterpret_cast<const unsigned char *>(data.constData());
+    const quint32 headerSize = quint32(bytes[0]) | (quint32(bytes[1]) << 8)
+                               | (quint32(bytes[2]) << 16) | (quint32(bytes[3]) << 24);
+    if (headerSize < 12 || headerSize > quint32(data.size()))
+        return {};
+    QByteArray bmp;
+    bmp.resize(14 + data.size());
+    char *out = bmp.data();
+    out[0] = 'B';
+    out[1] = 'M';
+    const quint32 fileSize = static_cast<quint32>(bmp.size());
+    const quint32 dataOffset = 14 + headerSize;
+    auto put32 = [out](int at, quint32 value) {
+        out[at] = char(value & 0xff);
+        out[at + 1] = char((value >> 8) & 0xff);
+        out[at + 2] = char((value >> 16) & 0xff);
+        out[at + 3] = char((value >> 24) & 0xff);
+    };
+    put32(2, fileSize);
+    put32(10, dataOffset);
+    std::memcpy(out + 14, data.constData(), static_cast<size_t>(data.size()));
+    QImage image;
+    if (!image.loadFromData(bmp, "BMP"))
+        return {};
+    return image;
 }
 
 QString decodeUnicodeText(const QByteArray &data)

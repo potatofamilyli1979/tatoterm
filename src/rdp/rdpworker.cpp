@@ -6,9 +6,16 @@
 #include <freerdp/channels/channels.h>
 #include <freerdp/error.h>
 #include <freerdp/channels/cliprdr.h>
+#include <freerdp/utils/cliprdr_utils.h>
+#include <winpr/shell.h>
 #include <QGuiApplication>
 
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QSaveFile>
+#include <QTemporaryDir>
+#include <QUuid>
 
 #include <QMutexLocker>
 #include <QSettings>
@@ -25,6 +32,11 @@
 
 namespace
 {
+// 自定义剪贴板格式 ID。file descriptor 的 ID 只要本客户端/服务端一致即可；
+// 选一个不与标准 CF_* 冲突的高位值。
+constexpr UINT32 kFileGroupDescriptorFormatId = 0xC000;
+constexpr char kFileGroupDescriptorName[] = "FileGroupDescriptorW";
+
 // freerdp_new() 支持"客户端自定义 context 结构体"这个机制(见
 // freerdp.h 里 rdp_freerdp::context 字段的文档注释)：把 instance->ContextSize
 // 设成自己这个结构体的大小(要求 rdpContext 是第一个成员)，freerdp_context_new()
@@ -61,7 +73,11 @@ struct RdpPointerInstance
 };
 } // namespace
 
-RdpWorker::RdpWorker(ConnectParams params, QObject *parent) : QThread(parent), m_params(std::move(params)) {}
+RdpWorker::RdpWorker(ConnectParams params, QObject *parent) : QThread(parent), m_params(std::move(params))
+{
+    // 跨线程信号直接传 QImage 需要注册；QStringList 是 Qt 内建元类型。
+    qRegisterMetaType<QImage>("QImage");
+}
 
 RdpWorker::~RdpWorker()
 {
@@ -269,6 +285,8 @@ void RdpWorker::configureClipboard(CliprdrClientContext *clip)
     clip->ServerFormatListResponse = &RdpWorker::handleClipboardServerFormatListResponse;
     clip->ServerFormatDataRequest = &RdpWorker::handleClipboardServerFormatDataRequest;
     clip->ServerFormatDataResponse = &RdpWorker::handleClipboardServerFormatDataResponse;
+    clip->ServerFileContentsRequest = &RdpWorker::handleClipboardServerFileContentsRequest;
+    clip->ServerFileContentsResponse = &RdpWorker::handleClipboardServerFileContentsResponse;
     qInfo() << "[rdpworker] cliprdr 通道已挂载（RDP 剪贴板可用）"
             << "caps=" << (clip->ClientCapabilities != nullptr)
             << "list=" << (clip->ClientFormatList != nullptr)
@@ -290,9 +308,49 @@ void RdpWorker::queueClipboardText(const QString &text)
 {
     {
         QMutexLocker locker(&m_clipboardMutex);
-        if (m_localClipboardText == text)
+        if (m_localClipboardText == text && m_localClipboardImage.isNull())
             return;
         m_localClipboardText = text;
+        m_localClipboardImage = QImage();
+        m_localClipboardFiles.clear();
+    }
+    m_clipboardDirty.store(true);
+}
+
+void RdpWorker::queueClipboardFiles(const QStringList &paths)
+{
+    QList<LocalFile> files;
+    for (const QString &path : paths) {
+        const QFileInfo info(path);
+        if (!info.isFile() || !info.isReadable())
+            continue;
+        LocalFile file;
+        file.path = info.absoluteFilePath();
+        file.name = info.fileName();
+        file.size = info.size();
+        if (!file.name.isEmpty())
+            files.append(file);
+    }
+    if (files.isEmpty())
+        return;
+    {
+        QMutexLocker locker(&m_clipboardMutex);
+        m_localClipboardText.clear();
+        m_localClipboardImage = QImage();
+        m_localClipboardFiles = files;
+    }
+    m_clipboardDirty.store(true);
+}
+
+void RdpWorker::queueClipboardImage(const QImage &image)
+{
+    if (image.isNull())
+        return;
+    {
+        QMutexLocker locker(&m_clipboardMutex);
+        m_localClipboardText.clear();
+        m_localClipboardFiles.clear();
+        m_localClipboardImage = image.copy();
     }
     m_clipboardDirty.store(true);
 }
@@ -339,6 +397,49 @@ QString RdpWorker::localClipboardText() const
     return m_localClipboardText;
 }
 
+QImage RdpWorker::localClipboardImage() const
+{
+    QMutexLocker locker(&m_clipboardMutex);
+    return m_localClipboardImage;
+}
+
+QList<RdpWorker::LocalFile> RdpWorker::localClipboardFiles() const
+{
+    QMutexLocker locker(&m_clipboardMutex);
+    return m_localClipboardFiles;
+}
+
+QByteArray RdpWorker::encodeLocalFileList() const
+{
+    const QList<LocalFile> files = localClipboardFiles();
+    if (files.isEmpty())
+        return {};
+    QVector<FILEDESCRIPTORW> descriptors(files.size());
+    for (int i = 0; i < files.size(); ++i) {
+        FILEDESCRIPTORW &d = descriptors[i];
+        std::memset(&d, 0, sizeof(d));
+        d.dwFlags = FD_ATTRIBUTES | FD_FILESIZE | FD_PROGRESSUI;
+        d.dwFileAttributes = 0x80; // FILE_ATTRIBUTE_NORMAL
+        d.nFileSizeHigh = static_cast<DWORD>((files.at(i).size >> 32) & 0xffffffff);
+        d.nFileSizeLow = static_cast<DWORD>(files.at(i).size & 0xffffffff);
+        const QString name = files.at(i).name;
+        const int count = qMin(name.size(), 259);
+        for (int j = 0; j < count; ++j)
+            d.cFileName[j] = static_cast<WCHAR>(name.at(j).unicode());
+        d.cFileName[count] = 0;
+    }
+    BYTE *data = nullptr;
+    UINT32 length = 0;
+    const UINT result = cliprdr_serialize_file_list_ex(
+        CB_STREAM_FILECLIP_ENABLED, descriptors.constData(), static_cast<UINT32>(descriptors.size()),
+        &data, &length);
+    if (result != 0 || data == nullptr)
+        return {};
+    QByteArray encoded(reinterpret_cast<const char *>(data), static_cast<int>(length));
+    free(data);
+    return encoded;
+}
+
 void RdpWorker::sendLocalClipboardFormats()
 {
     auto *clip = m_cliprdr.load();
@@ -353,7 +454,7 @@ void RdpWorker::sendLocalClipboardFormats()
         general.capabilitySetType = CB_CAPSTYPE_GENERAL;
         general.capabilitySetLength = CB_CAPSTYPE_GENERAL_LEN;
         general.version = CB_CAPS_VERSION_2;
-        general.generalFlags = CB_USE_LONG_FORMAT_NAMES;
+        general.generalFlags = CB_USE_LONG_FORMAT_NAMES | CB_STREAM_FILECLIP_ENABLED;
         CLIPRDR_CAPABILITIES capabilities = {};
         capabilities.common.msgType = CB_CLIP_CAPS;
         capabilities.cCapabilitiesSets = 1;
@@ -362,18 +463,41 @@ void RdpWorker::sendLocalClipboardFormats()
         qInfo() << "[rdpworker] cliprdr 发送能力声明: result" << capResult;
     }
 
-    // 同时发布 Unicode 和旧式 ANSI 文本。Windows Server 2008 这类老服务端
+    // 文本和图片可以同时存在；按内容发布。Windows Server 2008 这类老服务端
     // 在只看到 CF_UNICODETEXT 时可能 ACK 了格式列表却始终不来请求；多给一个
     // CF_TEXT 让它至少有一条能走通的路（中文按 GBK 转，纯 ASCII 不受影响）。
-    CLIPRDR_FORMAT formats[2] = {};
-    formats[0].formatId = CF_UNICODETEXT;
-    formats[0].formatName = const_cast<char *>("CF_UNICODETEXT");
-    formats[1].formatId = CF_TEXT;
-    formats[1].formatName = const_cast<char *>("CF_TEXT");
+    const QString text = localClipboardText();
+    const QImage image = localClipboardImage();
+    const QList<LocalFile> files = localClipboardFiles();
+    QVector<CLIPRDR_FORMAT> formats;
+    if (!text.isEmpty()) {
+        CLIPRDR_FORMAT unicode = {};
+        unicode.formatId = CF_UNICODETEXT;
+        unicode.formatName = const_cast<char *>("CF_UNICODETEXT");
+        formats.append(unicode);
+        CLIPRDR_FORMAT ansi = {};
+        ansi.formatId = CF_TEXT;
+        ansi.formatName = const_cast<char *>("CF_TEXT");
+        formats.append(ansi);
+    }
+    if (!image.isNull()) {
+        CLIPRDR_FORMAT dib = {};
+        dib.formatId = CF_DIB;
+        dib.formatName = const_cast<char *>("CF_DIB");
+        formats.append(dib);
+    }
+    if (!files.isEmpty()) {
+        CLIPRDR_FORMAT fileList = {};
+        fileList.formatId = kFileGroupDescriptorFormatId;
+        fileList.formatName = const_cast<char *>(kFileGroupDescriptorName);
+        formats.append(fileList);
+    }
+    if (formats.isEmpty())
+        return;
     CLIPRDR_FORMAT_LIST list = {};
     list.common.msgType = CB_FORMAT_LIST;
-    list.numFormats = 2;
-    list.formats = formats;
+    list.numFormats = static_cast<UINT32>(formats.size());
+    list.formats = formats.data();
     if (clip->ClientFormatList != nullptr) {
         const UINT listResult = clip->ClientFormatList(clip, &list);
         qInfo() << "[rdpworker] cliprdr 发布本机格式: result" << listResult << "formats" << list.numFormats;
@@ -385,6 +509,268 @@ void RdpWorker::flushClipboardFormats()
     if (!m_clipboardDirty.exchange(false))
         return;
     sendLocalClipboardFormats();
+}
+
+bool RdpWorker::readLocalFileChunk(int index, qint64 offset, quint32 bytes, QByteArray *data,
+                                   qint64 *size) const
+{
+    const QList<LocalFile> files = localClipboardFiles();
+    if (index < 0 || index >= files.size() || data == nullptr)
+        return false;
+    QFile file(files.at(index).path);
+    if (!file.open(QIODevice::ReadOnly))
+        return false;
+    const qint64 fileSize = file.size();
+    if (size != nullptr)
+        *size = fileSize;
+    if (bytes == 0) {
+        data->clear();
+        return true;
+    }
+    if (offset < 0 || offset >= fileSize)
+        return false;
+    if (!file.seek(offset))
+        return false;
+    const qint64 remaining = fileSize - offset;
+    const qint64 wanted = qMin<qint64>(bytes, remaining);
+    *data = file.read(wanted);
+    return data->size() == wanted;
+}
+
+void RdpWorker::sendFileContentsFailure(const CLIPRDR_FILE_CONTENTS_REQUEST *request)
+{
+    auto *clip = m_cliprdr.load();
+    if (clip == nullptr || request == nullptr || clip->ClientFileContentsResponse == nullptr)
+        return;
+    CLIPRDR_FILE_CONTENTS_RESPONSE response = {};
+    response.common.msgType = CB_FILECONTENTS_RESPONSE;
+    response.common.msgFlags = CB_RESPONSE_FAIL;
+    response.streamId = request->streamId;
+    response.cbRequested = 0;
+    response.requestedData = nullptr;
+    clip->ClientFileContentsResponse(clip, &response);
+}
+
+UINT RdpWorker::handleClipboardServerFileContentsRequest(CliprdrClientContext *context,
+                                                          const CLIPRDR_FILE_CONTENTS_REQUEST *request)
+{
+    if (context == nullptr || request == nullptr || context->ClientFileContentsResponse == nullptr)
+        return CHANNEL_RC_OK;
+    auto *worker = static_cast<RdpWorker *>(context->custom);
+    if (worker == nullptr)
+        return CHANNEL_RC_OK;
+
+    const bool sizeRequest = (request->dwFlags & FILECONTENTS_SIZE) != 0;
+    const bool rangeRequest = (request->dwFlags & FILECONTENTS_RANGE) != 0;
+    if (sizeRequest == rangeRequest) { // 两者必须且只能有一个
+        worker->sendFileContentsFailure(request);
+        return CHANNEL_RC_OK;
+    }
+
+    const quint64 offset = (quint64(request->nPositionHigh) << 32) | request->nPositionLow;
+    QByteArray data;
+    qint64 size = 0;
+    bool ok = false;
+    if (sizeRequest) {
+        // FILECONTENTS_SIZE: 返回 8 字节文件长度（不读文件内容）。
+        const QList<LocalFile> files = worker->localClipboardFiles();
+        if (request->listIndex < files.size()) {
+            size = files.at(request->listIndex).size;
+            data.resize(8);
+            for (int i = 0; i < 8; ++i)
+                data[i] = char((quint64(size) >> (i * 8)) & 0xff);
+            ok = true;
+        }
+    } else {
+        ok = worker->readLocalFileChunk(static_cast<int>(request->listIndex), static_cast<qint64>(offset),
+                                        request->cbRequested, &data, &size);
+    }
+
+    CLIPRDR_FILE_CONTENTS_RESPONSE response = {};
+    response.common.msgType = CB_FILECONTENTS_RESPONSE;
+    response.streamId = request->streamId;
+    if (!ok) {
+        response.common.msgFlags = CB_RESPONSE_FAIL;
+    } else {
+        response.common.msgFlags = CB_RESPONSE_OK;
+        response.cbRequested = static_cast<UINT32>(data.size());
+        response.requestedData = reinterpret_cast<const BYTE *>(data.constData());
+    }
+    return context->ClientFileContentsResponse(context, &response);
+}
+
+bool RdpWorker::prepareRemoteFiles(const QByteArray &data)
+{
+    FILEDESCRIPTORW *descriptors = nullptr;
+    UINT32 count = 0;
+    const UINT parseResult = cliprdr_parse_file_list(
+        reinterpret_cast<const BYTE *>(data.constData()), static_cast<UINT32>(data.size()), &descriptors,
+        &count);
+    if (parseResult != 0 || descriptors == nullptr || count == 0) {
+        free(descriptors);
+        return false;
+    }
+
+    if (!m_clipboardTempPath.isEmpty())
+        QDir(m_clipboardTempPath).removeRecursively();
+    m_clipboardTempPath = QDir::tempPath() + QStringLiteral("/tatoterm-rdp-clip-")
+                          + QUuid::createUuid().toString(QUuid::WithoutBraces);
+    if (!QDir().mkpath(m_clipboardTempPath)) {
+        free(descriptors);
+        m_clipboardTempPath.clear();
+        return false;
+    }
+
+    m_remoteFiles.clear();
+    m_fileStreams.clear();
+    m_nextFileStreamId = 1;
+    m_remoteFileIndex = -1;
+    for (UINT32 i = 0; i < count; ++i) {
+        const FILEDESCRIPTORW &d = descriptors[i];
+        if ((d.dwFileAttributes & 0x10) != 0) // FILE_ATTRIBUTE_DIRECTORY
+            continue;
+        QString name;
+        for (int j = 0; j < 260 && d.cFileName[j] != 0; ++j)
+            name.append(QChar(d.cFileName[j]));
+        name.replace(QLatin1Char('\\'), QLatin1Char('/'));
+        if (name.startsWith(QLatin1Char('/')) || name.contains(QStringLiteral(".."))
+            || name == QStringLiteral("."))
+            continue;
+        const QString relative = name;
+        const QString path = m_clipboardTempPath + QLatin1Char('/') + relative;
+        if ((d.dwFileAttributes & 0x10) != 0) { // FILE_ATTRIBUTE_DIRECTORY
+            QDir().mkpath(path);
+            continue;
+        }
+        if (relative.isEmpty())
+            continue;
+        QDir().mkpath(QFileInfo(path).absolutePath());
+        RemoteFile file;
+        file.name = relative;
+        file.path = path;
+        file.size = (qint64(d.nFileSizeHigh) << 32) | d.nFileSizeLow;
+        m_remoteFiles.append(file);
+    }
+    free(descriptors);
+    if (m_remoteFiles.isEmpty())
+        return false;
+    startNextRemoteFile();
+    return true;
+}
+
+void RdpWorker::sendFileContentsRequest(int index, bool sizeRequest, qint64 offset, quint32 bytes)
+{
+    auto *clip = m_cliprdr.load();
+    if (clip == nullptr || clip->ClientFileContentsRequest == nullptr
+        || index < 0 || index >= m_remoteFiles.size())
+        return;
+    const quint32 stream = m_nextFileStreamId++;
+    m_fileStreams.insert(stream, qMakePair(index, sizeRequest));
+    CLIPRDR_FILE_CONTENTS_REQUEST request = {};
+    request.common.msgType = CB_FILECONTENTS_REQUEST;
+    request.streamId = stream;
+    request.listIndex = static_cast<UINT32>(index);
+    request.dwFlags = sizeRequest ? FILECONTENTS_SIZE : FILECONTENTS_RANGE;
+    request.cbRequested = sizeRequest ? 8 : bytes;
+    if (!sizeRequest) {
+        request.nPositionLow = static_cast<UINT32>(offset & 0xffffffff);
+        request.nPositionHigh = static_cast<UINT32>((quint64(offset) >> 32) & 0xffffffff);
+    }
+    clip->ClientFileContentsRequest(clip, &request);
+}
+
+void RdpWorker::startNextRemoteFile()
+{
+    ++m_remoteFileIndex;
+    if (m_remoteFileIndex >= m_remoteFiles.size()) {
+        finishRemoteFileDownload();
+        return;
+    }
+    // 先要真实文件长度；远端可能把 descriptor 的长度写成 0/旧值。
+    sendFileContentsRequest(m_remoteFileIndex, true, 0, 8);
+}
+
+void RdpWorker::finishRemoteFileDownload()
+{
+    QStringList paths;
+    for (const RemoteFile &file : m_remoteFiles) {
+        if (QFileInfo::exists(file.path))
+            paths.append(file.path);
+    }
+    m_remoteFileIndex = m_remoteFiles.size();
+    m_fileStreams.clear();
+    if (!paths.isEmpty())
+        emit clipboardFilesReceived(paths);
+    qInfo() << "[rdpworker] cliprdr 远端文件下载完成:" << paths.size();
+}
+
+UINT RdpWorker::handleClipboardServerFileContentsResponse(CliprdrClientContext *context,
+                                                           const CLIPRDR_FILE_CONTENTS_RESPONSE *response)
+{
+    if (context == nullptr || response == nullptr)
+        return CHANNEL_RC_OK;
+    auto *worker = static_cast<RdpWorker *>(context->custom);
+    if (worker == nullptr)
+        return CHANNEL_RC_OK;
+    auto it = worker->m_fileStreams.find(response->streamId);
+    if (it == worker->m_fileStreams.end())
+        return CHANNEL_RC_OK;
+    const int index = it->first;
+    const bool sizeRequest = it->second;
+    worker->m_fileStreams.erase(it);
+
+    if (index < 0 || index >= worker->m_remoteFiles.size()
+        || (response->common.msgFlags & CB_RESPONSE_FAIL)) {
+        qWarning() << "[rdpworker] cliprdr 远端文件内容请求失败:" << response->streamId;
+        worker->m_remoteFiles.clear();
+        worker->m_fileStreams.clear();
+        return CHANNEL_RC_OK;
+    }
+
+    auto &file = worker->m_remoteFiles[index];
+    if (sizeRequest) {
+        if (response->requestedData == nullptr || response->cbRequested < 8) {
+            file.size = 0;
+        } else {
+            quint64 size = 0;
+            for (int i = 0; i < 8; ++i)
+                size |= quint64(response->requestedData[i]) << (i * 8);
+            file.size = static_cast<qint64>(size);
+        }
+        QFile out(file.path);
+        if (!out.open(QIODevice::WriteOnly)) {
+            worker->m_remoteFiles.clear();
+            return CHANNEL_RC_OK;
+        }
+        out.close();
+        if (file.size == 0) {
+            worker->startNextRemoteFile();
+        } else {
+            worker->sendFileContentsRequest(index, false, 0, 1024 * 1024);
+        }
+        return CHANNEL_RC_OK;
+    }
+
+    if (response->requestedData == nullptr || response->cbRequested == 0) {
+        qWarning() << "[rdpworker] cliprdr 远端文件内容为空:" << file.name;
+        worker->m_remoteFiles.clear();
+        return CHANNEL_RC_OK;
+    }
+    QFile out(file.path);
+    if (!out.open(QIODevice::WriteOnly | QIODevice::Append)) {
+        worker->m_remoteFiles.clear();
+        return CHANNEL_RC_OK;
+    }
+    out.write(reinterpret_cast<const char *>(response->requestedData), response->cbRequested);
+    out.close();
+    file.received += response->cbRequested;
+    if (file.received >= file.size) {
+        worker->startNextRemoteFile();
+    } else {
+        worker->sendFileContentsRequest(index, false, file.received,
+                                        static_cast<quint32>(qMin<qint64>(1024 * 1024, file.size - file.received)));
+    }
+    return CHANNEL_RC_OK;
 }
 
 UINT RdpWorker::handleClipboardMonitorReady(CliprdrClientContext *context,
@@ -427,16 +813,34 @@ UINT RdpWorker::handleClipboardServerFormatList(CliprdrClientContext *context,
     }
     if (!clipboardpolicy::allowRemoteToLocal())
         return CHANNEL_RC_OK;
-    // 只处理 Unicode 文本；远端可能同时给出 CF_TEXT/HTML/文件列表，先不做。
-    for (UINT32 i = 0; i < formatList->numFormats; ++i) {
-        if (formatList->formats[i].formatId != CF_UNICODETEXT)
-            continue;
+    // 优先级：文件列表 > 图片 > Unicode 文本。Windows 复制文件时通常同时
+    // 带 FileGroupDescriptorW 和 text/uri-list，选文件才是用户期望的。
+    auto requestFormat = [&](UINT32 formatId, RequestedClipboardKind kind) -> UINT {
         CLIPRDR_FORMAT_DATA_REQUEST request = {};
         request.common.msgType = CB_FORMAT_DATA_REQUEST;
-        request.requestedFormatId = CF_UNICODETEXT;
+        request.requestedFormatId = formatId;
+        auto *worker = static_cast<RdpWorker *>(context->custom);
+        if (worker != nullptr) {
+            worker->m_requestedClipboardFormat = formatId;
+            worker->m_requestedClipboardKind = kind;
+        }
         if (context->ClientFormatDataRequest != nullptr)
             return context->ClientFormatDataRequest(context, &request);
-        break;
+        return CHANNEL_RC_OK;
+    };
+    for (UINT32 i = 0; i < formatList->numFormats; ++i) {
+        const char *name = formatList->formats[i].formatName;
+        if (name != nullptr && strcmp(name, kFileGroupDescriptorName) == 0)
+            return requestFormat(formatList->formats[i].formatId, RequestedClipboardKind::FileList);
+    }
+    for (UINT32 i = 0; i < formatList->numFormats; ++i) {
+        const UINT32 id = formatList->formats[i].formatId;
+        if (id == CF_DIB || id == CF_DIBV5)
+            return requestFormat(id, RequestedClipboardKind::Image);
+    }
+    for (UINT32 i = 0; i < formatList->numFormats; ++i) {
+        if (formatList->formats[i].formatId == CF_UNICODETEXT)
+            return requestFormat(CF_UNICODETEXT, RequestedClipboardKind::Text);
     }
     return CHANNEL_RC_OK;
 }
@@ -456,8 +860,16 @@ UINT RdpWorker::handleClipboardServerFormatDataRequest(CliprdrClientContext *con
     QByteArray encoded;
     const bool unicode = request->requestedFormatId == CF_UNICODETEXT;
     const bool ansi = request->requestedFormatId == CF_TEXT;
-    if (!text.isEmpty() && (unicode || ansi)) {
+    const bool dib = request->requestedFormatId == CF_DIB || request->requestedFormatId == CF_DIBV5;
+    const bool fileList = request->requestedFormatId == kFileGroupDescriptorFormatId;
+    if (fileList && worker != nullptr) {
+        encoded = worker->encodeLocalFileList();
+    } else if (dib && worker != nullptr) {
+        encoded = rdpclipboard::encodeDib(worker->localClipboardImage());
+    } else if (!text.isEmpty() && (unicode || ansi)) {
         encoded = unicode ? rdpclipboard::encodeUnicodeText(text) : rdpclipboard::encodeAnsiText(text);
+    }
+    if (!encoded.isEmpty()) {
         response.common.msgFlags = CB_RESPONSE_OK;
         response.common.dataLen = static_cast<UINT32>(encoded.size());
         response.requestedFormatData = reinterpret_cast<const BYTE *>(encoded.constData());
@@ -481,6 +893,18 @@ UINT RdpWorker::handleClipboardServerFormatDataResponse(CliprdrClientContext *co
         return CHANNEL_RC_OK;
     const QByteArray data(reinterpret_cast<const char *>(response->requestedFormatData),
                           static_cast<int>(response->common.dataLen));
+    if (worker->m_requestedClipboardKind == RequestedClipboardKind::FileList) {
+        if (!worker->prepareRemoteFiles(data))
+            qWarning() << "[rdpworker] cliprdr 远端文件列表解析失败";
+        return CHANNEL_RC_OK;
+    }
+    if (worker->m_requestedClipboardFormat == CF_DIB
+        || worker->m_requestedClipboardFormat == CF_DIBV5) {
+        const QImage image = rdpclipboard::decodeDib(data);
+        if (!image.isNull())
+            emit worker->clipboardImageReceived(image);
+        return CHANNEL_RC_OK;
+    }
     const QString text = rdpclipboard::decodeUnicodeText(data);
     if (!text.isEmpty())
         emit worker->clipboardTextReceived(text);

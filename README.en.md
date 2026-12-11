@@ -46,7 +46,7 @@ Once you connect to a server, the work is usually scattered across five differen
 
 - **RDP** (FreeRDP 3), **VNC** (libvncclient), **SPICE** (spice-gtk);
 - Scaling modes, keyboard/mouse grab, fullscreen, resolution adaptation;
-- RDP text clipboard (cliprdr) plus a manual “Paste local text” fallback for Wayland/older servers; file, image and HTML clipboards are not supported yet;
+- RDP clipboard (cliprdr): text, images (CF_DIB) and file lists (FileGroupDescriptorW); Wayland/older servers still have the manual “Paste local text” fallback; HTML, directory trees and very large files are not supported yet;
 - SPICE additionally supports clipboard, USB redirection and directory mapping;
 - Connection failures/disconnects are shown inside the session instead of a global dialog.
 
@@ -134,7 +134,7 @@ See [`docs/SERVER_ARCHITECTURE.md`](docs/SERVER_ARCHITECTURE.md) for the protoco
 - macOS builds are unsigned/not notarized, so first launch requires right-click → Open; in-app auto-update is not implemented, and the macOS build does not include SPICE yet;
 - The Windows installer is not Authenticode-signed and may show “Unknown publisher”; UsbDk is not bundled yet and SPICE audio is not connected yet;
 - The AI assistant requires your own API key;
-- RDP clipboard supports text only; normal Ctrl+V may not work on Windows Server 2008/Wayland—use “Paste local text” in the floating toolbar;
+- RDP clipboard supports text, images and files (directory trees and HTML are not supported yet); normal text Ctrl+V may not work on Windows Server 2008/Wayland—use “Paste local text” in the floating toolbar;
 - FIDO2/SK hardware-key authentication is still limited by the libssh agent backend; SSH agent forwarding is supported for interactive sessions (requires a local `SSH_AUTH_SOCK`, off by default, with a risk warning before connecting).
 
 ## TODO / roadmap

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QImage>
+#include <QStringList>
 #include <QList>
 #include <QMutex>
 #include <QString>
@@ -81,6 +82,12 @@ public:
     // GUI 线程调用：把本机剪贴板文本交给 worker。真正的 cliprdr 协议发送在
     // worker 线程的 flushClipboardFormats() 里做，不能在这里碰 FreeRDP。
     void queueClipboardText(const QString &text);
+    // 本机剪贴板图片（CF_DIB）。与文本互斥：新的文本会清掉图片，新的图片
+    // 会清掉文本，避免远端看到上一轮内容。
+    void queueClipboardImage(const QImage &image);
+    // 本机剪贴板文件列表（绝对路径）。清掉文本/图片，发布
+    // FileGroupDescriptorW；文件内容在远端请求时按需读取。
+    void queueClipboardFiles(const QStringList &paths);
     // 手动动作：把本机剪贴板文本当成 RDP Unicode 键盘输入直接打进远端，
     // 不经过 cliprdr。Wayland 下 QClipboard 可能读不到别的应用的剪贴板，
     // 或老服务端不请求本机剪贴板时，这条路径仍然可用。
@@ -102,6 +109,8 @@ signals:
     void cursorHidden();
     // 远端剪贴板文本，GUI 线程据此写回 QClipboard。
     void clipboardTextReceived(QString text);
+    void clipboardImageReceived(QImage image);
+    void clipboardFilesReceived(QStringList paths);
 
     // 证书指纹需要确认——只在"指纹变化"这种真正需要用户决策的情况下才会
     // 走到这一步(首次见到/没变化都在 GUI 线程那边直接判断，不会麻烦到
@@ -152,10 +161,42 @@ private:
                                                         const CLIPRDR_FORMAT_DATA_REQUEST *request);
     static UINT handleClipboardServerFormatDataResponse(CliprdrClientContext *context,
                                                          const CLIPRDR_FORMAT_DATA_RESPONSE *response);
+    static UINT handleClipboardServerFileContentsRequest(CliprdrClientContext *context,
+                                                          const CLIPRDR_FILE_CONTENTS_REQUEST *request);
+    static UINT handleClipboardServerFileContentsResponse(CliprdrClientContext *context,
+                                                           const CLIPRDR_FILE_CONTENTS_RESPONSE *response);
     void sendLocalClipboardFormats();
     void flushClipboardFormats();
     void drainPendingUnicodeText(rdpContext *context);
     QString localClipboardText() const;
+    QImage localClipboardImage() const;
+    struct LocalFile
+    {
+        QString path;
+        QString name;
+        qint64 size = 0;
+    };
+    QList<LocalFile> localClipboardFiles() const;
+    QByteArray encodeLocalFileList() const;
+    struct RemoteFile
+    {
+        QString name;
+        QString path;
+        qint64 size = 0;
+        qint64 received = 0;
+    };
+    QList<RemoteFile> m_remoteFiles;
+    int m_remoteFileIndex = -1;
+    quint32 m_nextFileStreamId = 1;
+    // streamId -> (listIndex, isSizeRequest)
+    QHash<quint32, QPair<int, bool>> m_fileStreams;
+    QString m_clipboardTempPath;
+    void sendFileContentsRequest(int index, bool sizeRequest, qint64 offset, quint32 bytes);
+    void startNextRemoteFile();
+    void finishRemoteFileDownload();
+    bool prepareRemoteFiles(const QByteArray &data);
+    bool readLocalFileChunk(int index, qint64 offset, quint32 bytes, QByteArray *data, qint64 *size) const;
+    void sendFileContentsFailure(const CLIPRDR_FILE_CONTENTS_REQUEST *request);
     static BOOL handleEndPaint(rdpContext *context);
     static BOOL handleDesktopResize(rdpContext *context);
     static DWORD handleVerifyCertificateEx(freerdp *instance, const char *host, UINT16 port,
@@ -217,5 +258,9 @@ private:
     std::atomic<bool> m_clipboardDirty{false};
     mutable QMutex m_clipboardMutex;
     QString m_localClipboardText;
+    QImage m_localClipboardImage;
+    QList<LocalFile> m_localClipboardFiles;
     UINT32 m_requestedClipboardFormat = 0;
+    enum class RequestedClipboardKind { None, Text, Image, FileList };
+    RequestedClipboardKind m_requestedClipboardKind = RequestedClipboardKind::None;
 };

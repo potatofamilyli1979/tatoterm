@@ -1,5 +1,6 @@
 // RDP cliprdr 的 CF_UNICODETEXT 编解码（不需要 RDP 服务端）。
 #include <QCoreApplication>
+#include <QImage>
 #include <cstdio>
 
 #include "rdp/rdpclipboard.h"
@@ -46,6 +47,16 @@ int main(int argc, char **argv)
     const QByteArray gbk = rdpclipboard::encodeAnsiText(QStringLiteral("中文"));
     check(gbk == QByteArray::fromHex("d6d0cec400"), QStringLiteral("CF_TEXT GBK 编码"), gbk.toHex());
 #endif
+
+    QImage image(4, 3, QImage::Format_ARGB32);
+    image.fill(QColor(0x12, 0x34, 0x56));
+    image.setPixelColor(1, 1, QColor(0xab, 0xcd, 0xef));
+    const QByteArray dib = rdpclipboard::encodeDib(image);
+    check(!dib.isEmpty(), QStringLiteral("CF_DIB 编码非空"), QString::number(dib.size()));
+    const QImage decoded = rdpclipboard::decodeDib(dib);
+    check(decoded.size() == image.size(), QStringLiteral("CF_DIB 尺寸 roundtrip"));
+    check(decoded.pixelColor(1, 1) == QColor(0xab, 0xcd, 0xef), QStringLiteral("CF_DIB 像素 roundtrip"));
+    check(rdpclipboard::decodeDib(QByteArray()).isNull(), QStringLiteral("CF_DIB 空数据返回空图"));
 
     std::printf("\n%s（失败 %d 项）\n", failures == 0 ? "全部通过" : "有失败", failures);
     return failures == 0 ? 0 : 1;

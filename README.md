@@ -68,8 +68,8 @@ TatoTerm 把这些收进一个窗口，并且尽量复用**你已经有的那条
 
 - **RDP**（FreeRDP 3）、**VNC**（libvncclient）、**SPICE**（spice-gtk）；
 - 缩放模式、键鼠抓取、全屏、分辨率适配；
-- RDP 文本剪贴板（cliprdr），以及 Wayland/老服务端下的「粘贴本机文本」手动兜底；
-  文件、图片、HTML 剪贴板尚未支持；
+- RDP 剪贴板（cliprdr）：文本、图片（CF_DIB）和文件列表（FileGroupDescriptorW）；
+  Wayland/老服务端下仍有「粘贴本机文本」手动兜底；HTML/目录树和超大片暂未支持；
 - SPICE 额外支持剪贴板、USB 重定向、目录映射；
 - 连接失败/断开在会话内提示原因，不弹全局对话框。
 
@@ -159,7 +159,7 @@ design/           UI 设计稿与设计系统
 - macOS 包未签名/未公证，首次打开需右键 →「打开」；应用内自动更新尚未实现，macOS 版暂不包含 SPICE；
 - Windows 安装器未做 Authenticode 代码签名，首次运行可能提示「未知发布者」；UsbDk 尚未随包，SPICE 音频尚未接通；
 - AI 助手需要自备 API key；
-- RDP 剪贴板只支持文本；普通 Ctrl+V 在 Windows Server 2008/Wayland 下可能不可用，请用悬浮工具栏「粘贴本机文本」；
+- RDP 剪贴板支持文本、图片和文件（目录/HTML 尚未支持）；普通文本 Ctrl+V 在 Windows Server 2008/Wayland 下可能不可用，请用悬浮工具栏「粘贴本机文本」；
 - FIDO2/SK 硬件密钥认证仍受 libssh agent 后端限制；SSH agent 转发已支持交互式会话（需本机 `SSH_AUTH_SOCK`，默认关闭，连接前提示风险）。
 
 ## TODO / 路线图

@@ -1493,13 +1493,18 @@ QMenu/QAction 使用文字标签，Qt 会自动生成可访问名称；不是每
 
 ## 24. RDP 剪贴板（2026-12-07）
 
-RDP 之前只挂了 GDI/输入通道，没有 cliprdr；这一轮补上**文本剪贴板**：
+RDP 之前只挂了 GDI/输入通道，没有 cliprdr；2026-12-11 补上**文本、图片和文件剪贴板**：
 
 - `rdpworker.cpp` 在 `FreeRDP_RedirectClipboard` 打开时挂 `cliprdr` 静态通道；
 - 在 `handlePreConnect()` 的 `freerdp_client_load_addins()` 之后取
   `CliprdrClientContext`，注册 MonitorReady / ServerFormatList /
   ServerFormatDataRequest / ServerFormatDataResponse 四个回调；
-- 只处理 `CF_UNICODETEXT`（UTF-16LE），文件/HTML/图片剪贴板还没做；
+- 文本：`CF_UNICODETEXT` / `CF_TEXT`；
+- 图片：发布/请求 `CF_DIB`，用 `QImage` 生成/解析 BMP，剥掉/补回 14 字节文件头；
+- 文件：发布 `FileGroupDescriptorW`，通过 `FILECONTENTS_SIZE` / `FILECONTENTS_RANGE`
+  处理本机→远端；远端→本机先请求 descriptor，再逐文件请求 size/range，下载到临时目录后
+  把 file URLs 写回 `QClipboard`；
+- 目录树、HTML、超大片暂不支持；
 - 本机 → 远端、远端 → 本机都按 `remotedisplay/clipboardpolicy.h` 的三态设置
   分别判断，不是总开关；
 - `RdpClient` 是 GUI 线程的门面：监听 `QClipboard::dataChanged` 把文本交给
@@ -1507,9 +1512,9 @@ RDP 之前只挂了 GDI/输入通道，没有 cliprdr；这一轮补上**文本�
   `applyingRemoteClipboard` 防止来回循环；
 - 文本编码抽到 `rdp/rdpclipboard.*`，有纯单测。
 
-**验证边界**：编解码单测通过；RDP cliprdr 的真实协议回调需要真实 RDP
-服务端（Windows 或 freerdp-shadow-x11）验证，本轮没有跑真实服务端，不宣称
-“RDP 剪贴板已验收”。
+**验证边界**：文本/DIB 编解码单测通过，Linux 构建通过；RDP cliprdr 的真实
+图片/文件传输仍需要用真实 RDP 服务端（Windows 或 freerdp-shadow-x11）验收，
+不宣称“RDP 图片/文件剪贴板已验收”。
 
 ### 手动兜底：把本机文本当键盘输入
 

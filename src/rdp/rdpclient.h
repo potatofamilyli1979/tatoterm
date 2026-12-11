@@ -67,6 +67,8 @@ private slots:
                                                        QString fingerprint, bool *outAccepted);
     void handleLocalClipboardChanged();
     void handleRemoteClipboardText(const QString &text);
+    void handleRemoteClipboardImage(const QImage &image);
+    void handleRemoteClipboardFiles(const QStringList &paths);
 
 private:
     struct Impl;

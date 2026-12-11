@@ -43,7 +43,7 @@
 3. [ ] **手机验证代替 FIDO2**：**TOTP 已支持**——SSH 的 keyboard-interactive 多轮提示会弹窗输入验证码，兼容 Google Authenticator 等手机 TOTP；**手机蓝牙触摸确认仍未做**，需要手机端配套应用和 BLE 协议，单独立项。
 4. [x] **SSH agent forwarding**：接通 `ssh_channel_request_auth_agent()` 和 `SSH_AUTH_SOCK` 双向桥接；仅交互式会话启用，默认关闭；连接前弹出风险警告，默认取消。建议只连可信主机，用完在设置里关闭。
 5. [ ] **macOS SPICE**：`TATOTERM_WITH_SPICE=ON`，补 Homebrew 依赖、打包与实机验证。
-6. [ ] **RDP 文件/图片剪贴板**：排在其它功能之后、签名/公证之前；文件通道优先，图片/HTML 后做，需处理旧版 Windows 服务端兼容。
+6. [ ] **RDP 文件/图片剪贴板**：代码已实现——CF_DIB 图片、FileGroupDescriptorW 文件列表、文件内容分块下载/上传；目录树、HTML 和超大片暂不支持，真实 RDP 服务端验收待补。
 7. [x] **Linux VNC CapsLock**：已停止转发 CapsLock；X11 的 `nativeVirtualKey()` 已按本地 Lock 状态给出大写/小写 keysym，再发 `XK_Caps_Lock` 会让远端重复切换，表现为不生效。与 Windows 分支策略统一。
 8. [ ] **macOS 应用内自动更新**：dmg 挂载、`.app` 替换、签名校验、失败回滚；放在后续版本实现。
 9. [ ] **UsbDk 随包**：Windows 安装器提供可选组件，默认不安装；用于 SPICE USB 重定向，并在安装页说明驱动用途。
@@ -52,6 +52,8 @@
 ## 进展
 
 （完成一项后在这里追加日期、提交号、验证方式。）
+
+- 2026-12-11 · **RDP 图片/文件剪贴板（代码）**：worker 发布/请求 CF_DIB，QImage↔DIB 编解码单测；文件用 FileGroupDescriptorW + FILECONTENTS_SIZE/RANGE 双向传输，远端文件写入临时目录后设置 QClipboard file URLs，本机文件按远端请求返回大小/范围。README/架构文档同步。验证：DIB 单测、Linux 构建；真实 RDP 服务端（图片/文件）待验收。
 
 - 2026-12-11 · **新建连接默认端口**：新建 SSH 默认端口 22；切换协议时按 SSH 22 / RDP 3389 / SPICE/VNC 5900 自动换默认值，只覆盖空值或上一个协议默认值，手填端口不丢；编辑连接 port=0 时按协议显示默认端口。验证：新建连接截图（SSH 端口 22）、构建。
 

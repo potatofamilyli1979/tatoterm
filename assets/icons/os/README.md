@@ -41,6 +41,11 @@ curl -o assets/icons/os/ubuntu.svg https://cdn.jsdelivr.net/npm/simple-icons@15/
 在 `assets/icons.qrc` 里登记一条、在 `slugForOsId()` 里加一行映射即可，
 不用改别的地方。
 
+本地终端的标签页图标不走 SSH 探测，直接用 `QSysInfo::productType()`：Windows
+返回 `windows`（对应 `windows.svg`，simple-icons 9 的 CC0 图标），macOS 返回
+`macos`（对应 `apple.svg`），Linux 返回发行版 ID。之前 `windows` 没映射，才会
+在 Windows 的本地终端标签上画出 Linux 企鹅。
+
 ## 为什么是单色
 
 SVG 只当**蒙版**用：`src/style/osicons.cpp` 用 `CompositionMode_SourceIn` 把

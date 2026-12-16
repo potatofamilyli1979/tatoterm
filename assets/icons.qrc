@@ -77,6 +77,9 @@
         <file alias="os/rockylinux.svg">icons/os/rockylinux.svg</file>
         <file alias="os/suse.svg">icons/os/suse.svg</file>
         <file alias="os/ubuntu.svg">icons/os/ubuntu.svg</file>
+        <!-- 本机系统图标：Windows 本地终端的标签页用（QSysInfo::productType() = "windows"）。
+             取自 simple-icons 9（CC0），跟其它发行版图标一样只当蒙版。 -->
+        <file alias="os/windows.svg">icons/os/windows.svg</file>
         <!-- 远程桌面协议图标（RDP/VNC/SPICE）——主机列表「系统」列用。跟发行版
              图标一样只当蒙版，颜色由 style/osicons.cpp 按主题填。这三个协议
              拿不到 OS（没有可执行通道，见 core/remoteidentity.h），图标表示

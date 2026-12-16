@@ -56,6 +56,7 @@ QString slugForOsId(const QString &osId)
         {QStringLiteral("freebsd"), QStringLiteral("freebsd")},
         {QStringLiteral("darwin"), QStringLiteral("apple")},
         {QStringLiteral("macos"), QStringLiteral("apple")},
+        {QStringLiteral("windows"), QStringLiteral("windows")},
         {QStringLiteral("linux"), QStringLiteral("linux")},
     };
     return slugs.value(osId.trimmed().toLower());

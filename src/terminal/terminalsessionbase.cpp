@@ -1,6 +1,7 @@
 #include "terminal/terminalsessionbase.h"
 
 #include "core/recordingstore.h"
+#include "core/terminalprompt.h"
 
 #include <QAction>
 #include <QClipboard>
@@ -19,6 +20,7 @@
 #include <QTabBar>
 #include <QTabWidget>
 #include <QLabel>
+#include <QTimer>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
@@ -39,6 +41,9 @@
 TerminalSessionBase::TerminalSessionBase(CredentialStore *credentials, QWidget *parent)
     : SessionView(parent), m_credentials(credentials)
 {
+    m_promptTimer = new QTimer(this);
+    m_promptTimer->setInterval(1200);
+    connect(m_promptTimer, &QTimer::timeout, this, &TerminalSessionBase::checkInteractivePrompt);
     buildUi();
     buildFindBar();
 
@@ -141,6 +146,22 @@ void TerminalSessionBase::buildUi()
     // 必须的，因为那个控件不认识我们的设置键。
     connect(m_term, &TermWidget::incomingData, this, [this](const QByteArray &data) {
         m_recorder.record(data);
+        // 终端字节流里没有"进程正在等输入"的事件；保留最近输出，等 1.2 秒
+        // 没有新输出时用 terminalprompt 的启发式判断是否停在确认/密码提示。
+        m_recentOutput += QString::fromUtf8(data);
+        if (m_recentOutput.size() > 4096)
+            m_recentOutput = m_recentOutput.right(4096);
+        m_promptNotified.clear();
+        if (m_promptTimer != nullptr)
+            m_promptTimer->start();
+    });
+    connect(m_term, &TermWidget::outgoingData, this, [this](const QByteArray &data) {
+        Q_UNUSED(data);
+        // 用户已经开始输入，当前提示不再"等待"，等新的输出/提示再判断。
+        if (m_promptTimer != nullptr)
+            m_promptTimer->stop();
+        m_promptNotified.clear();
+        m_recentOutput.clear();
     });
     connect(m_term, &TermWidget::titleChanged, this, &TerminalSessionBase::handleTitleChanged);
     // shell 集成（OSC 133）：命令结束的退出码原样上报，状态栏据此决定要不要
@@ -685,6 +706,35 @@ bool TerminalSessionBase::eventFilter(QObject *watched, QEvent *event)
     return SessionView::eventFilter(watched, event);
 }
 
+
+void TerminalSessionBase::checkInteractivePrompt()
+{
+    if (!QSettings().value(QStringLiteral("terminal/notifyInteractivePrompt"), true).toBool())
+        return;
+    // 只有用户看不到当前终端时才打扰：窗口不在前台、已最小化到托盘，或者
+    // 当前会话在别的 tab（isVisible() 为 false）。
+    if (isVisible() && window() != nullptr && window()->isActiveWindow())
+        return;
+    const terminalprompt::Kind kind = terminalprompt::detect(m_recentOutput);
+    if (kind == terminalprompt::Kind::None)
+        return;
+    const QString fingerprint = QString::number(static_cast<int>(kind)) + QLatin1Char(':')
+                                + m_recentOutput.right(200);
+    if (fingerprint == m_promptNotified)
+        return;
+    if (TrayIcon::instance() == nullptr)
+        return;
+    m_promptNotified = fingerprint;
+    QString kindText;
+    switch (kind) {
+    case terminalprompt::Kind::Confirmation: kindText = tr("确认提示"); break;
+    case terminalprompt::Kind::Choice: kindText = tr("选项确认"); break;
+    case terminalprompt::Kind::Password: kindText = tr("密码/验证码"); break;
+    case terminalprompt::Kind::Generic: kindText = tr("等待按键"); break;
+    case terminalprompt::Kind::None: break;
+    }
+    TrayIcon::instance()->notify(tabTitle(), tr("终端正在等待输入：%1").arg(kindText));
+}
 
 void TerminalSessionBase::notifyCommandFinished(int exitCode, qint64 elapsedMs)
 {

@@ -9,6 +9,7 @@
 
 class QLabel;
 class QLineEdit;
+class QTimer;
 class QTabWidget;
 class TermWidget;
 class AiPanel;
@@ -190,6 +191,7 @@ private:
     void setTitleInternal(const QString &title);
     void buildUi();
     void applySplitterSizes();
+    void checkInteractivePrompt();
 
     class QSplitter *m_splitter = nullptr;
     QWidget *m_sidePanel = nullptr;      // 实际是 QTabWidget（抽屉）
@@ -201,6 +203,9 @@ private:
     int m_lastExitCode = 0;
     QElapsedTimer m_commandTimer;
     bool m_commandRunning = false;
+    QTimer *m_promptTimer = nullptr;
+    QString m_recentOutput;
+    QString m_promptNotified;
     CredentialStore *m_credentials = nullptr;
     SessionRecorder m_recorder;
     bool m_recordingWarningShown = false;

@@ -183,6 +183,16 @@ SettingsTerminalPage::SettingsTerminalPage(QWidget *parent) : QWidget(parent)
         this, tr("粘贴多行前确认"), tr("超过 3 行或含换行时提示，防误粘命令"),
         confirmPasteSwitch));
 
+    auto *promptSwitch = new SettingsSwitch(this);
+    promptSwitch->setChecked(settings.value(QStringLiteral("terminal/notifyInteractivePrompt"), true).toBool());
+    connect(promptSwitch, &SettingsSwitch::toggled, this, [](bool checked) {
+        QSettings s;
+        s.setValue(QStringLiteral("terminal/notifyInteractivePrompt"), checked);
+    });
+    behaviorRows->addWidget(settingswidgets::makeSettingsRow(
+        this, tr("等待输入时通知"), tr("窗口不在前台时，识别到确认/密码/验证码提示就通知"),
+        promptSwitch));
+
     const QString savedBell = settings.value(QStringLiteral("terminal/bellMode"), QStringLiteral("visual")).toString();
     const int bellIndex =
         savedBell == QStringLiteral("off") ? 0 : (savedBell == QStringLiteral("sound") ? 2 : 1);

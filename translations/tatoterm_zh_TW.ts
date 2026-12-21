@@ -55,7 +55,7 @@
     <message>
         <location filename="../src/app/accountsyncpanel.cpp" line="109"/>
         <location filename="../src/app/accountsyncpanel.cpp" line="120"/>
-        <location filename="../src/app/accountsyncpanel.cpp" line="402"/>
+        <location filename="../src/app/accountsyncpanel.cpp" line="415"/>
         <source>检测中…</source>
         <translation>檢查中…</translation>
     </message>
@@ -76,7 +76,7 @@
     </message>
     <message>
         <location filename="../src/app/accountsyncpanel.cpp" line="139"/>
-        <location filename="../src/app/accountsyncpanel.cpp" line="508"/>
+        <location filename="../src/app/accountsyncpanel.cpp" line="521"/>
         <source>显示</source>
         <translation>顯示</translation>
     </message>
@@ -136,34 +136,44 @@
         <translation>知識庫</translation>
     </message>
     <message>
-        <location filename="../src/app/accountsyncpanel.cpp" line="316"/>
+        <location filename="../src/app/accountsyncpanel.cpp" line="311"/>
+        <source>打开账号网页</source>
+        <translation>開啟帳號網頁</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="313"/>
+        <source>在浏览器中打开服务器上的账号管理页（资料、头像、已同步设备）</source>
+        <translation>在瀏覽器中開啟伺服器上的帳號管理頁（資料、頭像、已同步裝置）</translation>
+    </message>
+    <message>
+        <location filename="../src/app/accountsyncpanel.cpp" line="329"/>
         <source>立即同步</source>
         <translation>立即同步</translation>
     </message>
     <message>
-        <location filename="../src/app/accountsyncpanel.cpp" line="329"/>
+        <location filename="../src/app/accountsyncpanel.cpp" line="342"/>
         <source>登录失败，请检查邮箱/密码</source>
         <translation>登入失敗，請檢查電子郵件/密碼</translation>
     </message>
     <message>
-        <location filename="../src/app/accountsyncpanel.cpp" line="339"/>
+        <location filename="../src/app/accountsyncpanel.cpp" line="352"/>
         <source>已连通</source>
         <translation>已連線</translation>
     </message>
     <message>
-        <location filename="../src/app/accountsyncpanel.cpp" line="339"/>
+        <location filename="../src/app/accountsyncpanel.cpp" line="352"/>
         <source>无法连接</source>
         <translation>無法連線</translation>
     </message>
     <message>
-        <location filename="../src/app/accountsyncpanel.cpp" line="349"/>
+        <location filename="../src/app/accountsyncpanel.cpp" line="362"/>
         <source>正在同步…</source>
         <translation>正在同步…</translation>
     </message>
     <message>
-        <location filename="../src/app/accountsyncpanel.cpp" line="478"/>
-        <location filename="../src/app/accountsyncpanel.cpp" line="479"/>
-        <location filename="../src/app/accountsyncpanel.cpp" line="480"/>
+        <location filename="../src/app/accountsyncpanel.cpp" line="491"/>
+        <location filename="../src/app/accountsyncpanel.cpp" line="492"/>
+        <location filename="../src/app/accountsyncpanel.cpp" line="493"/>
         <source>—</source>
         <translation>—</translation>
     </message>
@@ -176,17 +186,17 @@
         <translation type="vanished">連線 · 已全部同步</translation>
     </message>
     <message>
-        <location filename="../src/app/accountsyncpanel.cpp" line="496"/>
+        <location filename="../src/app/accountsyncpanel.cpp" line="509"/>
         <source>请输入邮箱和密码</source>
         <translation>請輸入電子郵件與密碼</translation>
     </message>
     <message>
-        <location filename="../src/app/accountsyncpanel.cpp" line="500"/>
+        <location filename="../src/app/accountsyncpanel.cpp" line="513"/>
         <source>登录中…</source>
         <translation>登入中…</translation>
     </message>
     <message>
-        <location filename="../src/app/accountsyncpanel.cpp" line="508"/>
+        <location filename="../src/app/accountsyncpanel.cpp" line="521"/>
         <source>隐藏</source>
         <translation>隱藏</translation>
     </message>
@@ -1344,64 +1354,64 @@
         <translation>本機</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="80"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="659"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="663"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="718"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="726"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="763"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="92"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="686"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="690"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="745"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="753"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="790"/>
         <source>新建连接</source>
         <translation>新增連線</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="145"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="157"/>
         <source>名称</source>
         <translation>名稱</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="158"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="173"/>
         <source>主机</source>
         <translation>主機</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="159"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="266"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="174"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="281"/>
         <source>端口</source>
         <translation>連接埠</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="165"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="180"/>
         <source>用户名</source>
         <translation>使用者名稱</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="173"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="188"/>
         <source>私钥文件</source>
         <translation>私鑰檔案</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="174"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="203"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="189"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="218"/>
         <source>密码</source>
         <translation>密碼</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="176"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="191"/>
         <source>认证方式</source>
         <translation>認證方式</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="183"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="198"/>
         <source>私钥</source>
         <translation>私鑰</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="189"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="204"/>
         <source>浏览</source>
         <translation>瀏覽…</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="204"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="219"/>
         <source>保存到系统密钥链（libsecret / Credential Manager）</source>
         <translation>儲存到系統鑰匙圈（libsecret / Credential Manager）</translation>
     </message>
@@ -1410,17 +1420,17 @@
         <translation type="vanished">系統未安裝 sshpass，儲存的密碼不會自動填入，仍需在終端機手動輸入</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="224"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="239"/>
         <source>跳板机</source>
         <translation>跳板主機</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="233"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="248"/>
         <source>不使用代理</source>
         <translation>不使用代理</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="238"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="253"/>
         <source>代理</source>
         <translation>代理</translation>
     </message>
@@ -1429,162 +1439,162 @@
         <translation type="vanished">代理與跳板機二選一。目標伺服器在境外、直連很慢或連不上時用代理；只有終端與檔案面板走代理，不影響本機其它程式。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="244"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="259"/>
         <source>目标服务器在境外、直连很慢或连不上时用代理；只有这条连接走代理，不影响本机其它程序。SSH 的代理与跳板机二选一。</source>
         <translation>目標伺服器在境外、直連很慢或連不上時用代理；只有這條連線走代理，不影響本機其它程式。SSH 的代理與跳板機二選一。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="250"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="265"/>
         <source>SPICE 只支持 HTTP 代理，且代理用户名/密码不能包含 @ : / ? # 或空格。</source>
         <translation>SPICE 只支援 HTTP 代理，且代理使用者名稱/密碼不能包含 @ : / ? # 或空格。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="265"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="280"/>
         <source>代理主机</source>
         <translation>代理主機</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="275"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="290"/>
         <source>代理用户名</source>
         <translation>代理使用者名稱</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="281"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="296"/>
         <source>留空则沿用已保存的密码</source>
         <translation>留空則沿用已儲存的密碼</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="282"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="297"/>
         <source>代理密码</source>
         <translation>代理密碼</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="283"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="298"/>
         <source>保存代理密码到系统密钥链</source>
         <translation>儲存代理密碼到系統鑰匙圈</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="319"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="334"/>
         <source>分组（可直接输入新名字）</source>
         <translation>群組（可直接輸入新名稱）</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="323"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="338"/>
         <source>空格分隔，例如 k8s gpu idc-bj</source>
         <translation>以空格分隔，例如 k8s gpu idc-bj</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="324"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="339"/>
         <source>标签</source>
         <translation>標籤</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="333"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="348"/>
         <source>登录后执行</source>
         <translation>登入後執行</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="337"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="352"/>
         <source>收藏</source>
         <translation>我的最愛</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="362"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="377"/>
         <source>取消</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="375"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="390"/>
         <source>保存</source>
         <translation>儲存</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="383"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="398"/>
         <source>保存并连接</source>
         <translation>儲存並連線</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="509"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="534"/>
         <source>不经跳板机</source>
         <translation>不使用跳板主機</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="527"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="552"/>
         <source>选择私钥文件</source>
         <translation>選擇私鑰檔案</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="536"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="769"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="561"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="796"/>
         <source>编辑连接</source>
         <translation>編輯連線</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="659"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="686"/>
         <source>请填写名称。</source>
         <translation>請填寫名稱。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="663"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="690"/>
         <source>请填写主机地址。</source>
         <translation>請填寫主機位址。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="719"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="746"/>
         <source>SPICE 只支持 HTTP 代理，请把代理改成 HTTP。</source>
         <translation>SPICE 只支援 HTTP 代理，請把代理改成 HTTP。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="727"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="754"/>
         <source>请填写代理主机和端口，或者把代理改成不使用。</source>
         <translation>請填寫代理主機和連接埠，或把代理改成不使用。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="764"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="770"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="791"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="797"/>
         <source>保存失败：%1</source>
         <translation>儲存失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="369"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="640"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="646"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="384"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="667"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="673"/>
         <source>测试连接</source>
         <translation>測試連線</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="640"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="667"/>
         <source>请先填写主机地址。</source>
         <translation>請先填寫主機位址。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="646"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="673"/>
         <source>要经代理测试，请先填写代理主机和端口。</source>
         <translation>要經代理測試，請先填寫代理主機和連接埠。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="300"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="315"/>
         <source>端口转发规则</source>
         <translation>連接埠轉送規則</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="302"/>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="493"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="317"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="518"/>
         <source>没有保存规则</source>
         <translation>沒有儲存的規則</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="305"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="320"/>
         <source>编辑规则…</source>
         <translation>編輯規則…</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="309"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="324"/>
         <source>连上这条连接时自动启动；本地监听绑定 127.0.0.1。</source>
         <translation>連上這條連線時自動啟動；本機監聽綁定 127.0.0.1。</translation>
     </message>
     <message>
-        <location filename="../src/connectionmanager/connectiondialog.cpp" line="500"/>
+        <location filename="../src/connectionmanager/connectiondialog.cpp" line="525"/>
         <source>%1 条规则：%2</source>
         <translation>%1 條規則：%2</translation>
     </message>
@@ -3620,28 +3630,33 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
         <translation>新增文件</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="46"/>
+        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="47"/>
+        <source>排序方式</source>
+        <translation>排序方式</translation>
+    </message>
+    <message>
+        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="64"/>
         <source>按修改时间</source>
         <translation>依修改時間</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="49"/>
-        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="142"/>
+        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="67"/>
+        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="160"/>
         <source>%1 篇 · 按修改时间</source>
         <translation>%1 篇 · 依修改時間</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="51"/>
+        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="69"/>
         <source>按标题</source>
         <translation>依標題</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="54"/>
+        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="72"/>
         <source>%1 篇 · 按标题</source>
         <translation>%1 篇 · 依標題</translation>
     </message>
     <message>
-        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="84"/>
+        <location filename="../src/knowledgebase/kbdoclistpanel.cpp" line="102"/>
         <source>删除文档</source>
         <translation>刪除文件</translation>
     </message>
@@ -4657,12 +4672,12 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
         <translation type="vanished">無法初始化 FreeRDP 連線內容</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpworker.cpp" line="858"/>
+        <location filename="../src/rdp/rdpworker.cpp" line="1369"/>
         <source>连接失败：%1</source>
         <translation>連線失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpworker.cpp" line="867"/>
+        <location filename="../src/rdp/rdpworker.cpp" line="1378"/>
         <source>
 （设置里把 RDP 安全层强制成了「%1」。这台服务器可能不接受，改回「自动协商」再试一次。）</source>
         <translation>
@@ -5474,117 +5489,116 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
         <translation>變更後會登出目前的登入——存取權杖由原伺服器簽發，對新伺服器無效</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="60"/>
         <source>已同步设备</source>
-        <translation>已同步裝置</translation>
+        <translation type="vanished">已同步裝置</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="66"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="61"/>
         <source>管理后台</source>
         <translation>管理後臺</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="87"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="81"/>
         <source>同步内容</source>
         <translation>同步內容</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="96"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="90"/>
         <source>连接与分组</source>
         <translation>連線與群組</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="104"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="98"/>
         <source>知识库</source>
         <translation>知識庫</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="112"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="106"/>
         <source>团队与消息</source>
         <translation>團隊與訊息</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="117"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="111"/>
         <source>密码与私钥口令</source>
         <translation>密碼與私鑰密語</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="118"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="112"/>
         <source>仅本机密钥链，永不上传</source>
         <translation>僅本機鑰匙圈，永不上傳</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="128"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="122"/>
         <source>冲突处理</source>
         <translation>衝突處理</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="137"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="131"/>
         <source>每次询问</source>
         <translation>每次詢問</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="137"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="131"/>
         <source>以云端为准</source>
         <translation>以雲端為準</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="137"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="131"/>
         <source>以本机为准</source>
         <translation>以本機為準</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="140"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="134"/>
         <source>同步冲突时</source>
         <translation>同步衝突時</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="141"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="135"/>
         <source>同步链本身不会暂停，冲突条目会在同步完成后按这里的选择处理</source>
         <translation>同步程序本身不會暫停，衝突項目會在同步完成後依這裡的選擇處理</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="157"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="151"/>
         <source>远程协助</source>
         <translation>遠端協助</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="171"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="165"/>
         <source>允许团队成员协助我</source>
         <translation>允許團隊成員協助我</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="172"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="166"/>
         <source>关闭时任何人都不能请你协助（包括已经拿到邀请链接的人）</source>
         <translation>關閉時任何人都不能請你協助（包括已經在等你回應的邀請）</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="183"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="177"/>
         <source>允许我协助其他成员</source>
         <translation>允許我協助其他成員</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="184"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="178"/>
         <source>关闭后别人也邀请不到你（服务端会在发起邀请那一刻就拒掉）</source>
         <translation>關閉後別人也邀請不到你（伺服端會在發起邀請那一刻就拒絕）</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="225"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="219"/>
         <source>地址格式不对</source>
         <translation>位址格式不對</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="226"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="220"/>
         <source>服务器地址要以 http:// 或 https:// 开头。</source>
         <translation>伺服器位址必須以 http:// 或 https:// 開頭。</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="233"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="227"/>
         <source>更换服务器</source>
         <translation>更換伺服器</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="234"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="228"/>
         <source>更换服务器地址会退出当前登录（%1）。
 本地数据不会删除，重新登录后按新服务器的内容同步。
 
@@ -5595,17 +5609,17 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
 要繼續嗎？</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="254"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="248"/>
         <source>连接与分组 · %1 台 · %2 组</source>
         <translation>連線與群組 · %1 台 · %2 個群組</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="260"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="254"/>
         <source>知识库 · %1 篇</source>
         <translation>知識庫 · %1 篇</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsaccountpage.cpp" line="264"/>
+        <location filename="../src/app/settingsaccountpage.cpp" line="258"/>
         <source>团队与消息 · %1 个团队</source>
         <translation>團隊與訊息 · %1 個團隊</translation>
     </message>
@@ -6591,22 +6605,32 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
         <translation>超過 3 行或含換行時提示，避免誤貼命令</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsterminalpage.cpp" line="190"/>
+        <location filename="../src/app/settingsterminalpage.cpp" line="193"/>
+        <source>等待输入时通知</source>
+        <translation>等待輸入時通知</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="193"/>
+        <source>窗口不在前台时，识别到确认/密码/验证码提示就通知</source>
+        <translation>視窗不在前景時，偵測到確認/密碼/驗證碼提示就通知</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsterminalpage.cpp" line="200"/>
         <source>关闭</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsterminalpage.cpp" line="190"/>
+        <location filename="../src/app/settingsterminalpage.cpp" line="200"/>
         <source>视觉</source>
         <translation>視覺</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsterminalpage.cpp" line="190"/>
+        <location filename="../src/app/settingsterminalpage.cpp" line="200"/>
         <source>声音</source>
         <translation>音效</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsterminalpage.cpp" line="196"/>
+        <location filename="../src/app/settingsterminalpage.cpp" line="206"/>
         <source>铃声</source>
         <translation>鈴聲</translation>
     </message>
@@ -8737,89 +8761,89 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
 <context>
     <name>SyncClient</name>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="366"/>
+        <location filename="../src/core/syncclient.cpp" line="367"/>
         <source>服务器返回的登录响应不完整</source>
         <translation>伺服器回傳的登入回應不完整</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="376"/>
+        <location filename="../src/core/syncclient.cpp" line="377"/>
         <source>登录成功，但保存登录状态到系统密钥链失败：%1</source>
         <translation>登入成功，但無法將登入狀態儲存到系統金鑰鏈：%1</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="434"/>
-        <location filename="../src/core/syncclient.cpp" line="563"/>
-        <location filename="../src/core/syncclient.cpp" line="691"/>
-        <location filename="../src/core/syncclient.cpp" line="716"/>
+        <location filename="../src/core/syncclient.cpp" line="435"/>
+        <location filename="../src/core/syncclient.cpp" line="564"/>
+        <location filename="../src/core/syncclient.cpp" line="692"/>
+        <location filename="../src/core/syncclient.cpp" line="717"/>
         <source>登录状态已失效，请重新登录</source>
         <translation>登入狀態已失效，請重新登入</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="569"/>
-        <location filename="../src/core/syncclient.cpp" line="597"/>
-        <location filename="../src/core/syncclient.cpp" line="692"/>
-        <location filename="../src/core/syncclient.cpp" line="717"/>
-        <location filename="../src/core/syncclient.cpp" line="909"/>
-        <location filename="../src/core/syncclient.cpp" line="1288"/>
-        <location filename="../src/core/syncclient.cpp" line="1684"/>
+        <location filename="../src/core/syncclient.cpp" line="570"/>
+        <location filename="../src/core/syncclient.cpp" line="598"/>
+        <location filename="../src/core/syncclient.cpp" line="693"/>
+        <location filename="../src/core/syncclient.cpp" line="718"/>
+        <location filename="../src/core/syncclient.cpp" line="910"/>
+        <location filename="../src/core/syncclient.cpp" line="1303"/>
+        <location filename="../src/core/syncclient.cpp" line="1699"/>
         <source>连不上服务器</source>
         <translation>連不上伺服器</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="629"/>
-        <location filename="../src/core/syncclient.cpp" line="722"/>
-        <location filename="../src/core/syncclient.cpp" line="825"/>
+        <location filename="../src/core/syncclient.cpp" line="630"/>
+        <location filename="../src/core/syncclient.cpp" line="723"/>
+        <location filename="../src/core/syncclient.cpp" line="826"/>
         <source>这台设备已在账号管理页被撤销，请重新登录</source>
         <translation>這台裝置已在帳號管理頁被撤銷，請重新登入</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="678"/>
+        <location filename="../src/core/syncclient.cpp" line="679"/>
         <source>请先登录账号</source>
         <translation>請先登入帳號</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="661"/>
+        <location filename="../src/core/syncclient.cpp" line="662"/>
         <source>这篇文档已经不可见了（可能已被删除，或你已退出对应团队）</source>
         <translation>這篇文件已經不可見了（可能已被刪除，或你已退出對應團隊）</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="546"/>
+        <location filename="../src/core/syncclient.cpp" line="547"/>
         <source>尚未登录</source>
         <translation>尚未登入</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="666"/>
-        <location filename="../src/core/syncclient.cpp" line="671"/>
+        <location filename="../src/core/syncclient.cpp" line="667"/>
+        <location filename="../src/core/syncclient.cpp" line="672"/>
         <source>会话不存在或已结束</source>
         <translation>工作階段不存在或已結束</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="1230"/>
+        <location filename="../src/core/syncclient.cpp" line="1245"/>
         <source>连接</source>
         <translation>連線</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="1468"/>
+        <location filename="../src/core/syncclient.cpp" line="1483"/>
         <source>知识库文档</source>
         <translation>知識庫文件</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="1469"/>
+        <location filename="../src/core/syncclient.cpp" line="1484"/>
         <source>%1 字</source>
         <translation>%1 字</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="1470"/>
+        <location filename="../src/core/syncclient.cpp" line="1485"/>
         <source>云端已更新</source>
         <translation>雲端已更新</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="1990"/>
+        <location filename="../src/core/syncclient.cpp" line="2005"/>
         <source>团队</source>
         <translation>團隊</translation>
     </message>
     <message>
-        <location filename="../src/core/syncclient.cpp" line="1991"/>
+        <location filename="../src/core/syncclient.cpp" line="2006"/>
         <source>%1 人</source>
         <translation>%1 人</translation>
     </message>
@@ -9185,119 +9209,144 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
 <context>
     <name>TerminalSessionBase</name>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="60"/>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="519"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="65"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="540"/>
         <source>AI 助手</source>
         <translation>AI 助理</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="173"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="194"/>
         <source>会话已结束</source>
         <translation>工作階段已結束</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="176"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="197"/>
         <source>重连</source>
         <translation>重新連線</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="180"/>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="601"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="201"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="622"/>
         <source>关闭</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="496"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="517"/>
         <source>复制	%1</source>
         <translation>複製	%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="500"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="521"/>
         <source>粘贴	%1</source>
         <translation>貼上	%1</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="511"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="532"/>
         <source>保存到知识库</source>
         <translation>儲存到知識庫</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="524"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="545"/>
         <source>让 AI 解释选中内容</source>
         <translation>讓 AI 解釋選取的內容</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="527"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="548"/>
         <source>解释这段内容，如果是报错请给出修复命令。</source>
         <translation>解釋這段內容，如果是錯誤請給出修復指令。</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="569"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="590"/>
         <source>共享给团队成员…</source>
         <translation>共享給團隊成員…</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="589"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="610"/>
         <source>在终端中查找</source>
         <translation>在終端機中尋找</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="596"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="617"/>
         <source>上一处</source>
         <translation>上一筆</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="599"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="620"/>
         <source>下一处</source>
         <translation>下一筆</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="701"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="730"/>
+        <source>确认提示</source>
+        <translation>確認提示</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="731"/>
+        <source>选项确认</source>
+        <translation>選項確認</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="732"/>
+        <source>密码/验证码</source>
+        <translation>密碼/驗證碼</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="733"/>
+        <source>等待按键</source>
+        <translation>等待按鍵</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="736"/>
+        <source>终端正在等待输入：%1</source>
+        <translation>終端正在等待輸入：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="751"/>
         <source>成功</source>
         <translation>成功</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="701"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="751"/>
         <source>失败（退出码 %1）</source>
         <translation>失敗（結束碼 %1）</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="702"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="752"/>
         <source>命令%1 · 耗时 %2 秒</source>
         <translation>指令%1 · 耗時 %2 秒</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="536"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="557"/>
         <source>命令片段</source>
         <translation>指令片段</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="551"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="572"/>
         <source>还没有片段</source>
         <translation>還沒有片段</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="554"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="575"/>
         <source>还有 %1 条…</source>
         <translation>還有 %1 條…</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="558"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="579"/>
         <source>管理命令片段…</source>
         <translation>管理指令片段…</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="719"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="769"/>
         <source>当前会话不支持在目标机上执行工具；AI 工具调用只对 SSH 会话开放。</source>
         <translation>目前工作階段不支援在目標機上執行工具；AI 工具呼叫只對 SSH 工作階段開放。</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="737"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="787"/>
         <source>开始录制会话</source>
         <translation>開始錄製會話</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="738"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="788"/>
         <source>录制会保存终端输出（包括命令回显），可能包含敏感信息。
 密码输入不会回显，但屏幕上出现的其他密钥/令牌会被录下来。
 
@@ -9307,17 +9356,17 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
 檔案存在本機，權限 0600。繼續嗎？</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="766"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="816"/>
         <source>录制失败</source>
         <translation>錄製失敗</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="781"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="831"/>
         <source>录制已保存</source>
         <translation>錄製已儲存</translation>
     </message>
     <message>
-        <location filename="../src/terminal/terminalsessionbase.cpp" line="782"/>
+        <location filename="../src/terminal/terminalsessionbase.cpp" line="832"/>
         <source>文件：%1
 
 这是 asciinema 兼容的 .cast 文件，可在录制列表里导出审计 JSON。</source>

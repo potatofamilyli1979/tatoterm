@@ -197,6 +197,8 @@ add_executable(tatoterm
     src/core/truststore.cpp
     src/core/translator.h
     src/core/translator.cpp
+    src/core/terminalprompt.h
+    src/core/terminalprompt.cpp
     src/terminal/terminalsessionbase.h
     src/terminal/terminalsessionbase.cpp
     src/terminal/terminalfontsettings.h

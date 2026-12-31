@@ -4692,12 +4692,12 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
         <translation type="vanished">無法初始化 FreeRDP 連線內容</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpworker.cpp" line="1369"/>
+        <location filename="../src/rdp/rdpworker.cpp" line="1377"/>
         <source>连接失败：%1</source>
         <translation>連線失敗：%1</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpworker.cpp" line="1378"/>
+        <location filename="../src/rdp/rdpworker.cpp" line="1386"/>
         <source>
 （设置里把 RDP 安全层强制成了「%1」。这台服务器可能不接受，改回「自动协商」再试一次。）</source>
         <translation>
@@ -6183,8 +6183,12 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="165"/>
+        <source>对应 FreeRDP 的 /fonts（AllowFontSmoothing）：允许服务端使用 ClearType；远端 Windows 也需启用字体平滑/ ClearType；下次连接生效</source>
+        <translation>對應 FreeRDP 的 /fonts（AllowFontSmoothing）：允許伺服器使用 ClearType；遠端 Windows 也需啟用字型平滑/ClearType；下次連線生效</translation>
+    </message>
+    <message>
         <source>对应 FreeRDP 的 /fonts（AllowFontSmoothing）：允许服务端使用 ClearType；下次连接生效</source>
-        <translation>對應 FreeRDP 的 /fonts（AllowFontSmoothing）：允許伺服器使用 ClearType；下次連線生效</translation>
+        <translation type="vanished">對應 FreeRDP 的 /fonts（AllowFontSmoothing）：允許伺服器使用 ClearType；下次連線生效</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="171"/>

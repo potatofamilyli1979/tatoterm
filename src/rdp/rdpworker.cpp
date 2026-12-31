@@ -178,6 +178,14 @@ void RdpWorker::applyUserSettings(freerdp *instance, rdpSettings *settings)
     freerdp_settings_set_bool(
         settings, FreeRDP_AllowDesktopComposition,
         prefs.value(QStringLiteral("remoteDesktop/rdpDesktopComposition"), false).toBool());
+    // PerformanceFlags 会在 info.c 发 Client Info 时由 AllowFontSmoothing 等
+    // 布尔位重新生成；先算一次并记录，方便确认这个选项有没有真的进连接。
+    freerdp_performance_flags_make(settings);
+    qInfo() << "[rdpworker] RDP 字体平滑 AllowFontSmoothing="
+            << freerdp_settings_get_bool(settings, FreeRDP_AllowFontSmoothing)
+            << "PerformanceFlags=0x" + QString::number(
+                   freerdp_settings_get_uint32(settings, FreeRDP_PerformanceFlags), 16)
+            << "network=" << network;
 
     // ── 图形管线（GFX）──
     // 原来这里硬编码 SupportGraphicsPipeline=FALSE，服务端退回传统

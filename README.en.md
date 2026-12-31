@@ -46,7 +46,7 @@ Once you connect to a server, the work is usually scattered across five differen
 ### Remote desktop
 
 - **RDP** (FreeRDP 3), **VNC** (libvncclient), **SPICE** (spice-gtk);
-- Scaling modes, keyboard/mouse grab, fullscreen, resolution adaptation; the RDP floating toolbar can switch between “Original aspect” (keep aspect ratio, letterbox if needed) and “Stretch” (fill the window, possibly distorting); RDP font smoothing is on by default and can be disabled in Settings;
+- Scaling modes, keyboard/mouse grab, fullscreen, resolution adaptation; the RDP floating toolbar can switch between “Original aspect” (keep aspect ratio, letterbox if needed) and “Stretch” (fill the window, possibly distorting); RDP font smoothing is on by default and can be disabled in Settings (remote Windows must also enable ClearType/font smoothing);
 - RDP clipboard (cliprdr): text, images (CF_DIB) and file lists (FileGroupDescriptorW); Wayland/older servers still have the manual “Paste local text” fallback; HTML, directory trees and very large files are not supported yet;
 - SPICE additionally supports clipboard, USB redirection and directory mapping;
 - Connection failures/disconnects are shown inside the session instead of a global dialog.

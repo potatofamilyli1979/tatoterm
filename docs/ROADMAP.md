@@ -53,6 +53,8 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-31 · **RDP 缩放平滑**：画面被放大/保持比例时启用 `QPainter::SmoothPixmapTransform`，避免 2x HiDPI 下最近邻硬边；真正 1:1 清晰仍需分辨率选「物理分辨率」。
+
 - 2026-12-31 · **RDP 字体平滑默认开启**：`rdpFontSmoothing` 在 worker 和设置页的默认值从 false 改为 true（FreeRDP 的 `AllowFontSmoothing`，对应 `/fonts`）；已显式关闭的用户仍保留关闭。README 同步。验证：Linux 构建。
 
 - 2026-12-31 · **RDP 缩放模式工具栏切换**：RDP 悬浮工具栏新增「原始比例」（KeepAspect）和「拉伸」（Stretch）两个互斥按钮，选中态跟随当前 `RemoteDisplayView::scaleMode()`；切换写入 `remoteDesktop/scaleMode`，下次会话沿用。设置页的「默认缩放」仍决定初始值。验证：Linux 构建；真实 RDP 画面待用户验收。

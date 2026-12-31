@@ -308,6 +308,11 @@ void RemoteDisplayView::paintEvent(QPaintEvent * /*event*/)
         const QRect target = frameRect();
         if (target != rect())
             painter.fillRect(rect(), Qt::black); // 留黑边/裁切模式下露出来的部分
+        // 「保持比例」或窗口大于远端分辨率时会缩放 framebuffer；Qt 默认不做
+        // 平滑缩放，2x HiDPI 下文字会呈块状。开平滑至少避免最近邻的硬边，
+        // 但真正清晰仍要 1:1 物理分辨率（见设置页的分辨率选项）。
+        if (target.size() != m_frame.size())
+            painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
         painter.drawImage(target, m_frame);
     }
 

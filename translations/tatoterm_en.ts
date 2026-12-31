@@ -4603,84 +4603,84 @@ The body and attachments will be deleted too, and this cannot be undone. If the 
 <context>
     <name>RdpSession</name>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="79"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="95"/>
         <source>Ctrl+Alt+Del</source>
         <translation>Ctrl+Alt+Del</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="80"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="96"/>
         <source>发送 Ctrl+Alt+Del（快捷键 Ctrl+Alt+End）</source>
         <translation>Send Ctrl+Alt+Del (shortcut Ctrl+Alt+End)</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="88"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="104"/>
         <source>原始比例</source>
         <translation>Original aspect</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="90"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="106"/>
         <source>按远端原始宽高比缩放，剩余区域留黑边</source>
         <translation>Scale using the remote aspect ratio and leave black bars as needed</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="91"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="107"/>
         <source>拉伸</source>
         <translation>Stretch</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="93"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="109"/>
         <source>拉伸铺满窗口（宽高比不一致时会变形）</source>
         <translation>Stretch to fill the window (may distort when aspect ratios differ)</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="260"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="315"/>
         <source>连接已断开</source>
         <translation>Disconnected</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="428"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="483"/>
         <source>主机指纹已变化</source>
         <translation>Host fingerprint changed</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="429"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="484"/>
         <source>“%1:%2”的证书指纹跟之前记录的不一样，可能是主机重装了系统，也可能存在中间人攻击。</source>
         <translation>The certificate fingerprint of “%1:%2” differs from the one recorded earlier. The host may have been reinstalled, or there may be a man-in-the-middle attack.</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="432"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="487"/>
         <source>旧指纹：%1
 新指纹：%2</source>
         <translation>Old fingerprint: %1
 New fingerprint: %2</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="433"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="488"/>
         <source>拒绝</source>
         <translation>Reject</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="434"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="489"/>
         <source>接受并更新</source>
         <translation>Accept and update</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="443"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="498"/>
         <source>确认信任新指纹</source>
         <translation>Confirm trusting the new fingerprint</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="444"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="499"/>
         <source>确定要信任这个新指纹并继续连接吗？这次决定会被记录到本地审计日志。</source>
         <translation>Trust this new fingerprint and continue connecting? This decision will be recorded in the local audit log.</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="114"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="130"/>
         <source>粘贴本机文本</source>
         <translation>Paste local text</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="115"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="131"/>
         <source>把本机剪贴板文本作为键盘输入发送到远端（Wayland 下用这个）</source>
         <translation>Send local clipboard text as keyboard input to the remote (use this on Wayland)</translation>
     </message>
@@ -6188,8 +6188,12 @@ Continue?</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="281"/>
+        <source>本机开了 HiDPI 缩放时（比如 200%）选“跟随本机”，远程文字才是正常大小；选“物理分辨率”则 1:1 更清晰但字偏小。初始和窗口缩放/全屏都跟随 RDP 显示区域尺寸；Win8.1+ 可动态改分辨率，Win7 不支持 DPI 缩放和动态分辨率，会自动重连换尺寸。下次连接生效。</source>
+        <translation>When HiDPI scaling is enabled locally (e.g. 200%), choose “Follow local” so remote text is at normal size; “Physical resolution” is sharper at 1:1 but text is smaller. The initial size and all window resizing/fullscreen follow the RDP display area; Windows 8.1+ can resize dynamically, while Windows 7 does not support DPI scaling or dynamic resolution and automatically reconnects with the new size. Takes effect on the next connection.</translation>
+    </message>
+    <message>
         <source>本机开了 HiDPI 缩放时（比如 200%）选“跟随本机”，远程文字才是正常大小；选“物理分辨率”则 1:1 更清晰但字偏小。窗口缩放/全屏会跟随当前窗口尺寸；Win8.1+ 可动态改分辨率，Win7 不支持 DPI 缩放和动态分辨率，会自动重连换尺寸。下次连接生效。</source>
-        <translation>When HiDPI scaling is enabled locally (e.g. 200%), choose “Follow local” so remote text is at normal size; “Physical resolution” is sharper at 1:1 but text is smaller. Window resizing/fullscreen follows the current window size; Windows 8.1+ can resize dynamically, while Windows 7 does not support DPI scaling or dynamic resolution and automatically reconnects with the new size. Takes effect on the next connection.</translation>
+        <translation type="vanished">When HiDPI scaling is enabled locally (e.g. 200%), choose “Follow local” so remote text is at normal size; “Physical resolution” is sharper at 1:1 but text is smaller. Window resizing/fullscreen follows the current window size; Windows 8.1+ can resize dynamically, while Windows 7 does not support DPI scaling or dynamic resolution and automatically reconnects with the new size. Takes effect on the next connection.</translation>
     </message>
     <message>
         <source>对应 FreeRDP 的 /fonts（AllowFontSmoothing）：允许服务端使用 ClearType；下次连接生效</source>

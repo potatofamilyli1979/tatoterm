@@ -7,6 +7,7 @@
 
 class QScreen;
 class QTimer;
+class QEvent;
 class RdpClient;
 class RdpView;
 class FloatingToolbar;
@@ -54,6 +55,9 @@ public:
     bool supportsCtrlAltDelete() const override { return true; }
     bool supportsBackgroundKeepAlive() const override { return false; }
 
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
 private slots:
     void handleConnected(int width, int height);
     void handleDisconnected();
@@ -68,6 +72,9 @@ private slots:
 
 private:
     void setState(ConnectionState state);
+    // 等显示区域（m_view）真正有了尺寸之后再发起首次连接：初始桌面尺寸取
+    // 显示区域而不是整块屏幕。窗口一直没显示时 500ms 后兜底按屏幕尺寸连。
+    void maybeStartInitialConnect();
     // desktopSizeOverride 非空时用于"服务端不支持动态分辨率"的自动重连：
     // 直接把新窗口尺寸当初始桌面尺寸重连，绕过设置里的静态尺寸。
     void startConnect(const QString &password, const QSize &desktopSizeOverride = QSize());
@@ -90,13 +97,16 @@ private:
     QString m_title;
     QTimer *m_resolutionTimer = nullptr;
     QTimer *m_reconnectTimer = nullptr;
+    QTimer *m_connectDelayTimer = nullptr;
     QSize m_pendingReconnectSize;
     // 上一次请求/应用成功的远端桌面尺寸，用来避免重复请求和判断"是否真的
     // 需要为换分辨率重连"。
     QSize m_lastDesktopSize;
-    // 自动重连时复用（密钥链只在首次连接时异步读取一次）；主动断开/销毁时
-    // 随对象一起释放。
-    QString m_reconnectPassword;
+    // 首次连接/自动重连复用（密钥链只在首次连接时异步读取一次）；主动断开/
+    // 销毁时随对象一起释放。
+    QString m_sessionPassword;
+    bool m_passwordReady = false;
+    bool m_initialConnectStarted = false;
     bool m_reconnecting = false;
     bool m_screenChangeConnected = false;
     // 握手/证书回调里能拿到的远端标识（见 core/remoteidentity.h）。RDP 到

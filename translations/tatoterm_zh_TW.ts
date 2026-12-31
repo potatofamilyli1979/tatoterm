@@ -4603,84 +4603,84 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
 <context>
     <name>RdpSession</name>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="79"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="95"/>
         <source>Ctrl+Alt+Del</source>
         <translation>Ctrl+Alt+Del</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="80"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="96"/>
         <source>发送 Ctrl+Alt+Del（快捷键 Ctrl+Alt+End）</source>
         <translation>傳送 Ctrl+Alt+Del（快速鍵 Ctrl+Alt+End）</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="88"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="104"/>
         <source>原始比例</source>
         <translation>原始比例</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="90"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="106"/>
         <source>按远端原始宽高比缩放，剩余区域留黑边</source>
         <translation>按遠端原始寬高比縮放，剩餘區域留黑邊</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="91"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="107"/>
         <source>拉伸</source>
         <translation>拉伸</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="93"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="109"/>
         <source>拉伸铺满窗口（宽高比不一致时会变形）</source>
         <translation>拉伸填滿視窗（寬高比不一致時會變形）</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="260"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="315"/>
         <source>连接已断开</source>
         <translation>連線已中斷</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="428"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="483"/>
         <source>主机指纹已变化</source>
         <translation>主機指紋已變更</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="429"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="484"/>
         <source>“%1:%2”的证书指纹跟之前记录的不一样，可能是主机重装了系统，也可能存在中间人攻击。</source>
         <translation>「%1:%2」的憑證指紋跟之前記錄的不一樣，可能是主機重裝了系統，也可能存在中間人攻擊。</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="432"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="487"/>
         <source>旧指纹：%1
 新指纹：%2</source>
         <translation>舊指紋：%1
 新指紋：%2</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="433"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="488"/>
         <source>拒绝</source>
         <translation>拒絕</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="434"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="489"/>
         <source>接受并更新</source>
         <translation>接受並更新</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="443"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="498"/>
         <source>确认信任新指纹</source>
         <translation>確認信任新指紋</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="444"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="499"/>
         <source>确定要信任这个新指纹并继续连接吗？这次决定会被记录到本地审计日志。</source>
         <translation>確定要信任這個新指紋並繼續連線嗎？這次決定會被記錄到本機稽核日誌。</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="114"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="130"/>
         <source>粘贴本机文本</source>
         <translation>貼上本機文字</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="115"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="131"/>
         <source>把本机剪贴板文本作为键盘输入发送到远端（Wayland 下用这个）</source>
         <translation>把本機剪貼簿文字作為鍵盤輸入傳送到遠端（Wayland 下用這個）</translation>
     </message>
@@ -6188,8 +6188,12 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="281"/>
+        <source>本机开了 HiDPI 缩放时（比如 200%）选“跟随本机”，远程文字才是正常大小；选“物理分辨率”则 1:1 更清晰但字偏小。初始和窗口缩放/全屏都跟随 RDP 显示区域尺寸；Win8.1+ 可动态改分辨率，Win7 不支持 DPI 缩放和动态分辨率，会自动重连换尺寸。下次连接生效。</source>
+        <translation>本機開了 HiDPI 縮放時（例如 200%）選「跟隨本機」，遠端文字才是正常大小；選「實體解析度」則 1:1 更清晰但字偏小。初始與視窗縮放/全螢幕都跟隨 RDP 顯示區域尺寸；Win8.1+ 可動態改解析度，Win7 不支援 DPI 縮放與動態解析度，會自動重新連線換尺寸。下次連線生效。</translation>
+    </message>
+    <message>
         <source>本机开了 HiDPI 缩放时（比如 200%）选“跟随本机”，远程文字才是正常大小；选“物理分辨率”则 1:1 更清晰但字偏小。窗口缩放/全屏会跟随当前窗口尺寸；Win8.1+ 可动态改分辨率，Win7 不支持 DPI 缩放和动态分辨率，会自动重连换尺寸。下次连接生效。</source>
-        <translation>本機開了 HiDPI 縮放時（例如 200%）選「跟隨本機」，遠端文字才是正常大小；選「實體解析度」則 1:1 更清晰但字偏小。視窗縮放/全螢幕會跟隨目前視窗尺寸；Win8.1+ 可動態改解析度，Win7 不支援 DPI 縮放與動態解析度，會自動重新連線換尺寸。下次連線生效。</translation>
+        <translation type="vanished">本機開了 HiDPI 縮放時（例如 200%）選「跟隨本機」，遠端文字才是正常大小；選「實體解析度」則 1:1 更清晰但字偏小。視窗縮放/全螢幕會跟隨目前視窗尺寸；Win8.1+ 可動態改解析度，Win7 不支援 DPI 縮放與動態解析度，會自動重新連線換尺寸。下次連線生效。</translation>
     </message>
     <message>
         <source>对应 FreeRDP 的 /fonts（AllowFontSmoothing）：允许服务端使用 ClearType；下次连接生效</source>

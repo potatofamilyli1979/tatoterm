@@ -279,7 +279,7 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     // 这一项要解释的取舍比其它几项多，宁可空一格也不要挤。
     auto *rdpResolutionHint = new QLabel(
         tr("本机开了 HiDPI 缩放时（比如 200%）选“跟随本机”，远程文字才是正常大小；"
-           "选“物理分辨率”则 1:1 更清晰但字偏小。窗口缩放/全屏会跟随当前窗口尺寸；"
+           "选“物理分辨率”则 1:1 更清晰但字偏小。初始和窗口缩放/全屏都跟随 RDP 显示区域尺寸；"
            "Win8.1+ 可动态改分辨率，Win7 不支持 DPI 缩放和动态分辨率，会自动重连换尺寸。"
            "下次连接生效。"),
         this);

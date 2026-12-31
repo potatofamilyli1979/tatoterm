@@ -1710,7 +1710,10 @@ void SessionWindow::enterFullscreenSession()
     m_topBar->hide();
     // 状态栏跟 TopBar 一起藏起来，理由一样：真全屏要求画面铺满整个屏幕，
     // 底下露一条状态栏就不是"真"全屏了。
-    m_statusBar->hide();
+    // 用 setFullscreen() 而不是裸 hide()：全屏期间状态变化仍会走到
+    // SessionStatusBar::setSessionInfo()，那里原来会 show() 把状态栏重新
+    // 显示出来（RDP 在 Win7 上全屏自动重连时实测会这样）。
+    m_statusBar->setFullscreen(true);
     // 真全屏时画面要铺满整个屏幕——之前留给阴影/拖拽缩放抓取区的那圈透明
     // 边距在这个状态下没有意义，收掉(退出时恢复)，不然远程画面四周会露出
     // 一圈桌面背景。
@@ -1734,6 +1737,7 @@ void SessionWindow::exitFullscreenSession()
     // 退出全屏的这个 tab 一定是个会话 tab(连接 tab 不会进全屏)，状态栏
     // 应该已经有内容、只是被 enterFullscreenSession() hide() 掉了，重新
     // show() 出来就行，不用重新 setSessionInfo()。
+    m_statusBar->setFullscreen(false);
     m_statusBar->show();
 }
 

@@ -112,6 +112,17 @@ int main(int argc, char **argv)
     }
     check(enabled, QStringLiteral("连接恢复后左侧动作按钮恢复"));
 
+    // 全屏时状态栏必须保持隐藏：RDP 自动重连会让状态变化继续调用
+    // setSessionInfo()，不能让它把状态栏重新 show() 出来。
+    bar.setSessionInfo(QStringLiteral("rdp"), QStringLiteral("host"), ConnectionState::Connected);
+    check(bar.isVisible(), QStringLiteral("非全屏时状态更新会显示状态栏"));
+    bar.setFullscreen(true);
+    bar.setSessionInfo(QStringLiteral("rdp"), QStringLiteral("host"), ConnectionState::Connecting);
+    check(!bar.isVisible(), QStringLiteral("全屏时状态更新不会重新显示状态栏"));
+    bar.setFullscreen(false);
+    bar.setSessionInfo(QStringLiteral("rdp"), QStringLiteral("host"), ConnectionState::Connected);
+    check(bar.isVisible(), QStringLiteral("退出全屏后状态栏可恢复显示"));
+
     TermWidget term;
     check(!term.accessibleName().isEmpty() && term.accessibleName().contains(QStringLiteral("终端")),
           QStringLiteral("终端有 accessibleName"), term.accessibleName());

@@ -31,6 +31,10 @@ public:
     void clear();
     // 切到某个会话 tab / 这个会话状态变化时调用。
     void setSessionInfo(const QString &protocolCode, const QString &target, ConnectionState state);
+    // 会话窗口进入/退出全屏。全屏时状态栏必须保持隐藏——状态变化仍会调
+    // setSessionInfo()，那里原来会 show() 把自己重新露出来（RDP 自动重连
+    // 触发状态变化时用户实测过）。退出全屏后的显示由 SessionWindow 决定。
+    void setFullscreen(bool fullscreen);
     // 键鼠抓取状态变化——只有远程桌面协议的会话会触发，本地终端/SSH 永远
     // 不会调用，一直保持隐藏。supportsCtrlAltDelete 决定提示文字要不要带
     // 上"Ctrl+Alt+End 发送 Ctrl+Alt+Del"这半句(只有 RDP/SPICE 真的支持，
@@ -104,4 +108,5 @@ private:
     QToolButton *m_transferCancel = nullptr;
     QLabel *m_captureHint = nullptr;
     QLabel *m_infoLabel = nullptr;
+    bool m_fullscreen = false;
 };

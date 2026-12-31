@@ -183,9 +183,19 @@ void SessionStatusBar::setSessionActionsEnabled(bool enabled)
 
 void SessionStatusBar::setSessionInfo(const QString &protocolCode, const QString &target, ConnectionState state)
 {
-    show();
+    // 全屏时不能用状态更新把整条状态栏重新露出来；文字照常更新，退出全屏
+    // 后由 SessionWindow 决定是否显示。
+    if (!m_fullscreen)
+        show();
     m_infoLabel->setText(QStringLiteral("%1 · %2 · %3")
                               .arg(protocolCode.toUpper(), target, connectionStateLabel(state)));
+}
+
+void SessionStatusBar::setFullscreen(bool fullscreen)
+{
+    m_fullscreen = fullscreen;
+    if (fullscreen)
+        hide();
 }
 
 void SessionStatusBar::setSidePanelToggle(bool available, bool checked)

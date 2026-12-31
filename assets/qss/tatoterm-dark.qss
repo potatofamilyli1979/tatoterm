@@ -68,6 +68,7 @@ QPushButton[variant="primary"] { background: #5980a6; border-color: #5980a6; col
 QPushButton[variant="primary"]:hover { background: #749dc4; border-color: #749dc4; }
 QPushButton[variant="primary"]:pressed { background: #597ea3; border-color: #597ea3; }
 QPushButton[variant="ghost"]:hover { background: rgba(148, 188, 227, 0.12); }
+QPushButton[variant="ghost"]:checked { background: rgba(148, 188, 227, 0.22); color: #f2f2f3; }
 QPushButton[variant="danger"] { color: #94bce3; }
 
 QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QComboBox {

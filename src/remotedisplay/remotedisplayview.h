@@ -119,6 +119,7 @@ public slots:
     void hideEndedBar();
 
 signals:
+    void scaleModeChanged(ScaleMode mode);
     void captureChanged(bool captured);
     // 提示条上两个按钮。会话(SpiceSession/VncSession/RdpSession)转发成
     // SessionView::reconnectRequested/closeRequested，重连由 SessionWindow 用

@@ -86,6 +86,7 @@ void RemoteDisplayView::setScaleMode(ScaleMode mode)
         return;
     m_scaleMode = mode;
     update();
+    emit scaleModeChanged(mode);
 }
 
 void RemoteDisplayView::setRenderingPaused(bool paused)

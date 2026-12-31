@@ -52,6 +52,10 @@ QPushButton[variant="ghost"] {
     color: #ffffff;
     border: 1px solid #ffffff;
 }
+QPushButton[variant="ghost"]:checked {
+    background-color: #ffffff;
+    color: #000000;
+}
 
 QToolButton {
     background-color: #000000;

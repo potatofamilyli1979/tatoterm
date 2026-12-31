@@ -53,6 +53,8 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-31 · **RDP 缩放模式工具栏切换**：RDP 悬浮工具栏新增「原始比例」（KeepAspect）和「拉伸」（Stretch）两个互斥按钮，选中态跟随当前 `RemoteDisplayView::scaleMode()`；切换写入 `remoteDesktop/scaleMode`，下次会话沿用。设置页的「默认缩放」仍决定初始值。验证：Linux 构建；真实 RDP 画面待用户验收。
+
 - 2026-12-21 · **终端等待输入通知**：`TerminalSessionBase` 保留最近终端输出，1.2 秒静默后调用 `core/terminalprompt` 启发式识别 apt/dpkg 选项、确认、sudo 密码、验证码、按任意键等提示；窗口不在前台/当前 tab 不可见时通过系统托盘通知，同一提示只通知一次，用户输入后清除。SSH 会话走同一条字节流路径，同样适用（无法确知远端进程状态，可能漏报非标准提示）。设置 › 终端新增开关。验证：`terminal_prompt.cpp` 单测、Linux 构建；真实通知待用户验收。
 
 - 2026-12-11 · **RDP 文件剪贴板修复 + TODO 状态校正（0.9.8）**：远端复制文件到本地不生效的根因是文件剪贴板能力协商不完整——客户端没发 `CB_TEMP_DIRECTORY`；服务端宣告 `CB_FILECLIP_NO_FILE_PATHS`/`CB_HUGE_FILE_SUPPORT_ENABLED` 后客户端没回确认，服务端因此只转发 shell 格式、不发 `FileGroupDescriptorW`。修复后实机验证远端复制文件可粘贴到本地。README/路线图把「RDP 文件/图片剪贴板」「手机验证代替 FIDO2」标为完成，删除蓝牙触摸确认条目（不做）。

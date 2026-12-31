@@ -68,7 +68,7 @@ TatoTerm 把这些收进一个窗口，并且尽量复用**你已经有的那条
 ### 远程桌面
 
 - **RDP**（FreeRDP 3）、**VNC**（libvncclient）、**SPICE**（spice-gtk）；
-- 缩放模式、键鼠抓取、全屏、分辨率适配；
+- 缩放模式、键鼠抓取、全屏、分辨率适配；RDP 悬浮工具栏可在「原始比例」（保持宽高比、必要时留黑边）和「拉伸」（铺满窗口、可能变形）之间切换；
 - RDP 剪贴板（cliprdr）：文本、图片（CF_DIB）和文件列表（FileGroupDescriptorW）；
   Wayland/老服务端下仍有「粘贴本机文本」手动兜底；HTML/目录树和超大片暂未支持；
 - SPICE 额外支持剪贴板、USB 重定向、目录映射；

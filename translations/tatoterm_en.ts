@@ -4603,64 +4603,84 @@ The body and attachments will be deleted too, and this cannot be undone. If the 
 <context>
     <name>RdpSession</name>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="51"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="52"/>
         <source>Ctrl+Alt+Del</source>
         <translation>Ctrl+Alt+Del</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="52"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="53"/>
         <source>发送 Ctrl+Alt+Del（快捷键 Ctrl+Alt+End）</source>
         <translation>Send Ctrl+Alt+Del (shortcut Ctrl+Alt+End)</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="168"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="61"/>
+        <source>原始比例</source>
+        <translation>Original aspect</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="63"/>
+        <source>按远端原始宽高比缩放，剩余区域留黑边</source>
+        <translation>Scale using the remote aspect ratio and leave black bars as needed</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="64"/>
+        <source>拉伸</source>
+        <translation>Stretch</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="66"/>
+        <source>拉伸铺满窗口（宽高比不一致时会变形）</source>
+        <translation>Stretch to fill the window (may distort when aspect ratios differ)</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="198"/>
         <source>连接已断开</source>
         <translation>Disconnected</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="247"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="277"/>
         <source>主机指纹已变化</source>
         <translation>Host fingerprint changed</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="248"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="278"/>
         <source>“%1:%2”的证书指纹跟之前记录的不一样，可能是主机重装了系统，也可能存在中间人攻击。</source>
         <translation>The certificate fingerprint of “%1:%2” differs from the one recorded earlier. The host may have been reinstalled, or there may be a man-in-the-middle attack.</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="251"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="281"/>
         <source>旧指纹：%1
 新指纹：%2</source>
         <translation>Old fingerprint: %1
 New fingerprint: %2</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="252"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="282"/>
         <source>拒绝</source>
         <translation>Reject</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="253"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="283"/>
         <source>接受并更新</source>
         <translation>Accept and update</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="262"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="292"/>
         <source>确认信任新指纹</source>
         <translation>Confirm trusting the new fingerprint</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="263"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="293"/>
         <source>确定要信任这个新指纹并继续连接吗？这次决定会被记录到本地审计日志。</source>
         <translation>Trust this new fingerprint and continue connecting? This decision will be recorded in the local audit log.</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="57"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="87"/>
         <source>粘贴本机文本</source>
         <translation>Paste local text</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="58"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="88"/>
         <source>把本机剪贴板文本作为键盘输入发送到远端（Wayland 下用这个）</source>
         <translation>Send local clipboard text as keyboard input to the remote (use this on Wayland)</translation>
     </message>

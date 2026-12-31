@@ -4603,64 +4603,84 @@ macOS 預設不會建立這個檔案；你可以在終端機執行 `mkdir -p ~/.
 <context>
     <name>RdpSession</name>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="51"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="52"/>
         <source>Ctrl+Alt+Del</source>
         <translation>Ctrl+Alt+Del</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="52"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="53"/>
         <source>发送 Ctrl+Alt+Del（快捷键 Ctrl+Alt+End）</source>
         <translation>傳送 Ctrl+Alt+Del（快速鍵 Ctrl+Alt+End）</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="168"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="61"/>
+        <source>原始比例</source>
+        <translation>原始比例</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="63"/>
+        <source>按远端原始宽高比缩放，剩余区域留黑边</source>
+        <translation>按遠端原始寬高比縮放，剩餘區域留黑邊</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="64"/>
+        <source>拉伸</source>
+        <translation>拉伸</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="66"/>
+        <source>拉伸铺满窗口（宽高比不一致时会变形）</source>
+        <translation>拉伸填滿視窗（寬高比不一致時會變形）</translation>
+    </message>
+    <message>
+        <location filename="../src/rdp/rdpsession.cpp" line="198"/>
         <source>连接已断开</source>
         <translation>連線已中斷</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="247"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="277"/>
         <source>主机指纹已变化</source>
         <translation>主機指紋已變更</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="248"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="278"/>
         <source>“%1:%2”的证书指纹跟之前记录的不一样，可能是主机重装了系统，也可能存在中间人攻击。</source>
         <translation>「%1:%2」的憑證指紋跟之前記錄的不一樣，可能是主機重裝了系統，也可能存在中間人攻擊。</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="251"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="281"/>
         <source>旧指纹：%1
 新指纹：%2</source>
         <translation>舊指紋：%1
 新指紋：%2</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="252"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="282"/>
         <source>拒绝</source>
         <translation>拒絕</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="253"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="283"/>
         <source>接受并更新</source>
         <translation>接受並更新</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="262"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="292"/>
         <source>确认信任新指纹</source>
         <translation>確認信任新指紋</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="263"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="293"/>
         <source>确定要信任这个新指纹并继续连接吗？这次决定会被记录到本地审计日志。</source>
         <translation>確定要信任這個新指紋並繼續連線嗎？這次決定會被記錄到本機稽核日誌。</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="57"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="87"/>
         <source>粘贴本机文本</source>
         <translation>貼上本機文字</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="58"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="88"/>
         <source>把本机剪贴板文本作为键盘输入发送到远端（Wayland 下用这个）</source>
         <translation>把本機剪貼簿文字作為鍵盤輸入傳送到遠端（Wayland 下用這個）</translation>
     </message>

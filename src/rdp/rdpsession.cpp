@@ -1,5 +1,6 @@
 #include "rdp/rdpsession.h"
 
+#include <QButtonGroup>
 #include <QDebug>
 #include <QDateTime>
 #include <QGuiApplication>
@@ -54,6 +55,35 @@ RdpSession::RdpSession(const RdpConnectParams &params, CredentialStore *credenti
 
     // Wayland 下读不到其他应用的剪贴板、或老服务端不请求本机剪贴板时，
     // 用户点这个按钮，把本机文本作为 Unicode 键盘输入直接打进远端。
+    // 画面缩放：原始比例（保持宽高比，留黑边）vs 拉伸（铺满窗口，可能
+    // 变形）。设置页的「默认缩放」仍然决定新会话初始值；工具栏改动会同时
+    // 写回默认值，下次开会话沿用用户上次的选择。
+    auto *fitButton = m_toolbar->addAction(tr("原始比例"));
+    fitButton->setCheckable(true);
+    fitButton->setToolTip(tr("按远端原始宽高比缩放，剩余区域留黑边"));
+    auto *stretchButton = m_toolbar->addAction(tr("拉伸"));
+    stretchButton->setCheckable(true);
+    stretchButton->setToolTip(tr("拉伸铺满窗口（宽高比不一致时会变形）"));
+    auto *scaleGroup = new QButtonGroup(this);
+    scaleGroup->setExclusive(true);
+    scaleGroup->addButton(fitButton, 0);
+    scaleGroup->addButton(stretchButton, 1);
+    const auto syncScaleButtons = [fitButton, stretchButton](RemoteDisplayView::ScaleMode mode) {
+        fitButton->setChecked(mode == RemoteDisplayView::ScaleMode::KeepAspect);
+        stretchButton->setChecked(mode == RemoteDisplayView::ScaleMode::Stretch);
+    };
+    syncScaleButtons(m_view->scaleMode());
+    connect(m_view, &RemoteDisplayView::scaleModeChanged, this, syncScaleButtons);
+    connect(scaleGroup, &QButtonGroup::idClicked, this, [this](int id) {
+        const auto mode = id == 0 ? RemoteDisplayView::ScaleMode::KeepAspect
+                                  : RemoteDisplayView::ScaleMode::Stretch;
+        m_view->setScaleMode(mode);
+        QSettings().setValue(QStringLiteral("remoteDesktop/scaleMode"),
+                             mode == RemoteDisplayView::ScaleMode::KeepAspect
+                                 ? QStringLiteral("keepAspect")
+                                 : QStringLiteral("stretch"));
+    });
+
     auto *pasteButton = m_toolbar->addAction(tr("粘贴本机文本"));
     pasteButton->setToolTip(tr("把本机剪贴板文本作为键盘输入发送到远端（Wayland 下用这个）"));
     connect(pasteButton, &QPushButton::clicked, m_client, &RdpClient::sendLocalClipboardText);

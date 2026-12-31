@@ -11,6 +11,7 @@
 #include <QSettings>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <QWindow>
 
 #include "core/credentialstore.h"
 #include "core/truststore.h"
@@ -36,9 +37,30 @@ RdpSession::RdpSession(const RdpConnectParams &params, CredentialStore *credenti
     m_view->applyDisplaySettings();
     layout->addWidget(m_view);
     connect(m_view, &RdpView::viewportResized, this, [this]() {
-        if (window() != nullptr && window()->isFullScreen())
-            scheduleFullscreenResolution();
+        scheduleFullscreenResolution();
     });
+
+    // 窗口缩放/全屏/换屏后的合并计时器。Win7 等不支持动态分辨率的服务端
+    // 只能重连来应用新尺寸，所以重连另外用一个更长的计时器：等窗口尺寸
+    // 稳定（用户拖完窗口）之后再断一次，避免拖动过程中反复断连。
+    m_resolutionTimer = new QTimer(this);
+    m_resolutionTimer->setSingleShot(true);
+    m_resolutionTimer->setInterval(100);
+    connect(m_resolutionTimer, &QTimer::timeout, this, &RdpSession::applyDesktopResolution);
+
+    m_reconnectTimer = new QTimer(this);
+    m_reconnectTimer->setSingleShot(true);
+    m_reconnectTimer->setInterval(800);
+    connect(m_reconnectTimer, &QTimer::timeout, this, [this]() {
+        const QSize target = m_pendingReconnectSize;
+        m_pendingReconnectSize = QSize();
+        if (target.isEmpty() || m_state != ConnectionState::Connected || m_reconnecting)
+            return;
+        if (target == m_lastDesktopSize)
+            return;
+        reconnectWithDesktopSize(target);
+    });
+
     setFocusProxy(m_view);
 
     // 键鼠抓取状态原样转发给外层——见 core/sessionview.h 里
@@ -126,9 +148,13 @@ RdpSession::RdpSession(const RdpConnectParams &params, CredentialStore *credenti
     }
 }
 
-void RdpSession::startConnect(const QString &password)
+void RdpSession::startConnect(const QString &password, const QSize &desktopSizeOverride)
 {
     m_view->hideEndedBar(); // 清掉上一次失败(如果有)留下的提示条
+    m_reconnectPassword = password;
+    m_pendingReconnectSize = QSize();
+    if (m_reconnectTimer != nullptr)
+        m_reconnectTimer->stop();
     RdpClient::ConnectParams connectParams;
     connectParams.host = m_params.host;
     connectParams.port = m_params.port;
@@ -145,13 +171,18 @@ void RdpSession::startConnect(const QString &password)
     // 画面由本机放大（略糊，但大小正常）；想要 1:1 的清晰度可以在设置页切回
     // 物理分辨率，或者指定一个固定尺寸。
     //
+    // **屏幕必须取会话窗口当前所在的那块屏**，不是 primaryScreen()：用户
+    // 把窗口放到扩展屏时，主屏尺寸跟扩展屏往往不一样（用户反馈过"发送的
+    // 是主屏分辨率"）。窗口所在屏由 currentScreen() 决定，找不到才退回主屏。
+    //
     // 注：能让服务端自己按 DPI 缩放的 DesktopScaleFactor/DeviceScaleFactor 是
     // Win8.1/Server 2012 R2 起才有的能力，Win7 服务端不认；连上之后动态改
     // 分辨率（Display Control 通道）同样要 Win8+。所以对 Win7 目标，只能靠
-    // "请求小一点 + 本机放大"这一条路。
+    // "请求小一点 + 本机放大"这一条路，窗口缩放/全屏时再靠重连换尺寸。
     QSize logicalScreen(1280, 800);
     qreal devicePixelRatio = 1.0;
-    if (QScreen *screen = QGuiApplication::primaryScreen()) {
+    QScreen *screen = currentScreen();
+    if (screen != nullptr) {
         // QScreen::size() 是**逻辑**像素（HiDPI 缩放前），正是这里要的那个值。
         logicalScreen = screen->size();
         devicePixelRatio = screen->devicePixelRatio();
@@ -160,12 +191,18 @@ void RdpSession::startConnect(const QString &password)
         QSettings().value(QLatin1String(rdpdesktopsize::kSettingsKey),
                           QLatin1String(rdpdesktopsize::kModeFollowLogical))
             .toString();
-    const QSize desktopSize =
-        rdpdesktopsize::requestedSize(resolutionMode, logicalScreen, devicePixelRatio);
+    QSize desktopSize = desktopSizeOverride;
+    if (!desktopSize.isValid() || desktopSize.isEmpty())
+        desktopSize = rdpdesktopsize::requestedSize(resolutionMode, logicalScreen, devicePixelRatio);
     connectParams.desktopWidth = desktopSize.width();
     connectParams.desktopHeight = desktopSize.height();
-    m_initialDesktopWidth = desktopSize.width();
-    m_initialDesktopHeight = desktopSize.height();
+    m_lastDesktopSize = desktopSize;
+    qInfo() << "[rdpsession] 初始桌面尺寸" << desktopSize
+            << "screen=" << (screen != nullptr ? screen->name() : QStringLiteral("<none>"))
+            << "logical=" << logicalScreen << "dpr=" << devicePixelRatio
+            << "mode=" << resolutionMode
+            << (desktopSizeOverride.isValid() ? QStringLiteral("（自动重连覆盖）")
+                                              : QString());
 
     // 支持"DOMAIN\用户名"写法——ConnectionProfile 目前没有单独的 domain
     // 字段(见 core/connectionprofile.h)，RDP 又天然需要账号信息，这是最
@@ -185,6 +222,23 @@ void RdpSession::startConnect(const QString &password)
 
 void RdpSession::handleConnected(int width, int height)
 {
+    // 这次是不是"为换分辨率自动重连"的结果。重连期间用户又拖了窗口的话，
+    // 连上后要再算一次，把最新尺寸补上（尺寸没变时 applyDesktopResolution
+    // 会因为 target == m_lastDesktopSize 直接返回，不会反复重连）。
+    const bool resolutionReconnect = m_reconnecting;
+    m_reconnecting = false;
+    m_pendingReconnectSize = QSize();
+    // 会话窗口换屏时（拖到扩展屏/主屏）也要重新算目标尺寸。窗口 handle 在
+    // 这里一定已经建好；每次重连只连一次。
+    if (!m_screenChangeConnected) {
+        if (QWidget *topLevel = window(); topLevel != nullptr) {
+            if (QWindow *handle = topLevel->windowHandle(); handle != nullptr) {
+                connect(handle, &QWindow::screenChanged, this,
+                        &RdpSession::scheduleFullscreenResolution);
+                m_screenChangeConnected = true;
+            }
+        }
+    }
     // 分辨率是握手之后唯一稳定拿得到的"远端信息"。
     m_identity.width = width;
     m_identity.height = height;
@@ -192,10 +246,17 @@ void RdpSession::handleConnected(int width, int height)
     emit remoteIdentityChanged();
     setState(ConnectionState::Connected);
     m_toolbar->setConnected(true);
+    qInfo() << "[rdpsession] RDP 已连接：远端桌面" << width << "x" << height;
+    if (resolutionReconnect)
+        scheduleFullscreenResolution();
 }
 
 void RdpSession::handleDisconnected()
 {
+    // 主动重连时旧 worker 退出也会发 disconnected，这是预期行为，不能弹
+    // "连接已断开"提示条。
+    if (m_reconnecting)
+        return;
     m_toolbar->setConnected(false);
     // 连接失败时 RdpWorker 是先 errorOccurred 再 disconnected：已经是 Failed 就
     // 保持，见 SpiceSession::handleDisconnected() 的注释。
@@ -207,6 +268,8 @@ void RdpSession::handleDisconnected()
 
 void RdpSession::handleError(const QString &message)
 {
+    m_reconnecting = false;
+    m_pendingReconnectSize = QSize();
     // Phase 5：见 SpiceSession::handleError() 的注释，同一套处理。
     setState(ConnectionState::Failed);
     m_toolbar->setConnected(false);
@@ -238,24 +301,82 @@ void RdpSession::notifyFullscreenChanged()
 
 void RdpSession::scheduleFullscreenResolution()
 {
-    QTimer::singleShot(100, this, [this]() {
-        if (m_client == nullptr || m_view == nullptr)
-            return;
-        const QString mode = QSettings().value(
-            QStringLiteral("remoteDesktop/rdpResolution"), QStringLiteral("logical")).toString();
-        // 用户显式选了物理分辨率/固定尺寸时，尊重用户的静态选择；只有默认
-        // 「跟随本机」在进入全屏时请求本机物理分辨率 + DPI 缩放。
-        if (!mode.isEmpty() && mode != QStringLiteral("logical"))
-            return;
-        if (window() != nullptr && window()->isFullScreen()) {
-            const qreal dpr = m_view->devicePixelRatioF();
-            const int width = qRound(m_view->width() * dpr);
-            const int height = qRound(m_view->height() * dpr);
-            m_client->requestDesktopSize(width, height, qRound(dpr * 100.0));
-        } else {
-            m_client->requestDesktopSize(m_initialDesktopWidth, m_initialDesktopHeight, 100);
+    // 合并连续的 resize/全屏事件，等窗口几何稳定后再算一次。
+    if (m_resolutionTimer != nullptr)
+        m_resolutionTimer->start();
+}
+
+QScreen *RdpSession::currentScreen() const
+{
+    if (m_view != nullptr) {
+        // 会话窗口（标签页所在的那个顶层窗口）当前所在的屏幕。**不能退回
+        // primaryScreen()**：窗口在扩展屏上时那样会一直发送主屏尺寸。
+        if (QWidget *topLevel = m_view->window(); topLevel != nullptr) {
+            if (QScreen *screen = topLevel->screen(); screen != nullptr)
+                return screen;
         }
-    });
+        if (QScreen *screen = m_view->screen(); screen != nullptr)
+            return screen;
+    }
+    return QGuiApplication::primaryScreen();
+}
+
+void RdpSession::applyDesktopResolution()
+{
+    if (m_client == nullptr || m_view == nullptr)
+        return;
+    // 连接/重连过程中不要发（channel 还没建好，重连时也避免自我循环）。
+    if (m_state != ConnectionState::Connected || m_reconnecting)
+        return;
+    // 后台标签页不跟随主窗口尺寸，切回来后再由 resize 事件补上。
+    if (!m_view->isVisible() || m_view->width() <= 0 || m_view->height() <= 0)
+        return;
+    const QString mode = QSettings().value(
+        QLatin1String(rdpdesktopsize::kSettingsKey),
+        QLatin1String(rdpdesktopsize::kModeFollowLogical)).toString();
+    const qreal dpr = m_view->devicePixelRatioF();
+    const rdpdesktopsize::DynamicRequest request =
+        rdpdesktopsize::dynamicRequest(mode, m_view->size(), dpr,
+                                       m_client->displayControlAvailable());
+    if (!request.valid || request.size.isEmpty())
+        return; // 固定尺寸模式：尊重静态选择
+
+    if (request.needsReconnect) {
+        if (request.size == m_lastDesktopSize)
+            return;
+        // Win7/2008 R2 等没有 Display Control 通道，改不了正在运行的桌面
+        // 分辨率；只能等窗口尺寸稳定后断开重连，把新尺寸当初始尺寸带过去
+        // （效果等同于 sdl-freerdp /f 在连接时按屏幕尺寸建会话）。
+        m_pendingReconnectSize = request.size;
+        if (m_reconnectTimer != nullptr)
+            m_reconnectTimer->start(); // 重新计时：还在拖窗口就继续等
+        return;
+    }
+
+    if (request.size == m_lastDesktopSize)
+        return;
+    m_lastDesktopSize = request.size;
+    qInfo() << "[rdpsession] 请求远端桌面尺寸" << request.size << "scale"
+            << request.scaleFactor << "screen="
+            << (currentScreen() != nullptr ? currentScreen()->name() : QStringLiteral("<none>"));
+    m_client->requestDesktopSize(request.size.width(), request.size.height(),
+                                 request.scaleFactor);
+}
+
+void RdpSession::reconnectWithDesktopSize(const QSize &size)
+{
+    if (m_reconnecting || m_client == nullptr || size.isEmpty())
+        return;
+    if (m_state != ConnectionState::Connected)
+        return;
+    m_reconnecting = true;
+    m_pendingReconnectSize = QSize();
+    qInfo() << "[rdpsession] 服务端不支持动态分辨率，重新连接以应用桌面尺寸" << size;
+    setState(ConnectionState::Connecting);
+    m_toolbar->setConnected(false);
+    // startConnect 里 m_client->connectToHost() 会先断开旧 worker；旧 worker
+    // 的 disconnected 会被 m_reconnecting 挡住，不提示"连接已断开"。
+    startConnect(m_reconnectPassword, size);
 }
 
 void RdpSession::releaseCapture()
@@ -267,6 +388,11 @@ void RdpSession::disconnectSession()
 {
     // 见 core/sessionview.h 里 disconnectSession() 的注释——跟 SpiceSession
     // 同一个模式：关 tab/关窗口之前主动断开一次，不指望析构函数兜底。
+    if (m_resolutionTimer != nullptr)
+        m_resolutionTimer->stop();
+    if (m_reconnectTimer != nullptr)
+        m_reconnectTimer->stop();
+    m_pendingReconnectSize = QSize();
     m_client->disconnectFromHost();
 }
 

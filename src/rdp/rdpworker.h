@@ -138,6 +138,9 @@ public:
     // 真的把 ConnectionType 设成了 LAN）。返回 rdpSettings*，声明成 void* 是
     // 为了不让 FreeRDP 的头顺着公开头传染出去。产品代码不要用。
     void *debugSettingsHandle() const { return m_settingsHandle.load(); }
+    // 本次连接是否建立了 Display Control 通道（Win8.1+ 才支持动态改分辨率）。
+    // GUI 线程调用；内部是原子量，不需要锁。
+    bool hasDisplayControlChannel() const { return m_disp.load() != nullptr; }
 
 private:
     static BOOL handlePreConnect(freerdp *instance);

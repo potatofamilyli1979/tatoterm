@@ -278,9 +278,10 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     // （跟上面的下拉框对齐），两行中文会挤成一坨。第二列右边留空是故意的：
     // 这一项要解释的取舍比其它几项多，宁可空一格也不要挤。
     auto *rdpResolutionHint = new QLabel(
-        tr("本机开了 HiDPI 缩放时（比如 200%）选“跟随本机”，远程文字才是正常大小，"
-           "画面由本机放大、略糊；选“物理分辨率”则 1:1 最清晰但字偏小。"
-           "Win7 服务端不支持按 DPI 缩放。下次连接生效。"),
+        tr("本机开了 HiDPI 缩放时（比如 200%）选“跟随本机”，远程文字才是正常大小；"
+           "选“物理分辨率”则 1:1 更清晰但字偏小。窗口缩放/全屏会跟随当前窗口尺寸；"
+           "Win8.1+ 可动态改分辨率，Win7 不支持 DPI 缩放和动态分辨率，会自动重连换尺寸。"
+           "下次连接生效。"),
         this);
     rdpResolutionHint->setObjectName(QStringLiteral("RowHint"));
     rdpResolutionHint->setWordWrap(true);

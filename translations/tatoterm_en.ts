@@ -4603,84 +4603,84 @@ The body and attachments will be deleted too, and this cannot be undone. If the 
 <context>
     <name>RdpSession</name>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="52"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="79"/>
         <source>Ctrl+Alt+Del</source>
         <translation>Ctrl+Alt+Del</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="53"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="80"/>
         <source>发送 Ctrl+Alt+Del（快捷键 Ctrl+Alt+End）</source>
         <translation>Send Ctrl+Alt+Del (shortcut Ctrl+Alt+End)</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="61"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="88"/>
         <source>原始比例</source>
         <translation>Original aspect</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="63"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="90"/>
         <source>按远端原始宽高比缩放，剩余区域留黑边</source>
         <translation>Scale using the remote aspect ratio and leave black bars as needed</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="64"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="91"/>
         <source>拉伸</source>
         <translation>Stretch</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="66"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="93"/>
         <source>拉伸铺满窗口（宽高比不一致时会变形）</source>
         <translation>Stretch to fill the window (may distort when aspect ratios differ)</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="198"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="260"/>
         <source>连接已断开</source>
         <translation>Disconnected</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="277"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="428"/>
         <source>主机指纹已变化</source>
         <translation>Host fingerprint changed</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="278"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="429"/>
         <source>“%1:%2”的证书指纹跟之前记录的不一样，可能是主机重装了系统，也可能存在中间人攻击。</source>
         <translation>The certificate fingerprint of “%1:%2” differs from the one recorded earlier. The host may have been reinstalled, or there may be a man-in-the-middle attack.</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="281"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="432"/>
         <source>旧指纹：%1
 新指纹：%2</source>
         <translation>Old fingerprint: %1
 New fingerprint: %2</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="282"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="433"/>
         <source>拒绝</source>
         <translation>Reject</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="283"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="434"/>
         <source>接受并更新</source>
         <translation>Accept and update</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="292"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="443"/>
         <source>确认信任新指纹</source>
         <translation>Confirm trusting the new fingerprint</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="293"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="444"/>
         <source>确定要信任这个新指纹并继续连接吗？这次决定会被记录到本地审计日志。</source>
         <translation>Trust this new fingerprint and continue connecting? This decision will be recorded in the local audit log.</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="87"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="114"/>
         <source>粘贴本机文本</source>
         <translation>Paste local text</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpsession.cpp" line="88"/>
+        <location filename="../src/rdp/rdpsession.cpp" line="115"/>
         <source>把本机剪贴板文本作为键盘输入发送到远端（Wayland 下用这个）</source>
         <translation>Send local clipboard text as keyboard input to the remote (use this on Wayland)</translation>
     </message>
@@ -4692,12 +4692,12 @@ New fingerprint: %2</translation>
         <translation type="vanished">Cannot initialize the FreeRDP connection context</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpworker.cpp" line="1377"/>
+        <location filename="../src/rdp/rdpworker.cpp" line="1452"/>
         <source>连接失败：%1</source>
         <translation>Connection failed: %1</translation>
     </message>
     <message>
-        <location filename="../src/rdp/rdpworker.cpp" line="1386"/>
+        <location filename="../src/rdp/rdpworker.cpp" line="1461"/>
         <source>
 （设置里把 RDP 安全层强制成了「%1」。这台服务器可能不接受，改回「自动协商」再试一次。）</source>
         <translation>
@@ -6096,7 +6096,7 @@ Continue?</translation>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="87"/>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="224"/>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="317"/>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="318"/>
         <source>关闭</source>
         <translation>Close</translation>
     </message>
@@ -6152,7 +6152,7 @@ Continue?</translation>
     </message>
     <message>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="143"/>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="317"/>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="318"/>
         <source>自动</source>
         <translation>Automatic</translation>
     </message>
@@ -6185,6 +6185,11 @@ Continue?</translation>
         <location filename="../src/app/settingsremotedesktoppage.cpp" line="165"/>
         <source>对应 FreeRDP 的 /fonts（AllowFontSmoothing）：允许服务端使用 ClearType；远端 Windows 也需启用字体平滑/ ClearType；下次连接生效</source>
         <translation>Corresponds to FreeRDP /fonts (AllowFontSmoothing): allows the server to use ClearType; remote Windows must also enable font smoothing/ClearType; takes effect on the next connection</translation>
+    </message>
+    <message>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="281"/>
+        <source>本机开了 HiDPI 缩放时（比如 200%）选“跟随本机”，远程文字才是正常大小；选“物理分辨率”则 1:1 更清晰但字偏小。窗口缩放/全屏会跟随当前窗口尺寸；Win8.1+ 可动态改分辨率，Win7 不支持 DPI 缩放和动态分辨率，会自动重连换尺寸。下次连接生效。</source>
+        <translation>When HiDPI scaling is enabled locally (e.g. 200%), choose “Follow local” so remote text is at normal size; “Physical resolution” is sharper at 1:1 but text is smaller. Window resizing/fullscreen follows the current window size; Windows 8.1+ can resize dynamically, while Windows 7 does not support DPI scaling or dynamic resolution and automatically reconnects with the new size. Takes effect on the next connection.</translation>
     </message>
     <message>
         <source>对应 FreeRDP 的 /fonts（AllowFontSmoothing）：允许服务端使用 ClearType；下次连接生效</source>
@@ -6261,9 +6266,8 @@ Continue?</translation>
         <translation>Physical resolution</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="281"/>
         <source>本机开了 HiDPI 缩放时（比如 200%）选“跟随本机”，远程文字才是正常大小，画面由本机放大、略糊；选“物理分辨率”则 1:1 最清晰但字偏小。Win7 服务端不支持按 DPI 缩放。下次连接生效。</source>
-        <translation>When this machine uses HiDPI scaling (say 200%), pick &quot;Follow this machine&quot; so the remote text is at its normal size — the picture is scaled up locally and looks slightly soft. Pick &quot;Physical resolution&quot; for a 1:1, sharpest picture but smaller text. A Windows 7 host cannot scale by DPI. Takes effect on the next connection.</translation>
+        <translation type="vanished">When this machine uses HiDPI scaling (say 200%), pick &quot;Follow this machine&quot; so the remote text is at its normal size — the picture is scaled up locally and looks slightly soft. Pick &quot;Physical resolution&quot; for a 1:1, sharpest picture but smaller text. A Windows 7 host cannot scale by DPI. Takes effect on the next connection.</translation>
     </message>
     <message>
         <source>跟随本机 · 文字大小正常</source>
@@ -6278,32 +6282,32 @@ Continue?</translation>
         <translation type="vanished">When this machine uses HiDPI scaling (say 200%), choose &quot;Follow this machine&quot; so the remote text is at its normal size — the picture is then scaled up locally and looks slightly soft. Choosing &quot;physical resolution&quot; gives a 1:1, sharpest picture but smaller text. A Windows 7 host cannot scale by DPI, so these are the only two options. Takes effect on the next connection.</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="297"/>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="298"/>
         <source>视频编码</source>
         <translation>Video codec</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="312"/>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="313"/>
         <source>USB 重定向</source>
         <translation>USB redirection</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="317"/>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="318"/>
         <source>询问</source>
         <translation>Ask</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="336"/>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="337"/>
         <source>动态分辨率（agent）</source>
         <translation>Dynamic resolution (agent)</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="346"/>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="347"/>
         <source>压缩</source>
         <translation>Compression</translation>
     </message>
     <message>
-        <location filename="../src/app/settingsremotedesktoppage.cpp" line="361"/>
+        <location filename="../src/app/settingsremotedesktoppage.cpp" line="362"/>
         <source>仅查看模式</source>
         <translation>View-only mode</translation>
     </message>

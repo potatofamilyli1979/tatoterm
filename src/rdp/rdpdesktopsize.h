@@ -26,13 +26,39 @@ inline constexpr char kModeFollowPhysical[] = "physical";
 // 固定尺寸的可选项（设置页下拉框与解析共用同一份，改这里就都改了）。
 QStringList fixedSizeOptions();
 
-// 把设置值算成要请求的像素尺寸。
-//   logical  — 主屏**逻辑**尺寸：HiDPI 上文字大小正常（画面会被本机放大，略糊）
-//   physical — 主屏**物理**尺寸（逻辑 × 缩放比）：1:1 最清晰，HiDPI 上文字偏小
+// 把设置值算成连接时要请求的像素尺寸。
+//   logical  — 会话窗口所在屏幕的**逻辑**尺寸：HiDPI 上文字大小正常
+//              （画面会被本机放大，略糊）
+//   physical — 会话窗口所在屏幕的**物理**尺寸（逻辑 × 缩放比）：1:1 最清晰，
+//              HiDPI 上文字偏小
 //   "宽x高"  — 固定尺寸：想要"更大的字 / 更少的内容"时手动指定
 //
 // screenLogical 无效（拿不到屏幕）或取值不认识时回退 1280x800 / 逻辑尺寸；
 // 固定值写得离谱（0、10 万这种）也会退到安全值，绝不把坏数值发给服务端。
 QSize requestedSize(const QString &mode, const QSize &screenLogical, qreal devicePixelRatio);
+
+// 窗口缩放/全屏时应该向服务端请求的桌面尺寸。
+//
+//   size          — 要请求的桌面尺寸（像素）
+//   scaleFactor   — 随 Display Control 一起发送的 DesktopScaleFactor（百分比）
+//   needsReconnect— 服务端没有 Display Control（Win7/2008 R2 等）时为 true：
+//                   动态改不了分辨率，只能断开重连、把 size 当初始桌面尺寸带过去
+//   valid         — 固定尺寸模式、或窗口尺寸无效时为 false（不要发请求）
+struct DynamicRequest
+{
+    QSize size;
+    int scaleFactor = 100;
+    bool needsReconnect = false;
+    bool valid = false;
+};
+
+// 计算"跟随窗口"的动态请求（mode 只看 logical / physical）。
+//   displayControlAvailable — 本次连接的服务端是否建立了 Display Control 通道。
+//       支持（Win8.1+）：logical 模式请求物理像素 + DPI 缩放（1:1 清晰且字号正常）；
+//                        physical 模式请求物理像素、缩放 100%（真正的 1:1）。
+//       不支持（Win7 等）：logical 模式请求逻辑像素（字号正常，本机放大）；physical
+//                        模式请求物理像素。两者都需要重连才能生效。
+DynamicRequest dynamicRequest(const QString &mode, const QSize &viewLogical,
+                              qreal devicePixelRatio, bool displayControlAvailable);
 
 } // namespace rdpdesktopsize

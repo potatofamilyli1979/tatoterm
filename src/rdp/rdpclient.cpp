@@ -159,6 +159,11 @@ void RdpClient::requestDesktopSize(int width, int height, int scaleFactor)
         d->worker->requestDesktopSize(width, height, scaleFactor);
 }
 
+bool RdpClient::displayControlAvailable() const
+{
+    return d->worker != nullptr && d->worker->hasDisplayControlChannel();
+}
+
 void RdpClient::handleLocalClipboardChanged()
 {
     if (d->applyingRemoteClipboard || d->worker == nullptr || !clipboardpolicy::allowLocalToRemote())

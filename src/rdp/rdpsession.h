@@ -1,8 +1,12 @@
 #pragma once
 
+#include <QSize>
+
 #include "core/proxyconfig.h"
 #include "core/sessionview.h"
 
+class QScreen;
+class QTimer;
 class RdpClient;
 class RdpView;
 class FloatingToolbar;
@@ -64,8 +68,17 @@ private slots:
 
 private:
     void setState(ConnectionState state);
-    void startConnect(const QString &password);
+    // desktopSizeOverride 非空时用于"服务端不支持动态分辨率"的自动重连：
+    // 直接把新窗口尺寸当初始桌面尺寸重连，绕过设置里的静态尺寸。
+    void startConnect(const QString &password, const QSize &desktopSizeOverride = QSize());
+    // 窗口尺寸/全屏/屏幕变化后，等 100ms 让几何稳定再处理。
     void scheduleFullscreenResolution();
+    // 计算当前窗口应请求的尺寸：支持 Display Control 就动态改，不支持就等
+    // 尺寸稳定后重连（Win7/2008 R2 等）。
+    void applyDesktopResolution();
+    void reconnectWithDesktopSize(const QSize &size);
+    // 会话窗口当前所在的屏幕（可以是扩展屏），不是主屏。
+    QScreen *currentScreen() const;
 
     RdpConnectParams m_params;
     CredentialStore *m_credentials = nullptr;
@@ -75,8 +88,17 @@ private:
     FloatingToolbar *m_toolbar = nullptr;
     ConnectionState m_state = ConnectionState::Connecting;
     QString m_title;
-    int m_initialDesktopWidth = 1280;
-    int m_initialDesktopHeight = 800;
+    QTimer *m_resolutionTimer = nullptr;
+    QTimer *m_reconnectTimer = nullptr;
+    QSize m_pendingReconnectSize;
+    // 上一次请求/应用成功的远端桌面尺寸，用来避免重复请求和判断"是否真的
+    // 需要为换分辨率重连"。
+    QSize m_lastDesktopSize;
+    // 自动重连时复用（密钥链只在首次连接时异步读取一次）；主动断开/销毁时
+    // 随对象一起释放。
+    QString m_reconnectPassword;
+    bool m_reconnecting = false;
+    bool m_screenChangeConnected = false;
     // 握手/证书回调里能拿到的远端标识（见 core/remoteidentity.h）。RDP 到
     // 此为止：服务端不会告诉我们它跑的是什么系统。
     RemoteIdentity m_identity;

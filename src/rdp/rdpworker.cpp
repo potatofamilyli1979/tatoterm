@@ -206,6 +206,10 @@ void RdpWorker::applyUserSettings(freerdp *instance, rdpSettings *settings)
     // DesktopScaleFactor（Windows 8.1+ 支持；老服务端会忽略）。
     freerdp_settings_set_bool(settings, FreeRDP_SupportDisplayControl, TRUE);
     freerdp_settings_set_bool(settings, FreeRDP_DynamicResolutionUpdate, TRUE);
+    qInfo() << "[rdpworker] Display Control 设置 SupportDisplayControl="
+            << freerdp_settings_get_bool(settings, FreeRDP_SupportDisplayControl)
+            << "DynamicResolutionUpdate="
+            << freerdp_settings_get_bool(settings, FreeRDP_DynamicResolutionUpdate);
     if (gfxOn) {
         const bool h264 = gfx == QStringLiteral("h264");
         // /gfx:RFX 对应的就是这三个：开 RemoteFX、关掉 H.264 那两档。
@@ -314,11 +318,12 @@ void RdpWorker::handleChannelConnected(void *context, const ChannelConnectedEven
     auto *worker = workerFromContext(static_cast<rdpContext *>(context));
     if (worker == nullptr)
         return;
+    qInfo() << "[rdpworker] 通道已连接:" << e->name;
     if (strcmp(e->name, CLIPRDR_SVC_CHANNEL_NAME) == 0) {
         worker->configureClipboard(static_cast<CliprdrClientContext *>(e->pInterface));
         return;
     }
-    if (strcmp(e->name, DISP_DVC_CHANNEL_NAME) == 0) {
+    if (strcmp(e->name, DISP_DVC_CHANNEL_NAME) == 0 || strcmp(e->name, DISP_CHANNEL_NAME) == 0) {
         auto *disp = static_cast<DispClientContext *>(e->pInterface);
         if (disp != nullptr) {
             disp->custom = worker;
@@ -1428,6 +1433,8 @@ void RdpWorker::run()
     if (!connectSucceeded && tlsFailure && !m_stopRequested.load()) {
         qInfo() << "[rdpworker] 首次 TLS 握手失败，使用兼容 TLS 等级重试";
         m_cliprdr.store(nullptr);
+        m_disp.store(nullptr);
+        m_dispCapsSeen.store(false);
         m_settingsHandle.store(nullptr);
         m_context.store(nullptr);
         if (context != nullptr) {

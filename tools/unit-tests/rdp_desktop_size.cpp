@@ -14,6 +14,19 @@
 
 static int g_failures = 0;
 
+static void checkDynamic(const rdpdesktopsize::DynamicRequest &actual, bool valid, const QSize &size,
+                        int scale, bool reconnect, const QString &what)
+{
+    const bool ok = actual.valid == valid && actual.size == size && actual.scaleFactor == scale
+                    && actual.needsReconnect == reconnect;
+    printf("%s %s（期望 valid=%d %dx%d scale=%d reconnect=%d，实际 valid=%d %dx%d scale=%d reconnect=%d）\n",
+           ok ? "[通过]" : "[失败]", qPrintable(what), valid, size.width(), size.height(), scale,
+           reconnect, actual.valid, actual.size.width(), actual.size.height(), actual.scaleFactor,
+           actual.needsReconnect);
+    if (!ok)
+        ++g_failures;
+}
+
 static void checkSize(const QSize &actual, const QSize &expected, const QString &what)
 {
     const bool ok = actual == expected;
@@ -71,6 +84,37 @@ int main(int argc, char **argv)
     //    正确"那一档，而不是物理分辨率——默认值的选择上，可读性优先于清晰度。
     checkSize(rdpdesktopsize::requestedSize(QStringLiteral("banana"), screen, 2.0), QSize(1280, 800),
               QStringLiteral("取值不认识 → 按跟随本机处理"));
+
+    // 8) 窗口缩放/全屏时跟随窗口（dynamicRequest）。
+    //    Win8.1+（有 Display Control）：logical 模式发物理像素 + DPI 缩放，
+    //    physical 模式发物理像素 + 100%。
+    const QSize view(1280, 800);
+    checkDynamic(rdpdesktopsize::dynamicRequest(QStringLiteral("logical"), view, 2.0, true),
+                 true, QSize(2560, 1600), 200, false,
+                 QStringLiteral("2x · 跟随本机 · 支持动态分辨率 → 物理像素 + 200%"));
+    checkDynamic(rdpdesktopsize::dynamicRequest(QStringLiteral("physical"), view, 2.0, true),
+                 true, QSize(2560, 1600), 100, false,
+                 QStringLiteral("2x · 物理分辨率 · 支持动态分辨率 → 物理像素 + 100%"));
+    //    Win7（无 Display Control）：logical 模式发逻辑像素，physical 模式发物理
+    //    像素，两种都必须重连才能生效。
+    checkDynamic(rdpdesktopsize::dynamicRequest(QStringLiteral("logical"), view, 2.0, false),
+                 true, QSize(1280, 800), 100, true,
+                 QStringLiteral("2x · 跟随本机 · Win7 → 逻辑像素 + 需要重连"));
+    checkDynamic(rdpdesktopsize::dynamicRequest(QStringLiteral("physical"), view, 2.0, false),
+                 true, QSize(2560, 1600), 100, true,
+                 QStringLiteral("2x · 物理分辨率 · Win7 → 物理像素 + 需要重连"));
+    checkDynamic(rdpdesktopsize::dynamicRequest(QStringLiteral("logical"), view, 1.0, false),
+                 true, QSize(1280, 800), 100, true,
+                 QStringLiteral("1x · 跟随本机 · Win7 → 窗口像素"));
+    //    固定尺寸 / 窗口尺寸无效：不跟随窗口（valid=false）。
+    checkDynamic(rdpdesktopsize::dynamicRequest(QStringLiteral("1280x800"), view, 2.0, true),
+                 false, QSize(), 100, false, QStringLiteral("固定尺寸 → 不跟随窗口"));
+    checkDynamic(rdpdesktopsize::dynamicRequest(QStringLiteral("logical"), QSize(), 2.0, true),
+                 false, QSize(), 100, false, QStringLiteral("窗口尺寸无效 → 不请求"));
+    //    取值不认识按 logical 处理（与 requestedSize() 一致）。
+    checkDynamic(rdpdesktopsize::dynamicRequest(QStringLiteral("banana"), view, 2.0, true),
+                 true, QSize(2560, 1600), 200, false,
+                 QStringLiteral("取值不认识 → 按跟随本机处理"));
 
     printf("\n%s：%d 项失败\n", g_failures == 0 ? "全部通过" : "有失败项", g_failures);
     return g_failures == 0 ? 0 : 1;

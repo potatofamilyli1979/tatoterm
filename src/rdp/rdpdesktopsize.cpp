@@ -65,4 +65,43 @@ QSize requestedSize(const QString &mode, const QSize &screenLogical, qreal devic
     return logical;
 }
 
+DynamicRequest dynamicRequest(const QString &mode, const QSize &viewLogical,
+                              qreal devicePixelRatio, bool displayControlAvailable)
+{
+    DynamicRequest request;
+    if (!viewLogical.isValid() || viewLogical.isEmpty())
+        return request;
+
+    const bool physicalMode =
+        mode.compare(QLatin1String(kModeFollowPhysical), Qt::CaseInsensitive) == 0;
+    QSize fixed;
+    if (!physicalMode && parseFixedSize(mode, &fixed))
+        return request; // 固定尺寸：尊重静态选择，不跟随窗口
+
+    const qreal ratio = devicePixelRatio > 0.0 ? devicePixelRatio : 1.0;
+    const QSize physical(qRound(viewLogical.width() * ratio),
+                         qRound(viewLogical.height() * ratio));
+
+    request.valid = true;
+    if (physicalMode) {
+        request.size = physical;
+        request.scaleFactor = 100;
+        request.needsReconnect = !displayControlAvailable;
+        return request;
+    }
+
+    // logical（以及不认识的值，见 requestedSize()；固定尺寸已在上面返回）
+    if (displayControlAvailable) {
+        // Win8.1+：按物理像素渲染 + 把本机 DPI 缩放告诉服务端，清晰度和字号兼顾。
+        request.size = physical;
+        request.scaleFactor = qRound(ratio * 100.0);
+    } else {
+        // Win7 等不支持 Display Control：只能按逻辑像素请求，由本机放大。
+        request.size = viewLogical;
+        request.scaleFactor = 100;
+        request.needsReconnect = true;
+    }
+    return request;
+}
+
 } // namespace rdpdesktopsize

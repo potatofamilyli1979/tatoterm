@@ -42,6 +42,9 @@ public:
     void sendKeyEvent(quint32 rdpScancode, bool down);
     // 全屏/窗口尺寸变化时通过 RDP Display Control 请求远端桌面尺寸与 DPI。
     void requestDesktopSize(int width, int height, int scaleFactor);
+    // 当前连接的服务端是否建立了 Display Control 通道（Win8.1+ 支持动态改
+    // 分辨率；Win7/2008 R2 没有这条通道，只能重连才能换分辨率）。
+    bool displayControlAvailable() const;
     // Wayland/老服务端剪贴板兜底：把本机剪贴板文本作为 Unicode 键盘输入
     // 直接送到远端。必须由用户显式触发（工具栏按钮），不做自动轮询。
     void sendLocalClipboardText();

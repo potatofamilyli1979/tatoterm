@@ -356,7 +356,7 @@ void RdpWorker::requestDesktopSize(int width, int height, int scaleFactor)
 void RdpWorker::applyPendingDesktopSize()
 {
     auto *disp = m_disp.load();
-    if (disp == nullptr || disp->SendMonitorLayout == nullptr)
+    if (disp == nullptr || disp->SendMonitorLayout == nullptr || !m_dispCapsSeen.load())
         return;
     int width = 0, height = 0, scale = 100;
     {

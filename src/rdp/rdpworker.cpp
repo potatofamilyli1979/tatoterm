@@ -202,6 +202,10 @@ void RdpWorker::applyUserSettings(freerdp *instance, rdpSettings *settings)
     const QString gfx = prefs.value(QStringLiteral("remoteDesktop/rdpGfx"), QStringLiteral("rfx")).toString();
     const bool gfxOn = gfx != QStringLiteral("off");
     freerdp_settings_set_bool(settings, FreeRDP_SupportGraphicsPipeline, gfxOn);
+    // Display Control 动态分辨率：全屏时由 RdpSession 发新的物理尺寸和
+    // DesktopScaleFactor（Windows 8.1+ 支持；老服务端会忽略）。
+    freerdp_settings_set_bool(settings, FreeRDP_SupportDisplayControl, TRUE);
+    freerdp_settings_set_bool(settings, FreeRDP_DynamicResolutionUpdate, TRUE);
     if (gfxOn) {
         const bool h264 = gfx == QStringLiteral("h264");
         // /gfx:RFX 对应的就是这三个：开 RemoteFX、关掉 H.264 那两档。
@@ -307,11 +311,75 @@ void RdpWorker::handleChannelConnected(void *context, const ChannelConnectedEven
 {
     if (context == nullptr || e == nullptr || e->name == nullptr)
         return;
-    if (strcmp(e->name, CLIPRDR_SVC_CHANNEL_NAME) != 0)
-        return;
     auto *worker = workerFromContext(static_cast<rdpContext *>(context));
-    if (worker != nullptr)
+    if (worker == nullptr)
+        return;
+    if (strcmp(e->name, CLIPRDR_SVC_CHANNEL_NAME) == 0) {
         worker->configureClipboard(static_cast<CliprdrClientContext *>(e->pInterface));
+        return;
+    }
+    if (strcmp(e->name, DISP_DVC_CHANNEL_NAME) == 0) {
+        auto *disp = static_cast<DispClientContext *>(e->pInterface);
+        if (disp != nullptr) {
+            disp->custom = worker;
+            disp->DisplayControlCaps = &RdpWorker::handleDisplayControlCaps;
+            worker->m_disp.store(disp);
+            qInfo() << "[rdpworker] Display Control 通道已挂载（动态分辨率可用）";
+        }
+    }
+}
+
+UINT RdpWorker::handleDisplayControlCaps(DispClientContext *context, UINT32 maxNumMonitors,
+                                           UINT32 maxMonitorAreaFactorA, UINT32 maxMonitorAreaFactorB)
+{
+    Q_UNUSED(maxNumMonitors);
+    Q_UNUSED(maxMonitorAreaFactorA);
+    Q_UNUSED(maxMonitorAreaFactorB);
+    auto *worker = context != nullptr ? static_cast<RdpWorker *>(context->custom) : nullptr;
+    if (worker != nullptr)
+        worker->m_dispCapsSeen.store(true);
+    qInfo() << "[rdpworker] Display Control Caps 已收到";
+    return CHANNEL_RC_OK;
+}
+
+void RdpWorker::requestDesktopSize(int width, int height, int scaleFactor)
+{
+    if (width <= 0 || height <= 0)
+        return;
+    QMutexLocker lock(&m_displaySizeMutex);
+    m_requestedDesktopWidth = width;
+    m_requestedDesktopHeight = height;
+    m_requestedDesktopScale = qBound(100, scaleFactor, 500);
+    m_desktopSizePending = true;
+}
+
+void RdpWorker::applyPendingDesktopSize()
+{
+    auto *disp = m_disp.load();
+    if (disp == nullptr || disp->SendMonitorLayout == nullptr)
+        return;
+    int width = 0, height = 0, scale = 100;
+    {
+        QMutexLocker lock(&m_displaySizeMutex);
+        if (!m_desktopSizePending)
+            return;
+        width = m_requestedDesktopWidth;
+        height = m_requestedDesktopHeight;
+        scale = m_requestedDesktopScale;
+        m_desktopSizePending = false;
+    }
+    DISPLAY_CONTROL_MONITOR_LAYOUT layout = {};
+    layout.Flags = DISPLAY_CONTROL_MONITOR_PRIMARY;
+    layout.Width = static_cast<UINT32>(width);
+    layout.Height = static_cast<UINT32>(height);
+    layout.Orientation = 0;
+    layout.DesktopScaleFactor = static_cast<UINT32>(scale);
+    layout.DeviceScaleFactor = static_cast<UINT32>(scale);
+    layout.PhysicalWidth = static_cast<UINT32>(qRound(width / 96.0 * 25.4));
+    layout.PhysicalHeight = static_cast<UINT32>(qRound(height / 96.0 * 25.4));
+    const UINT rc = disp->SendMonitorLayout(disp, 1, &layout);
+    qInfo() << "[rdpworker] 请求远端桌面尺寸" << width << "x" << height << "scale" << scale
+            << "result" << rc;
 }
 
 void RdpWorker::queueClipboardText(const QString &text)
@@ -1416,6 +1484,7 @@ void RdpWorker::run()
         drainPendingInput(context);
         flushClipboardFormats();
         drainPendingUnicodeText(context);
+        applyPendingDesktopSize();
     }
 
     // 见 gdi.h 里 rdp_context::gdi 字段的文档注释："必须在释放 rdpContext
@@ -1424,6 +1493,7 @@ void RdpWorker::run()
         gdi_free(instance);
     freerdp_disconnect(instance);
     m_cliprdr.store(nullptr);
+    m_disp.store(nullptr);
     m_context.store(nullptr);
     // freerdp_client_context_new() 建的要用配对的 free。
     freerdp_client_context_free(context);

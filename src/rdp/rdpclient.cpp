@@ -153,6 +153,12 @@ void RdpClient::sendKeyEvent(quint32 rdpScancode, bool down)
         d->worker->queueKeyEvent(rdpScancode, down);
 }
 
+void RdpClient::requestDesktopSize(int width, int height, int scaleFactor)
+{
+    if (d->worker != nullptr)
+        d->worker->requestDesktopSize(width, height, scaleFactor);
+}
+
 void RdpClient::handleLocalClipboardChanged()
 {
     if (d->applyingRemoteClipboard || d->worker == nullptr || !clipboardpolicy::allowLocalToRemote())

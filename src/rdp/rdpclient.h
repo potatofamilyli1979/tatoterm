@@ -40,6 +40,8 @@ public:
 
     void sendMouseEvent(quint16 flags, quint16 x, quint16 y);
     void sendKeyEvent(quint32 rdpScancode, bool down);
+    // 全屏/窗口尺寸变化时通过 RDP Display Control 请求远端桌面尺寸与 DPI。
+    void requestDesktopSize(int width, int height, int scaleFactor);
     // Wayland/老服务端剪贴板兜底：把本机剪贴板文本作为 Unicode 键盘输入
     // 直接送到远端。必须由用户显式触发（工具栏按钮），不做自动轮询。
     void sendLocalClipboardText();

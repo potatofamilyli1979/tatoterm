@@ -53,6 +53,8 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-31 · **RDP 全屏动态分辨率为清晰优先**：全屏时通过 Display Control 通道发送本机物理尺寸 + `DesktopScaleFactor/DeviceScaleFactor`（本机 DPR×100），退出全屏恢复初始逻辑尺寸；仅在分辨率设置为默认「跟随本机」时生效，用户显式选物理/固定尺寸不覆盖。验证：Linux 构建；真实 Windows 8.1+ RDP 服务端待用户验收。
+
 - 2026-12-31 · **RDP 缩放平滑**：画面被放大/保持比例时启用 `QPainter::SmoothPixmapTransform`，避免 2x HiDPI 下最近邻硬边；真正 1:1 清晰仍需分辨率选「物理分辨率」。
 
 - 2026-12-31 · **RDP 字体平滑默认开启**：`rdpFontSmoothing` 在 worker 和设置页的默认值从 false 改为 true（FreeRDP 的 `AllowFontSmoothing`，对应 `/fonts`）；已显式关闭的用户仍保留关闭。README 同步。验证：Linux 构建。

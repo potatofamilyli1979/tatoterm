@@ -18,7 +18,11 @@ class RdpView : public RemoteDisplayView
 public:
     explicit RdpView(RdpClient *client, QWidget *parent = nullptr);
 
+signals:
+    void viewportResized(QSize size);
+
 protected:
+    void resizeEvent(QResizeEvent *event) override;
     void sendPointerPosition(int vmX, int vmY, int buttonMask) override;
     void sendButtonPress(PointerButton button, int buttonMask) override;
     void sendButtonRelease(PointerButton button, int buttonMask) override;

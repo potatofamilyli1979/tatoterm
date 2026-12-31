@@ -9,6 +9,7 @@
 #include <QPushButton>
 #include <QScreen>
 #include <QSettings>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include "core/credentialstore.h"
@@ -34,6 +35,10 @@ RdpSession::RdpSession(const RdpConnectParams &params, CredentialStore *credenti
     // （已经开着的 tab 不动，跟终端那边"改字体要新开 tab"是同一个约定）。
     m_view->applyDisplaySettings();
     layout->addWidget(m_view);
+    connect(m_view, &RdpView::viewportResized, this, [this]() {
+        if (window() != nullptr && window()->isFullScreen())
+            scheduleFullscreenResolution();
+    });
     setFocusProxy(m_view);
 
     // 键鼠抓取状态原样转发给外层——见 core/sessionview.h 里
@@ -159,6 +164,8 @@ void RdpSession::startConnect(const QString &password)
         rdpdesktopsize::requestedSize(resolutionMode, logicalScreen, devicePixelRatio);
     connectParams.desktopWidth = desktopSize.width();
     connectParams.desktopHeight = desktopSize.height();
+    m_initialDesktopWidth = desktopSize.width();
+    m_initialDesktopHeight = desktopSize.height();
 
     // 支持"DOMAIN\用户名"写法——ConnectionProfile 目前没有单独的 domain
     // 字段(见 core/connectionprofile.h)，RDP 又天然需要账号信息，这是最
@@ -225,6 +232,30 @@ void RdpSession::notifyFullscreenChanged()
 {
     if (m_view != nullptr)
         m_view->handleWindowFullscreenChanged();
+    // 等窗口管理器完成全屏尺寸调整后再读 view 的物理尺寸。
+    scheduleFullscreenResolution();
+}
+
+void RdpSession::scheduleFullscreenResolution()
+{
+    QTimer::singleShot(100, this, [this]() {
+        if (m_client == nullptr || m_view == nullptr)
+            return;
+        const QString mode = QSettings().value(
+            QStringLiteral("remoteDesktop/rdpResolution"), QStringLiteral("logical")).toString();
+        // 用户显式选了物理分辨率/固定尺寸时，尊重用户的静态选择；只有默认
+        // 「跟随本机」在进入全屏时请求本机物理分辨率 + DPI 缩放。
+        if (!mode.isEmpty() && mode != QStringLiteral("logical"))
+            return;
+        if (window() != nullptr && window()->isFullScreen()) {
+            const qreal dpr = m_view->devicePixelRatioF();
+            const int width = qRound(m_view->width() * dpr);
+            const int height = qRound(m_view->height() * dpr);
+            m_client->requestDesktopSize(width, height, qRound(dpr * 100.0));
+        } else {
+            m_client->requestDesktopSize(m_initialDesktopWidth, m_initialDesktopHeight, 100);
+        }
+    });
 }
 
 void RdpSession::releaseCapture()

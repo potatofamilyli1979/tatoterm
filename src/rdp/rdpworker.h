@@ -29,6 +29,7 @@
 #include "core/proxyconfig.h"
 
 #include <freerdp/client/cliprdr.h>
+#include <freerdp/client/disp.h>
 #include <freerdp/event.h>
 #include <freerdp/gdi/gdi.h>
 #include <freerdp/graphics.h>
@@ -88,6 +89,9 @@ public:
     // 本机剪贴板文件列表（绝对路径）。清掉文本/图片，发布
     // FileGroupDescriptorW；文件内容在远端请求时按需读取。
     void queueClipboardFiles(const QStringList &paths);
+    // 全屏时通过 Display Control 通道请求新的远端桌面尺寸 / DPI 缩放。
+    // 只在服务端支持动态分辨率时生效（Windows 8.1+；老服务端会忽略）。
+    void requestDesktopSize(int width, int height, int scaleFactor);
     // 手动动作：把本机剪贴板文本当成 RDP Unicode 键盘输入直接打进远端，
     // 不经过 cliprdr。Wayland 下 QClipboard 可能读不到别的应用的剪贴板，
     // 或老服务端不请求本机剪贴板时，这条路径仍然可用。
@@ -165,6 +169,9 @@ private:
                                                           const CLIPRDR_FILE_CONTENTS_REQUEST *request);
     static UINT handleClipboardServerFileContentsResponse(CliprdrClientContext *context,
                                                            const CLIPRDR_FILE_CONTENTS_RESPONSE *response);
+    static UINT handleDisplayControlCaps(DispClientContext *context, UINT32 maxNumMonitors,
+                                          UINT32 maxMonitorAreaFactorA, UINT32 maxMonitorAreaFactorB);
+    void applyPendingDesktopSize();
     void sendLocalClipboardFormats();
     void flushClipboardFormats();
     void drainPendingUnicodeText(rdpContext *context);
@@ -263,6 +270,13 @@ private:
     QList<PendingInputEvent> m_pendingInput;
 
     std::atomic<CliprdrClientContext *> m_cliprdr{nullptr};
+    std::atomic<DispClientContext *> m_disp{nullptr};
+    std::atomic<bool> m_dispCapsSeen{false};
+    QMutex m_displaySizeMutex;
+    int m_requestedDesktopWidth = 0;
+    int m_requestedDesktopHeight = 0;
+    int m_requestedDesktopScale = 100;
+    bool m_desktopSizePending = false;
     QMutex m_unicodeMutex;
     QString m_pendingUnicodeText;
     std::atomic<bool> m_clipboardDirty{false};

@@ -65,6 +65,7 @@ private slots:
 private:
     void setState(ConnectionState state);
     void startConnect(const QString &password);
+    void scheduleFullscreenResolution();
 
     RdpConnectParams m_params;
     CredentialStore *m_credentials = nullptr;
@@ -74,6 +75,8 @@ private:
     FloatingToolbar *m_toolbar = nullptr;
     ConnectionState m_state = ConnectionState::Connecting;
     QString m_title;
+    int m_initialDesktopWidth = 1280;
+    int m_initialDesktopHeight = 800;
     // 握手/证书回调里能拿到的远端标识（见 core/remoteidentity.h）。RDP 到
     // 此为止：服务端不会告诉我们它跑的是什么系统。
     RemoteIdentity m_identity;

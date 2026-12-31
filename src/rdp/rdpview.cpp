@@ -2,6 +2,7 @@
 #include "rdp/rdpclient.h"
 
 #include <QKeyEvent>
+#include <QResizeEvent>
 
 #include <freerdp/input.h>
 #include <freerdp/scancode.h>
@@ -91,6 +92,12 @@ quint16 buttonFlag(RemoteDisplayView::PointerButton button)
 } // namespace
 
 RdpView::RdpView(RdpClient *client, QWidget *parent) : RemoteDisplayView(parent), m_client(client) {}
+
+void RdpView::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    emit viewportResized(event->size());
+}
 
 void RdpView::sendPointerPosition(int vmX, int vmY, int buttonMask)
 {

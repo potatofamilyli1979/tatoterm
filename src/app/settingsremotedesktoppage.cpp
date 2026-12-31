@@ -162,7 +162,8 @@ SettingsRemoteDesktopPage::SettingsRemoteDesktopPage(QWidget *parent) : QWidget(
     });
     rdpGrid->addWidget(rdpAudioInCheck, 4, 0, 1, 2);
     auto *rdpFontSmoothingCheck = new QCheckBox(tr("字体平滑"), this);
-    rdpFontSmoothingCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/rdpFontSmoothing"), false).toBool());
+    rdpFontSmoothingCheck->setToolTip(tr("对应 FreeRDP 的 /fonts（AllowFontSmoothing）：允许服务端使用 ClearType；下次连接生效"));
+    rdpFontSmoothingCheck->setChecked(settings.value(QStringLiteral("remoteDesktop/rdpFontSmoothing"), true).toBool());
     connect(rdpFontSmoothingCheck, &QCheckBox::toggled, this, [](bool checked) {
         QSettings().setValue(QStringLiteral("remoteDesktop/rdpFontSmoothing"), checked);
     });

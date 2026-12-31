@@ -174,7 +174,7 @@ void RdpWorker::applyUserSettings(freerdp *instance, rdpSettings *settings)
     // ── 字体平滑 / 桌面合成 ──（顺序见上）
     freerdp_settings_set_bool(
         settings, FreeRDP_AllowFontSmoothing,
-        prefs.value(QStringLiteral("remoteDesktop/rdpFontSmoothing"), false).toBool());
+        prefs.value(QStringLiteral("remoteDesktop/rdpFontSmoothing"), true).toBool());
     freerdp_settings_set_bool(
         settings, FreeRDP_AllowDesktopComposition,
         prefs.value(QStringLiteral("remoteDesktop/rdpDesktopComposition"), false).toBool());

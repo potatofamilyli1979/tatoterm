@@ -53,6 +53,8 @@
 
 （完成一项后在这里追加日期、提交号、验证方式。）
 
+- 2026-12-31 · **RDP 字体平滑默认开启**：`rdpFontSmoothing` 在 worker 和设置页的默认值从 false 改为 true（FreeRDP 的 `AllowFontSmoothing`，对应 `/fonts`）；已显式关闭的用户仍保留关闭。README 同步。验证：Linux 构建。
+
 - 2026-12-31 · **RDP 缩放模式工具栏切换**：RDP 悬浮工具栏新增「原始比例」（KeepAspect）和「拉伸」（Stretch）两个互斥按钮，选中态跟随当前 `RemoteDisplayView::scaleMode()`；切换写入 `remoteDesktop/scaleMode`，下次会话沿用。设置页的「默认缩放」仍决定初始值。验证：Linux 构建；真实 RDP 画面待用户验收。
 
 - 2026-12-21 · **终端等待输入通知**：`TerminalSessionBase` 保留最近终端输出，1.2 秒静默后调用 `core/terminalprompt` 启发式识别 apt/dpkg 选项、确认、sudo 密码、验证码、按任意键等提示；窗口不在前台/当前 tab 不可见时通过系统托盘通知，同一提示只通知一次，用户输入后清除。SSH 会话走同一条字节流路径，同样适用（无法确知远端进程状态，可能漏报非标准提示）。设置 › 终端新增开关。验证：`terminal_prompt.cpp` 单测、Linux 构建；真实通知待用户验收。

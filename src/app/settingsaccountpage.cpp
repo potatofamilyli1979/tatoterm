@@ -28,7 +28,7 @@ SettingsAccountPage::SettingsAccountPage(SyncClient *syncClient, ProfileStore *s
     root->setSpacing(theme::kSpace4());
 
     // 头像/登录表单/同步统计/立即同步/退出——继续复用现成的 AccountSyncPanel，
-    // 见头文件类注释。管理后台入口(Django 自带 /admin/)加在这里，跟现有
+    // 见头文件类注释。管理后台入口(服务端 /manage/)加在这里，跟现有
     // "在浏览器中注册"是同一个 QDesktopServices::openUrl() 模式。
     auto *panel = new AccountSyncPanel(syncClient, store, kbStore, this);
     root->addWidget(panel);
@@ -66,7 +66,7 @@ SettingsAccountPage::SettingsAccountPage(SyncClient *syncClient, ProfileStore *s
     auto *adminButton = new QPushButton(tr("管理后台"), this);
     theme::styleButton(adminButton, theme::ButtonVariant::Ghost);
     connect(adminButton, &QPushButton::clicked, this, [this]() {
-        QDesktopServices::openUrl(QUrl(m_syncClient->serverBaseUrl() + QStringLiteral("/admin/")));
+        QDesktopServices::openUrl(QUrl(m_syncClient->serverBaseUrl() + QStringLiteral("/manage/")));
     });
     auto *adminRow = new QHBoxLayout();
     adminRow->addStretch(1);

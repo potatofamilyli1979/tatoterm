@@ -1,6 +1,8 @@
 # TatoTerm 服务端管理端规划
 
-> 状态：规划稿（尚未实施）。
+> 状态：**P1 已实施**（2027-01-02，服务端提交 `5d869de`）；P1 需要的部分 P0 代码项
+>（`/admin/` 收紧、角色组、员工操作审计）一起落地；TLS/备份/安全响应头仍待部署，
+> P2/P3 未实施。实施细节见文末「实施进度」。
 >
 > 范围是 `tatoterm-server` 后端的管理端：给运营、客服、内容审核、发布和运维人员用的
 > Web 后台。**不是** TatoTerm 客户端里的远程主机管理，也不把连接编辑搬到服务端。
@@ -85,29 +87,29 @@
 
 ## 5. 角色与权限
 
-先按职责建 4 个 Django Group，用户通过 `is_staff=True` 才能进入 `/manage/`；组里用
-现有的模型权限 + `ops` app 的自定义权限：
+按职责建 Django Group（P1 先落地「客服运营」「运维审计」；「内容审核」「发布管理员」
+等对应页面在 P2 落地时再加），用户通过 `is_staff=True` 才能进入 `/manage/`：
 
 | 角色 | 建议权限范围 |
 |---|---|
 | 管理员（超级用户） | 全部；保留 Django `/admin/`；管理角色分组；发布三员之外的高风险操作 |
 | 客服/运营 | 概览、用户详情、设备列表；重发验证邮件、停用/启用账号、撤销/恢复设备；团队只读；协助只读 |
-| 内容审核 | 概览、论坛/知识库共享内容的审核与举报队列；不能看私有知识库、私信和账号敏感字段 |
-| 发布管理员 | 发布列表、下载/检查统计；安装包上传和发布（可以继续跳 `/admin/releases/`） |
+| 内容审核（P2） | 概览、论坛/知识库共享内容的审核与举报队列；不能看私有知识库、私信和账号敏感字段 |
+| 发布管理员（P2） | 发布列表、下载/检查统计；安装包上传和发布（可以继续跳 `/admin/releases/`） |
 | 运维/审计只读 | 服务健康、员工操作审计、备份状态；不能做写操作 |
 
 实现上不必自造一套 RBAC：
 
 - 用户/设备动作复用 `accounts.view_user`、`accounts.change_user`、`accounts.change_device`；
-- 内容动作复用 `forum.change_thread`、`forum.delete_post`、`knowledgebase.change_kbdocument`
-  等模型权限；
-- 概览、健康、审计、备份状态在 `ops` app 里声明自定义权限（例如
-  `ops.view_dashboard`、`ops.view_health`、`ops.view_auditlog`），用 Group 赋给角色。
+- 内容动作（P2 页面）再复用 `forum.change_thread`、`forum.delete_post`、
+  `knowledgebase.change_kbdocument` 等模型权限；
+- 审计页复用 `ops.StaffActionLog` 的 view 权限（`ops.view_staffactionlog`）；概览和
+  服务健康当前对所有 `is_staff` 开放（只读、无敏感正文），以后要更细再在 `ops` 里
+  声明自定义权限。
 
-注意：Django admin 本身的权限也是 `is_staff + 模型权限`，如果客服组被授予了
-`accounts.change_user`，理论上仍能访问 `/admin/accounts/user/`。所以要么把 `/admin/`
-限制成超级用户，要么接受“客服可以进 admin 改用户”，但推荐前一种，并在管理端把它
-处理成只读/受限动作。
+**已实现**：Django admin 本身的权限也是 `is_staff + 模型权限`，所以
+`config/admin_site.py` 的 `TatoTermAdminSite.has_permission()` 把 `/admin/` 收紧到
+超级用户；客服组只拿到管理端需要的模型权限，进不去 Django admin。
 
 ## 6. 信息架构
 
@@ -123,7 +125,7 @@
 | 发布 | `/manage/releases/` | 版本、安装包、下载与检查统计；P2 前先链接到 `/admin/releases/` | P1（只读） |
 | 协助 | `/manage/assist/` | 协助会话与事件审计，只读 | P2 |
 | 审计 | `/manage/audit/` | 员工操作日志，筛选和详情 | P1 |
-| 运维 | `/manage/ops/` | 健康检查、备份状态、部署信息 | P1（健康）/ P3（备份） |
+| 运维 | `/manage/health/` | 健康检查、部署信息；备份状态 P3 | P1（健康）/ P3（备份） |
 
 客户端设置页的“管理后台”按钮最终改成打开 `{server}/manage/`；网页顶栏对
 `is_staff` 用户也加一个“管理后台”链接。`/admin/` 继续保留，管理端页面里可以放一个
@@ -224,8 +226,9 @@
 
 - `/healthz`：公开、无鉴权、只返回 200/503 和极简说明；检查数据库连通性、Redis
   连通性（channel layer ping）、媒体目录可写/磁盘剩余空间；
-- `/manage/ops/`：详细版（各组件状态、最近检查时间、应用版本/构建信息、媒体文件数/
-  大小、数据库连接数等），只对运维/审计角色开放；
+- `/manage/health/`：详细版（数据库 / 实时通道 / 媒体盘状态、最近检查时间、配置、
+  Django/Python 版本和媒体目录），目前对全部 `is_staff` 开放；只读且不包含口令/
+  Redis 地址/异常栈；
 - Docker healthcheck 可以调 `/healthz`；**不要**把数据库口令、Redis 地址、完整异常
   栈返回给公网。
 
@@ -264,18 +267,18 @@
 ```text
 server/
   ops/
-    models.py           # StaffActionLog、ContentReport、BackupRun
+    models.py           # P1: StaffActionLog；P2: ContentReport；P3: BackupRun
     permissions.py      # is_staff / 权限 mixin / 角色判定
     audit.py            # record_staff_action()
-    views/              # dashboard.py、users.py、devices.py、content.py ...
-    forms.py
+    views/              # dashboard.py、users.py、devices.py、teams.py、releases.py、audit.py、health.py
     urls.py
     tests.py
-    templates/ops/
-      base.html         # 管理端自己的顶栏/左侧导航
-      dashboard.html
-      users/list.html、users/detail.html
-      ...
+    management/commands/setup_ops_roles.py
+  templates/ops/        # 跟仓库其它网页模板一样放全局 templates/
+    base.html           # 管理端自己的顶栏/左侧导航
+    dashboard.html
+    users/list.html、users/detail.html
+    ...
   static/css/ops.css    # 复用 design-system.css + site.css，只补管理端布局
 ```
 
@@ -338,6 +341,9 @@ server/
 
 ## 11. 需要确认的事项
 
+以下为 P1 开始前列出的待确认项；第 5、6 项已按建议执行（先做 P1、客户端链接已改），
+其余仍待确认。
+
 1. 管理员有谁、分别负责客服/审核/发布/运维中的哪些？是否就一个超级用户，还是需要
    建 4 个角色组？
 2. 域名和 TLS 什么时候能到位？没有域名的话，管理端是否先只在内网/VPN 暴露？
@@ -346,3 +352,25 @@ server/
    在审计下可看？
 5. 第一优先是“用户/设备支持”还是“内容审核/发布”？本文默认前者（P1）。
 6. 客户端“管理后台”按钮改到 `/manage/` 是否可以？`/admin/` 是否只留超级用户？
+
+## 12. 实施进度（2027-01-02）
+
+**已完成（服务端仓库提交 `5d869de`）**
+
+- `ops` app 与 `/manage/`：概览、用户列表/详情、设备列表、团队只读、发布只读统计、员工操作审计、服务健康；模板在 `templates/ops/`，样式在 `static/css/ops.css`；
+- 访问控制：所有页面要求 `is_staff`，再按 `accounts`/`teams`/`releases`/`ops` 的模型权限过滤；`/admin/` 通过 `config/admin_site.py` 收紧到超级用户；
+- 支持动作：停用/解除停用（`User.suspended_at`，不是 `is_active`）、重发验证邮件、撤销/恢复设备；客服只能动非员工账号，任何人都不能操作自己的账号，员工设备只允许超级管理员操作；
+- 停用鉴权：`accounts/auth.py` 的自定义 ModelBackend、JWTAuthentication 和 `SIMPLE_JWT.USER_AUTHENTICATION_RULE` 分别挡住网页 session、已有 access token 和 refresh token；
+- 审计：`ops.StaffActionLog` 记录操作者/动作/对象/说明/原因/来源 IP/时间；只追加，审计页和用户/设备页不向无审计权限的角色展示操作历史，也不展示私信/私有知识库正文；
+- 健康：`/healthz` 公开最小探针（200/503，只含 `status`），`/manage/health/` 给员工看数据库/实时通道/媒体存储和运行环境；`ops/health.py` 的检查项可单测；
+- 默认角色：`python manage.py setup_ops_roles` 创建「客服运营」「运维审计」两个组（只加权限、幂等）；P2 再补内容审核/发布管理组；
+- 客户端设置页“管理后台”按钮已从 `/admin/` 改为 `/manage/`；公开网页顶栏对 `is_staff` 增加“管理后台”入口；
+- 测试：`python manage.py test ops accounts` 27 项通过（权限、动作与审计、概览、健康 200/503、角色命令、停用账号的网页/JWT/refresh 拒绝、页面渲染）。
+
+**还未做**
+
+- P0 中依赖部署的部分：域名 + TLS、secure cookie/HSTS、数据库/媒体备份脚本和恢复演练；当前管理端不要直接暴露公网；
+- P2：论坛/知识库内容审核、举报队列、协助审计页、发布上传界面、团队详情操作；
+- P3：备份状态、员工 2FA、强制下线/令牌吊销、登录失败审计、公告。
+
+**已知的既有测试失败（与本次改动无关）**：服务端全量 `python manage.py test` 共 89 项，其中 `releases.tests.SigningTests.test_signing_tool_infers_windows_installer` 失败——它加载客户端仓库的 `packaging/release/sign-release.py` 并调用旧的 `platform_for(fmt)` 签名，而该工具已改成 `platform_for(fmt, path)`（为 macOS dmg 推断架构加的）。本次没有改它，以免混入无关的发布测试调整。

@@ -9,11 +9,12 @@
 namespace serverconfig
 {
 inline constexpr const char *kServerUrlKey = "sync/serverUrl";
-// 线上服务器：阿里云单机，nginx 在 8086(容器里仍监听 80，见 server/.env.example 的
-// NGINX_PORT)，还没有域名和 TLS 证书，所以这里只能是 http + IP:端口。
+// 线上服务器：tatoterm.afinetech.cn，HTTPS 当前临时用 9093（80/443 在国内大陆
+// 需要 ICP 备案/接入，暂未启用）。旧的 http://49.232.32.237:8086 只保留给已发布
+// 客户端走 API/WS，新客户端走这里。
 // 本地起 dev 服务器(tools/assist-tests/README.md 里的 127.0.0.1:8811)时用设置页
 // 把地址改过去，那一份存在 QSettings 的 sync/serverUrl 里，不会改到这里的默认值。
-inline constexpr const char *kDefaultServerBaseUrl = "http://49.232.32.237:8086";
+inline constexpr const char *kDefaultServerBaseUrl = "https://tatoterm.afinetech.cn:9093";
 
 inline QString baseUrl()
 {
